@@ -122,6 +122,7 @@ export function createGame(input: NewGameInput): GameState {
     idSeq: 0,
     phone: undefined as unknown as PhoneState,
     tourism: { visits: [] },
+    rentals: [],
   };
   initFamily(s);
   ensurePhone(s);

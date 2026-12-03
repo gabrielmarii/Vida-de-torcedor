@@ -4,13 +4,15 @@ import { BAGGAGE } from '../data/companies';
 import { clubById, isRival } from '../data/clubs';
 import { COURSES, EDU_NAMES } from '../data/jobs';
 import { addXp, checkAchievements } from './achievements';
-import { charge, earn, type PayMethod } from './finance';
+import { canPay, charge, earn, type PayMethod } from './finance';
 import { isClassic, isFinal } from './league';
 import { nightsOf } from './lodging';
 import { blockAvailability, describeSeats, stadiumLayout, type StadiumBlock } from './stadium';
 import { makePerson, meetPerson, MEET_PLACES } from './social';
 import { applyHangout, hangoutById } from './hangouts';
 import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
+import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
+import { carTrip } from './travel';
 import { cityById } from '../data/cities';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
@@ -98,16 +100,20 @@ export function transportTotal(o: TransportOption, passengers: number, travelCla
 
 export function bookTransport(s: GameState, o: TransportOption, opts: { passengers: number; companions: string[]; seats: number[]; travelClass: string; baggage: string; pay: PayMethod; tripTag?: string }): Res {
   if (o.depart <= s.now) return fail('Esse horário já passou.');
-  if (o.mode === 'carro' && !s.car) return fail('Você não tem carro. Compre um na aba Viagens > Carro.');
+  if (o.mode === 'carro' && !s.car && !o.rentalId) return fail('Você não tem carro. Compre um na aba Viagens > Carro e apps, ou alugue um.');
+  if (o.rentalId) {
+    const err = checkRentalTrip(s, o);
+    if (err) return fail(err);
+  }
   if (o.mode !== 'carro' && opts.seats.length !== opts.passengers) return fail(`Escolha ${opts.passengers} assento(s).`);
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);
   let liters = 0;
-  if (o.mode === 'carro' && s.car) {
+  if (o.mode === 'carro' && s.car && !o.rentalId) {
     liters = o.distanceKm / s.car.kmPerL;
     const fromTank = Math.min(s.car.fuel, liters);
     total = Math.round(o.price - fromTank * FUEL_PRICE);
   }
-  const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : 'Combustível e pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
+  const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : o.rentalId ? 'Combustível e pedágios (carro alugado)' : 'Combustível e pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
   const res = charge(s, total, 'viagens', desc, opts.pay);
   if (!res.ok) return fail(res.error!);
   if (s.car && liters) s.car.fuel = Math.max(0, s.car.fuel - liters);
@@ -140,6 +146,36 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     if (p) p.affinity = clamp(p.affinity + 4);
   }
   return ok(`Reserva confirmada: ${o.company}, saída ${fmtDate(o.depart)}. Total ${brl(total)}.`);
+}
+
+/**
+ * Aluga o carro e já marca as viagens de estrada com ele (ida e, se houver, volta).
+ * Confere tudo antes (caução, saldo/limite, janela do aluguel) para não deixar
+ * meia reserva feita.
+ */
+export function bookRentalTrip(s: GameState, q: RentalQuote, o: RentalBookOpts, legs: { from: string; to: string; depart: number }[], extra: { companions: string[]; tripTag?: string }): Res {
+  const err = checkRental(s, q, o);
+  if (err) return fail(err);
+  const trips = legs.map((l) => carTrip(s, l.from, l.to, l.depart, { name: q.company, kmPerL: q.kmPerL }).option);
+  for (const t of trips) {
+    if (t.depart <= s.now) return fail('O horário de saída já passou.');
+    if (t.depart < o.pickupAt) return fail('A saída precisa ser depois da retirada do carro.');
+    if (t.arrive > o.returnAt) return fail('A viagem termina depois da devolução do carro.');
+  }
+  const price = rentalPrice(q, o.pickup, o);
+  const fuel = trips.reduce((a, t) => a + t.price, 0);
+  const pay = canPay(s, price.total + fuel, o.pay);
+  if (!pay.ok) return fail(pay.error!);
+  if (!depositSource(s, q.deposit, price.total + fuel, o.pay)) return fail(`Sem limite no cartão nem saldo para a caução de ${brl(q.deposit)}.`);
+  const r = bookRental(s, q, o);
+  if (!r.ok || !r.rentalId) return r;
+  const rental = s.rentals.find((x) => x.id === r.rentalId)!;
+  for (const [i, l] of legs.entries()) {
+    const t = rentalTrip(s, rental, l.from, l.to, l.depart).option;
+    const b = bookTransport(s, t, { passengers: 1 + extra.companions.length, companions: extra.companions, seats: [], travelClass: '', baggage: '', pay: o.pay, tripTag: i === 0 ? extra.tripTag : undefined });
+    if (!b.ok) return fail(`Carro reservado, mas a viagem não foi marcada: ${b.msg}`);
+  }
+  return ok(`${r.msg} ${legs.length > 1 ? 'Ida e volta de carro marcadas' : 'Viagem de carro marcada'} (${brl(fuel)} de combustível e pedágios).`);
 }
 
 export function checkIn(s: GameState, bookingId: string): Res {

@@ -20,7 +20,9 @@ export function cardUsed(s: GameState) {
   const f = s.finance;
   const inst = f.installments.reduce((a, i) => a + i.monthly * i.remaining, 0);
   const unpaid = f.invoices.filter((i) => i.status !== 'paga').reduce((a, i) => a + (i.amount - i.paid), 0);
-  return f.cardOpen + inst + unpaid;
+  // cauções de aluguel de carro ficam bloqueadas no limite
+  const holds = (s.rentals ?? []).filter((r) => r.depositFrom === 'cartao' && (r.status === 'reservada' || r.status === 'ativa')).reduce((a, r) => a + r.deposit, 0);
+  return f.cardOpen + inst + unpaid + holds;
 }
 
 export const cardAvailable = (s: GameState) => Math.max(0, s.finance.cardLimit - cardUsed(s));

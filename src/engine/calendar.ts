@@ -8,7 +8,7 @@ import { DAY, HOUR, MIN, dayKey, holidayOn, overlaps, startOfDay } from './time'
 import type { GameState } from './types';
 import { overtimeWindow, shiftsBetween } from './work';
 
-export type AgendaKind = 'jogo' | 'jogo-ingresso' | 'trabalho' | 'hora-extra' | 'viagem' | 'hospedagem' | 'feriado' | 'aniversario' | 'ferias' | 'folga' | 'compromisso' | 'contas' | 'atividade' | 'passeio';
+export type AgendaKind = 'jogo' | 'jogo-ingresso' | 'trabalho' | 'hora-extra' | 'viagem' | 'hospedagem' | 'feriado' | 'aniversario' | 'ferias' | 'folga' | 'compromisso' | 'contas' | 'atividade' | 'passeio' | 'aluguel';
 
 export interface AgendaItem {
   id: string;
@@ -38,6 +38,7 @@ export const AGENDA_COLORS: Record<AgendaKind, string> = {
   contas: '#f6d365',
   atividade: '#7fd3ff',
   passeio: '#5ad1c8',
+  aluguel: '#7bd88f',
 };
 
 export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
@@ -87,6 +88,13 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
       blocking: true,
       ref: b.id,
     });
+  }
+  for (const r of s.rentals ?? []) {
+    if (r.status === 'cancelada' || r.status === 'nao-retirada') continue;
+    const pickEnd = (r.pickedAt ?? r.pickupAt) + 30 * MIN;
+    const back = r.returnedAt ?? r.returnAt;
+    if (pickEnd >= from && r.pickupAt <= to) items.push({ id: 'rp-' + r.id, kind: 'aluguel', title: `🔑 Retirar carro — ${r.company}`, subtitle: `${r.group} • ${r.pickup.name}`, start: r.pickedAt ?? r.pickupAt, end: pickEnd, blocking: false, ref: r.id });
+    if (back + 20 * MIN >= from && back <= to) items.push({ id: 'rd-' + r.id, kind: 'aluguel', title: `🔑 Devolver carro — ${r.company}`, subtitle: `${r.dropoff.name} • até ${String(new Date(r.returnAt).getUTCHours()).padStart(2, '0')}h${String(new Date(r.returnAt).getUTCMinutes()).padStart(2, '0')}`, start: back, end: back + 20 * MIN, blocking: false, ref: r.id });
   }
   for (const st of s.stays) {
     if (st.status === 'cancelada' || st.checkOut < from || st.checkIn > to) continue;

@@ -371,6 +371,8 @@ export interface TransportOption {
   /** casa/centro -> terminal de embarque (aeroporto fora da cidade demora mais) */
   fromTransferMin?: number;
   distanceKm: number;
+  /** viagem de carro feita com um carro alugado */
+  rentalId?: string;
 }
 
 export interface TravelBooking {
@@ -508,6 +510,55 @@ export interface GameState {
   phone: PhoneState;
   /** Passeios feitos nas viagens (pontos turísticos, comidas e bares). */
   tourism: TourismState;
+  /** Carros alugados (locadoras). Saves antigos ganham a lista em ensureRentals. */
+  rentals: CarRental[];
+}
+
+// ---------- Aluguel de carro ----------
+
+export type RentalPlaceKind = 'aeroporto' | 'rodoviaria' | 'loja';
+
+export interface RentalPlace {
+  cityId: string;
+  kind: RentalPlaceKind;
+  /** código do aeroporto, quando for aeroporto */
+  code?: string;
+  name: string;
+  /** minutos entre o balcão e o centro da cidade */
+  transferMin: number;
+}
+
+export interface CarRental {
+  id: string;
+  companyId: string;
+  company: string;
+  groupId: string;
+  group: string;
+  /** modelo genérico "ou similar" */
+  carName: string;
+  kmPerL: number;
+  seats: number;
+  pickup: RentalPlace;
+  dropoff: RentalPlace;
+  pickupAt: number;
+  returnAt: number;
+  days: number;
+  daily: number;
+  protection: 'basica' | 'completa';
+  extraDriver: boolean;
+  /** diárias + proteção + extras + taxas (pago na reserva) */
+  total: number;
+  oneWayFee: number;
+  airportFee: number;
+  /** caução bloqueada no cartão (ou paga no saldo e devolvida) */
+  deposit: number;
+  depositFrom: 'cartao' | 'saldo';
+  boughtAt: number;
+  status: 'reservada' | 'ativa' | 'devolvida' | 'cancelada' | 'nao-retirada';
+  pickedAt?: number;
+  returnedAt?: number;
+  kmDriven: number;
+  extraCharges: { desc: string; amount: number }[];
 }
 
 // ---------- Turismo ----------

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, Bus, Camera, Car, Clock, Hotel, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bus, Camera, Car, Clock, Hotel, KeyRound, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -10,16 +10,19 @@ import { DAY, HOUR, MIN, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtDateTime
 import { brl } from '../../engine/util';
 import { IDEAL_REST_HOURS, STADIUM_BASE_MIN, WORKFIT_TONE, caravansFor, carTrip, checkArrival, recommendModes, returnSuggestions, searchBuses, searchFlights, urbanCost, workFit, type WorkFit } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
-import { bookStay, bookTransport, buyCar, cancelBooking, cancelStay, checkIn, maintainCar, rebook, refuel, sellCar, transportTotal } from '../../engine/actions';
+import { bookRentalTrip, bookStay, bookTransport, buyCar, cancelBooking, cancelStay, checkIn, maintainCar, rebook, refuel, sellCar, transportTotal } from '../../engine/actions';
 import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
-import type { Fixture, Stay, TransportOption, TravelBooking } from '../../engine/types';
+import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import { Sightseeing } from './Sightseeing';
 import { scheduledVisits } from '../../engine/tourism';
+import { CarRental, GROUP_EMOJI, RentalBadge, type RentPrefill } from './CarRental';
+import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rentalPrice, rentalsFor, searchRentals, type RentalQuote } from '../../engine/rental';
+import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 
-type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'carro';
+type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -33,11 +36,15 @@ export function TravelScreen() {
   const [tourCity, setTourCity] = useState<string | undefined>(nav.params.city);
   const tours = scheduledVisits(g).length;
   const openTours = (cityId: string) => { setTourCity(cityId); setSub('passeios'); window.scrollTo({ top: 0 }); };
+  const [rent, setRent] = useState<RentPrefill | undefined>(nav.params.rentCity ? { cityId: nav.params.rentCity } : undefined);
+  const openRent = (p: RentPrefill) => { setRent(p); setSub('aluguel'); window.scrollTo({ top: 0 }); };
+  const rentals = (g.rentals ?? []).filter((r) => r.status === 'reservada' || r.status === 'ativa').length;
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
     { id: 'hospedagem', label: 'Hospedagem', icon: Hotel, badge: activeStays },
+    { id: 'aluguel', label: 'Aluguel de carro', icon: KeyRound, badge: rentals },
     { id: 'carro', label: 'Carro e apps', icon: Car },
   ];
   return (
@@ -57,9 +64,10 @@ export function TravelScreen() {
         ))}
       </div>
       {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} />}
-      {sub === 'minhas' && <MyTrips onTours={openTours} />}
+      {sub === 'minhas' && <MyTrips onTours={openTours} onRent={openRent} />}
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging />}
+      {sub === 'aluguel' && <CarRental key={rent ? JSON.stringify(rent) : 'livre'} prefill={rent} />}
       {sub === 'carro' && <CarAndApps />}
     </div>
   );
@@ -76,7 +84,7 @@ const termCode = (o: TransportOption, side: 'from' | 'to') => {
 const carrierColor = (o: TransportOption) =>
   o.mode === 'aviao' ? AIRLINES.find((a) => a.name === o.company)?.color ?? 'var(--accent)'
     : o.mode === 'onibus' ? BUS_COMPANIES.find((c) => c.name === o.company)?.color ?? 'var(--accent)'
-      : o.mode === 'caravana' ? 'var(--club)' : '#4a6178';
+      : o.mode === 'caravana' ? 'var(--club)' : o.rentalId ? RENTAL_COMPANIES.find((c) => o.company.startsWith(c.name))?.color ?? '#4a6178' : '#4a6178';
 
 function Carrier({ o, size = 38 }: { o: TransportOption; size?: number }) {
   const al = AIRLINES.find((a) => a.name === o.company);
@@ -177,13 +185,22 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
     const minD = (l: TransportOption[]) => (l.length ? Math.min(...l.map((o) => o.arrive - o.depart)) / MIN : null);
     const car = carTrip(g, from, to, goTs + 8 * HOUR);
     const cv = fixture ? caravansFor(g, fixture) : [];
+    // sem carro próprio: estimativa com o carro alugado mais barato (econômico)
+    let rent: number | null = null;
+    const place = rentalPlaces(from).find((p) => p.kind === 'loja') ?? rentalPlaces(from)[0];
+    if (!g.car && place) {
+      const back = backTs ? backTs + 20 * HOUR : goTs + 8 * HOUR + car.durationMin * MIN + HOUR;
+      const drop = backTs ? place : rentalPlaces(to).find((p) => p.kind === 'loja');
+      const q = drop ? searchRentals(place, drop, goTs + 7 * HOUR, back, g.now).filter((x) => x.available) : [];
+      if (q.length) rent = Math.min(...q.map((x) => rentalPrice(x, place, { protection: 'basica', extraDriver: false }).total)) + car.fuel + car.tolls * (backTs ? 2 : 1) + (backTs ? car.fuel : 0);
+    }
     return {
       aviao: { price: minP(fl), dur: minD(fl), n: fl.length },
       onibus: { price: minP(bu), dur: minD(bu), n: bu.length },
-      carro: { price: g.car ? car.fuel + car.tolls : null, dur: car.durationMin, n: g.car ? 1 : 0 },
+      carro: { price: g.car ? car.fuel + car.tolls : rent, dur: car.durationMin, n: g.car || rent !== null ? 1 : 0, rented: !g.car },
       caravana: { price: minP(cv), dur: minD(cv), n: cv.length },
     };
-  }, [from, to, goTs, dayKey(g.now), fixture?.id, !!g.car]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [from, to, goTs, backTs, dayKey(g.now), fixture?.id, !!g.car]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const MODES: { id: Mode; name: string; icon: typeof Plane }[] = [
     { id: 'aviao', name: 'Avião', icon: Plane },
@@ -270,7 +287,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
                 <button key={m.id} className={`mode-card ${mode === m.id ? 'on' : ''} ${off ? 'off' : ''}`} onClick={() => setMode(m.id)}>
                   <m.icon size={20} />
                   <b>{m.name}</b>
-                  <span className="tiny">{off ? (m.id === 'carro' ? 'sem carro' : m.id === 'caravana' ? (fixture ? 'indisponível' : 'escolha um jogo') : 'sem opções') : `a partir de ${brl(info.price!)}`}</span>
+                  <span className="tiny">{off ? (m.id === 'carro' ? 'sem carro' : m.id === 'caravana' ? (fixture ? 'indisponível' : 'escolha um jogo') : 'sem opções') : m.id === 'carro' && 'rented' in info && info.rented ? `alugado ~${brl(info.price!)}` : `a partir de ${brl(info.price!)}`}</span>
                   {!off && info.dur && <span className="tiny muted"><Clock size={10} /> {fmtDuration(info.dur)}</span>}
                   {rec.primary === m.id && <i className="rec-flag">indicado</i>}
                 </button>
@@ -538,7 +555,7 @@ const STATUS: Record<string, [string, string]> = {
   confirmada: ['Confirmada', 'good'], 'em-andamento': ['Em andamento', 'warn'], concluida: ['Concluída', ''], cancelada: ['Cancelada', 'bad'], perdida: ['Perdida', 'bad'], remarcar: ['Remarcar', 'bad'],
 };
 
-function MyTrips({ onTours }: { onTours: (cityId: string) => void }) {
+function MyTrips({ onTours, onRent }: { onTours: (cityId: string) => void; onRent: (p: RentPrefill) => void }) {
   const g = useGame((s) => s.game)!;
   const [rebooking, setRebooking] = useState<string | null>(null);
   const active = g.bookings.filter((b) => ['confirmada', 'em-andamento', 'remarcar', 'perdida'].includes(b.status) && (b.status !== 'perdida' || b.option.depart > g.now - 2 * DAY)).sort((a, b) => a.option.depart - b.option.depart);
@@ -552,7 +569,7 @@ function MyTrips({ onTours }: { onTours: (cityId: string) => void }) {
       </div>
       <div className="upper tiny muted">Próximas</div>
       {active.length === 0 && <Card><Empty>Nenhuma viagem marcada. Que tal seguir o time no próximo jogo fora?</Empty></Card>}
-      {active.map((b) => <BoardingPass key={b.id} b={b} onRebook={() => setRebooking(b.id)} onTours={b.option.toCity !== g.character.homeCityId ? () => onTours(b.option.toCity) : undefined} />)}
+      {active.map((b) => <BoardingPass key={b.id} b={b} onRebook={() => setRebooking(b.id)} onTours={b.option.toCity !== g.character.homeCityId ? () => onTours(b.option.toCity) : undefined} onRent={rentAfter(g, b, onRent)} />)}
       {past.length > 0 && (
         <>
           <div className="upper tiny muted">Histórico</div>
@@ -579,7 +596,25 @@ function MyTrips({ onTours }: { onTours: (cityId: string) => void }) {
   );
 }
 
-function BoardingPass({ b, onRebook, onTours }: { b: TravelBooking; onRebook: () => void; onTours?: () => void }) {
+/** Botão "Alugar carro" no destino de um voo/ônibus: retirada na chegada, devolução antes da próxima saída. */
+function rentAfter(g: GameState, b: TravelBooking, onRent: (p: RentPrefill) => void) {
+  const o = b.option;
+  if (o.mode === 'carro' || o.mode === 'caravana' || o.toCity === g.character.homeCityId) return undefined;
+  if (b.status !== 'confirmada' && b.status !== 'em-andamento') return undefined;
+  if ((g.rentals ?? []).some((r) => (r.status === 'reservada' || r.status === 'ativa') && r.pickup.cityId === o.toCity && Math.abs(r.pickupAt - o.arrive) < DAY)) return undefined;
+  const place = placeForArrival(o.toCity, o);
+  if (!place) return undefined;
+  const next = g.bookings
+    .filter((x) => x.option.fromCity === o.toCity && x.option.depart > o.arrive && ['confirmada', 'em-andamento'].includes(x.status))
+    .sort((x, y) => x.option.depart - y.option.depart)[0];
+  const pickupAt = Math.ceil((b.actualArrive ?? o.arrive) / (30 * MIN)) * 30 * MIN + (o.mode === 'aviao' ? 30 * MIN : 0);
+  const lead = next ? (next.option.mode === 'aviao' ? 2 * HOUR : HOUR) : 0;
+  const ret = next ? placeForArrival(o.toCity, next.option) : place;
+  const returnAt = next ? Math.floor((next.option.depart - lead) / (30 * MIN)) * 30 * MIN : pickupAt + 2 * DAY;
+  return () => onRent({ cityId: o.toCity, place: placeKey(place), pickupAt, returnCityId: o.toCity, returnPlace: ret ? placeKey(ret) : undefined, returnAt });
+}
+
+function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRebook: () => void; onTours?: () => void; onRent?: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const o = b.option;
@@ -629,6 +664,7 @@ function BoardingPass({ b, onRebook, onTours }: { b: TravelBooking; onRebook: ()
         {o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && !canCheckIn && <span className="tiny muted">check-in abre 48h antes</span>}
         {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
         {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={onRebook}>Remarcar</button>}
+        {onRent && <button className="btn sm" onClick={onRent}><KeyRound size={14} /> Alugar carro</button>}
         {onTours && <button className="btn sm" onClick={onTours}><Camera size={14} /> Passeios</button>}
       </div>
     </div>
@@ -805,22 +841,59 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
   const { go } = useNav();
   const [hour, setHour] = useState(fixture ? Math.max(5, Math.min(22, Math.floor(((fixture.kickoff % DAY) / HOUR) - (roadKm(from, to) / 82) - 3))) : 8);
   const bestBack = useMemo(() => {
-    if (!back || !g.job || !g.car) return null;
+    if (!back || !g.job) return null;
     let best: number | null = null;
     for (let h = 0; h < 24; h++) {
       const f = workFit(g, carTrip(g, to, from, startOfDay(back) + h * HOUR).option);
       if (f && f.level === 'ideal' && startOfDay(back) + h * HOUR > g.now) best = h;
     }
     return best;
-  }, [back, from, to, !!g.job, !!g.car, dayKey(g.now)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [back, from, to, !!g.job, dayKey(g.now)]); // eslint-disable-line react-hooks/exhaustive-deps
   const [backHour, setBackHour] = useState(bestBack ?? 10);
-  if (!g.car) return <Card><Empty>Você não tem carro. <button className="btn sm" onClick={() => go('viagens', 'carro')}>Comprar carro</button></Empty></Card>;
-  const trip = carTrip(g, from, to, startOfDay(date) + hour * HOUR);
-  const tripBack = back ? carTrip(g, to, from, startOfDay(back) + backHour * HOUR) : null;
+  const departTs = startOfDay(date) + hour * HOUR;
+  const backTs = back ? startOfDay(back) + backHour * HOUR : null;
+  // carros alugados que já estarão com você na saída
+  const myRentals = rentalsFor(g, from, departTs);
+  const [veh, setVeh] = useState<string>(g.car ? 'proprio' : myRentals[0]?.id ?? 'alugar');
+  const rental = myRentals.find((r) => r.id === veh) ?? (g.rentals ?? []).find((r) => r.id === veh);
+  const mode: 'proprio' | 'alugado' | 'alugar' = veh === 'proprio' && g.car ? 'proprio' : rental ? 'alugado' : 'alugar';
+
+  // alugar agora: retirada antes de sair, devolução na volta (ou no destino, se for só ida)
+  const places = rentalPlaces(from);
+  const [placeK, setPlaceK] = useState('');
+  const pickup = places.find((p) => placeKey(p) === placeK) ?? places.find((p) => p.kind === 'loja') ?? places[0];
+  const dropoff = back ? pickup : rentalPlaces(to).find((p) => p.kind === 'loja') ?? rentalPlaces(to)[0];
+  const [groupId, setGroupId] = useState('economico');
+  const [protection, setProtection] = useState<'basica' | 'completa'>('completa');
+
+  const kmPerLRent = RENTAL_GROUPS.find((x) => x.id === groupId)!.kmPerL;
+  const vehicle = mode === 'proprio' ? undefined : mode === 'alugado' ? { name: `${rental!.company} • ${rental!.group}`, kmPerL: rental!.kmPerL, rentalId: rental!.id } : { name: 'Carro alugado', kmPerL: kmPerLRent };
+  const trip = carTrip(g, from, to, departTs, vehicle);
+  const tripBack = backTs ? carTrip(g, to, from, backTs, vehicle) : null;
+  const pickupAt = departTs - PICKUP_MIN * MIN;
+  const returnAt = (tripBack ? tripBack.option.arrive : trip.option.arrive) + HOUR;
+  const quotes = useMemo(
+    () => (mode === 'alugar' && pickup && dropoff ? searchRentals(pickup, dropoff, pickupAt, returnAt, g.now) : []),
+    [mode, pickup && placeKey(pickup), dropoff && placeKey(dropoff), pickupAt, returnAt, dayKey(g.now)], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const bestOf = (gid: string): RentalQuote | undefined => quotes.filter((q) => q.groupId === gid && q.available).sort((a, b) => a.daily - b.daily)[0];
+  const quote = bestOf(groupId);
+  const rentPrice = quote && pickup ? rentalPrice(quote, pickup, { protection, extraDriver: false }) : null;
+
   const check = fixture && to === clubById(fixture.home).cityId ? checkArrival(trip.option.arrive, trip.option.transferMin, fixture, 'carro') : null;
+  const fuelTotal = trip.fuel + trip.tolls + (tripBack ? tripBack.fuel + tripBack.tolls : 0);
+  const passengers = 1 + companions.length;
+  const rentalWindowBad = mode === 'alugado' && rental && ((tripBack ?? trip).option.arrive > rental.returnAt);
+
+  if (!g.car && !myRentals.length && !places.length) return <Card><Empty>Você não tem carro e nenhuma locadora atende em {cityById(from).name}. <button className="btn sm" onClick={() => go('viagens', 'carro')}>Comprar carro</button></Empty></Card>;
   return (
-    <Card title={`De carro: ${g.car.name}`} icon={<Car size={20} />}>
-      <div className="grid g4">
+    <Card title="De carro" icon={<Car size={20} />}>
+      <div className="veh-row">
+        {g.car && <button className={`chip ${mode === 'proprio' ? 'on' : ''}`} onClick={() => setVeh('proprio')}>🚗 {g.car.name}</button>}
+        {myRentals.map((r) => <button key={r.id} className={`chip ${veh === r.id ? 'on' : ''}`} onClick={() => setVeh(r.id)}><i className="dot" style={{ background: RENTAL_COMPANIES.find((c) => c.id === r.companyId)?.color }} />Alugado: {r.company} {r.group}</button>)}
+        {places.length > 0 && <button className={`chip ${mode === 'alugar' ? 'on' : ''}`} onClick={() => setVeh('alugar')}><KeyRound size={13} /> Alugar um carro</button>}
+      </div>
+      <div className="grid g4 mt">
         <Stat label="Distância" value={`${trip.km} km`} />
         <Stat label="Tempo" value={fmtDuration(trip.durationMin)} />
         <Stat label="Combustível" value={brl(trip.fuel)} sub={`${trip.liters.toFixed(0)} L a ${brl(FUEL_PRICE, true)}`} />
@@ -830,8 +903,57 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
         <div className="field"><label>Saída (ida)</label><select className="input" value={hour} onChange={(e) => setHour(Number(e.target.value))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h}h00</option>)}</select></div>
         {back && <div className="field"><label>Saída (volta)</label><select className="input" value={backHour} onChange={(e) => setBackHour(Number(e.target.value))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h}h00</option>)}</select></div>}
       </div>
-      <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • Tanque: {g.car.fuel.toFixed(0)}/{g.car.tank} L (o que faltar é abastecido na estrada) • Estado do carro: {Math.round(g.car.condition)}%</p>
-      {g.car.condition < 30 && <Notice tone="warn">Carro com manutenção atrasada: maior risco de quebrar na estrada.</Notice>}
+      {mode === 'proprio' && g.car && (
+        <>
+          <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • Tanque: {g.car.fuel.toFixed(0)}/{g.car.tank} L (o que faltar é abastecido na estrada) • Estado do carro: {Math.round(g.car.condition)}%</p>
+          {g.car.condition < 30 && <Notice tone="warn">Carro com manutenção atrasada: maior risco de quebrar na estrada. Que tal alugar um para essa viagem?</Notice>}
+        </>
+      )}
+      {mode === 'alugado' && rental && (
+        <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • {rental.carName} • devolução {fmtWeekdayDate(rental.returnAt)} {fmtTime(rental.returnAt)} em {rental.dropoff.name}</p>
+      )}
+      {rentalWindowBad && <Notice tone="bad">A viagem termina depois da devolução do carro alugado. Saia mais cedo ou faça uma nova reserva com mais dias.</Notice>}
+      {mode === 'alugar' && (
+        <div className="stack mt" style={{ gap: 10 }}>
+          <div className="field">
+            <label>Retirar em {cityById(from).name}</label>
+            <div className="place-chips">{places.map((p) => <button key={placeKey(p)} className={`chip ${pickup && placeKey(p) === placeKey(pickup) ? 'on' : ''}`} onClick={() => setPlaceK(placeKey(p))}>{placeLabel(p)}</button>)}</div>
+          </div>
+          <div className="tiny muted">
+            🔑 Retirada {fmtWeekdayDate(pickupAt)} {fmtTime(pickupAt)} ({PICKUP_MIN} min antes de sair) • devolução {fmtWeekdayDate(returnAt)} {fmtTime(returnAt)} {dropoff ? `em ${dropoff.name}` : ''}{!back ? ' (só ida: devolve no destino)' : ''}
+          </div>
+          {!dropoff && <Notice tone="warn">Nenhuma locadora recebe o carro em {cityById(to).name}. Adicione a volta para devolver na origem.</Notice>}
+          <div className="rent-pick">
+            {RENTAL_GROUPS.map((grp) => {
+              const q = bestOf(grp.id);
+              return (
+                <button key={grp.id} className={`rent-row ${groupId === grp.id ? 'on' : ''} ${q ? '' : 'off'}`} disabled={!q} onClick={() => setGroupId(grp.id)}>
+                  <span style={{ fontSize: 22 }}>{GROUP_EMOJI[grp.id]}</span>
+                  <span className="grow" style={{ minWidth: 0 }}>
+                    <b className="small">{grp.name}</b>{grp.seats > 5 ? <span className="tiny gold"> • {grp.seats} lugares</span> : null}
+                    <span className="tiny muted ellipsis" style={{ display: 'block' }}>{q ? `${q.company} • ${grp.kmPerL} km/L` : 'esgotado'}</span>
+                  </span>
+                  {q && <RentalBadge companyId={q.companyId} size={24} />}
+                  {q && <span className="right"><b className="gold small">{brl(q.daily)}</b><span className="tiny muted">/dia</span></span>}
+                </button>
+              );
+            })}
+          </div>
+          {passengers > (RENTAL_GROUPS.find((x) => x.id === groupId)?.seats ?? 5) && <Notice tone="warn">Vocês são {passengers}: escolha a minivan.</Notice>}
+          <div className="opt-cards">
+            <button className={`opt-card ${protection === 'basica' ? 'on' : ''}`} onClick={() => setProtection('basica')}><b>Proteção básica</b><span className="tiny muted">Inclusa, com franquia</span></button>
+            <button className={`opt-card ${protection === 'completa' ? 'on' : ''}`} onClick={() => setProtection('completa')}><b>Proteção completa</b><span className="tiny muted">Sem franquia</span></button>
+          </div>
+          {quote && rentPrice && (
+            <div className="price-box" style={{ marginTop: 0 }}>
+              <div className="row between small"><span className="muted">Aluguel ({quote.days} diária{quote.days > 1 ? 's' : ''}, {quote.company})</span><span>{brl(rentPrice.total)}</span></div>
+              <div className="row between small"><span className="muted">Combustível e pedágios ({tripBack ? 'ida e volta' : 'ida'})</span><span>{brl(fuelTotal)}</span></div>
+              <div className="row between small"><span className="muted">Caução (bloqueio no cartão, volta no fim)</span><span>{brl(quote.deposit)}</span></div>
+              <div className="row between"><b>Total</b><b className="gold">{brl(rentPrice.total + fuelTotal)}</b></div>
+            </div>
+          )}
+        </div>
+      )}
       {check && <Notice tone={check.level === 'ok' ? 'good' : check.level === 'apertado' ? 'warn' : 'bad'}>{check.message}</Notice>}
       {(() => { const f = workFit(g, trip.option); return f?.level === 'perde' ? <Notice tone="bad">💼 Ida: {f.detail}</Notice> : null; })()}
       {tripBack && (() => {
@@ -845,9 +967,18 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
         ) : null;
       })()}
       <div className="row wrap mt">
-        <button className="btn primary" onClick={() => run((s) => bookTransport(s, trip.option, { passengers: 1 + companions.length, companions, seats: [], travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture?.id }))}>Confirmar ida</button>
-        {tripBack && <button className="btn" onClick={() => run((s) => bookTransport(s, tripBack.option, { passengers: 1 + companions.length, companions, seats: [], travelClass: '', baggage: '', pay: { type: 'saldo' } }))}>Confirmar volta ({fmtDate(tripBack.option.depart)})</button>}
+        {mode === 'alugar' ? (
+          <button className="btn primary" disabled={!quote || !pickup || !dropoff} onClick={() => quote && pickup && dropoff && run((s) => bookRentalTrip(s, quote, { pickup, dropoff, pickupAt, returnAt, protection, extraDriver: false, pay: { type: 'saldo' } }, [{ from, to, depart: departTs }, ...(backTs ? [{ from: to, to: from, depart: backTs }] : [])], { companions, tripTag: fixture?.id }))}>
+            <KeyRound size={15} /> Alugar e marcar {tripBack ? 'ida e volta' : 'a ida'}
+          </button>
+        ) : (
+          <>
+            <button className="btn primary" onClick={() => run((s) => bookTransport(s, trip.option, { passengers, companions, seats: [], travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture?.id }))}>Confirmar ida</button>
+            {tripBack && <button className="btn" onClick={() => run((s) => bookTransport(s, tripBack.option, { passengers, companions, seats: [], travelClass: '', baggage: '', pay: { type: 'saldo' } }))}>Confirmar volta ({fmtDate(tripBack.option.depart)})</button>}
+          </>
+        )}
       </div>
+      {mode === 'alugar' && <p className="tiny dim">Quer outro horário, outra loja ou ficar mais dias com o carro? Use a aba Aluguel de carro.</p>}
     </Card>
   );
 }

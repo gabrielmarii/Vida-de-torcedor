@@ -158,10 +158,13 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
 
 // ---------- Carro ----------
 
-export function carTrip(s: GameState, fromCityId: string, toCityId: string, depart: number) {
+/** Carro usado na viagem: o próprio (padrão) ou um alugado. */
+export interface TripVehicle { name: string; kmPerL: number; rentalId?: string }
+
+export function carTrip(s: GameState, fromCityId: string, toCityId: string, depart: number, vehicle?: TripVehicle) {
   const km = roadKm(fromCityId, toCityId);
   const car = s.car;
-  const kmPerL = car?.kmPerL ?? 12;
+  const kmPerL = vehicle?.kmPerL ?? car?.kmPerL ?? 12;
   const liters = km / kmPerL;
   const fuel = Math.round(liters * FUEL_PRICE);
   const states = [cityById(fromCityId).state, cityById(toCityId).state];
@@ -170,9 +173,9 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
   const stops = Math.floor(km / 250);
   const dur = r5((km / 82) * 60 + stops * 30);
   const option: TransportOption = {
-    id: `C-${fromCityId}-${toCityId}-${depart}`,
+    id: `C-${fromCityId}-${toCityId}-${depart}${vehicle?.rentalId ? `-${vehicle.rentalId}` : ''}`,
     mode: 'carro',
-    company: car ? car.name : 'Carro próprio',
+    company: vehicle ? vehicle.name : car ? car.name : 'Carro próprio',
     code: 'Rodovia',
     fromCity: fromCityId,
     toCity: toCityId,
@@ -182,12 +185,13 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
     arrive: depart + dur * MIN,
     legs: [{ from: cityById(fromCityId).name, to: cityById(toCityId).name, depart, arrive: depart + dur * MIN }],
     price: fuel + tolls,
-    category: 'Carro',
+    category: vehicle?.rentalId ? 'Carro alugado' : 'Carro',
     stops: Array.from({ length: Math.min(stops, 5) }, (_, k) => `Parada para descanso ${k + 1}`),
     seatsTotal: 5,
     seatsTaken: [],
     transferMin: 15,
     distanceKm: km,
+    ...(vehicle?.rentalId ? { rentalId: vehicle.rentalId } : {}),
   };
   return { option, km, fuel, tolls, liters, durationMin: dur };
 }

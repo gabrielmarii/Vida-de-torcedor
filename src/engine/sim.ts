@@ -19,6 +19,7 @@ import { ticketPlace } from './stadium';
 import { buildLive } from './live';
 import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 import { runScheduledVisit, tourismOnArrive } from './tourism';
+import { ensureRentals, processRentals } from './rental';
 
 export const STEP = 15 * MIN;
 
@@ -168,12 +169,16 @@ function departBooking(s: GameState, b: TravelBooking) {
     if (r.chance(0.05)) { const d = r.int(60, 200); delay += d; inc.push(`Problema mecânico: troca de ônibus (+${d} min)`); }
   } else if (o.mode === 'carro') {
     if (r.chance(0.3)) { const d = r.int(10, 90); delay += d; inc.push(`Trânsito na rodovia: +${d} min`); }
-    if (s.car && s.car.condition < 30 && r.chance(0.25)) { const d = r.int(60, 240); delay += d; inc.push(`Carro quebrou! Guincho e mecânico (+${d} min, R$ 450)`); chargeAny(s, 450, 'transporte', 'Socorro mecânico na estrada'); }
+    if (o.rentalId && r.chance(0.03)) { const d = r.int(30, 70); delay += d; inc.push(`Pneu furado no carro alugado: troca pelo estepe (+${d} min)`); }
+    if (s.car && !o.rentalId && s.car.condition < 30 && r.chance(0.25)) { const d = r.int(60, 240); delay += d; inc.push(`Carro quebrou! Guincho e mecânico (+${d} min, R$ 450)`); chargeAny(s, 450, 'transporte', 'Socorro mecânico na estrada'); }
   }
   b.delayMin = delay;
   b.incidents.push(...inc);
   b.status = 'em-andamento';
-  b.actualDepart = o.depart + (o.mode === 'aviao' ? delay : 0) * MIN;
+  // carro: se você chegou atrasado ao ponto de partida, a saída é quando você chega
+  const wait = o.mode === 'carro' ? Math.max(0, Math.round((s.now - o.depart) / MIN)) : 0;
+  if (wait >= 15) { delay += wait; inc.push(`Saída adiada: você só pegou a estrada às ${fmtTime(s.now)}`); }
+  b.actualDepart = o.depart + (o.mode === 'aviao' ? delay : wait >= 15 ? wait : 0) * MIN;
   b.actualArrive = o.arrive + delay * MIN;
   s.location.transit = b.id;
   if (inc.length) notify(s, `Imprevisto na ${MODE_NAME[o.mode]}`, inc.join(' • ') + ` Nova chegada: ${fmtDateTime(b.actualArrive)}.`, 'viagem');
@@ -185,7 +190,9 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   b.status = 'concluida';
   s.location.transit = null;
   s.location.cityId = o.toCity;
-  if (o.mode === 'carro' && s.car) {
+  const rental = o.rentalId ? ensureRentals(s).find((x) => x.id === o.rentalId) : undefined;
+  if (rental) rental.kmDriven += o.distanceKm;
+  else if (o.mode === 'carro' && s.car) {
     s.car.km += o.distanceKm;
     s.car.condition = clamp(s.car.condition - o.distanceKm / 450);
   }
@@ -202,7 +209,15 @@ function arriveBooking(s: GameState, b: TravelBooking) {
 function processTravel(s: GameState, t0: number, t1: number) {
   const list = [...s.bookings].sort((a, b) => a.option.depart - b.option.depart);
   for (const b of list) {
-    if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
+    if (b.status === 'confirmada' && b.option.mode === 'carro' && b.option.depart <= t1) {
+      // De carro dá para sair um pouco depois: espera você chegar (voo atrasado,
+      // retirada do carro alugado) por até 12h antes de dar a viagem como perdida.
+      const rental = b.option.rentalId ? ensureRentals(s).find((x) => x.id === b.option.rentalId) : undefined;
+      const ready = s.location.cityId === b.option.fromCity && !s.location.transit && (!rental || rental.status === 'ativa') && (!s.activity || s.activity.kind !== 'locadora' || s.activity.until <= t1);
+      if (ready || t1 - b.option.depart >= 12 * HOUR) departBooking(s, b);
+      else if (b.option.depart > t0) notify(s, 'Saída de carro adiada', `Você ainda não está pronto para sair de ${cityById(b.option.fromCity).name}. A viagem começa assim que você chegar${rental && rental.status === 'reservada' ? ' e retirar o carro' : ''}.`, 'viagem');
+      continue;
+    } else if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
     if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
     // lembrete de check-in
     if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {
@@ -210,6 +225,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
       if (open > t0 && open <= t1) notify(s, 'Check-in aberto', `Faça o check-in do voo ${b.option.code} (${fmtDateTime(b.option.depart)}).`, 'viagem');
     }
   }
+  processRentals(s, t0, t1);
   for (const st of s.stays) {
     if (st.status === 'reservada' && st.checkIn <= t1) st.status = 'ativa';
     if (st.status === 'ativa' && st.checkOut <= t1) st.status = 'concluida';
