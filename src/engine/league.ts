@@ -2,7 +2,7 @@ import { CLUBS, clubById, isRival } from '../data/clubs';
 import { FIRST_M, LAST, NICK } from '../data/names';
 import { createRng, hashSeed, poisson, type Rng } from './rng';
 import { DAY, HOUR, MIN, mk, weekday } from './time';
-import type { Fixture, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
+import type { Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
 import { R, clamp, uid } from './util';
 
 const POS_PLAN: [SquadPlayer['pos'], number][] = [['GOL', 3], ['ZAG', 4], ['LAT', 4], ['VOL', 3], ['MEI', 4], ['ATA', 5]];
@@ -176,7 +176,8 @@ function scorer(rng: Rng, squad: SquadPlayer[]) {
   return squad[squad.length - 1];
 }
 
-export function simulateFixture(s: GameState, f: Fixture) {
+/** Sorteia o resultado da partida sem aplicá-lo (usado também no jogo ao vivo). */
+export function rollOutcome(s: GameState, f: Fixture): FixtureOutcome {
   const r = R(s);
   const L = s.league;
   const hs = L.strength[f.home];
@@ -188,11 +189,12 @@ export function simulateFixture(s: GameState, f: Fixture) {
   hg = Math.min(hg, 7);
   ag = Math.min(ag, 7);
   const events: MatchEvent[] = [];
+  const scorers: string[] = [];
   const addGoals = (n: number, side: 'home' | 'away') => {
     const squad = L.squads[side === 'home' ? f.home : f.away];
     for (let i = 0; i < n; i++) {
       const p = scorer(r, squad);
-      p.goals += 1;
+      scorers.push(p.id);
       events.push({ minute: r.int(1, 94), type: r.chance(0.1) ? 'penalti' : 'gol', side, player: p.name });
     }
   };
@@ -204,17 +206,30 @@ export function simulateFixture(s: GameState, f: Fixture) {
     events.push({ minute: r.int(5, 90), type: r.chance(0.08) ? 'vermelho' : 'amarelo', side, player: r.pick(squad).name });
   }
   events.sort((a, b) => a.minute - b.minute);
-  f.hg = hg;
-  f.ag = ag;
-  f.events = events;
-  f.played = true;
-  f.attendance = Math.round(clubById(f.home).capacity * (0.55 + r.next() * 0.43));
+  const attendance = Math.round(clubById(f.home).capacity * (0.55 + r.next() * 0.43));
+  let pens: [number, number] | undefined;
   if (f.comp === 'copa' && hg === ag) {
     let ph = r.int(2, 5);
     let pa = r.int(2, 5);
     if (ph === pa) r.chance(0.5) ? ph++ : pa++;
-    f.pens = [ph, pa];
+    pens = [ph, pa];
   }
+  return { hg, ag, events, pens, attendance, scorers };
+}
+
+/** Grava o resultado na partida e aplica efeitos (artilharia, moral, diretoria). */
+export function applyOutcome(s: GameState, f: Fixture, o: FixtureOutcome) {
+  const L = s.league;
+  for (const id of o.scorers) {
+    const p = L.squads[f.home]?.find((x) => x.id === id) ?? L.squads[f.away]?.find((x) => x.id === id);
+    if (p) p.goals += 1;
+  }
+  f.hg = o.hg;
+  f.ag = o.ag;
+  f.events = o.events;
+  f.played = true;
+  f.attendance = o.attendance;
+  if (o.pens) f.pens = o.pens;
   // moral/forma: vitórias aumentam levemente a força
   const winner = matchWinner(f);
   if (winner) {
@@ -224,6 +239,16 @@ export function simulateFixture(s: GameState, f: Fixture) {
     L.boardApproval[winner] = clamp(L.boardApproval[winner] + 1.5);
     L.boardApproval[loser] = clamp(L.boardApproval[loser] - 2);
   }
+}
+
+export function simulateFixture(s: GameState, f: Fixture) {
+  if (f.live) {
+    const o = f.live.outcome;
+    delete f.live;
+    applyOutcome(s, f, o);
+    return;
+  }
+  applyOutcome(s, f, rollOutcome(s, f));
 }
 
 export function matchWinner(f: Fixture): string | null {

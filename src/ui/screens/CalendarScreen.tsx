@@ -4,7 +4,6 @@ import { useGame } from '../../store/gameStore';
 import { AGENDA_COLORS, agenda, type AgendaItem } from '../../engine/calendar';
 import { DAY, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtTime, mk, startOfDay, weekday, MIN } from '../../engine/time';
 import { addCommitment, removeCommitment } from '../../engine/actions';
-import { advance } from '../../engine/sim';
 import { Card, Modal, Seg } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
@@ -17,7 +16,7 @@ const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
 
 export function CalendarScreen() {
   const g = useGame((s) => s.game)!;
-  const act = useGame((s) => s.act);
+  const skipTo = useGame((s) => s.skipTo);
   const run = useGame((s) => s.run);
   const [view, setView] = useState<View>('mes');
   const [sel, setSel] = useState(startOfDay(g.now));
@@ -64,7 +63,7 @@ export function CalendarScreen() {
       <div className="row wrap">
         <button className="btn sm" onClick={() => setSel(today)}>Hoje</button>
         <button className="btn sm" onClick={() => setAdding(true)}><Plus size={14} /> Compromisso</button>
-        {sel > today && <button className="btn sm" onClick={() => act((s) => advance(s, (sel + 7 * 60 * MIN - s.now) / MIN))}>⏩ Avançar até {fmtDate(sel)} 7h</button>}
+        {sel > today && <button className="btn sm" onClick={() => skipTo(sel + 7 * 60 * MIN, `Até ${fmtDate(sel)} 7h`)}>⏩ Avançar até {fmtDate(sel)} 7h</button>}
       </div>
 
       {conflicts.length > 0 && (

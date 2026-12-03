@@ -16,6 +16,7 @@ import type { Fixture, GameState, MatchLogEntry, TravelBooking, TxCategory } fro
 import { R, brl, clamp, notify, uid } from './util';
 import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
 import { ticketPlace } from './stadium';
+import { buildLive } from './live';
 
 export const STEP = 15 * MIN;
 
@@ -25,8 +26,8 @@ export function chargeAny(s: GameState, amount: number, cat: TxCategory, desc: s
   return charge(s, amount, cat, desc, { type: 'credito', installments: 1 }).ok;
 }
 
-export function startActivity(s: GameState, kind: string, label: string, minutes: number) {
-  s.activity = { kind, label, start: s.now, until: s.now + minutes * MIN };
+export function startActivity(s: GameState, kind: string, label: string, minutes: number, timed = false) {
+  s.activity = { kind, label, start: s.now, until: s.now + minutes * MIN, ...(timed ? { timed: true } : {}) };
 }
 
 export const stayAt = (s: GameState, cityId: string, t: number) =>
@@ -221,6 +222,7 @@ function lastArrivalInto(s: GameState, cityId: string, before: number) {
 
 function onKickoff(s: GameState, f: Fixture) {
   const my = s.character.clubId;
+  f.live = buildLive(s, f);
   const stadiumCity = clubById(f.home).cityId;
   const ticket = s.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
   const entry: MatchLogEntry = { fixtureId: f.id, how: 'perdeu', t: s.now };
@@ -453,10 +455,17 @@ export function advance(s: GameState, minutes: number, stopOnEvent = true) {
   }
 }
 
-/** Executa uma ação que consome tempo (o relógio avança durante a ação). */
+/**
+ * Inicia uma ação que consome tempo. O relógio NÃO salta: a interface
+ * acelera o tempo até o fim da atividade (com a janelinha de progresso).
+ */
 export function doTimedAction(s: GameState, kind: string, label: string, minutes: number) {
-  startActivity(s, kind, label, minutes);
-  advance(s, minutes, false);
+  startActivity(s, kind, label, minutes, true);
+}
+
+/** Termina na hora a atividade em andamento (usado antes de começar outra). */
+export function finishActivity(s: GameState) {
+  if (s.activity?.timed && s.activity.until > s.now) advance(s, (s.activity.until - s.now) / MIN, false);
 }
 
 export const minutesToNextMorning = (s: GameState) => {

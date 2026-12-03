@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Bell, Briefcase, CalendarDays, Home, Pause, Play, Plane, ShoppingBag, SkipForward, Trophy, User, Users, Wallet, FastForward, Clock } from 'lucide-react';
-import { useGame, SPEED_LABEL, type Speed } from '../store/gameStore';
+import { Briefcase, CalendarDays, Home, Plane, ShoppingBag, Trophy, User, Users, Wallet } from 'lucide-react';
+import { useGame, TICK_MS } from '../store/gameStore';
 import { useNav, type TabId } from './nav';
 import { CharacterCreation } from './screens/CharacterCreation';
 import { HomeScreen } from './screens/HomeScreen';
@@ -15,12 +15,8 @@ import { ProfileScreen } from './screens/ProfileScreen';
 import { EventModal } from './components/EventModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { clubById } from '../data/clubs';
-import { cityById } from '../data/cities';
-import { WEEKDAYS_SHORT, fmtDate, fmtTime, weekday } from '../engine/time';
-import { brl } from '../engine/util';
-import { statusAt } from '../engine/sim';
-import { advance } from '../engine/sim';
-import { minutesToNext } from '../engine/calendar';
+import { NowWidget, TopBar } from './components/TimeControls';
+import { LiveMatchHost } from './components/LiveMatch';
 
 const NAV: { id: TabId; label: string; icon: typeof Home }[] = [
   { id: 'inicio', label: 'Início', icon: Home },
@@ -40,7 +36,7 @@ export function App() {
   const clubId = game?.character.clubId;
 
   useEffect(() => {
-    const id = setInterval(tick, 1000);
+    const id = setInterval(tick, TICK_MS);
     return () => clearInterval(id);
   }, [tick]);
 
@@ -90,6 +86,8 @@ function GameShell() {
           </button>
         ))}
       </nav>
+      <NowWidget />
+      <LiveMatchHost />
       <EventModal />
       {notifOpen && <NotificationsPanel onClose={() => setNotifOpen(false)} />}
       <div className="toasts">
@@ -101,40 +99,3 @@ function GameShell() {
   );
 }
 
-const STATUS_LABEL = { trabalho: '💼 Trabalhando', sono: '😴 Dormindo', transito: '🧳 Em trânsito', atividade: '⏳ Ocupado', livre: '🙂 Livre' };
-
-function TopBar({ onBell }: { onBell: () => void }) {
-  const g = useGame((s) => s.game)!;
-  const speed = useGame((s) => s.speed);
-  const setSpeed = useGame((s) => s.setSpeed);
-  const act = useGame((s) => s.act);
-  const unread = g.notifications.filter((n) => !n.read).length;
-  const st = statusAt(g);
-  const label = g.activity && g.activity.until > g.now ? `⏳ ${g.activity.label}` : st.absentFromWork ? '⚠️ Faltando ao trabalho' : STATUS_LABEL[st.status];
-  const speeds: Speed[] = [1, 2, 3];
-  return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <div className="clock grow">
-          <span className="time">{fmtTime(g.now)} <span className="small muted" style={{ fontWeight: 500 }}>{WEEKDAYS_SHORT[weekday(g.now)]}, {fmtDate(g.now)}</span></span>
-          <span className="date row" style={{ gap: 6 }}>
-            <span className="status-pill">{label}</span>
-            <span className="hide-sm">📍 {cityById(g.location.cityId).name}</span>
-          </span>
-        </div>
-        <span className="gold bold hide-sm" style={{ fontFamily: 'Rubik' }}>{brl(g.finance.balance)}</span>
-        <div className="speed">
-          <button className={`icon-btn ${speed === 0 ? 'on' : ''}`} title="Pausar" onClick={() => setSpeed(0)}><Pause size={16} /></button>
-          {speeds.map((sp) => (
-            <button key={sp} className={`icon-btn ${speed === sp ? 'on' : ''} ${sp > 1 ? 'hide-sm' : ''}`} title={`Velocidade ${SPEED_LABEL[sp]}`} onClick={() => setSpeed(sp)}>
-              {sp === 1 ? <Play size={16} /> : sp === 2 ? <FastForward size={16} /> : <span className="tiny bold">12x</span>}
-            </button>
-          ))}
-          <button className="icon-btn" title="Avançar 1 hora" onClick={() => act((s) => advance(s, 60))}><Clock size={16} /></button>
-          <button className="icon-btn" title="Avançar até o próximo compromisso" onClick={() => act((s) => advance(s, minutesToNext(s)))}><SkipForward size={16} /></button>
-          <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
-        </div>
-      </div>
-    </header>
-  );
-}

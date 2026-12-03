@@ -236,6 +236,36 @@ export interface Fixture {
   events: MatchEvent[];
   broadcast: string[];
   attendance?: number;
+  /** Partida do seu time em andamento: resultado já sorteado, revelado minuto a minuto. */
+  live?: LiveMatch;
+}
+
+export interface FixtureOutcome {
+  hg: number;
+  ag: number;
+  events: MatchEvent[];
+  pens?: [number, number];
+  attendance: number;
+  scorers: string[];
+}
+
+export type LiveKind =
+  | 'apito' | 'gol' | 'penalti' | 'amarelo' | 'vermelho' | 'chance' | 'trave' | 'defesa'
+  | 'escanteio' | 'falta' | 'impedimento' | 'substituicao' | 'var' | 'intervalo' | 'fim';
+
+export interface LiveItem {
+  minute: number; // minuto de jogo (pode passar de 90 nos acréscimos)
+  at: number; // minutos reais desde o apito inicial
+  kind: LiveKind;
+  side?: 'home' | 'away';
+  text: string;
+  score?: [number, number]; // placar depois do lance (gols)
+}
+
+export interface LiveMatch {
+  outcome: FixtureOutcome;
+  feed: LiveItem[];
+  stats: { possHome: number; shots: [number, number]; onTarget: [number, number]; corners: [number, number] };
 }
 
 export interface SquadPlayer {
@@ -471,6 +501,8 @@ export interface Activity {
   label: string;
   start: number;
   until: number;
+  /** ação que consome tempo iniciada pelo jogador (o relógio acelera até o fim) */
+  timed?: boolean;
 }
 
 export interface MatchLogEntry {

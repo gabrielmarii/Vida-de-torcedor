@@ -1,33 +1,55 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Bus, Car, Hotel, Plane, Route, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bus, Car, Clock, Hotel, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
 import { clubById } from '../../data/clubs';
 import { AIRLINES, BAGGAGE, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../../data/companies';
 import { CARS, FUEL_PRICE } from '../../data/lifestyle';
-import { DAY, HOUR, MIN, dayKey, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtWeekdayDate, startOfDay } from '../../engine/time';
+import { DAY, HOUR, MIN, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtWeekdayDate, startOfDay, weekday } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { STADIUM_BASE_MIN, bookingLabel, caravansFor, carTrip, checkArrival, recommendModes, searchBuses, searchFlights, urbanCost } from '../../engine/travel';
+import { STADIUM_BASE_MIN, caravansFor, carTrip, checkArrival, recommendModes, searchBuses, searchFlights, urbanCost } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
 import { bookStay, bookTransport, buyCar, cancelBooking, cancelStay, checkIn, maintainCar, rebook, refuel, sellCar, transportTotal } from '../../engine/actions';
 import { clubFixtures } from '../../engine/league';
+import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
-import type { Fixture, Stay, TransportOption } from '../../engine/types';
-import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
+import type { Fixture, Stay, TransportOption, TravelBooking } from '../../engine/types';
+import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 
 type Sub = 'planejar' | 'minhas' | 'hospedagem' | 'carro';
+type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
+
+const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
 
 export function TravelScreen() {
   const nav = useNav();
+  const g = useGame((s) => s.game)!;
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'planejar');
+  const upcomingTrips = g.bookings.filter((b) => b.status === 'confirmada' || b.status === 'em-andamento' || b.status === 'remarcar').length;
+  const activeStays = g.stays.filter((st) => st.status === 'reservada' || st.status === 'ativa').length;
+  const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
+    { id: 'planejar', label: 'Passagens', icon: Plane },
+    { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
+    { id: 'hospedagem', label: 'Hospedagem', icon: Hotel, badge: activeStays },
+    { id: 'carro', label: 'Carro e apps', icon: Car },
+  ];
   return (
     <div className="stack">
-      <div className="row between wrap">
-        <h2 style={{ fontSize: 24 }}>Viagens</h2>
-        <SimTag>companhias reais • horários e preços simulados</SimTag>
+      <div className="travel-head">
+        <div>
+          <h2>Viagens</h2>
+          <div className="small muted">Passagens, hotéis e estrada para seguir o time onde ele for.</div>
+        </div>
+        <SimTag>companhias reais • preços simulados</SimTag>
       </div>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'planejar', label: 'Planejar' }, { id: 'minhas', label: 'Minhas viagens' }, { id: 'hospedagem', label: 'Hospedagem' }, { id: 'carro', label: 'Carro e apps' }]} />
+      <div className="pill-tabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" className={sub === t.id ? 'on' : ''} onClick={() => setSub(t.id)}>
+            <t.icon size={16} /> {t.label}{t.badge ? <span className="pill-badge">{t.badge}</span> : null}
+          </button>
+        ))}
+      </div>
       {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} />}
       {sub === 'minhas' && <MyTrips />}
       {sub === 'hospedagem' && <Lodging />}
@@ -36,9 +58,69 @@ export function TravelScreen() {
   );
 }
 
-// ---------- Planejador inteligente ----------
+// ---------- Helpers visuais ----------
 
-type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
+const termCode = (o: TransportOption, side: 'from' | 'to') => {
+  const t = side === 'from' ? o.fromTerminal : o.toTerminal;
+  if (o.mode === 'aviao') return t.slice(0, 3);
+  return cityById(side === 'from' ? o.fromCity : o.toCity).name;
+};
+
+const carrierColor = (o: TransportOption) =>
+  o.mode === 'aviao' ? AIRLINES.find((a) => a.name === o.company)?.color ?? 'var(--accent)'
+    : o.mode === 'onibus' ? BUS_COMPANIES.find((c) => c.name === o.company)?.color ?? 'var(--accent)'
+      : o.mode === 'caravana' ? 'var(--club)' : '#4a6178';
+
+function Carrier({ o, size = 38 }: { o: TransportOption; size?: number }) {
+  const al = AIRLINES.find((a) => a.name === o.company);
+  const label = o.mode === 'aviao' ? al?.code ?? '✈' : o.mode === 'onibus' ? o.company.replace('Viação ', '').slice(0, 2).toUpperCase() : MODE_ICON[o.mode];
+  return <span className="carrier" style={{ width: size, height: size, background: carrierColor(o) }}>{label}</span>;
+}
+
+function ArrivalBadge({ o, fixture }: { o: TransportOption; fixture: Fixture | null }) {
+  if (!fixture || o.toCity !== clubById(fixture.home).cityId || o.depart > fixture.kickoff) return null;
+  const c = checkArrival(o.arrive, o.transferMin, fixture);
+  return <span className={`chip tiny ${c.level === 'ok' ? 'good' : c.level === 'apertado' ? 'warn' : 'bad'}`}>{c.level === 'ok' ? '✓ chega a tempo do jogo' : c.level === 'apertado' ? '⚠ chegada apertada' : '✕ chega após o início'}</span>;
+}
+
+/** Cartão de resultado (voo/ônibus) no estilo de app de passagens. */
+function TripCard({ o, fixture, onPick, tags = [] }: { o: TransportOption; fixture: Fixture | null; onPick: () => void; tags?: string[] }) {
+  const g = useGame((s) => s.game)!;
+  const past = o.depart <= g.now;
+  const days = Math.round((startOfDay(o.arrive) - startOfDay(o.depart)) / DAY);
+  const free = o.seatsTotal - o.seatsTaken.length;
+  return (
+    <button className={`trip-card ${past ? 'past' : ''}`} disabled={past} onClick={onPick} style={{ ['--c' as string]: carrierColor(o) }}>
+      <div className="trip-top">
+        <Carrier o={o} size={30} />
+        <span className="small bold grow ellipsis">{o.company}</span>
+        {tags.map((t) => <span key={t} className={`chip tiny ${t === 'Mais barato' ? 'good' : 'gold'}`}>{t}</span>)}
+      </div>
+      <div className="trip-line">
+        <div className="tl-end">
+          <b>{fmtTime(o.depart)}</b>
+          <span className="ellipsis">{termCode(o, 'from')}</span>
+        </div>
+        <div className="tl-mid">
+          <span className="tiny muted">{fmtDuration((o.arrive - o.depart) / MIN)}</span>
+          <div className="tl-track"><i /><span>{MODE_ICON[o.mode]}</span><i /></div>
+          <span className={`tiny ${o.stops.length ? 'warn' : 'good'}`}>{o.mode === 'aviao' ? (o.legs.length > 1 ? `1 conexão • ${o.legs[0].to}` : 'Direto') : o.stops.length ? `${o.stops.length} parada(s)` : 'Direto'}</span>
+        </div>
+        <div className="tl-end right">
+          <b>{fmtTime(o.arrive)}{days > 0 && <sup className="warn">+{days}</sup>}</b>
+          <span className="ellipsis">{termCode(o, 'to')}</span>
+        </div>
+      </div>
+      <div className="trip-foot">
+        <span className="tiny muted ellipsis grow">{o.category}{o.mode === 'onibus' ? '' : ` • ${o.code}`}{free < 15 ? ` • só ${free} lugares` : ''}</span>
+        <ArrivalBadge o={o} fixture={fixture} />
+        <span className="trip-price"><small>por pessoa</small>{brl(o.price)}</span>
+      </div>
+    </button>
+  );
+}
+
+// ---------- Planejador ----------
 
 function Planner({ initialFixture }: { initialFixture?: string }) {
   const g = useGame((s) => s.game)!;
@@ -50,7 +132,10 @@ function Planner({ initialFixture }: { initialFixture?: string }) {
   const [to, setTo] = useState(fixture ? clubById(fixture.home).cityId : CITIES.find((c) => c.id !== g.location.cityId)!.id);
   const [goDate, setGoDate] = useState(dayKey(fixture ? fixture.kickoff - (roadKm(g.location.cityId, clubById(fixture.home).cityId) > 600 ? DAY : 0) : g.now + 2 * DAY));
   const [backDate, setBackDate] = useState(fixture ? dayKey(fixture.kickoff + DAY) : '');
-  const [mode, setMode] = useState<Mode>('aviao');
+  const [mode, setMode] = useState<Mode>(() => {
+    const rec = recommendModes(g.location.cityId, fixture ? clubById(fixture.home).cityId : to);
+    return rec.primary === 'onibus' ? 'onibus' : rec.primary === 'carro' ? (g.car ? 'carro' : 'onibus') : 'aviao';
+  });
   const [pax, setPax] = useState(1);
   const [companions, setCompanions] = useState<string[]>([]);
 
@@ -71,53 +156,112 @@ function Planner({ initialFixture }: { initialFixture?: string }) {
   const km = roadKm(from, to);
   const goTs = Date.parse(goDate + 'T00:00:00Z');
   const backTs = backDate ? Date.parse(backDate + 'T00:00:00Z') : null;
+  const today = dayKey(g.now);
+  const fc = cityById(from);
+  const tc = cityById(to);
+
+  // "a partir de" para cada meio de transporte
+  const summary = useMemo(() => {
+    if (from === to) return null;
+    const fl = searchFlights(from, to, goTs, g.now);
+    const bu = searchBuses(from, to, goTs, g.now);
+    const minP = (l: TransportOption[]) => (l.length ? Math.min(...l.map((o) => o.price)) : null);
+    const minD = (l: TransportOption[]) => (l.length ? Math.min(...l.map((o) => o.arrive - o.depart)) / MIN : null);
+    const car = carTrip(g, from, to, goTs + 8 * HOUR);
+    const cv = fixture ? caravansFor(g, fixture) : [];
+    return {
+      aviao: { price: minP(fl), dur: minD(fl), n: fl.length },
+      onibus: { price: minP(bu), dur: minD(bu), n: bu.length },
+      carro: { price: g.car ? car.fuel + car.tolls : null, dur: car.durationMin, n: g.car ? 1 : 0 },
+      caravana: { price: minP(cv), dur: minD(cv), n: cv.length },
+    };
+  }, [from, to, goTs, dayKey(g.now), fixture?.id, !!g.car]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const MODES: { id: Mode; name: string; icon: typeof Plane }[] = [
+    { id: 'aviao', name: 'Avião', icon: Plane },
+    { id: 'onibus', name: 'Ônibus', icon: Bus },
+    { id: 'carro', name: 'Carro', icon: Car },
+    { id: 'caravana', name: 'Caravana', icon: Users },
+  ];
 
   return (
     <div className="stack">
-      <Card title="Para onde vamos?" icon={<Route size={20} />}>
-        <div className="stack">
-          <div className="field">
-            <label>Acompanhar um jogo (opcional)</label>
-            <select className="input" value={fixtureId} onChange={(e) => pickFixture(e.target.value)}>
-              <option value="">— Viagem livre —</option>
-              {fixtures.map((f) => <option key={f.id} value={f.id}>{clubById(f.home).short} x {clubById(f.away).short} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</option>)}
-            </select>
-          </div>
-          <div className="grid g2 collapse">
-            <div className="field"><label>Origem</label>
-              <select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} – {c.state}</option>)}</select>
-            </div>
-            <div className="field"><label>Destino</label>
-              <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} – {c.state}</option>)}</select>
-            </div>
-          </div>
-          <div className="grid g3 collapse">
-            <div className="field"><label>Ida</label><input className="input" type="date" value={goDate} min={dayKey(g.now)} onChange={(e) => setGoDate(e.target.value)} /></div>
-            <div className="field"><label>Volta (opcional)</label><input className="input" type="date" value={backDate} min={goDate} onChange={(e) => setBackDate(e.target.value)} /></div>
-            <div className="field"><label>Passageiros</label><select className="input" value={pax} onChange={(e) => { setPax(Number(e.target.value)); setCompanions(companions.slice(0, Number(e.target.value) - 1)); }}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></div>
-          </div>
-          {pax > 1 && <div className="field"><label>Quem vai com você</label><PeoplePicker value={companions} onChange={setCompanions} max={pax - 1} /></div>}
-          {from !== to && (
-            <Notice icon={<span>🧠</span>}>
-              <b>{rec.text}</b>
-              <div className="tiny muted mt">Distância rodoviária estimada: {km} km • de carro ~{fmtDuration((km / 82) * 60)} • de ônibus ~{fmtDuration((km / 68) * 60)} • de avião ~{fmtDuration(km / 1.25 / 12.5 + 40)} de voo.</div>
-              {fixture && <div className="tiny mt">Jogo: {fmtDateTime(fixture.kickoff)} no {clubById(fixture.home).stadium}. O sistema verifica se a chegada + deslocamento ao estádio acontece antes do apito.</div>}
-            </Notice>
-          )}
-          {from === to && <Notice tone="warn">Origem e destino iguais. Para ir ao estádio na mesma cidade, escolha o transporte urbano na compra do ingresso.</Notice>}
+      <div className="search-hero">
+        <div className="field">
+          <label>⚽ Seguir um jogo do {clubById(my).short}</label>
+          <select className="input" value={fixtureId} onChange={(e) => pickFixture(e.target.value)}>
+            <option value="">Viagem livre (sem jogo)</option>
+            {fixtures.map((f) => <option key={f.id} value={f.id}>{clubById(f.home).short} x {clubById(f.away).short} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</option>)}
+          </select>
         </div>
-      </Card>
+        <div className="route-box">
+          <label className="route-end">
+            <span className="tiny muted upper">De</span>
+            <b className="ellipsis">{fc.name}</b>
+            <span className="tiny muted ellipsis">{fc.state} • {fc.airports.map((a) => a.code).join(' · ')}</span>
+            <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Origem">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} – {c.state}</option>)}</select>
+          </label>
+          <button className="swap" onClick={() => { setFrom(to); setTo(from); }} aria-label="Inverter origem e destino"><ArrowLeftRight size={16} /></button>
+          <label className="route-end right">
+            <span className="tiny muted upper">Para</span>
+            <b className="ellipsis">{tc.name}</b>
+            <span className="tiny muted ellipsis">{tc.state} • {tc.airports.map((a) => a.code).join(' · ')}</span>
+            <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="Destino">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} – {c.state}</option>)}</select>
+          </label>
+        </div>
+        <div className="date-row">
+          <label className="date-tile">
+            <span className="tiny muted upper">Ida</span>
+            <b>{fmtWeekdayDate(goTs)}</b>
+            <input type="date" value={goDate} min={today} onChange={(e) => e.target.value && setGoDate(e.target.value)} />
+          </label>
+          <label className="date-tile">
+            <span className="tiny muted upper">Volta</span>
+            <b>{backTs ? fmtWeekdayDate(backTs) : 'Só ida'}</b>
+            <input type="date" value={backDate} min={goDate} onChange={(e) => setBackDate(e.target.value)} />
+          </label>
+          <div className="date-tile pax">
+            <span className="tiny muted upper">Pessoas</span>
+            <div className="stepper">
+              <button onClick={() => { const n = Math.max(1, pax - 1); setPax(n); setCompanions(companions.slice(0, n - 1)); }} aria-label="Menos"><Minus size={14} /></button>
+              <b>{pax}</b>
+              <button onClick={() => setPax(Math.min(6, pax + 1))} aria-label="Mais"><Plus size={14} /></button>
+            </div>
+          </div>
+        </div>
+        {backDate && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setBackDate('')}>Remover volta</button>}
+        {pax > 1 && <div className="field"><label>Quem vai com você</label><PeoplePicker value={companions} onChange={setCompanions} max={pax - 1} /></div>}
+      </div>
 
-      {from !== to && (
+      {from === to && <Notice tone="warn">Origem e destino iguais. Para ir ao estádio na mesma cidade, escolha o transporte urbano na compra do ingresso.</Notice>}
+
+      {from !== to && summary && (
         <>
-          <Seg value={mode} onChange={setMode} options={[
-            { id: 'aviao', label: <span className="row" style={{ gap: 6 }}><Plane size={15} />Avião</span> },
-            { id: 'onibus', label: <span className="row" style={{ gap: 6 }}><Bus size={15} />Ônibus</span> },
-            { id: 'carro', label: <span className="row" style={{ gap: 6 }}><Car size={15} />Carro</span> },
-            { id: 'caravana', label: <span className="row" style={{ gap: 6 }}><Users size={15} />Caravana</span> },
-          ]} />
-          {mode === 'aviao' && <FlightSearch from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} />}
-          {mode === 'onibus' && <BusSearch from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} />}
+          <div className="reco">
+            <span className="reco-ico">🧠</span>
+            <div className="grow">
+              <div className="small bold">{rec.text}</div>
+              <div className="tiny muted">{km} km de estrada{fixture ? ` • jogo ${fmtWeekdayDate(fixture.kickoff)} às ${fmtTime(fixture.kickoff)} no ${clubById(fixture.home).stadium}` : ''}</div>
+            </div>
+          </div>
+          <div className="mode-cards">
+            {MODES.map((m) => {
+              const info = summary[m.id];
+              const off = info.n === 0;
+              return (
+                <button key={m.id} className={`mode-card ${mode === m.id ? 'on' : ''} ${off ? 'off' : ''}`} onClick={() => setMode(m.id)}>
+                  <m.icon size={20} />
+                  <b>{m.name}</b>
+                  <span className="tiny">{off ? (m.id === 'carro' ? 'sem carro' : m.id === 'caravana' ? (fixture ? 'indisponível' : 'escolha um jogo') : 'sem opções') : `a partir de ${brl(info.price!)}`}</span>
+                  {!off && info.dur && <span className="tiny muted"><Clock size={10} /> {fmtDuration(info.dur)}</span>}
+                  {rec.primary === m.id && <i className="rec-flag">indicado</i>}
+                </button>
+              );
+            })}
+          </div>
+          {(mode === 'aviao' || mode === 'onibus') && (
+            <Results mode={mode} from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} onDate={(t) => setGoDate(dayKey(t))} />
+          )}
           {mode === 'carro' && <CarPlan from={from} to={to} date={goTs} back={backTs} companions={companions} fixture={fixture} />}
           {mode === 'caravana' && <Caravans fixture={fixture} pax={pax} companions={companions} />}
         </>
@@ -126,97 +270,423 @@ function Planner({ initialFixture }: { initialFixture?: string }) {
   );
 }
 
-function ArrivalBadge({ o, fixture }: { o: TransportOption; fixture: Fixture | null }) {
-  if (!fixture || o.toCity !== clubById(fixture.home).cityId || o.depart > fixture.kickoff) return null;
-  const c = checkArrival(o.arrive, o.transferMin, fixture);
-  return <span className={`chip tiny ${c.level === 'ok' ? 'good' : c.level === 'apertado' ? 'warn' : 'bad'}`}>{c.level === 'ok' ? '✓ chega a tempo' : c.level === 'apertado' ? '⚠ apertado' : '✕ chega após o início'}</span>;
-}
+type Sort = 'horario' | 'preco' | 'rapido';
 
-function OptionRow({ o, fixture, onPick, color }: { o: TransportOption; fixture: Fixture | null; onPick: () => void; color?: string }) {
+function Results({ mode, from, to, date, back, pax, companions, fixture, onDate }: { mode: 'aviao' | 'onibus'; from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null; onDate: (t: number) => void }) {
   const g = useGame((s) => s.game)!;
-  const past = o.depart <= g.now;
-  return (
-    <div className="list-item" style={{ opacity: past ? 0.45 : 1 }}>
-      <span style={{ width: 6, alignSelf: 'stretch', borderRadius: 4, background: color ?? 'var(--accent)' }} />
-      <div className="grow" style={{ minWidth: 0 }}>
-        <div className="row wrap" style={{ gap: 6 }}>
-          <b>{fmtTime(o.depart)}</b><ArrowRight size={14} /><b>{fmtTime(o.arrive)}</b>
-          {startOfDay(o.arrive) !== startOfDay(o.depart) && <span className="tiny warn">+{Math.round((startOfDay(o.arrive) - startOfDay(o.depart)) / DAY)}d</span>}
-          <span className="tiny muted">{fmtDuration((o.arrive - o.depart) / MIN)}</span>
-          <ArrivalBadge o={o} fixture={fixture} />
-        </div>
-        <div className="tiny muted ellipsis">{o.company} • {o.code} • {o.category} • {o.stops.length ? o.stops.join(', ') : 'direto'}</div>
-        <div className="tiny dim ellipsis">{o.fromTerminal} → {o.toTerminal}</div>
-      </div>
-      <div className="right">
-        <div className="gold bold">{brl(o.price)}</div>
-        <button className="btn sm primary" disabled={past} onClick={onPick}>Escolher</button>
-      </div>
-    </div>
-  );
-}
-
-function FlightSearch({ from, to, date, back, pax, companions, fixture }: { from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null }) {
-  const g = useGame((s) => s.game)!;
-  const [airline, setAirline] = useState('todas');
-  const [fromAp, setFromAp] = useState('todos');
-  const [toAp, setToAp] = useState('todos');
-  const [pick, setPick] = useState<TransportOption | null>(null);
-  const filter = (list: TransportOption[], fa: string, ta: string) => list.filter((o) => (airline === 'todas' || o.company === airline) && (fa === 'todos' || o.fromTerminal.startsWith(fa)) && (ta === 'todos' || o.toTerminal.startsWith(ta)));
-  const ida = useMemo(() => filter(searchFlights(from, to, date, g.now), fromAp, toAp), [from, to, date, g.now, airline, fromAp, toAp]); // eslint-disable-line
-  const volta = useMemo(() => (back ? filter(searchFlights(to, from, back, g.now), toAp, fromAp) : []), [from, to, back, g.now, airline, fromAp, toAp]); // eslint-disable-line
-  const color = (o: TransportOption) => AIRLINES.find((a) => a.name === o.company)?.color;
-  return (
-    <div className="stack">
-      <Card>
-        <div className="grid g3 collapse">
-          <div className="field"><label>Companhia</label><select className="input" value={airline} onChange={(e) => setAirline(e.target.value)}><option value="todas">Todas</option>{AIRLINES.map((a) => <option key={a.id}>{a.name}</option>)}</select></div>
-          <div className="field"><label>Aeroporto de origem</label><select className="input" value={fromAp} onChange={(e) => setFromAp(e.target.value)}><option value="todos">Todos</option>{cityById(from).airports.map((a) => <option key={a.code} value={a.code}>{a.code} – {a.name}</option>)}</select></div>
-          <div className="field"><label>Aeroporto de destino</label><select className="input" value={toAp} onChange={(e) => setToAp(e.target.value)}><option value="todos">Todos</option>{cityById(to).airports.map((a) => <option key={a.code} value={a.code}>{a.code} – {a.name}</option>)}</select></div>
-        </div>
-      </Card>
-      <Card title={`Ida • ${fmtWeekdayDate(date)}`} icon={<Plane size={20} />} aside={`${ida.length} voos`}>
-        {ida.length === 0 && <Empty>Nenhum voo encontrado para esse trecho/filtro.</Empty>}
-        <div className="list">{ida.map((o) => <OptionRow key={o.id} o={o} fixture={fixture} color={color(o)} onPick={() => setPick(o)} />)}</div>
-      </Card>
-      {back && (
-        <Card title={`Volta • ${fmtWeekdayDate(back)}`} icon={<Plane size={20} style={{ transform: 'scaleX(-1)' }} />} aside={`${volta.length} voos`}>
-          <div className="list">{volta.map((o) => <OptionRow key={o.id} o={o} fixture={null} color={color(o)} onPick={() => setPick(o)} />)}</div>
-        </Card>
-      )}
-      {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={fixture} onClose={() => setPick(null)} />}
-    </div>
-  );
-}
-
-function BusSearch({ from, to, date, back, pax, companions, fixture }: { from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null }) {
-  const g = useGame((s) => s.game)!;
+  const [carrier, setCarrier] = useState('todas');
   const [cat, setCat] = useState('todas');
-  const [company, setCompany] = useState('todas');
+  const [sort, setSort] = useState<Sort>('horario');
+  const [leg, setLeg] = useState<'ida' | 'volta'>('ida');
   const [pick, setPick] = useState<TransportOption | null>(null);
-  const filt = (l: TransportOption[]) => l.filter((o) => (cat === 'todas' || o.category === cat) && (company === 'todas' || o.company === company));
-  const ida = useMemo(() => filt(searchBuses(from, to, date, g.now)), [from, to, date, g.now, cat, company]); // eslint-disable-line
-  const volta = useMemo(() => (back ? filt(searchBuses(to, from, back, g.now)) : []), [from, to, back, g.now, cat, company]); // eslint-disable-line
-  const color = (o: TransportOption) => BUS_COMPANIES.find((c) => c.name === o.company)?.color;
+  const day = dayKey(g.now);
+  const search = mode === 'aviao' ? searchFlights : searchBuses;
+  const carriers = mode === 'aviao' ? AIRLINES.map((a) => ({ name: a.name, color: a.color, short: a.name.split(' ')[0] })) : BUS_COMPANIES.map((c) => ({ name: c.name, color: c.color, short: c.name.replace('Viação ', '') }));
+
+  // faixa de datas com o menor preço de cada dia
+  const strip = useMemo(() => {
+    const start = Math.max(startOfDay(g.now), date - 3 * DAY);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = start + i * DAY;
+      const l = search(from, to, d, g.now).filter((o) => o.depart > g.now);
+      return { d, min: l.length ? Math.min(...l.map((o) => o.price)) : null };
+    });
+  }, [mode, from, to, date, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cheapestDay = Math.min(...strip.filter((x) => x.min !== null).map((x) => x.min!));
+
+  const list = useMemo(() => {
+    const raw = leg === 'ida' ? search(from, to, date, g.now) : back ? search(to, from, back, g.now) : [];
+    return raw.filter((o) => (carrier === 'todas' || o.company === carrier) && (cat === 'todas' || o.category === cat));
+  }, [mode, from, to, date, back, leg, carrier, cat, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const avail = list.filter((o) => o.depart > g.now);
+  const cheapest = avail.length ? avail.reduce((a, b) => (b.price < a.price ? b : a)).id : null;
+  const fastest = avail.length ? avail.reduce((a, b) => (b.arrive - b.depart < a.arrive - a.depart ? b : a)).id : null;
+  const sorted = [...list].sort((a, b) => (sort === 'preco' ? a.price - b.price : sort === 'rapido' ? (a.arrive - a.depart) - (b.arrive - b.depart) : a.depart - b.depart));
+
   return (
     <div className="stack">
-      <Card>
-        <div className="grid g2 collapse">
-          <div className="field"><label>Empresa</label><select className="input" value={company} onChange={(e) => setCompany(e.target.value)}><option value="todas">Todas</option>{BUS_COMPANIES.map((c) => <option key={c.id}>{c.name}</option>)}</select></div>
-          <div className="field"><label>Tipo de ônibus</label><select className="input" value={cat} onChange={(e) => setCat(e.target.value)}><option value="todas">Todos</option>{BUS_CATEGORIES.map((c) => <option key={c.id}>{c.name}</option>)}</select></div>
-        </div>
-        <p className="tiny dim">Saída: {cityById(from).busStation} • Chegada: {cityById(to).busStation}</p>
-      </Card>
-      <Card title={`Ida • ${fmtWeekdayDate(date)}`} icon={<Bus size={20} />} aside={`${ida.length} horários`}>
-        {ida.length === 0 && <Empty>Nenhuma linha encontrada. Para distâncias muito longas ou empresas sem atuação na região, tente avião.</Empty>}
-        <div className="list">{ida.map((o) => <OptionRow key={o.id} o={o} fixture={fixture} color={color(o)} onPick={() => setPick(o)} />)}</div>
-      </Card>
       {back && (
-        <Card title={`Volta • ${fmtWeekdayDate(back)}`} icon={<Bus size={20} />} aside={`${volta.length} horários`}>
-          <div className="list">{volta.map((o) => <OptionRow key={o.id} o={o} fixture={null} color={color(o)} onPick={() => setPick(o)} />)}</div>
-        </Card>
+        <div className="seg" style={{ alignSelf: 'flex-start' }}>
+          <button className={leg === 'ida' ? 'on' : ''} onClick={() => setLeg('ida')}>Ida • {fmtShort(date)}</button>
+          <button className={leg === 'volta' ? 'on' : ''} onClick={() => setLeg('volta')}>Volta • {fmtShort(back)}</button>
+        </div>
       )}
-      {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={fixture} onClose={() => setPick(null)} />}
+      {leg === 'ida' && (
+        <div className="date-strip">
+          {strip.map((x) => (
+            <button key={x.d} className={`${startOfDay(date) === x.d ? 'on' : ''} ${x.min === cheapestDay ? 'cheap' : ''}`} onClick={() => onDate(x.d)}>
+              <span className="tiny">{WEEKDAYS_SHORT[weekday(x.d)]}</span>
+              <b>{dateParts(x.d).d}</b>
+              <span className="tiny">{x.min ? brl(x.min) : '—'}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="filter-row">
+        {(['horario', 'preco', 'rapido'] as Sort[]).map((s) => (
+          <button key={s} className={`chip ${sort === s ? 'on' : ''}`} onClick={() => setSort(s)}>{s === 'horario' ? 'Horário' : s === 'preco' ? 'Mais barato' : 'Mais rápido'}</button>
+        ))}
+        <span className="filter-sep" />
+        <button className={`chip ${carrier === 'todas' ? 'on' : ''}`} onClick={() => setCarrier('todas')}>Todas</button>
+        {carriers.map((c) => (
+          <button key={c.name} className={`chip ${carrier === c.name ? 'on' : ''}`} onClick={() => setCarrier(carrier === c.name ? 'todas' : c.name)}>
+            <i className="dot" style={{ background: c.color }} />{c.short}
+          </button>
+        ))}
+        {mode === 'onibus' && (
+          <select className="chip" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Tipo de ônibus">
+            <option value="todas">Todo tipo</option>
+            {BUS_CATEGORIES.map((c) => <option key={c.id}>{c.name}</option>)}
+          </select>
+        )}
+      </div>
+      <div className="small muted">
+        {list.length} {mode === 'aviao' ? 'voo(s)' : 'horário(s)'} • {leg === 'ida' ? `${cityById(from).name} → ${cityById(to).name}` : `${cityById(to).name} → ${cityById(from).name}`}
+        {mode === 'onibus' && ` • saída: ${cityById(leg === 'ida' ? from : to).busStation}`}
+      </div>
+      {sorted.length === 0 && <Card><Empty>{mode === 'aviao' ? 'Nenhum voo para esse trecho/filtro. Tente outra data ou companhia.' : 'Nenhuma linha encontrada. Para distâncias muito longas ou empresas sem atuação na região, tente avião.'}</Empty></Card>}
+      <div className="trip-list">
+        {sorted.map((o) => (
+          <TripCard key={o.id} o={o} fixture={leg === 'ida' ? fixture : null} onPick={() => setPick(o)} tags={[...(o.id === cheapest ? ['Mais barato'] : []), ...(o.id === fastest && o.id !== cheapest ? ['Mais rápido'] : [])]} />
+        ))}
+      </div>
+      {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={leg === 'ida' ? fixture : null} onClose={() => setPick(null)} />}
+    </div>
+  );
+}
+
+const fmtShort = (t: number) => `${WEEKDAYS_SHORT[weekday(t)]} ${dateParts(t).d}/${dateParts(t).m}`;
+
+// ---------- Compra ----------
+
+function PassHeader({ o, children }: { o: TransportOption; children?: React.ReactNode }) {
+  return (
+    <div className="pass" style={{ ['--c' as string]: carrierColor(o) }}>
+      <div className="pass-head">
+        <Carrier o={o} size={28} />
+        <b className="grow ellipsis">{o.company}</b>
+        {children}
+      </div>
+      <div className="pass-route">
+        <div><span className={`code ${o.mode === 'aviao' ? '' : 'city'}`}>{termCode(o, 'from')}</span><span className="tiny muted ellipsis">{o.mode === 'aviao' ? o.fromTerminal.slice(6) : o.fromTerminal}</span><b>{fmtTime(o.depart)}</b></div>
+        <div className="pass-mid"><span className="tiny muted">{fmtDuration((o.arrive - o.depart) / MIN)}</span><div className="tl-track"><i /><span>{MODE_ICON[o.mode]}</span><i /></div><span className="tiny muted">{o.distanceKm} km</span></div>
+        <div className="right"><span className={`code ${o.mode === 'aviao' ? '' : 'city'}`}>{termCode(o, 'to')}</span><span className="tiny muted ellipsis">{o.mode === 'aviao' ? o.toTerminal.slice(6) : o.toTerminal}</span><b>{fmtTime(o.arrive)}</b></div>
+      </div>
+    </div>
+  );
+}
+
+function BookingModal({ option: o, pax, companions, fixture, onClose }: { option: TransportOption; pax: number; companions: string[]; fixture: Fixture | null; onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [seats, setSeats] = useState<number[]>([]);
+  const [cls, setCls] = useState('Econômica');
+  const [bag, setBag] = useState('mochila');
+  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
+  const total = transportTotal(o, pax, cls, bag, seats);
+  const relevant = fixture && o.toCity === clubById(fixture.home).cityId && o.depart < fixture.kickoff ? checkArrival(o.arrive, o.transferMin, fixture) : null;
+  const affected = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)!).filter((f) => f && clubById(f.home).cityId === o.toCity && o.depart < f.kickoff && f.kickoff - o.arrive < 3 * DAY);
+  const base = transportTotal(o, pax, cls, 'mochila', []);
+  return (
+    <Modal title={o.mode === 'aviao' ? 'Sua passagem aérea' : 'Sua passagem de ônibus'} onClose={onClose} wide>
+      <div className="grid g2 collapse">
+        <div className="stack">
+          <PassHeader o={o}><span className="tiny">{fmtWeekdayDate(o.depart)}</span></PassHeader>
+          {o.legs.length > 1 && (
+            <div className="legs">
+              {o.legs.map((l, i) => (
+                <div key={i} className="leg">
+                  <span className="tiny bold">{l.flight}</span>
+                  <span className="small">{l.from} {fmtTime(l.depart)} → {l.to} {fmtTime(l.arrive)}</span>
+                  {i < o.legs.length - 1 && <span className="tiny warn">⏱ espera de {fmtDuration((o.legs[i + 1].depart - l.arrive) / MIN)} em {l.to}</span>}
+                </div>
+              ))}
+            </div>
+          )}
+          {o.mode === 'onibus' && o.stops.length > 0 && <div className="tiny muted">🛑 {o.stops.join(' • ')}</div>}
+          {o.mode === 'aviao' && (
+            <>
+              <div className="opt-cards">
+                {[{ id: 'Econômica', d: 'Assento padrão' }, { id: 'Executiva', d: '2 malas, embarque prioritário (x2,8)' }].map((c) => (
+                  <button key={c.id} className={`opt-card ${cls === c.id ? 'on' : ''}`} onClick={() => setCls(c.id)}><b>{c.id}</b><span className="tiny muted">{c.d}</span></button>
+                ))}
+              </div>
+              {cls !== 'Executiva' && (
+                <div className="opt-cards three">
+                  {BAGGAGE.map((b) => (
+                    <button key={b.id} className={`opt-card ${bag === b.id ? 'on' : ''}`} onClick={() => setBag(b.id)}>
+                      <span>{b.id === 'mochila' ? '🎒' : b.id === 'mala23' ? '🧳' : '🧳🧳'}</span>
+                      <span className="tiny">{b.name}</span>
+                      <b className="tiny gold">{b.price ? `+${brl(b.price)}` : 'incluso'}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {relevant && <Notice tone={relevant.level === 'ok' ? 'good' : relevant.level === 'apertado' ? 'warn' : 'bad'} icon={<AlertTriangle size={18} />}>{relevant.message}</Notice>}
+          {!relevant && affected.map((f) => {
+            const c = checkArrival(o.arrive, o.transferMin, f);
+            return <Notice key={f.id} tone={c.level === 'ok' ? 'good' : c.level === 'apertado' ? 'warn' : 'bad'}>Jogo com ingresso ({clubById(f.home).short} x {clubById(f.away).short}): {c.message}</Notice>;
+          })}
+        </div>
+        <div>
+          <div className="upper tiny muted center" style={{ marginBottom: 8 }}>Escolha {pax} assento(s) {o.mode === 'aviao' ? '• fileiras 1–5: conforto +R$ 59' : `• ${o.category}`}</div>
+          <div className="seat-box">
+            <div className="seat-nose">{o.mode === 'aviao' ? '✈ frente' : '🚌 motorista'}</div>
+            <SeatMap o={o} selected={seats} max={pax} onToggle={(n) => setSeats(seats.includes(n) ? seats.filter((x) => x !== n) : [...seats, n])} />
+          </div>
+          <div className="tiny muted center mt">{seats.length}/{pax} escolhido(s) • sem escolha, o assento é marcado no check-in</div>
+        </div>
+      </div>
+      <div className="price-box">
+        <div className="row between small"><span className="muted">Tarifa ({pax}x {o.mode === 'aviao' ? cls.toLowerCase() : o.category.toLowerCase()})</span><span>{brl(base)}</span></div>
+        {total - base > 0 && <div className="row between small"><span className="muted">Bagagem e assentos</span><span>{brl(total - base)}</span></div>}
+        <PayPicker value={pay} onChange={setPay} amount={total} />
+      </div>
+      <div className="buy-bar">
+        <div><span className="tiny muted">Total{companions.length ? ` • você + ${companions.length}` : ''}</span><b className="gold">{brl(total)}</b></div>
+        <button className="btn primary" onClick={() => { if (run((s) => bookTransport(s, o, { passengers: pax, companions, seats, travelClass: cls, baggage: bag, pay, tripTag: fixture?.id }))) onClose(); }}>Comprar passagem</button>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------- Minhas viagens ----------
+
+const STATUS: Record<string, [string, string]> = {
+  confirmada: ['Confirmada', 'good'], 'em-andamento': ['Em andamento', 'warn'], concluida: ['Concluída', ''], cancelada: ['Cancelada', 'bad'], perdida: ['Perdida', 'bad'], remarcar: ['Remarcar', 'bad'],
+};
+
+function MyTrips() {
+  const g = useGame((s) => s.game)!;
+  const [rebooking, setRebooking] = useState<string | null>(null);
+  const active = g.bookings.filter((b) => ['confirmada', 'em-andamento', 'remarcar', 'perdida'].includes(b.status) && (b.status !== 'perdida' || b.option.depart > g.now - 2 * DAY)).sort((a, b) => a.option.depart - b.option.depart);
+  const past = g.bookings.filter((b) => !active.includes(b)).sort((a, b) => b.option.depart - a.option.depart);
+  return (
+    <div className="stack">
+      <div className="grid g3">
+        <Stat label="Viagens feitas" value={g.fan.trips} />
+        <Stat label="Caravanas" value={g.fan.caravans} />
+        <Stat label="Estádios" value={g.fan.stadiums.length} />
+      </div>
+      <div className="upper tiny muted">Próximas</div>
+      {active.length === 0 && <Card><Empty>Nenhuma viagem marcada. Que tal seguir o time no próximo jogo fora?</Empty></Card>}
+      {active.map((b) => <BoardingPass key={b.id} b={b} onRebook={() => setRebooking(b.id)} />)}
+      {past.length > 0 && (
+        <>
+          <div className="upper tiny muted">Histórico</div>
+          <div className="card flat" style={{ padding: 8 }}>
+            {past.slice(0, 20).map((b) => {
+              const [label, tone] = STATUS[b.status];
+              return (
+                <div key={b.id} className="list-item small">
+                  <Carrier o={b.option} size={26} />
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="bold ellipsis">{cityById(b.option.fromCity).name} → {cityById(b.option.toCity).name}</div>
+                    <div className="tiny muted">{fmtDate(b.option.depart)} • {b.option.company}{b.delayMin ? ` • atraso ${b.delayMin} min` : ''}</div>
+                  </div>
+                  <span className={`chip tiny ${tone}`}>{label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <p className="tiny dim">Check-in abre 48h antes do voo; sem ele há risco de perder o embarque. Atrasos, cancelamentos, mudanças de portão e perda de conexão são sorteados na hora da saída.</p>
+      {rebooking && <RebookModal bookingId={rebooking} onClose={() => setRebooking(null)} />}
+    </div>
+  );
+}
+
+function BoardingPass({ b, onRebook }: { b: TravelBooking; onRebook: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const o = b.option;
+  const [label, tone] = STATUS[b.status];
+  const canCheckIn = o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && o.depart - g.now <= 48 * HOUR;
+  const dep = b.status === 'em-andamento' ? b.actualDepart : o.depart;
+  const arr = b.status === 'em-andamento' ? b.actualArrive : o.arrive;
+  const prog = b.status === 'em-andamento' ? Math.max(0, Math.min(1, (g.now - dep) / (arr - dep))) : 0;
+  const fields: [string, string][] = [
+    ['Data', fmtWeekdayDate(o.depart)],
+    [o.mode === 'aviao' ? 'Embarque' : 'Saída', fmtTime(o.mode === 'aviao' ? o.depart - 40 * MIN : o.depart)],
+    ...(b.gate ? [['Portão', b.gate] as [string, string]] : []),
+    ...(b.seats.length ? [['Assento', b.seats.join(', ')] as [string, string]] : []),
+    ['Classe', b.category || '—'],
+    ['Pessoas', String(b.passengers)],
+  ];
+  return (
+    <div className="pass big" style={{ ['--c' as string]: carrierColor(o) }}>
+      <div className="pass-head">
+        <Carrier o={o} size={28} />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <b className="ellipsis" style={{ display: 'block' }}>{o.company}</b>
+          <span className="tiny" style={{ opacity: 0.8 }}>{o.code}</span>
+        </div>
+        <span className={`chip tiny ${tone}`}>{label}</span>
+      </div>
+      <div className="pass-route">
+        <div><span className={`code ${o.mode === 'aviao' ? '' : 'city'}`}>{termCode(o, 'from')}</span><span className="tiny muted ellipsis">{cityById(o.fromCity).name}</span><b>{fmtTime(dep)}</b></div>
+        <div className="pass-mid">
+          <span className="tiny muted">{fmtDuration((arr - dep) / MIN)}</span>
+          <div className="tl-track live"><i /><span style={b.status === 'em-andamento' ? { left: `${prog * 100}%` } : undefined}>{MODE_ICON[o.mode]}</span><i /></div>
+          <span className="tiny muted">{b.status === 'em-andamento' ? `${Math.round(prog * 100)}% do trajeto` : o.legs.length > 1 ? `via ${o.legs[0].to}` : 'direto'}</span>
+        </div>
+        <div className="right"><span className={`code ${o.mode === 'aviao' ? '' : 'city'}`}>{termCode(o, 'to')}</span><span className="tiny muted ellipsis">{cityById(o.toCity).name}</span><b>{fmtTime(arr)}</b></div>
+      </div>
+      <div className="pass-cut" />
+      <div className="pass-fields">
+        {fields.map(([k, v]) => <div key={k}><span className="tiny muted upper">{k}</span><b className="small">{v}</b></div>)}
+      </div>
+      {b.delayMin > 0 && <div className="tiny warn" style={{ padding: '0 14px' }}>⏱ Atraso de {b.delayMin} min</div>}
+      {b.incidents.map((i, k) => <div key={k} className="tiny warn" style={{ padding: '2px 14px' }}>⚠ {i}</div>)}
+      <div className="pass-actions">
+        <span className="gold bold">{brl(b.price)}</span>
+        <span className="grow" />
+        {b.checkedIn && <span className="chip tiny good">✓ check-in feito</span>}
+        {canCheckIn && <button className="btn sm primary" onClick={() => run((s) => checkIn(s, b.id))}>Fazer check-in</button>}
+        {o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && !canCheckIn && <span className="tiny muted">check-in abre 48h antes</span>}
+        {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
+        {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={onRebook}>Remarcar</button>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Hospedagem ----------
+
+const STAY_META = {
+  hotel: { emoji: '🏨', label: 'Hotel', grad: 'linear-gradient(135deg, #3a2a6b, #1b0f33)' },
+  pousada: { emoji: '🏡', label: 'Pousada', grad: 'linear-gradient(135deg, #1f5e47, #0f2b22)' },
+  hostel: { emoji: '🛏️', label: 'Hostel', grad: 'linear-gradient(135deg, #7a4a12, #2e1a06)' },
+  apartamento: { emoji: '🏢', label: 'Apartamento', grad: 'linear-gradient(135deg, #1d4f7a, #0d2133)' },
+};
+const AMENITIES = ['📶 Wi-Fi', '☕ Café da manhã', '❄️ Ar-condicionado', '🅿️ Estacionamento', '🏊 Piscina', '📺 TV a cabo', '🧺 Lavanderia', '🍳 Cozinha', '🕒 Recepção 24h'];
+
+function amenitiesOf(name: string, kind: Stay['kind']) {
+  const r = createRng(hashSeed('amen', name));
+  const pool = AMENITIES.filter((a) => (kind === 'apartamento' ? a !== '☕ Café da manhã' && a !== '🕒 Recepção 24h' : a !== '🍳 Cozinha'));
+  return pool.filter(() => r.chance(kind === 'hotel' ? 0.6 : 0.4)).slice(0, 4);
+}
+
+function Lodging() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const nextTrip = g.bookings.find((b) => b.status === 'confirmada' && b.option.toCity !== g.character.homeCityId);
+  const [city, setCity] = useState(nextTrip?.option.toCity ?? CITIES.find((c) => c.id !== g.character.homeCityId)!.id);
+  const [inDate, setIn] = useState(dayKey(nextTrip?.option.arrive ?? g.now + DAY));
+  const [outDate, setOut] = useState(dayKey((nextTrip?.option.arrive ?? g.now + DAY) + DAY));
+  const [guests, setGuests] = useState(1);
+  const [kind, setKind] = useState<Stay['kind'] | 'todos'>('todos');
+  const [sort, setSort] = useState<'preco' | 'nota' | 'perto'>('preco');
+  const [pick, setPick] = useState<Omit<Stay, 'id' | 'status'> | null>(null);
+  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
+  const inTs = Date.parse(inDate + 'T00:00:00Z');
+  const outTs = Date.parse(outDate + 'T00:00:00Z');
+  const results = (outTs > inTs ? searchStays(city, inTs, outTs, guests, kind) : []).sort((a, b) => (sort === 'preco' ? a.total - b.total : sort === 'nota' ? b.rating - a.rating : a.distanceKm - b.distanceKm));
+  const mine = g.stays.filter((s) => s.status !== 'concluida' && s.status !== 'cancelada');
+  const nights = Math.max(1, Math.round((outTs - inTs) / DAY));
+  const club = g.league.fixtures.find((f) => !f.played && clubById(f.home).cityId === city && (f.home === g.character.clubId || f.away === g.character.clubId) && f.kickoff >= inTs && f.kickoff <= outTs + DAY);
+  return (
+    <div className="stack">
+      {mine.length > 0 && (
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="upper tiny muted">Minhas reservas</div>
+          {mine.map((s) => (
+            <div key={s.id} className="stay-booked" style={{ ['--g' as string]: STAY_META[s.kind].grad }}>
+              <span className="stay-emoji">{STAY_META[s.kind].emoji}</span>
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="bold small ellipsis">{s.name}</div>
+                <div className="tiny muted">{fmtWeekdayDate(s.checkIn)} 14h → {fmtWeekdayDate(s.checkOut)} 11h • {nightsOf(s)} noite(s) • {s.guests} hósp.</div>
+                <div className="tiny"><span className={`chip tiny ${s.status === 'ativa' ? 'good' : ''}`}>{s.status === 'ativa' ? 'hospedado agora' : 'reservada'}</span> <span className="gold bold">{brl(s.total)}</span></div>
+              </div>
+              {s.status === 'reservada' && <button className="btn sm" onClick={() => run((st) => cancelStay(st, s.id))}>Cancelar</button>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="search-hero">
+        <div className="field">
+          <label><MapPin size={12} /> Cidade</label>
+          <select className="input" value={city} onChange={(e) => setCity(e.target.value)}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name} – {c.state}</option>)}</select>
+        </div>
+        <div className="date-row">
+          <label className="date-tile">
+            <span className="tiny muted upper">Check-in</span>
+            <b>{fmtWeekdayDate(inTs)}</b>
+            <input type="date" value={inDate} min={dayKey(g.now)} onChange={(e) => e.target.value && setIn(e.target.value)} />
+          </label>
+          <label className="date-tile">
+            <span className="tiny muted upper">Check-out</span>
+            <b>{fmtWeekdayDate(outTs)}</b>
+            <input type="date" value={outDate} min={inDate} onChange={(e) => e.target.value && setOut(e.target.value)} />
+          </label>
+          <div className="date-tile pax">
+            <span className="tiny muted upper">Hóspedes</span>
+            <div className="stepper">
+              <button onClick={() => setGuests(Math.max(1, guests - 1))} aria-label="Menos"><Minus size={14} /></button>
+              <b>{guests}</b>
+              <button onClick={() => setGuests(Math.min(4, guests + 1))} aria-label="Mais"><Plus size={14} /></button>
+            </div>
+          </div>
+        </div>
+        {club && <div className="tiny" style={{ color: 'var(--gold)' }}>⚽ Seu time joga aqui em {fmtWeekdayDate(club.kickoff)} às {fmtTime(club.kickoff)} ({clubById(club.home).stadium}).</div>}
+      </div>
+      <div className="filter-row">
+        {(['todos', 'hotel', 'pousada', 'hostel', 'apartamento'] as const).map((k) => (
+          <button key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k === 'todos' ? 'Todos' : `${STAY_META[k].emoji} ${STAY_META[k].label}`}</button>
+        ))}
+        <span className="filter-sep" />
+        {(['preco', 'nota', 'perto'] as const).map((k) => (
+          <button key={k} className={`chip ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>{k === 'preco' ? 'Menor preço' : k === 'nota' ? 'Melhor nota' : 'Perto do estádio'}</button>
+        ))}
+      </div>
+      <div className="small muted">{results.length} opções em {cityById(city).name} • {nights} noite(s) • dormir fora sem hospedagem reduz muito a recuperação de sono e energia.</div>
+      {outTs <= inTs && <Notice tone="warn">A data de saída precisa ser depois da entrada.</Notice>}
+      <div className="stay-grid">
+        {results.map((r) => (
+          <div key={r.name} className="stay-card">
+            <div className="stay-cover" style={{ background: STAY_META[r.kind].grad }}>
+              <span className="stay-emoji big">{STAY_META[r.kind].emoji}</span>
+              <span className="stay-kind">{STAY_META[r.kind].label}</span>
+              <span className="stay-rate"><Star size={11} fill="currentColor" /> {r.rating.toFixed(1)}</span>
+              {r.neighborhood === 'Perto do estádio' && <span className="stay-tag">⚽ Perto do estádio</span>}
+            </div>
+            <div className="stay-body">
+              <b className="ellipsis">{r.name.split(' — ')[0]}</b>
+              <span className="tiny muted">{r.neighborhood} • {r.distanceKm} km do estádio</span>
+              <div className="row wrap" style={{ gap: 4 }}>{amenitiesOf(r.name, r.kind).map((a) => <span key={a} className="amen">{a}</span>)}</div>
+              <div className="stay-price">
+                <div><b className="gold">{brl(r.nightly)}</b><span className="tiny muted"> /noite</span><div className="tiny muted">{brl(r.total)} no total</div></div>
+                <button className="btn sm primary" onClick={() => setPick(r)}>Reservar</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {pick && (
+        <Modal title="Confirmar hospedagem" onClose={() => setPick(null)}>
+          <div className="stay-booked" style={{ ['--g' as string]: STAY_META[pick.kind].grad }}>
+            <span className="stay-emoji">{STAY_META[pick.kind].emoji}</span>
+            <div className="grow">
+              <div className="bold">{pick.name}</div>
+              <div className="tiny muted">⭐ {pick.rating.toFixed(1)} • {pick.neighborhood} • {pick.distanceKm} km do estádio</div>
+            </div>
+          </div>
+          <div className="pass-fields mt" style={{ padding: 0 }}>
+            <div><span className="tiny muted upper">Check-in</span><b className="small">{fmtWeekdayDate(pick.checkIn)} 14h</b></div>
+            <div><span className="tiny muted upper">Check-out</span><b className="small">{fmtWeekdayDate(pick.checkOut)} 11h</b></div>
+            <div><span className="tiny muted upper">Noites</span><b className="small">{nightsOf(pick)}</b></div>
+            <div><span className="tiny muted upper">Hóspedes</span><b className="small">{pick.guests}</b></div>
+          </div>
+          <div className="mt"><PayPicker value={pay} onChange={setPay} amount={pick.total} /></div>
+          <div className="buy-bar">
+            <div><span className="tiny muted">{nightsOf(pick)}x {brl(pick.nightly)}</span><b className="gold">{brl(pick.total)}</b></div>
+            <button className="btn primary" onClick={() => { if (run((s) => bookStay(s, pick, pay))) setPick(null); }}>Reservar</button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -247,58 +717,6 @@ function SeatMap({ o, selected, onToggle, max }: { o: TransportOption; selected:
   );
 }
 
-function BookingModal({ option: o, pax, companions, fixture, onClose }: { option: TransportOption; pax: number; companions: string[]; fixture: Fixture | null; onClose: () => void }) {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const [seats, setSeats] = useState<number[]>([]);
-  const [cls, setCls] = useState('Econômica');
-  const [bag, setBag] = useState('mochila');
-  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
-  const total = transportTotal(o, pax, cls, bag, seats);
-  const relevant = fixture && o.toCity === clubById(fixture.home).cityId && o.depart < fixture.kickoff ? checkArrival(o.arrive, o.transferMin, fixture) : null;
-  const affected = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)!).filter((f) => f && clubById(f.home).cityId === o.toCity && o.depart < f.kickoff && f.kickoff - o.arrive < 3 * DAY);
-  return (
-    <Modal title={`${o.mode === 'aviao' ? '✈️' : '🚌'} ${o.company}`} onClose={onClose} wide>
-      <div className="grid g2 collapse">
-        <div className="stack">
-          <div className="tile">
-            <div className="row between"><b>{fmtTime(o.depart)}</b><span className="tiny muted">{fmtDuration((o.arrive - o.depart) / MIN)}</span><b>{fmtTime(o.arrive)}</b></div>
-            <div className="row between tiny muted"><span>{o.fromTerminal}</span><span>{o.toTerminal}</span></div>
-            <div className="tiny muted mt">{fmtWeekdayDate(o.depart)} • {o.code} • {o.distanceKm} km</div>
-            {o.legs.length > 1 && (
-              <div className="mt">
-                <div className="upper tiny muted">Conexões</div>
-                {o.legs.map((l, i) => <div key={i} className="small">{l.flight}: {l.from} {fmtTime(l.depart)} → {l.to} {fmtTime(l.arrive)}{i < o.legs.length - 1 ? ` • espera de ${fmtDuration((o.legs[i + 1].depart - l.arrive) / MIN)}` : ''}</div>)}
-              </div>
-            )}
-            {o.mode === 'onibus' && o.stops.length > 0 && <div className="tiny muted mt">Paradas: {o.stops.join(' • ')}</div>}
-          </div>
-          {o.mode === 'aviao' && (
-            <>
-              <div className="field"><label>Classe</label><Seg value={cls} onChange={setCls} options={[{ id: 'Econômica', label: 'Econômica' }, { id: 'Executiva', label: 'Executiva (x2,8)' }]} /></div>
-              {cls !== 'Executiva' && <div className="field"><label>Bagagem</label><select className="input" value={bag} onChange={(e) => setBag(e.target.value)}>{BAGGAGE.map((b) => <option key={b.id} value={b.id}>{b.name}{b.price ? ` (+${brl(b.price)}/pessoa)` : ''}</option>)}</select></div>}
-              {cls === 'Executiva' && <p className="tiny muted">Executiva inclui 2 malas e embarque prioritário.</p>}
-            </>
-          )}
-          {relevant && <Notice tone={relevant.level === 'ok' ? 'good' : relevant.level === 'apertado' ? 'warn' : 'bad'} icon={<AlertTriangle size={18} />}>{relevant.message}</Notice>}
-          {!relevant && affected.map((f) => {
-            const c = checkArrival(o.arrive, o.transferMin, f);
-            return <Notice key={f.id} tone={c.level === 'ok' ? 'good' : c.level === 'apertado' ? 'warn' : 'bad'}>Jogo com ingresso ({clubById(f.home).short} x {clubById(f.away).short}): {c.message}</Notice>;
-          })}
-          <PayPicker value={pay} onChange={setPay} amount={total} />
-          <div className="row between"><span className="muted small">{pax} passageiro(s){companions.length ? ` • com ${companions.length} amigo(s)` : ''}</span><b className="gold" style={{ fontSize: 22 }}>{brl(total)}</b></div>
-          <button className="btn primary block" onClick={() => { if (run((s) => bookTransport(s, o, { passengers: pax, companions, seats, travelClass: cls, baggage: bag, pay, tripTag: fixture?.id }))) onClose(); }}>Comprar passagem</button>
-        </div>
-        <div>
-          <div className="upper tiny muted center" style={{ marginBottom: 8 }}>Escolha {pax} assento(s) {o.mode === 'aviao' ? '• fileiras 1–5: conforto +R$ 59' : `• ${o.category}`}</div>
-          <div style={{ maxHeight: 420, overflowY: 'auto' }}>
-            <SeatMap o={o} selected={seats} max={pax} onToggle={(n) => setSeats(seats.includes(n) ? seats.filter((x) => x !== n) : [...seats, n])} />
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
 
 function CarPlan({ from, to, date, back, companions, fixture }: { from: string; to: string; date: number; back: number | null; companions: string[]; fixture: Fixture | null }) {
   const g = useGame((s) => s.game)!;
@@ -333,6 +751,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
   );
 }
 
+
 function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: number; companions: string[] }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
@@ -359,48 +778,6 @@ function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: 
   );
 }
 
-// ---------- Minhas viagens ----------
-
-const STATUS: Record<string, [string, string]> = {
-  confirmada: ['Confirmada', 'good'], 'em-andamento': ['Em andamento', 'warn'], concluida: ['Concluída', ''], cancelada: ['Cancelada', 'bad'], perdida: ['Perdida', 'bad'], remarcar: ['Remarcar', 'bad'],
-};
-
-function MyTrips() {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const [rebooking, setRebooking] = useState<string | null>(null);
-  const list = [...g.bookings].sort((a, b) => b.option.depart - a.option.depart);
-  return (
-    <Card title="Minhas viagens" icon={<Route size={20} />} aside={`${g.fan.trips} viagens realizadas`}>
-      {list.length === 0 && <Empty>Nenhuma viagem ainda.</Empty>}
-      <div className="list">
-        {list.map((b) => {
-          const o = b.option;
-          const [label, tone] = STATUS[b.status];
-          const canCheckIn = o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && o.depart - g.now <= 48 * HOUR;
-          return (
-            <div key={b.id} className="list-item" style={{ alignItems: 'flex-start' }}>
-              <div className="grow">
-                <div className="row wrap" style={{ gap: 6 }}><b className="small">{bookingLabel(b)}</b><span className={`chip tiny ${tone}`}>{label}</span>{b.checkedIn && <span className="chip tiny good">check-in ok</span>}</div>
-                <div className="tiny muted">{o.company} • {o.code} • {fmtDateTime(o.depart)} → {fmtDateTime(o.arrive)}{b.delayMin ? ` (+${b.delayMin} min)` : ''}</div>
-                <div className="tiny muted">{b.passengers} passageiro(s){b.seats.length ? ` • assentos ${b.seats.join(', ')}` : ''} • {b.category}{b.gate ? ` • portão ${b.gate} • embarque ${fmtTime(o.depart - 40 * MIN)}` : ''} • {brl(b.price)}</div>
-                {o.legs.length > 1 && <div className="tiny muted">Conexão: {o.legs.map((l) => `${l.from}→${l.to}`).join(' • ')}</div>}
-                {b.incidents.map((i, k) => <div key={k} className="tiny warn">⚠ {i}</div>)}
-              </div>
-              <div className="col" style={{ gap: 4 }}>
-                {canCheckIn && <button className="btn sm primary" onClick={() => run((s) => checkIn(s, b.id))}>Check-in</button>}
-                {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
-                {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={() => setRebooking(b.id)}>Remarcar</button>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p className="tiny dim">Check-in abre 48h antes do voo; sem ele há risco de perder o embarque. Atrasos, cancelamentos, mudanças de portão e perda de conexão são sorteados na hora da saída.</p>
-      {rebooking && <RebookModal bookingId={rebooking} onClose={() => setRebooking(null)} />}
-    </Card>
-  );
-}
 
 function RebookModal({ bookingId, onClose }: { bookingId: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
@@ -414,76 +791,14 @@ function RebookModal({ bookingId, onClose }: { bookingId: string; onClose: () =>
     <Modal title="Remarcar viagem" onClose={onClose}>
       <p className="small muted">{b.status === 'remarcar' ? 'A empresa cancelou: a remarcação é gratuita.' : 'Você perdeu o embarque: há taxa de remarcação.'}</p>
       <div className="field"><label>Nova data</label><input className="input" type="date" value={day} min={dayKey(g.now)} onChange={(e) => setDay(e.target.value)} /></div>
-      <div className="list mt">
+      <div className="trip-list mt">
         {opts.length === 0 && <Empty>Sem opções nessa data.</Empty>}
-        {opts.map((o) => <OptionRow key={o.id} o={o} fixture={null} onPick={() => { if (run((s) => rebook(s, bookingId, o, { type: 'saldo' }))) onClose(); }} />)}
+        {opts.map((o) => <TripCard key={o.id} o={o} fixture={null} onPick={() => { if (run((s) => rebook(s, bookingId, o, { type: 'saldo' }))) onClose(); }} />)}
       </div>
     </Modal>
   );
 }
 
-// ---------- Hospedagem ----------
-
-function Lodging() {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const nextTrip = g.bookings.find((b) => b.status === 'confirmada' && b.option.toCity !== g.character.homeCityId);
-  const [city, setCity] = useState(nextTrip?.option.toCity ?? CITIES.find((c) => c.id !== g.character.homeCityId)!.id);
-  const [inDate, setIn] = useState(dayKey(nextTrip?.option.arrive ?? g.now + DAY));
-  const [outDate, setOut] = useState(dayKey((nextTrip?.option.arrive ?? g.now + DAY) + DAY));
-  const [guests, setGuests] = useState(1);
-  const [kind, setKind] = useState<Stay['kind'] | 'todos'>('todos');
-  const [pick, setPick] = useState<Omit<Stay, 'id' | 'status'> | null>(null);
-  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
-  const inTs = Date.parse(inDate + 'T00:00:00Z');
-  const outTs = Date.parse(outDate + 'T00:00:00Z');
-  const results = outTs > inTs ? searchStays(city, inTs, outTs, guests, kind) : [];
-  const mine = g.stays.filter((s) => s.status !== 'concluida' && s.status !== 'cancelada');
-  return (
-    <div className="stack">
-      {mine.length > 0 && (
-        <Card title="Minhas reservas" icon={<Hotel size={20} />}>
-          {mine.map((s) => (
-            <div key={s.id} className="list-item">
-              <div className="grow"><div className="bold small">{s.name}</div><div className="tiny muted">{fmtDate(s.checkIn)} a {fmtDate(s.checkOut)} • {nightsOf(s)} noite(s) • {s.guests} hóspede(s) • {s.status}</div></div>
-              <span className="gold small">{brl(s.total)}</span>
-              {s.status === 'reservada' && <button className="btn sm" onClick={() => run((st) => cancelStay(st, s.id))}>Cancelar</button>}
-            </div>
-          ))}
-        </Card>
-      )}
-      <Card title="Buscar hospedagem" icon={<Hotel size={20} />} aside={<SimTag />}>
-        <div className="grid g2 collapse">
-          <div className="field"><label>Cidade</label><select className="input" value={city} onChange={(e) => setCity(e.target.value)}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-          <div className="field"><label>Tipo</label><select className="input" value={kind} onChange={(e) => setKind(e.target.value as Stay['kind'] | 'todos')}><option value="todos">Todos</option><option value="hotel">Hotel</option><option value="pousada">Pousada</option><option value="hostel">Hostel</option><option value="apartamento">Apartamento</option></select></div>
-        </div>
-        <div className="grid g3 collapse mt">
-          <div className="field"><label>Entrada</label><input className="input" type="date" value={inDate} min={dayKey(g.now)} onChange={(e) => setIn(e.target.value)} /></div>
-          <div className="field"><label>Saída</label><input className="input" type="date" value={outDate} min={inDate} onChange={(e) => setOut(e.target.value)} /></div>
-          <div className="field"><label>Hóspedes</label><select className="input" value={guests} onChange={(e) => setGuests(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></div>
-        </div>
-        <p className="tiny dim">Dormir em outra cidade sem hospedagem reduz muito a recuperação de sono e energia.</p>
-        <div className="list">
-          {results.map((r) => (
-            <div key={r.name} className="list-item">
-              <span style={{ fontSize: 22 }}>{{ hotel: '🏨', pousada: '🏡', hostel: '🛏️', apartamento: '🏢' }[r.kind]}</span>
-              <div className="grow" style={{ minWidth: 0 }}><div className="bold small ellipsis">{r.name}</div><div className="tiny muted">{r.neighborhood} • {r.distanceKm} km do estádio • ⭐ {r.rating} • {brl(r.nightly)}/noite</div></div>
-              <div className="right"><div className="gold bold small">{brl(r.total)}</div><button className="btn sm primary" onClick={() => setPick(r)}>Reservar</button></div>
-            </div>
-          ))}
-        </div>
-      </Card>
-      {pick && (
-        <Modal title="Confirmar hospedagem" onClose={() => setPick(null)}>
-          <p className="bold">{pick.name}</p>
-          <p className="small muted">{fmtDate(pick.checkIn)} (14h) a {fmtDate(pick.checkOut)} (11h) • {nightsOf(pick)} noite(s) • {pick.guests} hóspede(s) • {pick.neighborhood}</p>
-          <PayPicker value={pay} onChange={setPay} amount={pick.total} />
-          <button className="btn primary block mt" onClick={() => { if (run((s) => bookStay(s, pick, pay))) setPick(null); }}>Reservar por {brl(pick.total)}</button>
-        </Modal>
-      )}
-    </div>
-  );
-}
 
 // ---------- Carro e aplicativos ----------
 

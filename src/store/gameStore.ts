@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from '../engine/types';
-import { advance } from '../engine/sim';
+import { advance, finishActivity } from '../engine/sim';
+import { liveFixture, nextMyKickoff } from '../engine/live';
+import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
 
 setAutoFreeze(false);
@@ -9,8 +11,14 @@ setAutoFreeze(false);
 const SAVE_KEY = 'minha-vida-meu-futebol:save';
 
 export type Speed = 0 | 1 | 2 | 3;
-export const SPEED_MINUTES: Record<Speed, number> = { 0: 0, 1: 10, 2: 30, 3: 120 };
+/** Intervalo do relógio da interface (ms). O tempo anda em passos pequenos para fluir suave. */
+export const TICK_MS = 250;
+/** Minutos de jogo por tick em cada velocidade (1x ≈ 8 min/s, 3x ≈ 24 min/s, 12x ≈ 96 min/s). */
+export const SPEED_MINUTES: Record<Speed, number> = { 0: 0, 1: 2, 2: 6, 3: 24 };
 export const SPEED_LABEL: Record<Speed, string> = { 0: 'Pausado', 1: '1x', 2: '3x', 3: '12x' };
+export const SPEED_HINT: Record<Speed, string> = { 0: 'Relógio parado', 1: '1 hora ≈ 8 segundos', 2: '1 hora ≈ 2,5 segundos', 3: '1 dia ≈ 15 segundos' };
+/** Durante uma partida ao vivo o relógio desacelera: minutos de jogo por tick. */
+const LIVE_MINUTES: Record<Speed, number> = { 0: 0, 1: 0.5, 2: 1, 3: 3 };
 
 export interface Toast {
   id: number;
@@ -18,30 +26,54 @@ export interface Toast {
   ok: boolean;
 }
 
+/** Avanço rápido animado do relógio até um horário. */
+export interface Skip {
+  from: number;
+  target: number;
+  label: string;
+}
+
 interface Store {
   game: GameState | null;
   speed: Speed;
   toasts: Toast[];
   lastSaved: number | null;
+  skip: Skip | null;
+  liveOpen: boolean;
   setGame: (g: GameState | null) => void;
   /** Executa uma mutação no estado do jogo (via immer) e retorna o resultado. */
   act: <T>(fn: (s: GameState) => T) => T;
   /** Executa ação e mostra a mensagem como toast. */
   run: (fn: (s: GameState) => { ok: boolean; msg: string }) => boolean;
   setSpeed: (s: Speed) => void;
+  /** Avança o relógio de forma animada (para no próximo jogo do seu time ou em eventos). */
+  skipTo: (target: number, label: string) => void;
+  skipMinutes: (minutes: number, label: string) => void;
+  cancelSkip: () => void;
+  setLiveOpen: (open: boolean) => void;
   toast: (text: string, ok?: boolean) => void;
   dismissToast: (id: number) => void;
   tick: () => void;
 }
 
 let toastId = 1;
+let liveAcc = 0;
+
+/** Se uma ação acabou de iniciar uma atividade com duração, acelera até o fim dela. */
+function autoSkip(prev: GameState, next: GameState): Skip | null {
+  const a = next.activity;
+  if (!a || !a.timed || a === prev.activity || a.until <= next.now) return null;
+  return { from: next.now, target: a.until, label: a.label };
+}
 
 export const useGame = create<Store>((set, get) => ({
   game: loadGame(),
   speed: 0,
   toasts: [],
   lastSaved: null,
-  setGame: (g) => set({ game: g, speed: 0 }),
+  skip: null,
+  liveOpen: false,
+  setGame: (g) => set({ game: g, speed: 0, skip: null, liveOpen: false }),
   act: (fn) => {
     const g = get().game;
     if (!g) throw new Error('Sem jogo ativo');
@@ -49,15 +81,37 @@ export const useGame = create<Store>((set, get) => ({
     const next = produce(g, (draft) => {
       out = fn(draft as GameState);
     });
-    set({ game: next });
+    const sk = autoSkip(g, next);
+    set(sk ? { game: next, skip: sk } : { game: next });
     return out as ReturnType<typeof fn>;
   },
   run: (fn) => {
-    const res = get().act(fn);
+    const g = get().game;
+    if (!g) return false;
+    let res: { ok: boolean; msg: string } = { ok: false, msg: '' };
+    let next = produce(g, (d) => { res = fn(d as GameState); });
+    // Começou outra atividade no meio de uma: termina a anterior antes (como no relógio real).
+    const busy = g.activity?.timed && g.activity.until > g.now;
+    if (busy && next.activity !== g.activity && next.activity?.timed) {
+      next = produce(g, (d) => { finishActivity(d as GameState); res = fn(d as GameState); });
+    }
+    const sk = autoSkip(g, next);
+    set(sk ? { game: next, skip: sk } : { game: next });
     if (res.msg) get().toast(res.msg, res.ok);
     return res.ok;
   },
-  setSpeed: (speed) => set({ speed }),
+  setSpeed: (speed) => set({ speed, ...(speed === 0 ? { skip: null } : {}) }),
+  skipTo: (target, label) => {
+    const g = get().game;
+    if (!g || target <= g.now) return;
+    set({ skip: { from: g.now, target, label } });
+  },
+  skipMinutes: (minutes, label) => {
+    const g = get().game;
+    if (g) get().skipTo(g.now + Math.round(minutes) * MIN, label);
+  },
+  cancelSkip: () => set({ skip: null }),
+  setLiveOpen: (liveOpen) => set({ liveOpen }),
   toast: (text, ok = true) => {
     const id = toastId++;
     set((st) => ({ toasts: [...st.toasts.slice(-3), { id, text, ok }] }));
@@ -65,12 +119,38 @@ export const useGame = create<Store>((set, get) => ({
   },
   dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
   tick: () => {
-    const { game, speed } = get();
-    if (!game || speed === 0) return;
-    if (game.pendingEvents.length) return;
-    get().act((s) => advance(s, SPEED_MINUTES[speed]));
+    const { game, speed, skip } = get();
+    if (!game || game.pendingEvents.length) return;
+    let minutes: number;
+    if (skip) {
+      if (skip.target <= game.now) { set({ skip: null }); return; }
+      const total = (skip.target - skip.from) / MIN;
+      minutes = Math.min((skip.target - game.now) / MIN, Math.max(15, Math.ceil(total / 14)));
+    } else {
+      if (speed === 0) return;
+      if (liveFixture(game)) {
+        liveAcc += LIVE_MINUTES[speed];
+        if (liveAcc < 1) return;
+        minutes = Math.floor(liveAcc);
+        liveAcc -= minutes;
+      } else minutes = SPEED_MINUTES[speed];
+    }
+    // Para exatamente no apito inicial do seu time: o jogo passa a ser ao vivo.
+    const kick = nextMyKickoff(game);
+    let kickoffHit = false;
+    if (kick && kick <= game.now + minutes * MIN) {
+      minutes = Math.max(1, Math.round((kick - game.now) / MIN));
+      kickoffHit = true;
+    }
+    get().act((s) => advance(s, minutes));
     const g2 = get().game!;
-    if (g2.pendingEvents.length) set({ speed: 0 });
+    if (kickoffHit && liveFixture(g2)) {
+      liveAcc = 0;
+      set({ skip: null, liveOpen: true, speed: get().speed === 0 ? 1 : get().speed });
+      return;
+    }
+    if (get().skip && g2.now >= get().skip!.target) set({ skip: null });
+    if (g2.pendingEvents.length && !get().skip) set({ speed: 0 });
   },
 }));
 
@@ -115,13 +195,22 @@ export function importSave(json: string): boolean {
   }
 }
 
+// Salvamento automático com limite de frequência: o relógio roda em ticks
+// curtos, então gravamos no máximo a cada 4 s (e sempre ao pausar/sair).
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let lastWrite = 0;
 useGame.subscribe((st, prev) => {
   if (st.game === prev.game) return;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 800);
+  if (saveTimer) return;
+  const wait = Math.max(600, 4000 - (Date.now() - lastWrite));
+  saveTimer = setTimeout(() => { saveTimer = null; lastWrite = Date.now(); saveNow(); }, wait);
+});
+useGame.subscribe((st, prev) => {
+  if (st.speed === 0 && prev.speed !== 0) saveNow();
 });
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', saveNow);
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 }
