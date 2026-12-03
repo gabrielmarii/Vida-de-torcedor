@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, CalendarDays, Home, Plane, ShoppingBag, Trophy, User, Users, Wallet } from 'lucide-react';
+import { Briefcase, CalendarDays, Home, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
+import { PhoneScreen } from './screens/PhoneScreen';
+import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
 import { useNav, type TabId } from './nav';
 import { CharacterCreation } from './screens/CharacterCreation';
@@ -24,6 +26,7 @@ const NAV: { id: TabId; label: string; icon: typeof Home }[] = [
   { id: 'time', label: 'Meu Time', icon: Trophy },
   { id: 'trabalho', label: 'Trabalho', icon: Briefcase },
   { id: 'social', label: 'Social', icon: Users },
+  { id: 'telefone', label: 'Telefone', icon: Smartphone },
   { id: 'viagens', label: 'Viagens', icon: Plane },
   { id: 'financas', label: 'Finanças', icon: Wallet },
   { id: 'compras', label: 'Compras', icon: ShoppingBag },
@@ -59,8 +62,9 @@ function GameShell() {
   const toasts = useGame((s) => s.toasts);
   const dismiss = useGame((s) => s.dismissToast);
   const [notifOpen, setNotifOpen] = useState(false);
+  const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
-    inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen,
+    inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
     viagens: TravelScreen, financas: FinanceScreen, compras: ShopScreen, perfil: ProfileScreen,
   }[tab];
   return (
@@ -69,7 +73,7 @@ function GameShell() {
         <div className="brand"><span style={{ fontSize: 28 }}>⚽</span><b>Minha Vida,<br />Meu Futebol</b></div>
         {NAV.map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-            <n.icon size={20} /> {n.label}
+            <span className="nav-ico"><n.icon size={20} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span> {n.label}
           </button>
         ))}
       </nav>
@@ -82,7 +86,7 @@ function GameShell() {
       <nav className="bottom-nav">
         {NAV.map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-            <n.icon size={21} /> {n.label}
+            <span className="nav-ico"><n.icon size={21} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span> {n.label}
           </button>
         ))}
       </nav>

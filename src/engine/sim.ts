@@ -17,6 +17,7 @@ import { R, brl, clamp, notify, uid } from './util';
 import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
+import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 
 export const STEP = 15 * MIN;
 
@@ -192,6 +193,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     if (o.mode === 'caravana') s.fan.caravans += 1;
     addXp(s, 15);
   }
+  phoneOnArrive(s, b);
   notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
 }
 
@@ -324,6 +326,7 @@ function onFullTime(s: GameState, f: Fixture) {
   }
   const title = result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : final ? 'É CAMPEÃO! 🏆' : 'Vitória! ⚽') : result === 'D' ? (final ? 'Vice... perdemos a final 💔' : classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${f.comp === 'copa' ? `Copa (${f.stage})` : `Brasileirão, rodada ${f.round}`}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
+  phoneOnMatch(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${clubById(f.home).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (final && result === 'V') {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título da Copa ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
@@ -337,6 +340,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
   for (const c of s.commitments) {
     if (c.done || c.start <= t0 || c.start > t1) continue;
     c.done = true;
+    if (c.payload?.inviteId) {
+      if (runInviteCommitment(s, c) && c.blocking) startActivity(s, 'social', c.title, (c.end - c.start) / MIN);
+      continue;
+    }
     if (s.location.transit || s.location.cityId !== c.cityId) {
       notify(s, 'Compromisso perdido', `Você não estava em ${cityById(c.cityId).name} para "${c.title}".`, 'alerta');
       continue;
@@ -373,6 +380,7 @@ function daily(s: GameState) {
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
+  phoneDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
@@ -436,6 +444,7 @@ export function step(s: GameState, dt: number) {
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
   processCommitments(s, t0, t1);
+  phoneStep(s, t0, t1);
   meals(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;

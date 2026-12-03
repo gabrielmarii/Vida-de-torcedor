@@ -1,0 +1,527 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Battery, Heart, MessageCircle, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
+import { useGame } from '../../store/gameStore';
+import { useNav } from '../nav';
+import { clubById, isRival } from '../../data/clubs';
+import { cityById } from '../../data/cities';
+import { MEALS } from '../../data/lifestyle';
+import { AGENDA_COLORS, agenda } from '../../engine/calendar';
+import { moveSavings } from '../../engine/finance';
+import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
+import {
+  addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
+} from '../../engine/phone';
+import { call, eat, sendPix } from '../../engine/actions';
+import { bookingLabel } from '../../engine/travel';
+import { ticketPlace } from '../../engine/stadium';
+import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
+import { brl } from '../../engine/util';
+import type { Chat, GameState, HangoutKind, MomentKind } from '../../engine/types';
+import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
+
+type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'agenda' | 'rango' | 'noticias' | 'notas';
+
+const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string }[] = [
+  { id: 'resenha', name: 'Resenha', icon: '💬', bg: 'linear-gradient(135deg,#1fae6b,#0d6b40)', desc: 'Conversas com amigos, família e grupos' },
+  { id: 'fotorcida', name: 'Fotorcida', icon: '📸', bg: 'linear-gradient(135deg,#ff7a59,#c2185b 55%,#6a1b9a)', desc: 'Rede de fotos: poste e ganhe seguidores' },
+  { id: 'banco', name: 'Meu Banco', icon: '🏦', bg: 'linear-gradient(135deg,#7b5cff,#3b1f9e)', desc: 'Saldo, Pix e poupança' },
+  { id: 'carteira', name: 'Carteira', icon: '🎟️', bg: 'linear-gradient(135deg,#2b2b2b,#000)', desc: 'Ingressos e cartões de embarque' },
+  { id: 'agenda', name: 'Agenda', icon: '📅', bg: 'linear-gradient(135deg,#ff5d6c,#b3122a)', desc: 'Próximos 7 dias' },
+  { id: 'rango', name: 'Rango', icon: '🛵', bg: 'linear-gradient(135deg,#ffb547,#e25b00)', desc: 'Pedir comida' },
+  { id: 'noticias', name: 'Notícias', icon: '📰', bg: 'linear-gradient(135deg,#4a6178,#1d2b3a)', desc: 'O que rola no futebol' },
+  { id: 'notas', name: 'Notas', icon: '📝', bg: 'linear-gradient(135deg,#f6d365,#d9a400)', desc: 'Lembretes' },
+];
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+
+export function PhoneScreen() {
+  const g = useGame((s) => s.game)!;
+  const nav = useNav();
+  const [app, setApp] = useState<AppId | null>((nav.sub as AppId) ?? null);
+  const md = minuteOfDay(g.now);
+  const unread = unreadCount(g);
+  const club = clubById(g.character.clubId);
+  const badges: Partial<Record<AppId, number>> = { resenha: unread, carteira: g.tickets.filter((t) => t.status === 'valido').length };
+  const current = APPS.find((a) => a.id === app);
+  return (
+    <div className="stack">
+      <div className="travel-head">
+        <div>
+          <h2>Meu telefone</h2>
+          <div className="small muted">Conversas, rede social e apps úteis do dia a dia.</div>
+        </div>
+        <SimTag>apps fictícios</SimTag>
+      </div>
+      <div className="phone" style={{ ['--wall' as string]: club.colors[0] }}>
+        <div className="phone-status">
+          <b>{p2(Math.floor(md / 60))}:{p2(md % 60)}</b>
+          <span className="grow" />
+          <Signal size={13} /> <Wifi size={13} /> <Battery size={15} />
+        </div>
+        {!current && (
+          <div className="phone-home">
+            <div className="phone-widget">
+              <div className="tiny upper">{fmtWeekdayDate(g.now)}</div>
+              <div className="phone-clock">{p2(Math.floor(md / 60))}:{p2(md % 60)}</div>
+              <div className="tiny">📍 {cityById(g.location.cityId).name} • {unread ? `${unread} mensagem(ns) nova(s)` : 'nenhuma mensagem nova'}</div>
+            </div>
+            <div className="app-grid">
+              {APPS.map((a) => (
+                <button key={a.id} className="app-icon" onClick={() => setApp(a.id)} title={a.desc}>
+                  <span className="app-ico" style={{ background: a.bg }}>{a.icon}{badges[a.id] ? <i className="app-badge">{badges[a.id]! > 99 ? '99+' : badges[a.id]}</i> : null}</span>
+                  <span className="app-name">{a.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {current && (
+          <div className="phone-app">
+            <div className="app-bar">
+              <button className="icon-btn" onClick={() => setApp(null)} aria-label="Voltar"><ArrowLeft size={18} /></button>
+              <span className="app-ico sm" style={{ background: current.bg }}>{current.icon}</span>
+              <b className="grow">{current.name}</b>
+            </div>
+            <div className="app-body">
+              {app === 'resenha' && <ResenhaApp />}
+              {app === 'fotorcida' && <FotorcidaApp />}
+              {app === 'banco' && <BankApp />}
+              {app === 'carteira' && <WalletApp />}
+              {app === 'agenda' && <AgendaApp />}
+              {app === 'rango' && <RangoApp />}
+              {app === 'noticias' && <NewsApp />}
+              {app === 'notas' && <NotesApp />}
+            </div>
+          </div>
+        )}
+        <div className="phone-home-bar" onClick={() => setApp(null)} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- Resenha (conversas) ----------
+
+function lastPreview(g: GameState, c: Chat) {
+  const m = c.messages[c.messages.length - 1];
+  if (!m) return 'Toque para conversar';
+  const who = m.from === 'me' ? 'Você: ' : c.kind === 'grupo' ? `${g.people.find((p) => p.id === m.from)?.name.split(' ')[0] ?? ''}: ` : '';
+  return who + m.text;
+}
+
+function ResenhaApp() {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const [open, setOpen] = useState<string | null>(null);
+  const [newChat, setNewChat] = useState(false);
+  const chats = [...g.phone.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (open) return <ChatView chatId={open} onBack={() => setOpen(null)} />;
+  const without = g.people.filter((p) => !g.phone.chats.some((c) => c.personId === p.id));
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <button className="btn sm" style={{ alignSelf: 'flex-end' }} onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
+      {chats.length === 0 && <Empty>Nenhuma conversa ainda.</Empty>}
+      {chats.map((c) => {
+        const p = c.personId ? g.people.find((x) => x.id === c.personId) : undefined;
+        const last = c.messages[c.messages.length - 1];
+        return (
+          <button key={c.id} className="chat-row" onClick={() => { act((s) => markRead(s, c.id)); setOpen(c.id); }}>
+            {p ? <PersonAvatar p={p} size="sm" /> : <span className="avatar sm group-av">{c.emoji}</span>}
+            <span className="grow" style={{ minWidth: 0 }}>
+              <span className="row between"><b className="small ellipsis">{c.title}</b><span className={`tiny ${c.unread ? 'good' : 'muted'}`}>{last ? momentAge(last.t, g.now) : ''}</span></span>
+              <span className="row between" style={{ gap: 6 }}><span className="tiny muted ellipsis">{lastPreview(g, c)}</span>{c.unread > 0 && <i className="chat-unread">{c.unread}</i>}</span>
+            </span>
+          </button>
+        );
+      })}
+      {newChat && (
+        <Modal title="Nova conversa" onClose={() => setNewChat(false)}>
+          {without.length === 0 && <Empty>Você já conversa com todo mundo que conhece.</Empty>}
+          <div className="list">
+            {without.map((p) => (
+              <button key={p.id} className="chat-row" onClick={() => { act((s) => chatForPerson(s, p.id)); setNewChat(false); setOpen('p-' + p.id); }}>
+                <PersonAvatar p={p} size="sm" /><span className="small grow" style={{ textAlign: 'left' }}>{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const act = useGame((s) => s.act);
+  const { go } = useNav();
+  const chat = g.phone.chats.find((c) => c.id === chatId);
+  const [plan, setPlan] = useState(false);
+  const [pix, setPix] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const count = chat?.messages.length ?? 0;
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [count]);
+  useEffect(() => { if (chat?.unread) act((s) => markRead(s, chatId)); }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!chat) return null;
+  const person = chat.personId ? g.people.find((p) => p.id === chat.personId) : undefined;
+  const members = chatMembers(g, chat);
+  const quick = quickMessages(g, chat);
+  const reply = (msgId: string, action: string) => {
+    if (action.startsWith('nav:')) {
+      const [, tab, fixture, companion] = action.split(':');
+      act((s) => { const m = s.phone.chats.find((c) => c.id === chatId)?.messages.find((x) => x.id === msgId); if (m) m.answered = true; });
+      if (tab === 'viagens') go('viagens', 'planejar', { fixture, companion });
+      return;
+    }
+    run((s) => chooseReply(s, chatId, msgId, action));
+  };
+  return (
+    <div className="chat">
+      <div className="chat-head">
+        <button className="icon-btn" onClick={onBack} aria-label="Voltar"><ArrowLeft size={16} /></button>
+        {person ? <PersonAvatar p={person} size="sm" /> : <span className="avatar sm group-av">{chat.emoji}</span>}
+        <div className="grow" style={{ minWidth: 0 }}>
+          <b className="small ellipsis" style={{ display: 'block' }}>{chat.title}</b>
+          <span className="tiny muted ellipsis" style={{ display: 'block' }}>
+            {person ? `${clubById(person.clubId).name}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}` : members.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}
+          </span>
+        </div>
+        {person && <button className="icon-btn" title="Ligar" onClick={() => run((s) => call(s, person.id))}><PhoneIcon size={15} /></button>}
+      </div>
+      <div className="chat-msgs">
+        {chat.messages.length === 0 && <div className="tiny muted center">Diga oi! 👋</div>}
+        {chat.messages.map((m, i) => {
+          const mine = m.from === 'me';
+          const sender = g.people.find((p) => p.id === m.from);
+          const prev = chat.messages[i - 1];
+          const newDay = !prev || Math.floor(prev.t / DAY) !== Math.floor(m.t / DAY);
+          const inv = m.inviteId ? g.phone.invites.find((x) => x.id === m.inviteId) : undefined;
+          return (
+            <div key={m.id}>
+              {newDay && <div className="chat-day">{fmtWeekdayDate(m.t)}</div>}
+              <div className={`bubble ${mine ? 'me' : ''} ${m.from === 'sys' ? 'sys' : ''}`}>
+                {!mine && chat.kind === 'grupo' && sender && <b className="tiny bubble-who">{sender.name.split(' ')[0]}</b>}
+                <span>{m.text}</span>
+                {inv && <span className={`chip tiny ${inv.status === 'aceito' || inv.status === 'feito' ? 'good' : inv.status === 'pendente' ? 'gold' : 'bad'}`} style={{ marginTop: 6 }}>{hangoutById(inv.kind).emoji} {inv.status === 'pendente' ? `convite • ${fmtWeekdayDate(inv.start)} ${fmtTime(inv.start)}` : inv.status}</span>}
+                <span className="bubble-time">{fmtTime(m.t)}</span>
+              </div>
+              {m.replies && !m.answered && (
+                <div className="reply-chips">
+                  {m.replies.map((r) => <button key={r.action} className="chip on" onClick={() => reply(m.id, r.action)}>{r.label}</button>)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+      <div className="chat-quick">
+        {quick.map((q, i) => <button key={q.label} className="chip" onClick={() => run((s) => sendQuick(s, chatId, i))}>{q.label}</button>)}
+      </div>
+      <div className="chat-actions">
+        <button className="btn sm primary grow" onClick={() => setPlan(true)}>📅 Combinar programa</button>
+        {person && <button className="btn sm" onClick={() => setPix(true)}>💸 Pix</button>}
+      </div>
+      {plan && <PlanModal chat={chat} onClose={() => setPlan(false)} />}
+      {pix && person && (
+        <Modal title={`Pix para ${person.name.split(' ')[0]}`} onClose={() => setPix(false)}>
+          <p className="small muted">Presente, ajuda ou o rateio daquele churrasco. Aumenta a afinidade. Saldo: {brl(g.finance.balance)}</p>
+          <div className="row wrap">{[20, 50, 100, 200].map((v) => <button key={v} className="btn" onClick={() => { if (run((s) => sendPix(s, person.id, v))) setPix(false); }}>{brl(v)}</button>)}</div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function PlanModal({ chat, onClose }: { chat: Chat; onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const whens = whenOptions(g);
+  const [kind, setKind] = useState<HangoutKind>('bar');
+  const [when, setWhen] = useState(whens[0]?.t ?? g.now + DAY);
+  const person = chat.personId ? g.people.find((p) => p.id === chat.personId) : undefined;
+  const family = person ? ['pai', 'mae', 'irmao', 'filho'].includes(person.role) : chat.id === 'familia';
+  const options = NOW_HANGOUTS.filter((h) => (family ? h.who === 'familia' || h.who === 'todos' : h.who !== 'familia') && (h.who !== 'casal' || person?.role === 'parceiro' || (person?.romance ?? 0) > 0) && (h.who !== 'colegas' || chat.id === 'trampo' || person?.role === 'colega'));
+  const h = hangoutById(kind);
+  return (
+    <Modal title="Combinar programa" onClose={onClose}>
+      <div className="hang-grid">
+        {options.map((o) => (
+          <button key={o.id} className={`hang ${kind === o.id ? 'on' : ''}`} onClick={() => setKind(o.id)}>
+            <span style={{ fontSize: 22 }}>{o.emoji}</span><b className="tiny">{o.name}</b><span className="tiny muted">{o.cost ? brl(o.cost) : 'grátis'} • {o.minutes / 60}h</span>
+          </button>
+        ))}
+      </div>
+      <p className="tiny muted">{h.desc}</p>
+      <div className="upper tiny muted">Quando</div>
+      <div className="row wrap" style={{ gap: 6 }}>{whens.map((w) => <button key={w.t} className={`chip ${when === w.t ? 'on' : ''}`} onClick={() => setWhen(w.t)}>{w.label}</button>)}</div>
+      <p className="tiny dim">Quem topar entra na sua agenda. Se você não estiver na cidade na hora, a galera fica chateada.</p>
+      <button className="btn primary block" onClick={() => { run((s) => playerInvite(s, chat.id, kind, when)); onClose(); }}>Mandar convite</button>
+    </Modal>
+  );
+}
+
+// ---------- Fotorcida (rede de fotos) ----------
+
+function Photo({ art, hue, big }: { art: string; hue: number; big?: boolean }) {
+  return <div className={`photo ${big ? 'big' : ''}`} style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${(hue + 50) % 360} 60% 14%))` }}><span>{art}</span></div>;
+}
+
+const KIND_LABEL: Record<MomentKind, string> = { estadio: 'Estádio', viagem: 'Viagem', resenha: 'Texto', selfie: 'Selfie', colecao: 'Coleção', social: 'Rolê', zoeira: 'Zoeira' };
+
+function FotorcidaApp() {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const [tab, setTab] = useState<'feed' | 'perfil' | 'postar'>('feed');
+  const feed = useMemo(() => buildFeed(g), [g.now, g.phone.posts, g.people.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ph = g.phone;
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="seg" style={{ alignSelf: 'stretch', display: 'flex' }}>
+        {(['feed', 'perfil', 'postar'] as const).map((t) => <button key={t} style={{ flex: 1 }} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'feed' ? 'Início' : t === 'perfil' ? 'Meu perfil' : '+ Postar'}</button>)}
+      </div>
+      {tab === 'feed' && feed.map((it) => {
+        const liked = ph.liked.includes(it.key);
+        return (
+          <div key={it.key} className="post">
+            <div className="post-head">
+              <span className="avatar sm">{it.emoji}</span>
+              <div className="grow" style={{ minWidth: 0 }}><b className="small ellipsis" style={{ display: 'block' }}>{it.who}</b><span className="tiny muted">{it.place} • {momentAge(it.t, g.now)}</span></div>
+            </div>
+            <Photo art={it.art} hue={it.hue} />
+            <div className="post-foot">
+              <button className={`like ${liked ? 'on' : ''}`} onClick={() => !it.mine && act((s) => likeFeed(s, it.key, it.personId))} disabled={!!it.mine}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /> {(it.likes + (liked ? 1 : 0)).toLocaleString('pt-BR')}</button>
+              {it.mine && <span className="tiny muted"><MessageCircle size={12} /> {it.mine.comments.length}</span>}
+            </div>
+            <div className="small"><b>{it.who.split(' ')[0]}</b> {it.caption}</div>
+            {it.mine?.comments.map((c, i) => <div key={i} className="tiny"><b>{c.who}</b> <span className="muted">{c.text}</span></div>)}
+          </div>
+        );
+      })}
+      {tab === 'feed' && feed.length === 0 && <Empty>Siga mais gente: conheça pessoas na aba Social.</Empty>}
+      {tab === 'perfil' && <MyProfile onPost={() => setTab('postar')} />}
+      {tab === 'postar' && <Compose onDone={() => setTab('perfil')} />}
+    </div>
+  );
+}
+
+function MyProfile({ onPost }: { onPost: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const ph = g.phone;
+  const likes = ph.posts.reduce((a, p) => a + p.likes, 0);
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row">
+        <span className="avatar lg">{g.character.avatar.emoji}</span>
+        <div className="grid g3 grow" style={{ gap: 6 }}>
+          <div className="center"><b>{ph.posts.length}</b><div className="tiny muted">posts</div></div>
+          <div className="center"><b>{ph.followers.toLocaleString('pt-BR')}</b><div className="tiny muted">seguidores</div></div>
+          <div className="center"><b>{likes.toLocaleString('pt-BR')}</b><div className="tiny muted">curtidas</div></div>
+        </div>
+      </div>
+      <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
+      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Postar demais no mesmo dia cansa o público. Zoar rival dá engajamento, mas pode virar polêmica.</p>
+      {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
+      <div className="photo-grid">
+        {ph.posts.map((p) => (
+          <div key={p.id} className="photo-cell" title={p.caption}>
+            <Photo art={p.art} hue={p.hue} />
+            <span className="photo-likes">❤️ {p.likes}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Compose({ onDone }: { onDone: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const gallery = g.phone.gallery.filter((m) => !m.posted);
+  const [pick, setPick] = useState<string | null>(gallery[0]?.id ?? null);
+  const [kind, setKind] = useState<MomentKind>('resenha');
+  const [caption, setCaption] = useState('');
+  const club = clubById(g.character.clubId);
+  const m = gallery.find((x) => x.id === pick);
+  const sugg = m?.kind === 'estadio' ? [`Dia de ${club.short}! 🏟️🔥`, 'Nada se compara a estar aqui ❤️', 'Mais um estádio na conta ✅'] : m?.kind === 'viagem' ? ['Onde o time for, eu vou ✈️', `Partiu ver o ${club.short} 🚌`, 'Torcedor viajante 🌎'] : kind === 'zoeira' ? ['Tá rindo de quê, rival? 😂', 'Freguês é freguês 🤡'] : ['Resenha de hoje 🍻', 'Bom demais 😄', `${club.short} até morrer ❤️`];
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="upper tiny muted">Sua galeria ({gallery.length})</div>
+      {gallery.length === 0 && <div className="tiny muted">Sem fotos novas. Vá ao estádio, viaje ou saia com os amigos para tirar fotos.</div>}
+      <div className="photo-grid">
+        {gallery.map((x) => (
+          <button key={x.id} className={`photo-cell ${pick === x.id ? 'sel' : ''}`} onClick={() => setPick(pick === x.id ? null : x.id)} title={x.title}>
+            <Photo art={x.art} hue={x.hue} />
+            <span className="photo-likes">{KIND_LABEL[x.kind]}</span>
+          </button>
+        ))}
+      </div>
+      {m ? <div className="tiny muted">📍 {m.place} • {m.title} • {fmtDate(m.t)}</div> : (
+        <div className="row wrap" style={{ gap: 6 }}>
+          <span className="tiny muted">Sem foto:</span>
+          <button className={`chip ${kind === 'resenha' ? 'on' : ''}`} onClick={() => setKind('resenha')}>💬 Texto</button>
+          <button className={`chip ${kind === 'zoeira' ? 'on' : ''}`} onClick={() => setKind('zoeira')}>😈 Zoar rival</button>
+        </div>
+      )}
+      <textarea className="input" rows={2} placeholder="Escreva uma legenda..." value={caption} onChange={(e) => setCaption(e.target.value)} />
+      <div className="row wrap" style={{ gap: 6 }}>{sugg.map((s) => <button key={s} className="chip" onClick={() => setCaption(s)}>{s}</button>)}</div>
+      <button className="btn primary block" onClick={() => { if (run((s) => publishPost(s, pick, caption, kind))) { setCaption(''); onDone(); } }}><Send size={14} /> Publicar</button>
+    </div>
+  );
+}
+
+// ---------- Outros apps ----------
+
+function BankApp() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const f = g.finance;
+  const invoice = f.invoices.find((i) => i.status === 'fechada' || i.status === 'atrasada');
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="bank-card">
+        <span className="tiny upper">Saldo em conta</span>
+        <b className="bank-bal">{brl(f.balance, true)}</b>
+        <span className="tiny">Poupança {brl(f.savings)} • Fatura aberta {brl(f.cardOpen)}</span>
+      </div>
+      {invoice && <div className="tiny warn">💳 Fatura de {brl(invoice.amount - invoice.paid)} vence em {fmtDate(invoice.due)} (pague em Finanças).</div>}
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="btn sm" onClick={() => run((s) => { const r = moveSavings(s, 100); return { ok: r.ok, msg: r.ok ? 'R$ 100 guardados na poupança.' : r.error! }; })}>Guardar R$ 100</button>
+        <button className="btn sm" onClick={() => run((s) => { const r = moveSavings(s, -100); return { ok: r.ok, msg: r.ok ? 'R$ 100 resgatados.' : r.error! }; })}>Resgatar R$ 100</button>
+      </div>
+      <div className="upper tiny muted">Últimas movimentações</div>
+      <div className="list">
+        {f.transactions.slice(0, 12).map((t) => (
+          <div key={t.id} className="list-item small">
+            <span className="grow ellipsis">{t.desc}<div className="tiny muted">{fmtDateTime(t.t)}{t.method === 'credito' ? ' • cartão' : ''}</div></span>
+            <b className={t.amount >= 0 ? 'good' : ''}>{t.amount >= 0 ? '+' : ''}{brl(t.amount)}</b>
+          </div>
+        ))}
+      </div>
+      <p className="tiny dim">Para mandar Pix a alguém, abra a conversa no Resenha.</p>
+    </div>
+  );
+}
+
+function WalletApp() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const tickets = g.tickets.filter((t) => t.status === 'valido').map((t) => ({ t, f: g.league.fixtures.find((x) => x.id === t.fixtureId)! })).filter((x) => x.f).sort((a, b) => a.f.kickoff - b.f.kickoff);
+  const trips = g.bookings.filter((b) => b.status === 'confirmada' || b.status === 'em-andamento').sort((a, b) => a.option.depart - b.option.depart);
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="upper tiny muted">Ingressos</div>
+      {tickets.length === 0 && <div className="tiny muted">Nenhum ingresso válido.</div>}
+      {tickets.map(({ t, f }) => (
+        <button key={t.id} className="wallet-pass" style={{ ['--c' as string]: clubById(f.home).colors[0] }} onClick={() => go('time')}>
+          <span className="tiny upper">🎟️ {clubById(f.home).stadium}</span>
+          <b>{clubById(f.home).short} x {clubById(f.away).short}</b>
+          <span className="tiny">{fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)} • {ticketPlace(t)}</span>
+        </button>
+      ))}
+      <div className="upper tiny muted">Cartões de embarque</div>
+      {trips.length === 0 && <div className="tiny muted">Nenhuma viagem marcada.</div>}
+      {trips.map((b) => (
+        <button key={b.id} className="wallet-pass" style={{ ['--c' as string]: '#24344a' }} onClick={() => go('viagens', 'minhas')}>
+          <span className="tiny upper">{b.option.company}{b.checkedIn ? ' • check-in ✓' : ''}</span>
+          <b>{bookingLabel(b)}</b>
+          <span className="tiny">{fmtWeekdayDate(b.option.depart)} • {fmtTime(b.option.depart)} → {fmtTime(b.option.arrive)}{b.seats.length ? ` • assento ${b.seats.join(', ')}` : ''}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AgendaApp() {
+  const g = useGame((s) => s.game)!;
+  const items = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay || i.kind !== 'contas').sort((a, b) => a.start - b.start).slice(0, 30);
+  let lastDay = '';
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      {items.length === 0 && <Empty>Semana livre!</Empty>}
+      {items.map((i) => {
+        const d = fmtWeekdayDate(i.start);
+        const head = d !== lastDay;
+        lastDay = d;
+        return (
+          <div key={i.id}>
+            {head && <div className="chat-day" style={{ textAlign: 'left' }}>{d}</div>}
+            <div className="list-item small" style={{ borderLeft: `3px solid ${AGENDA_COLORS[i.kind]}`, paddingLeft: 8 }}>
+              <span className="muted" style={{ width: 44 }}>{i.allDay ? 'dia' : fmtTime(i.start)}</span>
+              <span className="grow ellipsis">{i.title}{i.subtitle && <div className="tiny muted ellipsis">{i.subtitle}</div>}</span>
+              {i.conflict && <span className="chip tiny bad">conflito</span>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function RangoApp() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const menu = [
+    { id: 'delivery', name: 'Marmita caprichada', emoji: '🍱', eta: '40 min' },
+    { id: 'lanche', name: 'Lanche rápido', emoji: '🍔', eta: '15 min' },
+    { id: 'restaurante', name: 'Prato de restaurante (retirar)', emoji: '🍝', eta: '1h20' },
+  ];
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="tiny muted">Saciedade atual: {Math.round(g.needs.satiety)}% • entrega em {cityById(g.location.cityId).name}</div>
+      {menu.map((it) => {
+        const m = MEALS.find((x) => x.id === it.id)!;
+        return (
+          <div key={it.id} className="list-item">
+            <span style={{ fontSize: 26 }}>{it.emoji}</span>
+            <span className="grow small"><b>{it.name}</b><div className="tiny muted">⏱ {it.eta} • saciedade +{m.satiety}{m.happiness ? ` • alegria +${m.happiness}` : ''}</div></span>
+            <button className="btn sm primary" onClick={() => run((s) => eat(s, it.id))}>{brl(m.price)}</button>
+          </div>
+        );
+      })}
+      <p className="tiny dim">Restaurantes e preços simulados.</p>
+    </div>
+  );
+}
+
+function NewsApp() {
+  const g = useGame((s) => s.game)!;
+  const my = g.character.clubId;
+  const [mine, setMine] = useState(true);
+  const list = g.league.news.filter((n) => !mine || n.clubId === my).slice(0, 25);
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="row" style={{ gap: 6 }}>
+        <button className={`chip ${mine ? 'on' : ''}`} onClick={() => setMine(true)}>{clubById(my).short}</button>
+        <button className={`chip ${!mine ? 'on' : ''}`} onClick={() => setMine(false)}>Tudo</button>
+      </div>
+      {list.length === 0 && <Empty>Sem notícias.</Empty>}
+      {list.map((n) => (
+        <div key={n.id} className="news-item">
+          <span className="tiny muted">{fmtDate(n.t)}{n.clubId ? ` • ${clubById(n.clubId).name}` : ''}</span>
+          <b className="small">{n.title}</b>
+          <span className="tiny muted">{n.body}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NotesApp() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [text, setText] = useState('');
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <textarea className="input" rows={3} placeholder="Ex.: comprar ingresso do clássico na segunda" value={text} onChange={(e) => setText(e.target.value)} />
+      <button className="btn sm primary" style={{ alignSelf: 'flex-end' }} onClick={() => { if (run((s) => addNote(s, text))) setText(''); }}>Salvar nota</button>
+      {g.phone.notes.map((n) => (
+        <div key={n.id} className="note">
+          <span className="grow small" style={{ whiteSpace: 'pre-wrap' }}>{n.text}<div className="tiny muted">{fmtDateTime(n.t)}</div></span>
+          <button className="icon-btn" onClick={() => run((s) => removeNote(s, n.id))} aria-label="Apagar"><Trash2 size={14} /></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+

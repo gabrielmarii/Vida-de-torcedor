@@ -494,6 +494,92 @@ export interface GameState {
   matchLog: MatchLogEntry[];
   lastProcessedDay: string;
   idSeq: number;
+  /** Celular do personagem: conversas, convites, rede social e apps. */
+  phone: PhoneState;
+}
+
+// ---------- Celular ----------
+
+export interface ChatReply {
+  label: string;
+  action: string; // resolvido por chooseReply (engine/phone.ts); "nav:..." é tratado pela interface
+}
+
+export interface ChatMsg {
+  id: string;
+  t: number;
+  from: string; // 'me' | 'sys' | id de pessoa
+  text: string;
+  inviteId?: string;
+  replies?: ChatReply[];
+  answered?: boolean;
+}
+
+export interface Chat {
+  id: string; // 'p-<pessoa>' | 'g-<grupo>' | 'familia' | 'resenha'
+  kind: 'pessoa' | 'grupo';
+  personId?: string;
+  groupId?: string;
+  title: string;
+  emoji: string;
+  messages: ChatMsg[];
+  unread: number;
+  updatedAt: number;
+}
+
+export type HangoutKind =
+  | 'bar' | 'pelada' | 'churrasco' | 'jogo-casa' | 'cinema' | 'jantar' | 'jogos' | 'show' | 'karaoke'
+  | 'happy-hour' | 'almoco-familia' | 'aniversario' | 'viagem-jogo' | 'parque';
+
+export interface Invite {
+  id: string;
+  kind: HangoutKind;
+  title: string;
+  start: number;
+  minutes: number;
+  hostId: string | null; // null = o jogador convidou
+  personIds: string[];
+  status: 'pendente' | 'aceito' | 'recusado' | 'expirado' | 'feito' | 'furou';
+  chatId: string;
+  fixtureId?: string;
+  commitmentId?: string;
+}
+
+export type MomentKind = 'estadio' | 'viagem' | 'resenha' | 'selfie' | 'colecao' | 'social' | 'zoeira';
+
+export interface Moment {
+  id: string;
+  t: number;
+  kind: MomentKind;
+  title: string;
+  place: string;
+  art: string; // emoji que ilustra a "foto"
+  hue: number; // cor de fundo da foto
+  quality: number; // 0.5 (comum) a 2 (histórico)
+  posted: boolean;
+}
+
+export interface Post {
+  id: string;
+  t: number;
+  kind: MomentKind;
+  caption: string;
+  place: string;
+  art: string;
+  hue: number;
+  likes: number; // engajamento final (cresce na tela nas primeiras horas)
+  followersGained: number;
+  comments: { who: string; text: string; personId?: string }[];
+}
+
+export interface PhoneState {
+  chats: Chat[];
+  invites: Invite[];
+  posts: Post[];
+  gallery: Moment[];
+  followers: number;
+  liked: string[];
+  notes: { id: string; t: number; text: string }[];
 }
 
 export interface Activity {

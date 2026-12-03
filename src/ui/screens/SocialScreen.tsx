@@ -5,12 +5,16 @@ import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { ageAt, fmtDate } from '../../engine/time';
 import { ROLE_NAMES, MEET_PLACES } from '../../engine/social';
-import { advanceRelationship, bbq, breakUp, createGroup, date, familyVisit, gift, goMeet, goOut, joinTorcida, leaveTorcida, talk } from '../../engine/actions';
+import { advanceRelationship, askFamilyMoney, bbq, breakUp, call, createGroup, date, familyVisit, gift, goMeet, goOut, hangoutNow, joinTorcida, leaveTorcida, movieNight, provoke, talk } from '../../engine/actions';
+import { NOW_HANGOUTS, hangoutById, overlapsWork, whenOptions } from '../../engine/hangouts';
+import { chatForPerson, ensurePhone, playerInvite } from '../../engine/phone';
+import { fmtTime, fmtWeekdayDate } from '../../engine/time';
+import type { HangoutKind } from '../../engine/types';
 import { brl } from '../../engine/util';
 import type { Person } from '../../engine/types';
-import { Bar, Card, Crest, Empty, Meter, Modal, PeoplePicker, PersonAvatar, Seg, Stat, Tabs } from '../components/ui';
+import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PeoplePicker, PersonAvatar, Seg, Stat, Tabs } from '../components/ui';
 
-type Sub = 'pessoas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
+type Sub = 'pessoas' | 'programas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
 
 export function SocialScreen() {
   const nav = useNav();
@@ -18,8 +22,9 @@ export function SocialScreen() {
   return (
     <div className="stack">
       <h2 style={{ fontSize: 24 }}>Vida social</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'pessoas', label: 'Pessoas' }, { id: 'conhecer', label: 'Conhecer gente' }, { id: 'amor', label: 'Relacionamento' }, { id: 'grupos', label: 'Grupos' }, { id: 'torcida', label: 'Torcida' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'pessoas', label: 'Pessoas' }, { id: 'programas', label: 'Programas' }, { id: 'conhecer', label: 'Conhecer gente' }, { id: 'amor', label: 'Relacionamento' }, { id: 'grupos', label: 'Grupos' }, { id: 'torcida', label: 'Torcida' }]} />
       {sub === 'pessoas' && <People />}
+      {sub === 'programas' && <Programs />}
       {sub === 'conhecer' && <Meet />}
       {sub === 'amor' && <Love />}
       {sub === 'grupos' && <Groups />}
@@ -77,6 +82,7 @@ function People() {
 function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
+  const { go } = useNav();
   const p = g.people.find((x) => x.id === id);
   if (!p) return null;
   const romantic = p.romance > 0 || p.role === 'parceiro';
@@ -98,7 +104,16 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
       <div className="row wrap mt">
         <button className="btn" onClick={() => run((s) => talk(s, id))}>💬 Conversar</button>
         {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => goOut(s, id))}>🍻 Sair para o bar (R$ 80)</button>}
+        <button className="btn" onClick={() => run((s) => call(s, id))}>📞 Ligar</button>
+        <button className="btn" onClick={() => { useGame.getState().act((s) => { ensurePhone(s); chatForPerson(s, id); }); go('telefone', 'resenha'); }}>📱 Mandar mensagem</button>
         <button className="btn" onClick={() => run((s) => gift(s, id))}>🎁 Presente (R$ 100)</button>
+        {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'cinema', [id]))}>🎬 Cinema (R$ 50)</button>}
+        {p.role !== 'filho' && !family && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'pelada', [id]))}>⚽ Pelada (R$ 25)</button>}
+        {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jogo-casa', [id]))}>📺 Ver futebol em casa</button>}
+        {isRival(p.clubId, g.character.clubId) && <button className="btn" onClick={() => run((s) => provoke(s, id))}>😈 Zoar o time dele(a)</button>}
+        {['pai', 'mae', 'irmao'].includes(p.role) && <button className="btn" onClick={() => run((s) => askFamilyMoney(s, id))}>💸 Pedir uma ajuda</button>}
+        {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => movieNight(s))}>🍿 Noite de filme</button>}
+        {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jantar', [id]))}>🍷 Jantar romântico (R$ 110)</button>}
         {!family && (romantic || g.relationship.status === 'solteiro') && <button className="btn" onClick={() => run((s) => date(s, id))}>🌹 Encontro (R$ 120)</button>}
         {!family && (g.relationship.partnerId === id || (g.relationship.status === 'solteiro' && p.romance > 0)) && (
           <button className="btn primary" onClick={() => run((s) => advanceRelationship(s, id))}>
@@ -227,6 +242,70 @@ function Torcida() {
       <Card title="Integrantes que você conhece">
         {members.length === 0 && <Empty>Vá a encontros de torcedores e ao estádio para conhecer integrantes.</Empty>}
         {members.map((p) => <div key={p.id} className="list-item"><PersonAvatar p={p} size="sm" /><span className="grow small">{p.name}</span><span className="tiny muted">afinidade {Math.round(p.affinity)}</span></div>)}
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Programas (sair agora ou combinar) ----------
+
+function Programs() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [kind, setKind] = useState<HangoutKind>('bar');
+  const [who, setWho] = useState<string[]>([]);
+  const whens = whenOptions(g);
+  const h = hangoutById(kind);
+  const candidates = g.people.filter((p) => p.role !== 'filho' && (h.who === 'familia' ? ['pai', 'mae', 'irmao', 'parceiro'].includes(p.role) : h.who === 'casal' ? p.role === 'parceiro' || p.romance > 0 : h.who === 'colegas' ? p.role === 'colega' : true));
+  const upcoming = g.phone.invites.filter((i) => (i.status === 'aceito' || i.status === 'pendente') && i.start > g.now && i.kind !== 'viagem-jogo').sort((a, b) => a.start - b.start);
+  const busy = overlapsWork(g, g.now, h.minutes);
+  const schedule = (t: number) => {
+    // cria um grupo temporário de conversa com quem foi escolhido e manda o convite
+    run((s) => {
+      ensurePhone(s);
+      if (who.length === 1) { chatForPerson(s, who[0]); return playerInvite(s, 'p-' + who[0], kind, t); }
+      let grp = s.groups.find((x) => x.members.length === who.length && who.every((id) => x.members.includes(id)));
+      if (!grp) { grp = { id: 'gx' + s.idSeq++, name: `${h.emoji} ${h.name}`, members: [...who], createdAt: s.now }; s.groups.push(grp); }
+      s.phone.chats.some((c) => c.id === 'g-' + grp!.id) || s.phone.chats.push({ id: 'g-' + grp.id, kind: 'grupo', groupId: grp.id, title: grp.name, emoji: h.emoji, messages: [], unread: 0, updatedAt: s.now });
+      return playerInvite(s, 'g-' + grp.id, kind, t);
+    });
+  };
+  return (
+    <div className="stack">
+      <Card title="O que vamos fazer?" aside={<span className="tiny">afeta dinheiro, energia, humor e amizades</span>}>
+        <div className="hang-grid">
+          {NOW_HANGOUTS.map((o) => (
+            <button key={o.id} className={`hang ${kind === o.id ? 'on' : ''}`} onClick={() => { setKind(o.id); setWho([]); }}>
+              <span style={{ fontSize: 24 }}>{o.emoji}</span><b className="tiny">{o.name}</b><span className="tiny muted">{o.cost ? brl(o.cost) : 'grátis'} • {o.minutes / 60}h</span>
+            </button>
+          ))}
+        </div>
+        <p className="small muted">{h.desc} {Object.entries(h.fx).map(([k, v]) => `${({ happiness: 'alegria', stress: 'estresse', health: 'saúde', energy: 'energia', satiety: 'fome', sleep: 'sono' } as Record<string, string>)[k]} ${(v as number) > 0 ? '+' : ''}${v}`).join(' • ')} • afinidade +{h.affinity}{h.romance ? ` • romance +${h.romance}` : ''}</p>
+      </Card>
+      <Card title="Com quem" aside={`${who.length} escolhido(s)`}>
+        {candidates.length === 0 && <Empty>{h.who === 'casal' ? 'Programa para casal: conheça alguém primeiro.' : 'Ninguém disponível para esse programa.'}</Empty>}
+        <div className="row wrap" style={{ gap: 6 }}>
+          {candidates.map((p) => {
+            const on = who.includes(p.id);
+            return <button key={p.id} className={`chip ${on ? 'on' : ''}`} onClick={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])}>{p.emoji} {p.name.split(' ')[0]}{isRival(p.clubId, g.character.clubId) ? ' 😈' : ''}</button>;
+          })}
+        </div>
+        <div className="row wrap mt">
+          <button className="btn primary" disabled={!who.length && kind !== 'happy-hour'} onClick={() => run((s) => hangoutNow(s, kind, who))}>Ir agora ({h.minutes / 60}h)</button>
+          {whens.map((w) => <button key={w.t} className="btn sm" disabled={!who.length} onClick={() => schedule(w.t)}>📱 Combinar: {w.label}</button>)}
+        </div>
+        {busy && <Notice tone="warn">Ir agora cai no seu horário de trabalho: conta como falta.</Notice>}
+        <p className="tiny dim">"Combinar" manda o convite pelo celular (aba Telefone). Quem topar vai para sua agenda; se você não aparecer, a amizade cai.</p>
+      </Card>
+      <Card title="Programas marcados" aside={`${upcoming.length}`}>
+        {upcoming.length === 0 && <Empty>Nada marcado. Combine algo acima ou responda convites no Telefone.</Empty>}
+        {upcoming.map((i) => (
+          <div key={i.id} className="list-item small">
+            <span style={{ fontSize: 20 }}>{hangoutById(i.kind).emoji}</span>
+            <span className="grow">{i.title}<div className="tiny muted">{fmtWeekdayDate(i.start)} às {fmtTime(i.start)} • {i.personIds.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).filter(Boolean).join(', ')}</div></span>
+            <span className={`chip tiny ${i.status === 'aceito' ? 'good' : 'gold'}`}>{i.status === 'aceito' ? 'confirmado' : 'responder'}</span>
+          </div>
+        ))}
       </Card>
     </div>
   );
