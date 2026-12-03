@@ -267,7 +267,7 @@ function Photo({ art, hue, big }: { art: string; hue: number; big?: boolean }) {
   return <div className={`photo ${big ? 'big' : ''}`} style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${(hue + 50) % 360} 60% 14%))` }}><span>{art}</span></div>;
 }
 
-const KIND_LABEL: Record<MomentKind, string> = { estadio: 'Estádio', viagem: 'Viagem', resenha: 'Texto', selfie: 'Selfie', colecao: 'Coleção', social: 'Rolê', zoeira: 'Zoeira' };
+const KIND_LABEL: Record<MomentKind, string> = { estadio: 'Estádio', viagem: 'Viagem', resenha: 'Texto', selfie: 'Selfie', colecao: 'Coleção', social: 'Rolê', zoeira: 'Zoeira', turismo: 'Turismo' };
 
 function FotorcidaApp() {
   const g = useGame((s) => s.game)!;
@@ -343,7 +343,7 @@ function Compose({ onDone }: { onDone: () => void }) {
   const [caption, setCaption] = useState('');
   const club = clubById(g.character.clubId);
   const m = gallery.find((x) => x.id === pick);
-  const sugg = m?.kind === 'estadio' ? [`Dia de ${club.short}! 🏟️🔥`, 'Nada se compara a estar aqui ❤️', 'Mais um estádio na conta ✅'] : m?.kind === 'viagem' ? ['Onde o time for, eu vou ✈️', `Partiu ver o ${club.short} 🚌`, 'Torcedor viajante 🌎'] : kind === 'zoeira' ? ['Tá rindo de quê, rival? 😂', 'Freguês é freguês 🤡'] : ['Resenha de hoje 🍻', 'Bom demais 😄', `${club.short} até morrer ❤️`];
+  const sugg = m?.kind === 'estadio' ? [`Dia de ${club.short}! 🏟️🔥`, 'Nada se compara a estar aqui ❤️', 'Mais um estádio na conta ✅'] : m?.kind === 'viagem' ? ['Onde o time for, eu vou ✈️', `Partiu ver o ${club.short} 🚌`, 'Torcedor viajante 🌎'] : m?.kind === 'turismo' ? [`Conhecendo ${m.place.split(', ').pop()} 📸`, 'Viagem de jogo também é passeio 🌎', 'Turistando antes do jogo 😎'] : kind === 'zoeira' ? ['Tá rindo de quê, rival? 😂', 'Freguês é freguês 🤡'] : ['Resenha de hoje 🍻', 'Bom demais 😄', `${club.short} até morrer ❤️`];
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="upper tiny muted">Sua galeria ({gallery.length})</div>

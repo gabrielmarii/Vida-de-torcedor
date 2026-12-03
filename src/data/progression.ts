@@ -43,4 +43,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'reserva', name: 'Reserva de emergência', desc: 'Tenha R$ 10.000 guardados na poupança.', emoji: '🐷', xp: 40 },
   { id: 'empreendedor', name: 'Empreendedor', desc: 'Abra o seu próprio negócio.', emoji: '🏪', xp: 60 },
   { id: 'torcida', name: 'Da organizada', desc: 'Entre para uma torcida organizada.', emoji: '📣', xp: 40 },
+  { id: 'primeiro-passeio', name: 'Turista', desc: 'Conheça um ponto turístico numa viagem.', emoji: '📸', xp: 30 },
+  { id: 'turista-3', name: 'Mochileiro', desc: 'Faça passeios em 3 cidades diferentes.', emoji: '🎒', xp: 80 },
+  { id: 'turista-8', name: 'Desbravador do Brasil', desc: 'Faça passeios em 8 cidades diferentes.', emoji: '🗺️', xp: 250 },
+  { id: 'cidade-completa', name: 'Conheço essa cidade', desc: 'Visite todos os passeios de uma cidade.', emoji: '🏙️', xp: 120 },
+  { id: 'gastronomo', name: 'Paladar viajante', desc: 'Prove comida típica ou bar em 5 cidades.', emoji: '🍽️', xp: 100 },
+  { id: 'lembrancas-10', name: 'Estante de viagens', desc: 'Junte 10 lembranças de viagem.', emoji: '🧲', xp: 100 },
+  { id: 'passeios-25', name: 'Guia turístico', desc: 'Faça 25 passeios.', emoji: '🧭', xp: 200 },
 ];

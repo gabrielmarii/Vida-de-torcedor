@@ -8,7 +8,7 @@ import { DAY, HOUR, MIN, dayKey, holidayOn, overlaps, startOfDay } from './time'
 import type { GameState } from './types';
 import { overtimeWindow, shiftsBetween } from './work';
 
-export type AgendaKind = 'jogo' | 'jogo-ingresso' | 'trabalho' | 'hora-extra' | 'viagem' | 'hospedagem' | 'feriado' | 'aniversario' | 'ferias' | 'folga' | 'compromisso' | 'contas' | 'atividade';
+export type AgendaKind = 'jogo' | 'jogo-ingresso' | 'trabalho' | 'hora-extra' | 'viagem' | 'hospedagem' | 'feriado' | 'aniversario' | 'ferias' | 'folga' | 'compromisso' | 'contas' | 'atividade' | 'passeio';
 
 export interface AgendaItem {
   id: string;
@@ -37,6 +37,7 @@ export const AGENDA_COLORS: Record<AgendaKind, string> = {
   compromisso: '#a0a0b8',
   contas: '#f6d365',
   atividade: '#7fd3ff',
+  passeio: '#5ad1c8',
 };
 
 export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
@@ -93,7 +94,7 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
   }
   for (const c of s.commitments) {
     if (c.end < from || c.start > to) continue;
-    items.push({ id: 'c-' + c.id, kind: 'compromisso', title: c.title, start: c.start, end: c.end, blocking: c.blocking, ref: c.id });
+    items.push({ id: 'c-' + c.id, kind: c.kind === 'passeio' ? 'passeio' : 'compromisso', title: c.title, start: c.start, end: c.end, blocking: c.blocking, ref: c.id });
   }
   for (const bl of s.finance.bills) {
     if (bl.paid || bl.due < from || bl.due > to) continue;

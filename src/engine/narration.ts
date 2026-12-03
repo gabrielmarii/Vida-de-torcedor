@@ -10,6 +10,8 @@ import { statusAt, stayAt } from './sim';
 import { DAY, HOUR, MIN, hourOf, startOfDay } from './time';
 import type { GameState } from './types';
 import { workWindowAt } from './work';
+import { suggestion, tourNarration } from './tourism';
+import { spotById } from '../data/attractions';
 
 export interface NowInfo {
   kind: string;
@@ -108,6 +110,14 @@ export function describeNow(s: GameState): NowInfo {
     const a = s.activity;
     const k = a.kind;
     const key = NARR[k] ? k : a.kind === 'consulta' ? 'lazer' : 'ocupado';
+    if (k === 'passeio' && a.ref) {
+      const sp = spotById(a.ref);
+      const tn = tourNarration(s, a.ref, a.start, a.until);
+      return {
+        kind: 'passeio', emoji: sp?.emoji ?? '📸', title: a.label, place: `${tn.phase ? `${tn.phase} • ` : ''}${city.name}`, start: a.start, end: a.until,
+        line: tn.line, tone: 'social', skippable: true,
+      };
+    }
     return {
       kind: k, emoji: ACT_EMOJI[k] ?? '⏳', title: a.label, place: where, start: a.start, end: a.until,
       line: k === 'sono' ? line(home ? 'sono' : stayAt(s, s.location.cityId, t) ? 'sono-hotel' : 'sono-ruim', t) : line(key, t, a.label),
@@ -138,8 +148,9 @@ export function describeNow(s: GameState): NowInfo {
     };
   }
   const hotel = !home ? stayAt(s, s.location.cityId, t) : null;
+  const tip = !home ? suggestion(s) : null;
   return {
     kind: 'livre', emoji: home ? '🏠' : '🧭', title: home ? `Tempo livre • ${periodo(t)}` : `Livre em ${city.name}`,
-    place: hotel ? hotel.name : where, line: line(home ? 'livre' : 'livre-fora', t), tone: 'free', skippable: false,
+    place: hotel ? hotel.name : where, line: tip ? `Dica: ${tip.emoji} ${tip.name} está aberto agora. Veja em Viagens › Passeios.` : line(home ? 'livre' : 'livre-fora', t), tone: 'free', skippable: false,
   };
 }

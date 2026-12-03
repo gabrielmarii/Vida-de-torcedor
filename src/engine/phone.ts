@@ -582,7 +582,7 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   const known = s.people.filter((p) => p.role !== 'conhecido').length;
   let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * fatigue * (0.75 + r.next() * 0.6));
   let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100)) - (fatigue < 1 ? r.int(0, 3) : 0);
-  let rep = k === 'estadio' ? 1 + q * 0.5 : k === 'viagem' ? 1 : k === 'zoeira' ? 1 : 0.3;
+  let rep = k === 'estadio' ? 1 + q * 0.5 : k === 'viagem' || k === 'turismo' ? 1 : k === 'zoeira' ? 1 : 0.3;
   const comments: Post['comments'] = [];
   const friends = s.people.filter((p) => p.role !== 'conhecido' && p.affinity >= 35);
   for (const p of friends.slice().sort(() => r.next() - 0.5).slice(0, r.int(1, 3))) {

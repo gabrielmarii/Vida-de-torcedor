@@ -121,6 +121,7 @@ export function createGame(input: NewGameInput): GameState {
     lastProcessedDay: dayKey(START_DATE),
     idSeq: 0,
     phone: undefined as unknown as PhoneState,
+    tourism: { visits: [] },
   };
   initFamily(s);
   ensurePhone(s);

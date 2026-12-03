@@ -12,7 +12,7 @@ import type { OwnedItem } from '../../engine/types';
 import { Card, Empty, Modal, PayPicker, Seg, Stat, Tabs } from '../components/ui';
 
 type Sub = 'loja' | 'colecao' | 'quarto';
-const CAT_EMOJI: Record<OwnedItem['category'], string> = { camisa: '👕', cachecol: '🧣', bola: '⚽', autografo: '✍️', foto: '📸', ingresso: '🎟️', oficial: '🏷️', historico: '📜', casa: '🏠', eletronico: '📺' };
+const CAT_EMOJI: Record<OwnedItem['category'], string> = { camisa: '👕', cachecol: '🧣', bola: '⚽', autografo: '✍️', foto: '📸', ingresso: '🎟️', oficial: '🏷️', historico: '📜', casa: '🏠', eletronico: '📺', lembranca: '🧲' };
 
 export function ShopScreen() {
   const nav = useNav();
@@ -73,7 +73,7 @@ function Collection() {
     <Card title="Minha coleção" icon={<Trophy size={20} />} aside={`${g.inventory.length} itens`}>
       <div className="row wrap mb">
         <button className={`chip ${cat === 'todos' ? 'on' : ''}`} onClick={() => setCat('todos')}>Todos</button>
-        {cats.map((c) => <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{CAT_EMOJI[c]} {c}</button>)}
+        {cats.map((c) => <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{CAT_EMOJI[c]} {c === 'lembranca' ? 'lembranças' : c}</button>)}
       </div>
       {list.length === 0 && <Empty>Compre camisas, vá ao estádio (ingressos, fotos e autógrafos) e conquiste títulos para encher a coleção.</Empty>}
       <div className="list">

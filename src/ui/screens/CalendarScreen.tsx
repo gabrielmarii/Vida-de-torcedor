@@ -11,7 +11,7 @@ type View = 'mes' | 'semana' | 'dia';
 
 const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
   ['jogo', 'Jogo do time'], ['jogo-ingresso', 'Jogo com ingresso'], ['trabalho', 'Trabalho'], ['viagem', 'Viagem'],
-  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'],
+  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'], ['passeio', 'Passeio'],
 ];
 
 export function CalendarScreen() {
@@ -149,7 +149,7 @@ function DayTimeline({ items, onMatch, onRemove }: { items: AgendaItem[]; onMatc
             {it.subtitle && <div className="tiny muted">{it.subtitle}</div>}
           </div>
           <div className="right tiny muted">{it.allDay ? 'dia todo' : `${fmtTime(it.start)} – ${fmtTime(it.end)}`}</div>
-          {it.kind === 'compromisso' && it.ref && <button className="icon-btn" onClick={(e) => { e.stopPropagation(); onRemove(it.ref!); }} aria-label="Remover"><Trash2 size={14} /></button>}
+          {(it.kind === 'compromisso' || it.kind === 'passeio') && it.ref && <button className="icon-btn" onClick={(e) => { e.stopPropagation(); onRemove(it.ref!); }} aria-label="Remover"><Trash2 size={14} /></button>}
         </div>
       ))}
     </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, Bus, Car, Clock, Hotel, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bus, Camera, Car, Clock, Hotel, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -16,8 +16,10 @@ import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, Stay, TransportOption, TravelBooking } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import { Sightseeing } from './Sightseeing';
+import { scheduledVisits } from '../../engine/tourism';
 
-type Sub = 'planejar' | 'minhas' | 'hospedagem' | 'carro';
+type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -28,9 +30,13 @@ export function TravelScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'planejar');
   const upcomingTrips = g.bookings.filter((b) => b.status === 'confirmada' || b.status === 'em-andamento' || b.status === 'remarcar').length;
   const activeStays = g.stays.filter((st) => st.status === 'reservada' || st.status === 'ativa').length;
+  const [tourCity, setTourCity] = useState<string | undefined>(nav.params.city);
+  const tours = scheduledVisits(g).length;
+  const openTours = (cityId: string) => { setTourCity(cityId); setSub('passeios'); window.scrollTo({ top: 0 }); };
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
+    { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
     { id: 'hospedagem', label: 'Hospedagem', icon: Hotel, badge: activeStays },
     { id: 'carro', label: 'Carro e apps', icon: Car },
   ];
@@ -51,7 +57,8 @@ export function TravelScreen() {
         ))}
       </div>
       {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} />}
-      {sub === 'minhas' && <MyTrips />}
+      {sub === 'minhas' && <MyTrips onTours={openTours} />}
+      {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging />}
       {sub === 'carro' && <CarAndApps />}
     </div>
@@ -531,7 +538,7 @@ const STATUS: Record<string, [string, string]> = {
   confirmada: ['Confirmada', 'good'], 'em-andamento': ['Em andamento', 'warn'], concluida: ['Concluída', ''], cancelada: ['Cancelada', 'bad'], perdida: ['Perdida', 'bad'], remarcar: ['Remarcar', 'bad'],
 };
 
-function MyTrips() {
+function MyTrips({ onTours }: { onTours: (cityId: string) => void }) {
   const g = useGame((s) => s.game)!;
   const [rebooking, setRebooking] = useState<string | null>(null);
   const active = g.bookings.filter((b) => ['confirmada', 'em-andamento', 'remarcar', 'perdida'].includes(b.status) && (b.status !== 'perdida' || b.option.depart > g.now - 2 * DAY)).sort((a, b) => a.option.depart - b.option.depart);
@@ -545,7 +552,7 @@ function MyTrips() {
       </div>
       <div className="upper tiny muted">Próximas</div>
       {active.length === 0 && <Card><Empty>Nenhuma viagem marcada. Que tal seguir o time no próximo jogo fora?</Empty></Card>}
-      {active.map((b) => <BoardingPass key={b.id} b={b} onRebook={() => setRebooking(b.id)} />)}
+      {active.map((b) => <BoardingPass key={b.id} b={b} onRebook={() => setRebooking(b.id)} onTours={b.option.toCity !== g.character.homeCityId ? () => onTours(b.option.toCity) : undefined} />)}
       {past.length > 0 && (
         <>
           <div className="upper tiny muted">Histórico</div>
@@ -572,7 +579,7 @@ function MyTrips() {
   );
 }
 
-function BoardingPass({ b, onRebook }: { b: TravelBooking; onRebook: () => void }) {
+function BoardingPass({ b, onRebook, onTours }: { b: TravelBooking; onRebook: () => void; onTours?: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const o = b.option;
@@ -622,6 +629,7 @@ function BoardingPass({ b, onRebook }: { b: TravelBooking; onRebook: () => void 
         {o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && !canCheckIn && <span className="tiny muted">check-in abre 48h antes</span>}
         {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
         {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={onRebook}>Remarcar</button>}
+        {onTours && <button className="btn sm" onClick={onTours}><Camera size={14} /> Passeios</button>}
       </div>
     </div>
   );

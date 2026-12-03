@@ -18,6 +18,7 @@ import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt 
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
 import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
+import { runScheduledVisit, tourismOnArrive } from './tourism';
 
 export const STEP = 15 * MIN;
 
@@ -194,6 +195,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     addXp(s, 15);
   }
   phoneOnArrive(s, b);
+  tourismOnArrive(s, b);
   notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
 }
 
@@ -342,6 +344,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
     c.done = true;
     if (c.payload?.inviteId) {
       if (runInviteCommitment(s, c) && c.blocking) startActivity(s, 'social', c.title, (c.end - c.start) / MIN);
+      continue;
+    }
+    if (c.payload?.spotId) {
+      runScheduledVisit(s, c);
       continue;
     }
     if (s.location.transit || s.location.cityId !== c.cityId) {

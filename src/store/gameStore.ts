@@ -6,6 +6,7 @@ import { liveFixture, nextMyKickoff } from '../engine/live';
 import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
 import { ensurePhone } from '../engine/phone';
+import { ensureTourism } from '../engine/tourism';
 
 setAutoFreeze(false);
 
@@ -164,6 +165,7 @@ export function loadGame(): GameState | null {
     const g = JSON.parse(raw) as GameState;
     if (g.version !== SAVE_VERSION) return null;
     ensurePhone(g); // saves antigos ganham o celular sem perder o progresso
+    ensureTourism(g);
     return g;
   } catch {
     return null;
@@ -190,6 +192,7 @@ export function importSave(json: string): boolean {
     const g = JSON.parse(json) as GameState;
     if (!g || g.version !== SAVE_VERSION || !g.character) return false;
     ensurePhone(g);
+    ensureTourism(g);
     useGame.getState().setGame(g);
     saveNow();
     return true;

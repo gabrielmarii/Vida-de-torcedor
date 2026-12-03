@@ -410,7 +410,7 @@ export interface Car {
   boughtAt: number;
 }
 
-export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias';
+export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias' | 'passeio';
 
 export interface Commitment {
   id: string;
@@ -428,7 +428,7 @@ export interface OwnedItem {
   id: string;
   itemId: string;
   name: string;
-  category: 'camisa' | 'cachecol' | 'bola' | 'autografo' | 'foto' | 'ingresso' | 'oficial' | 'historico' | 'casa' | 'eletronico';
+  category: 'camisa' | 'cachecol' | 'bola' | 'autografo' | 'foto' | 'ingresso' | 'oficial' | 'historico' | 'casa' | 'eletronico' | 'lembranca';
   acquiredAt: number;
   note: string;
   displayed: boolean;
@@ -496,6 +496,21 @@ export interface GameState {
   idSeq: number;
   /** Celular do personagem: conversas, convites, rede social e apps. */
   phone: PhoneState;
+  /** Passeios feitos nas viagens (pontos turísticos, comidas e bares). */
+  tourism: TourismState;
+}
+
+// ---------- Turismo ----------
+
+export interface TourVisit {
+  spotId: string;
+  t: number;
+  /** quantas pessoas foram com você */
+  with: number;
+}
+
+export interface TourismState {
+  visits: TourVisit[];
 }
 
 // ---------- Celular ----------
@@ -545,7 +560,7 @@ export interface Invite {
   commitmentId?: string;
 }
 
-export type MomentKind = 'estadio' | 'viagem' | 'resenha' | 'selfie' | 'colecao' | 'social' | 'zoeira';
+export type MomentKind = 'estadio' | 'viagem' | 'resenha' | 'selfie' | 'colecao' | 'social' | 'zoeira' | 'turismo';
 
 export interface Moment {
   id: string;
@@ -589,6 +604,8 @@ export interface Activity {
   until: number;
   /** ação que consome tempo iniciada pelo jogador (o relógio acelera até o fim) */
   timed?: boolean;
+  /** referência opcional (ex.: id do ponto turístico do passeio) */
+  ref?: string;
 }
 
 export interface MatchLogEntry {

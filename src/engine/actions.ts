@@ -697,7 +697,7 @@ export function toggleDisplay(s: GameState, invId: string): Res {
 export const roomCapacity = (s: GameState) => 8 + s.inventory.filter((i) => i.itemId === 'estante').length * 10 + (s.housingId === 'apto' || s.housingId === 'casa' ? 4 : 0);
 
 export function roomScore(s: GameState) {
-  const pts: Record<string, number> = { camisa: 8, cachecol: 4, bola: 4, autografo: 15, foto: 3, ingresso: 2, oficial: 3, historico: 12 };
+  const pts: Record<string, number> = { camisa: 8, cachecol: 4, bola: 4, autografo: 15, foto: 3, ingresso: 2, oficial: 3, historico: 12, lembranca: 3 };
   return s.inventory.filter((i) => i.displayed).reduce((a, i) => a + (pts[i.category] ?? 1), 0);
 }
 

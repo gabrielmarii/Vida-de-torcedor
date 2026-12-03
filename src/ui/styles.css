@@ -647,3 +647,28 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
   .phone { border-radius: 28px; padding: 8px 6px; }
   .app-ico { width: 54px; height: 54px; }
 }
+
+/* ---------- Passeios (turismo nas viagens) ---------- */
+.tour-hero { padding: 16px; border-radius: 20px; border: 1px solid var(--line2); background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 60%), linear-gradient(135deg, #3b0f1a, #1b080d); box-shadow: var(--shadow); }
+.tour-hero .tile { background: rgba(0,0,0,.22); }
+.tour-planned { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line2); background: linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,.45)), var(--g, var(--card)); }
+.tour-window { display: flex; flex-direction: column; gap: 10px; }
+.tour-window b svg { vertical-align: -2px; color: var(--accent); }
+.tour-timeline { display: flex; flex-direction: column; gap: 6px; padding-left: 4px; border-left: 2px dashed var(--line2); margin-left: 10px; }
+.tour-timeline .tl-row { display: flex; gap: 10px; align-items: flex-start; margin-left: -13px; }
+.tour-timeline .tl-row > span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 99px; background: var(--card2); font-size: 13px; flex-shrink: 0; }
+.spot-card.visited .stay-cover { filter: saturate(.85); }
+.spot-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--muted); }
+.spot-open { position: absolute; right: 10px; bottom: 10px; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(0,0,0,.45); color: #ffb3ba; }
+.spot-open.on { background: rgba(79,209,165,.9); color: #0b2a1f; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.slot { padding: 8px 0; border-radius: 10px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--text); font-weight: 700; font-size: 13px; }
+.slot.good { border-color: rgba(79,209,165,.45); }
+.slot.warn { border-color: rgba(255,181,71,.55); color: var(--warn); }
+.slot.bad { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
+.slot.on { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: #2a0b12; border-color: transparent; }
+.passport-row { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.025); display: flex; flex-direction: column; gap: 6px; }
+.stamp { width: 34px; height: 34px; display: grid; place-items: center; font-size: 18px; border-radius: 10px; border: 1.5px dashed var(--gold); background: rgba(246,196,83,.08); transform: rotate(-4deg); }
+.stamp:nth-child(2n) { transform: rotate(3deg); }
+.stamp.off { filter: grayscale(1); opacity: .3; border-color: var(--line2); background: none; }
+.tour-stats .label { letter-spacing: .3px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
