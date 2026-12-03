@@ -295,6 +295,10 @@ export interface Ticket {
   urbanMode: UrbanMode;
   status: 'valido' | 'usado' | 'perdido';
   gift?: boolean;
+  /** setor do mapa do estádio (ex.: "O104") e lugares escolhidos (ex.: "O104-C5") */
+  block?: string;
+  blockName?: string;
+  seats?: string[];
 }
 
 export type UrbanMode = 'uber' | 'taxi' | 'onibus-urbano' | 'metro' | 'carro' | 'a-pe';

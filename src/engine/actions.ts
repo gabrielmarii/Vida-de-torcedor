@@ -7,6 +7,7 @@ import { addXp, checkAchievements } from './achievements';
 import { charge, earn, type PayMethod } from './finance';
 import { isClassic, isFinal } from './league';
 import { nightsOf } from './lodging';
+import { blockAvailability, describeSeats, stadiumLayout, type StadiumBlock } from './stadium';
 import { meetPerson, MEET_PLACES } from './social';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
@@ -43,15 +44,40 @@ export function sectorsFor(s: GameState, f: Fixture) {
 
 export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && f.kickoff - s.now <= 20 * DAY;
 
-export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: number, companions: string[], urbanMode: UrbanMode, pay: PayMethod): Res {
+/** Preço de um lugar num setor específico do mapa do estádio. */
+export const blockPrice = (s: GameState, f: Fixture, b: StadiumBlock) => Math.round(ticketPrice(s, f, b.type) * b.priceMult);
+
+/** Setor do mapa liberado para o torcedor nesta partida (mandante x visitante). */
+export function blockAllowed(s: GameState, f: Fixture, b: StadiumBlock) {
+  return sectorsFor(s, f).some((x) => x.id === b.type);
+}
+
+export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: number, companions: string[], urbanMode: UrbanMode, pay: PayMethod, place?: { blockId: string; seats: string[] }): Res {
   if (!salesOpen(s, f)) return fail('Vendas indisponíveis para esta partida (abrem 20 dias antes).');
   if (s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido')) return fail('Você já tem ingresso para este jogo.');
+  let block: StadiumBlock | undefined;
+  let unit = ticketPrice(s, f, sector);
+  if (place) {
+    block = stadiumLayout(f.home).blocks.find((b) => b.id === place.blockId);
+    if (!block) return fail('Setor não encontrado.');
+    if (!blockAllowed(s, f, block)) return fail('Este setor não está liberado para a sua torcida.');
+    const seats = Array.from(new Set(place.seats));
+    if (seats.length !== qty) return fail(`Escolha ${qty} lugar(es) no mapa.`);
+    const { taken } = blockAvailability(s, f, block);
+    if (seats.some((id) => !id.startsWith(`${block!.id}-`) || taken.has(id))) return fail('Algum lugar escolhido já foi vendido. Escolha outro.');
+    sector = block.type;
+    unit = blockPrice(s, f, block);
+  }
   if (qty < 1 || qty > 6) return fail('Quantidade inválida (1 a 6).');
-  const total = ticketPrice(s, f, sector) * qty;
-  const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${sector})`, pay);
+  const total = unit * qty;
+  const where = block ? block.name : SECTORS.find((x) => x.id === sector)!.name;
+  const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})`, pay);
   if (!res.ok) return fail(res.error!);
-  s.tickets.push({ id: uid(s, 'tk'), fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido' });
-  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name} por ${brl(total)}.`);
+  s.tickets.push({
+    id: uid(s, 'tk'), fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido',
+    ...(block && place ? { block: block.id, blockName: block.name, seats: place.seats.slice() } : {}),
+  });
+  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name}${block ? ` • ${block.name} (${describeSeats(place!.seats)})` : ''} por ${brl(total)}.`);
 }
 
 // ---------- Transporte ----------

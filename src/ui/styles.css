@@ -305,3 +305,29 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 .chart .col2 { flex: 1; display: flex; gap: 3px; align-items: flex-end; height: 100%; }
 .chart .b { flex: 1; border-radius: 6px 6px 2px 2px; min-height: 2px; }
 @media (min-width: 1000px) { .sticky-next { bottom: 12px !important; } }
+
+/* Mapa do estádio (compra de ingresso) */
+.stadium-map { width: 100%; max-width: 420px; display: block; margin: 0 auto; background: rgba(0,0,0,.25); border-radius: 16px; border: 1px solid var(--line); }
+.stadium-map .stand-label { fill: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-anchor: middle; }
+.stadium-map .pitch-label { fill: rgba(255,255,255,.55); font-size: 9px; font-weight: 700; text-anchor: middle; text-transform: uppercase; letter-spacing: 1px; }
+.stadium-map .block-label { fill: #fff; font-size: 8.5px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.stadium-block { cursor: pointer; }
+.stadium-block polygon { stroke: rgba(0,0,0,.35); stroke-width: 1; transition: opacity .15s; }
+.stadium-block.off { cursor: not-allowed; }
+.stadium-block.off .block-label { fill: rgba(255,255,255,.45); }
+.stadium-block.sel polygon { stroke: #fff; stroke-width: 2.5; }
+.sector-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; }
+.sector-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sector-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.seat-wrap { overflow-x: auto; padding-bottom: 4px; }
+.field-bar { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #cfe9d6; background: #21663a; border-radius: 8px 8px 2px 2px; padding: 3px; margin-bottom: 6px; }
+.stadium-seats { display: grid; gap: 3px; min-width: 260px; align-items: center; }
+.row-label { font-size: 9px; color: var(--dim); text-align: center; }
+.sseat { aspect-ratio: 1; min-width: 14px; border-radius: 4px 4px 2px 2px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.26); padding: 0; font-size: 8px; font-weight: 700; color: #2a0b12; display: inline-block; }
+.sseat.taken { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.06); cursor: not-allowed; }
+.sseat.sel { background: var(--gold); border-color: var(--gold); }
+.sseat:disabled:not(.taken) { opacity: .75; }
+.seat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 4px; }
+.seat-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.seat-legend i.sseat { width: 12px; min-width: 12px; }
+.seat-legend .btn { margin-left: auto; }
