@@ -12,14 +12,13 @@ import { birthdaysOn, makePerson } from './social';
 import { DAY, HOUR, MIN, WEEKDAYS, dateParts, fmtTime, fmtWeekdayDate, hourOf, startOfDay, weekday } from './time';
 import type { Chat, ChatMsg, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
+import { isFamily, shortName } from './people';
 
 export interface Res { ok: boolean; msg: string }
 const ok = (msg: string): Res => ({ ok: true, msg });
 const fail = (msg: string): Res => ({ ok: false, msg });
 
-const FAMILY_ROLES = ['pai', 'mae', 'irmao', 'filho'];
-const first = (p?: Person) => p?.name.split(' ')[0] ?? 'Alguém';
-const isFamily = (p: Person) => FAMILY_ROLES.includes(p.role);
+const first = (p?: Person) => shortName(p) || 'Alguém';
 
 // ---------- Estado ----------
 
@@ -38,8 +37,8 @@ export function ensurePhone(s: GameState): PhoneState {
   return s.phone;
 }
 
-function chatTitle(p: Person) {
-  return p.name;
+export function chatTitle(p: Person) {
+  return p.nickname?.trim() ? `${p.nickname.trim()} (${p.name})` : p.name;
 }
 
 export function chatForPerson(s: GameState, personId: string): Chat {

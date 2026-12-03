@@ -182,7 +182,7 @@ export interface Education {
   completed: string[];
 }
 
-export type PersonRole = 'pai' | 'mae' | 'irmao' | 'amigo' | 'conhecido' | 'rival' | 'colega' | 'parceiro' | 'filho';
+export type PersonRole = 'pai' | 'mae' | 'irmao' | 'avo' | 'tio' | 'primo' | 'amigo' | 'conhecido' | 'rival' | 'colega' | 'parceiro' | 'filho';
 
 export interface Person {
   id: string;
@@ -197,6 +197,14 @@ export interface Person {
   trait: string;
   lastContact: number;
   inTorcida: boolean;
+  /** Apelido escolhido pelo jogador (aparece no celular e nas conversas). */
+  nickname?: string;
+  /** Cidade onde a pessoa mora (padrão: a cidade de casa do personagem). */
+  cityId?: string;
+  /** Observação livre do jogador sobre a pessoa. */
+  note?: string;
+  /** Criada ou editada pelo jogador. */
+  custom?: boolean;
 }
 
 export interface Relationship {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Battery, Heart, MessageCircle, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
+import { ArrowLeft, Battery, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
@@ -18,6 +18,8 @@ import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from 
 import { brl } from '../../engine/util';
 import type { Chat, GameState, HangoutKind, MomentKind } from '../../engine/types';
 import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
+import { shortName, isFamilyRole } from '../../engine/people';
+import { PersonEditor } from './PersonEditor';
 
 type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'agenda' | 'rango' | 'noticias' | 'notas';
 
@@ -105,7 +107,7 @@ export function PhoneScreen() {
 function lastPreview(g: GameState, c: Chat) {
   const m = c.messages[c.messages.length - 1];
   if (!m) return 'Toque para conversar';
-  const who = m.from === 'me' ? 'Você: ' : c.kind === 'grupo' ? `${g.people.find((p) => p.id === m.from)?.name.split(' ')[0] ?? ''}: ` : '';
+  const who = m.from === 'me' ? 'Você: ' : c.kind === 'grupo' ? `${shortName(g.people.find((p) => p.id === m.from)) ?? ''}: ` : '';
   return who + m.text;
 }
 
@@ -158,6 +160,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const chat = g.phone.chats.find((c) => c.id === chatId);
   const [plan, setPlan] = useState(false);
   const [pix, setPix] = useState(false);
+  const [editing, setEditing] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const count = chat?.messages.length ?? 0;
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [count]);
@@ -183,11 +186,13 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
         <div className="grow" style={{ minWidth: 0 }}>
           <b className="small ellipsis" style={{ display: 'block' }}>{chat.title}</b>
           <span className="tiny muted ellipsis" style={{ display: 'block' }}>
-            {person ? `${clubById(person.clubId).name}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}` : members.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}
+            {person ? `${clubById(person.clubId).name}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}` : members.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}
           </span>
         </div>
+        {person && <button className="icon-btn" title="Editar contato" aria-label="Editar contato" onClick={() => setEditing(true)}><Pencil size={15} /></button>}
         {person && <button className="icon-btn" title="Ligar" onClick={() => run((s) => call(s, person.id))}><PhoneIcon size={15} /></button>}
       </div>
+      {editing && person && <PersonEditor id={person.id} onClose={() => setEditing(false)} onSaved={(saved) => { if (!saved) onBack(); }} />}
       <div className="chat-msgs">
         {chat.messages.length === 0 && <div className="tiny muted center">Diga oi! 👋</div>}
         {chat.messages.map((m, i) => {
@@ -200,7 +205,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
             <div key={m.id}>
               {newDay && <div className="chat-day">{fmtWeekdayDate(m.t)}</div>}
               <div className={`bubble ${mine ? 'me' : ''} ${m.from === 'sys' ? 'sys' : ''}`}>
-                {!mine && chat.kind === 'grupo' && sender && <b className="tiny bubble-who">{sender.name.split(' ')[0]}</b>}
+                {!mine && chat.kind === 'grupo' && sender && <b className="tiny bubble-who">{shortName(sender)}</b>}
                 <span>{m.text}</span>
                 {inv && <span className={`chip tiny ${inv.status === 'aceito' || inv.status === 'feito' ? 'good' : inv.status === 'pendente' ? 'gold' : 'bad'}`} style={{ marginTop: 6 }}>{hangoutById(inv.kind).emoji} {inv.status === 'pendente' ? `convite • ${fmtWeekdayDate(inv.start)} ${fmtTime(inv.start)}` : inv.status}</span>}
                 <span className="bubble-time">{fmtTime(m.t)}</span>
@@ -224,7 +229,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
       </div>
       {plan && <PlanModal chat={chat} onClose={() => setPlan(false)} />}
       {pix && person && (
-        <Modal title={`Pix para ${person.name.split(' ')[0]}`} onClose={() => setPix(false)}>
+        <Modal title={`Pix para ${shortName(person)}`} onClose={() => setPix(false)}>
           <p className="small muted">Presente, ajuda ou o rateio daquele churrasco. Aumenta a afinidade. Saldo: {brl(g.finance.balance)}</p>
           <div className="row wrap">{[20, 50, 100, 200].map((v) => <button key={v} className="btn" onClick={() => { if (run((s) => sendPix(s, person.id, v))) setPix(false); }}>{brl(v)}</button>)}</div>
         </Modal>
@@ -240,7 +245,7 @@ function PlanModal({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const [kind, setKind] = useState<HangoutKind>('bar');
   const [when, setWhen] = useState(whens[0]?.t ?? g.now + DAY);
   const person = chat.personId ? g.people.find((p) => p.id === chat.personId) : undefined;
-  const family = person ? ['pai', 'mae', 'irmao', 'filho'].includes(person.role) : chat.id === 'familia';
+  const family = person ? isFamilyRole(person.role) : chat.id === 'familia';
   const options = NOW_HANGOUTS.filter((h) => (family ? h.who === 'familia' || h.who === 'todos' : h.who !== 'familia') && (h.who !== 'casal' || person?.role === 'parceiro' || (person?.romance ?? 0) > 0) && (h.who !== 'colegas' || chat.id === 'trampo' || person?.role === 'colega'));
   const h = hangoutById(kind);
   return (

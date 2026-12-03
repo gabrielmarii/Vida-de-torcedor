@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Heart, Megaphone, UserPlus, Users } from 'lucide-react';
+import { Heart, Megaphone, Pencil, UserPlus, Users } from 'lucide-react';
+import { PersonEditor } from './PersonEditor';
+import { cityById } from '../../data/cities';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { ageAt, fmtDate } from '../../engine/time';
-import { ROLE_NAMES, MEET_PLACES } from '../../engine/social';
+import { MEET_PLACES } from '../../engine/social';
 import { advanceRelationship, askFamilyMoney, bbq, breakUp, call, createGroup, date, familyVisit, gift, goMeet, goOut, hangoutNow, joinTorcida, leaveTorcida, movieNight, provoke, talk } from '../../engine/actions';
 import { NOW_HANGOUTS, hangoutById, overlapsWork, whenOptions } from '../../engine/hangouts';
 import { chatForPerson, ensurePhone, playerInvite } from '../../engine/phone';
@@ -13,6 +15,7 @@ import type { HangoutKind } from '../../engine/types';
 import { brl } from '../../engine/util';
 import type { Person } from '../../engine/types';
 import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PeoplePicker, PersonAvatar, Seg, Stat, Tabs } from '../components/ui';
+import { CLOSE_FAMILY, FAMILY_ROLES, isFamilyRole, personCity, roleLabel, shortName } from '../../engine/people';
 
 type Sub = 'pessoas' | 'programas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
 
@@ -34,7 +37,7 @@ export function SocialScreen() {
 }
 
 const GROUPS_ORDER: [string, Person['role'][]][] = [
-  ['Família', ['pai', 'mae', 'irmao', 'parceiro', 'filho']],
+  ['Família', [...FAMILY_ROLES, 'parceiro']],
   ['Amigos', ['amigo']],
   ['Conhecidos e colegas', ['conhecido', 'colega']],
   ['Rivais', ['rival']],
@@ -44,6 +47,7 @@ function People() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<'todos' | 'torcedores' | 'rivais'>('todos');
   const my = g.character.clubId;
   const list = g.people.filter((p) => filter === 'todos' || (filter === 'torcedores' ? p.clubId === my : isRival(p.clubId, my)));
@@ -51,8 +55,12 @@ function People() {
     <div className="stack">
       <div className="row between wrap">
         <Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'torcedores', label: 'Mesmo time' }, { id: 'rivais', label: 'Rivais' }]} />
-        <button className="btn sm" onClick={() => run((s) => familyVisit(s))}>🍝 Almoço em família (3h)</button>
+        <div className="row wrap" style={{ gap: 6 }}>
+          <button className="btn sm" onClick={() => run((s) => familyVisit(s))}>🍝 Almoço em família (3h)</button>
+          <button className="btn sm primary" onClick={() => setAdding(true)}><UserPlus size={14} /> Adicionar</button>
+        </div>
       </div>
+      <p className="tiny dim">Toque em alguém e depois em ✏️ Editar para mudar nome, apelido, parentesco, time, cidade, aniversário ou foto. Use "Adicionar" para colocar seus amigos e parentes no jogo.</p>
       {GROUPS_ORDER.map(([label, roles]) => {
         const ps = list.filter((p) => roles.includes(p.role));
         if (!ps.length) return null;
@@ -63,8 +71,8 @@ function People() {
                 <div key={p.id} className="list-item clickable" onClick={() => setOpen(p.id)}>
                   <PersonAvatar p={p} />
                   <div className="grow" style={{ minWidth: 0 }}>
-                    <div className="bold small ellipsis">{p.name} <span className="muted">• {ROLE_NAMES[p.role]}</span></div>
-                    <div className="tiny muted ellipsis">Torce para o {clubById(p.clubId).name}{isRival(p.clubId, my) ? ' (rival!)' : ''} • {p.trait}{p.inTorcida ? ' • da organizada' : ''}</div>
+                    <div className="bold small ellipsis">{p.name}{p.nickname ? <span className="muted"> "{p.nickname}"</span> : null} <span className="muted">• {roleLabel(p.role, p.gender)}</span></div>
+                    <div className="tiny muted ellipsis">Torce para o {clubById(p.clubId).name}{isRival(p.clubId, my) ? ' (rival!)' : ''}{personCity(p, g.character.homeCityId) !== g.character.homeCityId ? ` • mora em ${cityById(personCity(p, g.character.homeCityId)).name}` : ''} • {p.trait}{p.inTorcida ? ' • da organizada' : ''}</div>
                     <Bar value={p.affinity} thin tone="auto" />
                   </div>
                 </div>
@@ -75,6 +83,7 @@ function People() {
       })}
       {list.length === 0 && <Empty>Ninguém aqui ainda.</Empty>}
       {open && <PersonModal id={open} onClose={() => setOpen(null)} />}
+      {adding && <PersonEditor onClose={() => setAdding(false)} />}
     </div>
   );
 }
@@ -83,19 +92,24 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const { go } = useNav();
+  const [editing, setEditing] = useState(false);
   const p = g.people.find((x) => x.id === id);
   if (!p) return null;
+  if (editing) return <PersonEditor id={id} onClose={() => setEditing(false)} onSaved={(saved) => { if (!saved) onClose(); }} />;
   const romantic = p.romance > 0 || p.role === 'parceiro';
-  const family = ['pai', 'mae', 'irmao', 'filho'].includes(p.role);
+  const family = isFamilyRole(p.role);
+  const city = personCity(p, g.character.homeCityId);
   return (
-    <Modal title={p.name} onClose={onClose}>
+    <Modal title={p.nickname ? `${p.name} "${p.nickname}"` : p.name} onClose={onClose}>
       <div className="row">
         <PersonAvatar p={p} size="lg" />
         <div className="grow">
-          <div className="small">{ROLE_NAMES[p.role]} • {ageAt(p.birth, g.now)} anos • aniversário {fmtDate(p.birth).slice(0, 5)}</div>
+          <div className="small">{roleLabel(p.role, p.gender)} • {ageAt(p.birth, g.now)} anos • aniversário {fmtDate(p.birth).slice(0, 5)}</div>
           <div className="row small mt" style={{ gap: 6 }}><Crest clubId={p.clubId} size={22} /> {clubById(p.clubId).name}</div>
-          <div className="tiny muted">{p.trait} • último contato {fmtDate(p.lastContact)}</div>
+          <div className="tiny muted">{p.trait} • mora em {cityById(city).name} • último contato {fmtDate(p.lastContact)}</div>
+          {p.note && <div className="tiny mt">📝 {p.note}</div>}
         </div>
+        <button className="btn sm" onClick={() => setEditing(true)}><Pencil size={14} /> Editar</button>
       </div>
       <div className="grid g2 mt">
         <Meter label="Afinidade" value={p.affinity} />
@@ -111,7 +125,7 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
         {p.role !== 'filho' && !family && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'pelada', [id]))}>⚽ Pelada (R$ 25)</button>}
         {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jogo-casa', [id]))}>📺 Ver futebol em casa</button>}
         {isRival(p.clubId, g.character.clubId) && <button className="btn" onClick={() => run((s) => provoke(s, id))}>😈 Zoar o time dele(a)</button>}
-        {['pai', 'mae', 'irmao'].includes(p.role) && <button className="btn" onClick={() => run((s) => askFamilyMoney(s, id))}>💸 Pedir uma ajuda</button>}
+        {CLOSE_FAMILY.includes(p.role) && <button className="btn" onClick={() => run((s) => askFamilyMoney(s, id))}>💸 Pedir uma ajuda</button>}
         {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => movieNight(s))}>🍿 Noite de filme</button>}
         {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jantar', [id]))}>🍷 Jantar romântico (R$ 110)</button>}
         {!family && (romantic || g.relationship.status === 'solteiro') && <button className="btn" onClick={() => run((s) => date(s, id))}>🌹 Encontro (R$ 120)</button>}
@@ -205,7 +219,7 @@ function Groups() {
     <div className="stack">
       {g.groups.map((gr) => (
         <Card key={gr.id} title={gr.name} icon={<Users size={20} />} aside={`${gr.members.length} membros`}>
-          <div className="row wrap">{gr.members.map((id) => { const p = g.people.find((x) => x.id === id); return p ? <span key={id} className="chip">{p.emoji} {p.name.split(' ')[0]}</span> : null; })}</div>
+          <div className="row wrap">{gr.members.map((id) => { const p = g.people.find((x) => x.id === id); return p ? <span key={id} className="chip">{p.emoji} {shortName(p)}</span> : null; })}</div>
           <button className="btn mt" onClick={() => run((s) => bbq(s, gr.id))}>🍖 Organizar churrasco (5h)</button>
         </Card>
       ))}
@@ -256,7 +270,7 @@ function Programs() {
   const [who, setWho] = useState<string[]>([]);
   const whens = whenOptions(g);
   const h = hangoutById(kind);
-  const candidates = g.people.filter((p) => p.role !== 'filho' && (h.who === 'familia' ? ['pai', 'mae', 'irmao', 'parceiro'].includes(p.role) : h.who === 'casal' ? p.role === 'parceiro' || p.romance > 0 : h.who === 'colegas' ? p.role === 'colega' : true));
+  const candidates = g.people.filter((p) => p.role !== 'filho' && (h.who === 'familia' ? isFamilyRole(p.role) || p.role === 'parceiro' : h.who === 'casal' ? p.role === 'parceiro' || p.romance > 0 : h.who === 'colegas' ? p.role === 'colega' : true));
   const upcoming = g.phone.invites.filter((i) => (i.status === 'aceito' || i.status === 'pendente') && i.start > g.now && i.kind !== 'viagem-jogo').sort((a, b) => a.start - b.start);
   const busy = overlapsWork(g, g.now, h.minutes);
   const schedule = (t: number) => {
@@ -287,7 +301,7 @@ function Programs() {
         <div className="row wrap" style={{ gap: 6 }}>
           {candidates.map((p) => {
             const on = who.includes(p.id);
-            return <button key={p.id} className={`chip ${on ? 'on' : ''}`} onClick={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])}>{p.emoji} {p.name.split(' ')[0]}{isRival(p.clubId, g.character.clubId) ? ' 😈' : ''}</button>;
+            return <button key={p.id} className={`chip ${on ? 'on' : ''}`} onClick={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])}>{p.emoji} {shortName(p)}{isRival(p.clubId, g.character.clubId) ? ' 😈' : ''}</button>;
           })}
         </div>
         <div className="row wrap mt">
@@ -302,7 +316,7 @@ function Programs() {
         {upcoming.map((i) => (
           <div key={i.id} className="list-item small">
             <span style={{ fontSize: 20 }}>{hangoutById(i.kind).emoji}</span>
-            <span className="grow">{i.title}<div className="tiny muted">{fmtWeekdayDate(i.start)} às {fmtTime(i.start)} • {i.personIds.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).filter(Boolean).join(', ')}</div></span>
+            <span className="grow">{i.title}<div className="tiny muted">{fmtWeekdayDate(i.start)} às {fmtTime(i.start)} • {i.personIds.map((id) => shortName(g.people.find((p) => p.id === id))).filter(Boolean).join(', ')}</div></span>
             <span className={`chip tiny ${i.status === 'aceito' ? 'good' : 'gold'}`}>{i.status === 'aceito' ? 'confirmado' : 'responder'}</span>
           </div>
         ))}

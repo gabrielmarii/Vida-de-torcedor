@@ -13,6 +13,7 @@ import { plannedCityAt, urbanCost } from './travel';
 import type { Commitment, Fixture, GameState, Stay, TourismState, TravelBooking } from './types';
 import { clamp, notify, uid } from './util';
 import { workWindowAt } from './work';
+import { shortName } from './people';
 
 export interface Res { ok: boolean; msg: string }
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -241,7 +242,7 @@ function companionsFor(s: GameState, cityId: string): string[] {
   return b.companions.filter((id) => s.people.some((p) => p.id === id));
 }
 
-const firstName = (s: GameState, id: string) => s.people.find((p) => p.id === id)?.name.split(' ')[0] ?? '';
+const firstName = (s: GameState, id: string) => shortName(s.people.find((p) => p.id === id)) ?? '';
 
 /** Aplica dinheiro, necessidades, XP, foto, lembrança e conquistas. Não mexe no relógio. */
 function applyVisit(s: GameState, sp: Spot): Res {
