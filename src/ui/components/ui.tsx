@@ -1,0 +1,183 @@
+import { useEffect, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { clubById } from '../../data/clubs';
+import { useGame } from '../../store/gameStore';
+import { cardAvailable, type PayMethod } from '../../engine/finance';
+import { brl } from '../../engine/util';
+import type { Person } from '../../engine/types';
+
+export function Card({ title, icon, aside, children, className = '', onClick }: { title?: ReactNode; icon?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; onClick?: () => void }) {
+  return (
+    <div className={`card ${onClick ? 'clickable' : ''} ${className}`} onClick={onClick}>
+      {title && (
+        <div className="card-title">
+          {icon}
+          <h3>{title}</h3>
+          {aside && <div className="aside">{aside}</div>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+export function Bar({ value, max = 100, tone, thin }: { value: number; max?: number; tone?: 'good' | 'warn' | 'bad' | 'gold' | 'auto' | 'inverse'; thin?: boolean }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  let t = tone;
+  if (tone === 'auto') t = pct > 60 ? 'good' : pct > 30 ? 'warn' : 'bad';
+  if (tone === 'inverse') t = pct < 40 ? 'good' : pct < 70 ? 'warn' : 'bad';
+  return (
+    <div className={`bar ${t ?? ''} ${thin ? 'thin' : ''}`}>
+      <span style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+export function Meter({ label, value, tone = 'auto', icon, suffix = '' }: { label: string; value: number; tone?: 'auto' | 'inverse' | 'gold' | 'good'; icon?: ReactNode; suffix?: string }) {
+  return (
+    <div className="col" style={{ gap: 5 }}>
+      <div className="row between small">
+        <span className="row" style={{ gap: 6 }}>{icon}{label}</span>
+        <b>{Math.round(value)}{suffix}</b>
+      </div>
+      <Bar value={value} tone={tone} thin />
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" className={`tab ${value === t.id ? 'on' : ''}`} onClick={() => onChange(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Seg<T extends string | number>({ options, value, onChange }: { options: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={String(o.id)} className={value === o.id ? 'on' : ''} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose]);
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className={`modal ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog">
+        <div className="modal-head">
+          <h2 className="grow">{title}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Crest({ clubId, size = 48 }: { clubId: string; size?: number }) {
+  const c = clubById(clubId);
+  const [a, b] = c.colors;
+  const id = `g-${clubId}`;
+  const textColor = isLight(a) ? '#111' : '#fff';
+  return (
+    <svg width={size} height={size * 1.12} viewBox="0 0 100 112" aria-label={c.name} role="img" style={{ flexShrink: 0 }}>
+      <defs>
+        <linearGradient id={id} x1="0" x2="1">
+          <stop offset="0" stopColor={a} />
+          <stop offset="0.5" stopColor={a} />
+          <stop offset="0.5" stopColor={b} />
+          <stop offset="1" stopColor={b} />
+        </linearGradient>
+      </defs>
+      <path d="M50 4 L94 16 L94 52 C94 80 74 98 50 108 C26 98 6 80 6 52 L6 16 Z" fill={`url(#${id})`} stroke="#fff" strokeWidth="5" />
+      <rect x="14" y="40" width="72" height="28" rx="6" fill={a} opacity="0.92" />
+      <text x="50" y="61" textAnchor="middle" fontFamily="Rubik, sans-serif" fontWeight="800" fontSize="22" fill={textColor}>{c.short}</text>
+    </svg>
+  );
+}
+
+function isLight(hex: string) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
+}
+
+export function Notice({ tone, children, icon }: { tone?: 'bad' | 'warn' | 'good'; children: ReactNode; icon?: ReactNode }) {
+  return <div className={`notice ${tone ?? ''}`}>{icon}<div>{children}</div></div>;
+}
+
+export function SimTag({ children = 'simulado' }: { children?: ReactNode }) {
+  return <span className="sim-tag">{children}</span>;
+}
+
+/** Seletor de forma de pagamento: saldo, cartão à vista ou parcelado. */
+export function PayPicker({ value, onChange, amount }: { value: PayMethod; onChange: (p: PayMethod) => void; amount: number }) {
+  const g = useGame((s) => s.game)!;
+  const avail = cardAvailable(g);
+  const key = value.type === 'saldo' ? 'saldo' : `c${value.installments}`;
+  const opts = [{ id: 'saldo', label: `Saldo (${brl(g.finance.balance)})` }, { id: 'c1', label: 'Crédito à vista' }];
+  for (const n of [2, 3, 6, 10, 12]) if (amount / n >= 30) opts.push({ id: `c${n}`, label: `${n}x de ${brl(amount / n)}` });
+  return (
+    <div className="field">
+      <label>Pagamento</label>
+      <select className="input" value={key} onChange={(e) => onChange(e.target.value === 'saldo' ? { type: 'saldo' } : { type: 'credito', installments: Number(e.target.value.slice(1)) })}>
+        {opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </select>
+      <span className="tiny dim">Limite disponível no cartão: {brl(avail)}</span>
+    </div>
+  );
+}
+
+export function PersonAvatar({ p, size = 'md' }: { p: Pick<Person, 'emoji' | 'clubId'>; size?: 'sm' | 'md' | 'lg' }) {
+  const c = clubById(p.clubId);
+  return <div className={`avatar ${size === 'md' ? '' : size}`} style={{ background: `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})` }}>{p.emoji}</div>;
+}
+
+export function PeoplePicker({ value, onChange, max }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
+  const g = useGame((s) => s.game)!;
+  const people = g.people.filter((p) => ['amigo', 'parceiro', 'irmao', 'pai', 'mae', 'conhecido', 'filho'].includes(p.role));
+  if (!people.length) return <span className="small muted">Você ainda não tem amigos para convidar.</span>;
+  return (
+    <div className="row wrap" style={{ gap: 6 }}>
+      {people.map((p) => {
+        const on = value.includes(p.id);
+        return (
+          <button key={p.id} className={`chip ${on ? 'on' : ''}`} onClick={() => {
+            if (on) onChange(value.filter((x) => x !== p.id));
+            else if (!max || value.length < max) onChange([...value, p.id]);
+          }}>
+            {p.emoji} {p.name.split(' ')[0]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Stat({ label, value, sub, tone }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: string }) {
+  return (
+    <div className="tile">
+      <div className="upper label">{label}</div>
+      <div className={`value ${tone ?? ''}`}>{value}</div>
+      {sub && <div className="small muted" style={{ marginTop: 4 }}>{sub}</div>}
+    </div>
+  );
+}

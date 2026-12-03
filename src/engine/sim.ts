@@ -1,0 +1,466 @@
+// Núcleo da simulação: avança o relógio em passos de 15 minutos e
+// interliga vida pessoal, trabalho, viagens, partidas e finanças.
+
+import { cityById } from '../data/cities';
+import { clubById } from '../data/clubs';
+import { housingById } from '../data/lifestyle';
+import { jobDef } from '../data/jobs';
+import { addXp, checkAchievements } from './achievements';
+import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
+import { charge, energyCut, financeDaily } from './finance';
+import { addNews, closeSeason, dailyTransfers, isClassic, isFinal, matchWinner, maybeCoachChange, progressCup, simulateFixture } from './league';
+import { birthdaysOn, socialDaily } from './social';
+import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
+import { STADIUM_BASE_MIN, urbanCost } from './travel';
+import type { Fixture, GameState, MatchLogEntry, TravelBooking, TxCategory } from './types';
+import { R, brl, clamp, notify, uid } from './util';
+import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
+
+export const STEP = 15 * MIN;
+
+/** Cobra no saldo; se faltar, tenta o cartão. */
+export function chargeAny(s: GameState, amount: number, cat: TxCategory, desc: string) {
+  if (charge(s, amount, cat, desc).ok) return true;
+  return charge(s, amount, cat, desc, { type: 'credito', installments: 1 }).ok;
+}
+
+export function startActivity(s: GameState, kind: string, label: string, minutes: number) {
+  s.activity = { kind, label, start: s.now, until: s.now + minutes * MIN };
+}
+
+export const stayAt = (s: GameState, cityId: string, t: number) =>
+  s.stays.find((st) => st.status !== 'cancelada' && st.cityId === cityId && t >= st.checkIn - 10 * HOUR && t < st.checkOut);
+
+export type Status = 'transito' | 'atividade' | 'trabalho' | 'sono' | 'livre';
+
+export function statusAt(s: GameState, t = s.now): { status: Status; absentFromWork: boolean; overtime: boolean } {
+  const work = workWindowAt(s, t);
+  const busy = !!s.location.transit || (s.activity && t < s.activity.until);
+  const remoteOk = s.job ? jobDef(s.job.defId).remote : false;
+  const atWorkCity = s.location.cityId === s.character.homeCityId || remoteOk;
+  if (work) {
+    if (!busy && atWorkCity) return { status: 'trabalho', absentFromWork: false, overtime: work.overtime };
+    return { status: s.location.transit ? 'transito' : busy ? 'atividade' : 'livre', absentFromWork: true, overtime: work.overtime };
+  }
+  if (s.location.transit) return { status: 'transito', absentFromWork: false, overtime: false };
+  if (s.activity && t < s.activity.until) return { status: s.activity.kind === 'sono' ? 'sono' : 'atividade', absentFromWork: false, overtime: false };
+  const h = hourOf(t);
+  if (h >= 23 || h < 7 || (h < 10 && s.needs.sleep < 50) || s.needs.sleep < 5) return { status: 'sono', absentFromWork: false, overtime: false };
+  return { status: 'livre', absentFromWork: false, overtime: false };
+}
+
+// ---------- Necessidades ----------
+
+function updateNeeds(s: GameState, dtH: number) {
+  const n = s.needs;
+  const st = statusAt(s);
+  const job = s.job;
+  if (st.status === 'trabalho' && job) {
+    const def = jobDef(job.defId);
+    n.energy -= 3.2 * dtH;
+    n.sleep -= 3.6 * dtH;
+    n.stress += def.stress * 1.6 * dtH * (s.character.personality === 'workaholic' ? 0.6 : 1);
+    n.satiety -= 4 * dtH;
+    const pay = hourlyRate(job) * dtH * (st.overtime ? 1.5 : 1);
+    s.finance.pendingSalary += pay;
+    job.workedToday += dtH;
+  } else if (st.status === 'sono') {
+    const away = s.location.cityId !== s.character.homeCityId;
+    const goodBed = !away || !!stayAt(s, s.location.cityId, s.now);
+    const rest = housingById(s.housingId).rest;
+    const q = goodBed ? 1 + rest / 40 : 0.45;
+    n.sleep += 11.5 * q * dtH;
+    n.energy += 7 * q * dtH;
+    n.stress -= 0.8 * dtH;
+    n.satiety -= 1.2 * dtH;
+    if (!goodBed && !s.counters['dormiu-mal-' + dayKey(s.now)]) {
+      s.counters['dormiu-mal-' + dayKey(s.now)] = 1;
+      notify(s, 'Noite mal dormida', `Sem hospedagem reservada em ${cityById(s.location.cityId).name}, você dormiu mal.`, 'alerta');
+    }
+  } else if (st.status === 'transito') {
+    const b = s.bookings.find((x) => x.id === s.location.transit);
+    const h = hourOf(s.now);
+    const night = h >= 23 || h < 6;
+    const comfort = b?.option.mode === 'onibus' ? (b.category.includes('Leito') ? 0.7 : b.category === 'Semi-leito' ? 0.45 : 0.25) : b?.option.mode === 'aviao' ? 0.2 : 0.15;
+    if (night) n.sleep += 10 * comfort * dtH; else n.sleep -= 3 * dtH;
+    n.energy -= (b?.option.mode === 'carro' ? 4 : 2.2) * dtH;
+    n.stress += 0.4 * dtH;
+    n.satiety -= 3 * dtH;
+  } else {
+    n.energy -= 1.6 * dtH;
+    n.sleep -= 3.8 * dtH;
+    n.satiety -= 3.8 * dtH;
+    n.stress -= 0.25 * dtH;
+  }
+  if (st.absentFromWork && job) job.absentToday += dtH;
+  // efeitos colaterais
+  if (n.satiety < 15) { n.health -= 0.6 * dtH; n.happiness -= 0.8 * dtH; }
+  if (n.sleep < 15) { n.health -= 0.3 * dtH; n.stress += 1 * dtH; n.energy = Math.min(n.energy, 30); }
+  if (n.stress > 80) n.health -= 0.35 * dtH;
+  if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
+  const baseline = 55 + housingById(s.housingId).happiness + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
+  n.happiness += (baseline - n.happiness) * 0.004 * dtH;
+  if (n.stress > 70) n.happiness -= 0.3 * dtH;
+  for (const k of Object.keys(n) as (keyof typeof n)[]) n[k] = clamp(n[k]);
+}
+
+function meals(s: GameState, t0: number, t1: number) {
+  for (const mealMin of [7 * 60 + 30, 12 * 60 + 30, 19 * 60 + 30]) {
+    const mt = startOfDay(t1) + mealMin * MIN;
+    if (!(mt > t0 && mt <= t1)) continue;
+    const st = statusAt(s, mt);
+    if (st.status === 'sono') continue;
+    if (s.location.transit) {
+      if (chargeAny(s, 26, 'alimentacao', 'Lanche na viagem')) s.needs.satiety = clamp(s.needs.satiety + 25);
+    } else if (s.location.cityId !== s.character.homeCityId) {
+      if (chargeAny(s, 39, 'alimentacao', `Refeição em ${cityById(s.location.cityId).name}`)) s.needs.satiety = clamp(s.needs.satiety + 40);
+    } else {
+      s.needs.satiety = clamp(s.needs.satiety + (st.status === 'trabalho' ? 32 : 38));
+    }
+  }
+}
+
+// ---------- Viagens ----------
+
+const MODE_NAME = { aviao: 'voo', onibus: 'ônibus', carro: 'viagem de carro', caravana: 'caravana' };
+
+function departBooking(s: GameState, b: TravelBooking) {
+  const o = b.option;
+  const r = R(s);
+  const where = cityById(o.fromCity).name;
+  if (s.location.cityId !== o.fromCity || (s.location.transit && s.location.transit !== b.id)) {
+    b.status = 'perdida';
+    notify(s, `Você perdeu o ${MODE_NAME[o.mode]}!`, `Você não estava em ${where} no horário de saída (${fmtTime(o.depart)}). Remarque na aba Viagens.`, 'perigo');
+    return;
+  }
+  if (o.mode === 'aviao' && !b.checkedIn && r.chance(0.35)) {
+    b.status = 'perdida';
+    notify(s, 'Perdeu o voo ✈️', 'Sem check-in antecipado, a fila do balcão foi longa e o embarque fechou. Remarque a passagem.', 'perigo');
+    return;
+  }
+  let delay = 0;
+  const inc: string[] = [];
+  if (o.mode === 'aviao') {
+    if (r.chance(0.03)) {
+      b.status = 'remarcar';
+      notify(s, 'Voo cancelado ❌', `${o.company} cancelou o voo ${o.code}. Remarque sem custo na aba Viagens.`, 'perigo');
+      b.incidents.push('Voo cancelado pela companhia');
+      return;
+    }
+    if (r.chance(0.1)) { const g = `${r.pick(['A', 'B', 'C'])}${r.int(1, 30)}`; inc.push(`Mudança de portão: ${b.gate} → ${g}`); b.gate = g; }
+    if (r.chance(0.18)) { const d = r.int(20, 150); delay += d; inc.push(`Atraso de ${d} min`); }
+    if (o.legs.length > 1) {
+      const layover = (o.legs[1].depart - o.legs[0].arrive) / MIN;
+      if (delay > layover - 35) { delay += 180; inc.push(`Perda de conexão em ${o.legs[0].to}: realocado no próximo voo (+3h)`); }
+    }
+  } else if (o.mode === 'onibus' || o.mode === 'caravana') {
+    if (r.chance(0.02)) {
+      b.status = 'remarcar';
+      notify(s, 'Viagem cancelada ❌', `${o.company} cancelou a viagem das ${fmtTime(o.depart)}. Remarque sem custo.`, 'perigo');
+      b.incidents.push('Viagem cancelada pela empresa');
+      return;
+    }
+    if (r.chance(0.22)) { const d = r.int(15, 100); delay += d; inc.push(`Trânsito intenso: +${d} min`); }
+    if (r.chance(0.05)) { const d = r.int(60, 200); delay += d; inc.push(`Problema mecânico: troca de ônibus (+${d} min)`); }
+  } else if (o.mode === 'carro') {
+    if (r.chance(0.3)) { const d = r.int(10, 90); delay += d; inc.push(`Trânsito na rodovia: +${d} min`); }
+    if (s.car && s.car.condition < 30 && r.chance(0.25)) { const d = r.int(60, 240); delay += d; inc.push(`Carro quebrou! Guincho e mecânico (+${d} min, R$ 450)`); chargeAny(s, 450, 'transporte', 'Socorro mecânico na estrada'); }
+  }
+  b.delayMin = delay;
+  b.incidents.push(...inc);
+  b.status = 'em-andamento';
+  b.actualDepart = o.depart + (o.mode === 'aviao' ? delay : 0) * MIN;
+  b.actualArrive = o.arrive + delay * MIN;
+  s.location.transit = b.id;
+  if (inc.length) notify(s, `Imprevisto na ${MODE_NAME[o.mode]}`, inc.join(' • ') + ` Nova chegada: ${fmtDateTime(b.actualArrive)}.`, 'viagem');
+  if (s.activity) s.activity = null;
+}
+
+function arriveBooking(s: GameState, b: TravelBooking) {
+  const o = b.option;
+  b.status = 'concluida';
+  s.location.transit = null;
+  s.location.cityId = o.toCity;
+  if (o.mode === 'carro' && s.car) {
+    s.car.km += o.distanceKm;
+    s.car.condition = clamp(s.car.condition - o.distanceKm / 450);
+  }
+  if (o.toCity !== s.character.homeCityId) {
+    s.fan.trips += 1;
+    if (o.mode === 'caravana') s.fan.caravans += 1;
+    addXp(s, 15);
+  }
+  notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
+}
+
+function processTravel(s: GameState, t0: number, t1: number) {
+  const list = [...s.bookings].sort((a, b) => a.option.depart - b.option.depart);
+  for (const b of list) {
+    if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
+    if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
+    // lembrete de check-in
+    if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {
+      const open = b.option.depart - 48 * HOUR;
+      if (open > t0 && open <= t1) notify(s, 'Check-in aberto', `Faça o check-in do voo ${b.option.code} (${fmtDateTime(b.option.depart)}).`, 'viagem');
+    }
+  }
+  for (const st of s.stays) {
+    if (st.status === 'reservada' && st.checkIn <= t1) st.status = 'ativa';
+    if (st.status === 'ativa' && st.checkOut <= t1) st.status = 'concluida';
+  }
+}
+
+// ---------- Partidas ----------
+
+function lastArrivalInto(s: GameState, cityId: string, before: number) {
+  return s.bookings
+    .filter((b) => b.status === 'concluida' && b.option.toCity === cityId && b.actualArrive <= before && before - b.actualArrive < 2 * DAY)
+    .sort((a, b) => b.actualArrive - a.actualArrive)[0];
+}
+
+function onKickoff(s: GameState, f: Fixture) {
+  const my = s.character.clubId;
+  const stadiumCity = clubById(f.home).cityId;
+  const ticket = s.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
+  const entry: MatchLogEntry = { fixtureId: f.id, how: 'perdeu', t: s.now };
+  const st = statusAt(s, s.now - 1);
+  if (ticket) {
+    if (s.location.cityId === stadiumCity && !s.location.transit) {
+      const arr = lastArrivalInto(s, stadiumCity, f.kickoff);
+      const urban = urbanCost(ticket.urbanMode, STADIUM_BASE_MIN);
+      let lateMin = 0;
+      if (arr) lateMin = Math.round((arr.actualArrive + (arr.option.transferMin + urban.minutes) * MIN - f.kickoff) / MIN);
+      if (s.activity && s.activity.until > f.kickoff && s.activity.kind !== 'estadio') lateMin = Math.max(lateMin, Math.round((s.activity.until - f.kickoff) / MIN));
+      if (lateMin > 100) {
+        ticket.status = 'perdido';
+        entry.how = st.status === 'trabalho' ? 'radio' : 'perdeu';
+        notify(s, 'Não deu tempo! 😭', `Você chegaria ao estádio ${lateMin} min depois do início. Ingresso perdido.`, 'perigo');
+      } else {
+        if (ticket.urbanMode !== 'a-pe' && !chargeAny(s, urban.price, 'transporte', `${ticket.urbanMode === 'uber' ? 'Uber' : ticket.urbanMode === 'taxi' ? 'Táxi' : 'Transporte'} até o ${clubById(f.home).stadium}`)) {
+          ticket.urbanMode = 'a-pe';
+        }
+        ticket.status = 'usado';
+        entry.how = 'estadio';
+        entry.late = lateMin > 0;
+        s.activity = { kind: 'estadio', label: `No ${clubById(f.home).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
+        notify(s, lateMin > 0 ? `Chegou atrasado (${lateMin} min) 🏃` : 'Bola rolando! 🏟️', `Você está no ${clubById(f.home).stadium} para ${clubById(f.home).name} x ${clubById(f.away).name}.`, 'jogo');
+      }
+    } else {
+      ticket.status = 'perdido';
+      notify(s, 'Ingresso perdido 🎟️', `O jogo começou e você não está em ${cityById(stadiumCity).name}${s.location.transit ? ' (ainda em trânsito)' : ''}.`, 'perigo');
+    }
+  }
+  if (entry.how === 'perdeu') {
+    if (s.activity && s.activity.kind === 'bar-jogo' && s.activity.until > s.now) entry.how = 'bar';
+    else if (st.status === 'livre' || st.status === 'sono') entry.how = energyCut(s) || s.location.cityId !== s.character.homeCityId ? 'radio' : 'tv';
+    else if (st.status === 'trabalho' || st.status === 'transito') entry.how = 'radio';
+  }
+  entry.note = f.home === my || f.away === my ? undefined : 'outro';
+  s.matchLog.unshift(entry);
+  s.matchLog = s.matchLog.slice(0, 300);
+}
+
+function onFullTime(s: GameState, f: Fixture) {
+  const my = s.character.clubId;
+  simulateFixture(s, f);
+  if (f.home !== my && f.away !== my) return;
+  const L = s.league;
+  const winner = matchWinner(f);
+  const result: 'V' | 'E' | 'D' = winner === my ? 'V' : winner === null ? 'E' : 'D';
+  const entry = s.matchLog.find((e) => e.fixtureId === f.id);
+  const how = entry?.how ?? 'perdeu';
+  if (entry) entry.result = result;
+  const classic = isClassic(f);
+  const final = isFinal(f);
+  const opp = clubById(f.home === my ? f.away : f.home);
+  const score = `${clubById(f.home).short} ${f.hg} x ${f.ag} ${clubById(f.away).short}${f.pens ? ` (pên. ${f.pens[0]}x${f.pens[1]})` : ''}`;
+  const weight = (how === 'estadio' ? 1.6 : how === 'bar' ? 1.2 : how === 'tv' ? 1 : 0.6) * (classic ? 1.4 : 1) * (final ? 2 : 1);
+  const n = s.needs;
+  const fan = s.fan;
+  if (result === 'V') { n.happiness += 7 * weight; n.stress -= 4 * weight; fan.passion += 0.8 * weight; }
+  else if (result === 'D') { n.happiness -= 6 * weight; n.stress += 4 * weight; fan.passion += 0.2; }
+  else { n.happiness += 0.5 * weight; }
+  n.happiness = clamp(n.happiness);
+  n.stress = clamp(n.stress);
+  fan.passion = clamp(fan.passion);
+  if (how === 'estadio') {
+    const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
+    const away = f.home !== my;
+    fan.gamesAttended += 1;
+    if (away) fan.awayGames += 1;
+    if (classic) fan.classicsAttended += 1;
+    if (final) fan.finalsAttended += 1;
+    const stadium = clubById(f.home).stadium;
+    if (!fan.stadiums.includes(stadium)) fan.stadiums.push(stadium);
+    fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
+    addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
+    n.energy = clamp(n.energy - 12);
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'ingresso', name: `Ingresso: ${score}`, category: 'ingresso', acquiredAt: s.now, note: `${stadium} • ${fmtDateTime(f.kickoff)}${t ? ` • ${t.sector}` : ''}`, displayed: true, value: 0 });
+    if (t) for (const pid of t.companions) {
+      const p = s.people.find((x) => x.id === pid);
+      if (p) { p.affinity = clamp(p.affinity + 10); p.lastContact = s.now; }
+    }
+    const r = R(s);
+    if (fan.torcidaMember && f.home === my) {
+      fan.reputation = clamp(fan.reputation + 1);
+      if (r.chance(0.3)) notify(s, 'Festa na arquibancada 🎉', 'Você ajudou no mosaico e na bateria da torcida. +reputação', 'jogo');
+    }
+    if (r.chance(0.05 + fan.reputation / 1000)) {
+      const p = r.pick(L.squads[my]);
+      s.inventory.push({ id: uid(s, 'i'), itemId: 'autografo', name: `Autógrafo de ${p.name}`, category: 'autografo', acquiredAt: s.now, note: `Conseguido na saída do ${stadium}`, displayed: true, value: 300 });
+      notify(s, 'Autógrafo! ✍️', `Você conseguiu um autógrafo de ${p.name} na saída do estádio.`, 'sucesso');
+    }
+    if (r.chance(0.25)) {
+      s.inventory.push({ id: uid(s, 'i'), itemId: 'foto', name: `Foto no ${stadium}`, category: 'foto', acquiredAt: s.now, note: score, displayed: false, value: 0 });
+    }
+  } else if (how === 'tv' || how === 'bar') {
+    fan.gamesTV += 1;
+    addXp(s, how === 'bar' ? 12 : 8 + (s.inventory.some((i) => i.itemId === 'tv' || i.itemId === 'streaming') ? 3 : 0));
+  } else if (how === 'radio') {
+    addXp(s, 3);
+  }
+  const title = result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : final ? 'É CAMPEÃO! 🏆' : 'Vitória! ⚽') : result === 'D' ? (final ? 'Vice... perdemos a final 💔' : classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
+  notify(s, title, `${score} — ${f.comp === 'copa' ? `Copa (${f.stage})` : `Brasileirão, rodada ${f.round}`}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
+  addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${clubById(f.home).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
+  if (final && result === 'V') {
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título da Copa ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
+  }
+  if (L.boardApproval[my] < 30 && maybeCoachChange(s, my)) {
+    notify(s, 'Troca de treinador', `${clubById(my).name} anunciou ${L.coaches[my]} como novo técnico.`, 'jogo');
+  }
+}
+
+function processCommitments(s: GameState, t0: number, t1: number) {
+  for (const c of s.commitments) {
+    if (c.done || c.start <= t0 || c.start > t1) continue;
+    c.done = true;
+    if (s.location.transit || s.location.cityId !== c.cityId) {
+      notify(s, 'Compromisso perdido', `Você não estava em ${cityById(c.cityId).name} para "${c.title}".`, 'alerta');
+      continue;
+    }
+    if (c.kind === 'consulta') {
+      if (chargeAny(s, 150, 'saude', `Consulta: ${c.title}`)) s.needs.health = clamp(s.needs.health + 20);
+    } else {
+      s.needs.happiness = clamp(s.needs.happiness + 2);
+    }
+    if (c.blocking) startActivity(s, c.kind, c.title, (c.end - c.start) / MIN);
+    notify(s, 'Compromisso', `${c.title} (${fmtTime(c.start)}).`, 'info');
+  }
+}
+
+function processMatches(s: GameState, t0: number, t1: number) {
+  const my = s.character.clubId;
+  for (const f of s.league.fixtures) {
+    if (f.played) continue;
+    if ((f.home === my || f.away === my) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
+    const end = f.kickoff + 115 * MIN;
+    if (end > t0 && end <= t1) onFullTime(s, f);
+    else if (end <= t0) onFullTime(s, f); // segurança: partidas esquecidas
+  }
+}
+
+// ---------- Rotina diária ----------
+
+function daily(s: GameState) {
+  const today = startOfDay(s.now);
+  const yesterday = today - DAY;
+  const { d, m } = dateParts(s.now);
+  financeDaily(s);
+  workDaily(s, yesterday);
+  if (d === 1) businessMonthly(s);
+  if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
+  socialDaily(s);
+  for (const b of birthdaysOn(s, today)) {
+    if (b.self) {
+      s.needs.happiness = clamp(s.needs.happiness + 15);
+      notify(s, 'Feliz aniversário! 🎂', `Você completou ${ageAt(s.character.birth, s.now)} anos.`, 'social');
+      const r = R(s);
+      if (r.chance(0.5)) {
+        s.inventory.push({ id: uid(s, 'i'), itemId: 'camisa-1', name: 'Camisa do time (presente de aniversário)', category: 'camisa', acquiredAt: s.now, note: 'Presente da família', displayed: true, value: 399 });
+        notify(s, 'Presente!', 'Sua família te deu uma camisa do time.', 'social');
+      }
+    } else notify(s, 'Aniversário 🎈', `Hoje é aniversário de ${b.name}. Que tal mandar uma mensagem?`, 'social');
+  }
+  // cursos: lembrete se parado
+  const transferWindow = m === 1 || m === 7;
+  const tr = dailyTransfers(s, transferWindow);
+  if (tr && tr.club === s.character.clubId) {
+    s.fan.passion = clamp(s.fan.passion + 2);
+    notify(s, 'Reforço! ✍️', `Seu time anunciou ${tr.signing.name} (${tr.signing.pos}, overall ${tr.signing.overall}).`, 'jogo');
+  }
+  progressCup(s);
+  const L = s.league;
+  const leagueLeft = L.fixtures.some((f) => f.comp === 'brasileirao' && !f.played);
+  const cupLeft = L.fixtures.some((f) => f.comp === 'copa' && !f.played);
+  if (!leagueLeft && !cupLeft && !L.seasonClosed) {
+    const ids = new Set(L.fixtures.map((f) => f.id));
+    const followed = s.matchLog.filter((e) => ids.has(e.fixtureId) && (e.how === 'estadio' || e.how === 'tv' || e.how === 'bar')).length;
+    const attended = s.matchLog.filter((e) => ids.has(e.fixtureId) && e.how === 'estadio').length;
+    if (followed >= 30) s.fan.seasonsFollowed += 1;
+    const prevSeason = L.season;
+    closeSeason(s, attended);
+    if (followed >= 30) {
+      s.achievements['temporada-completa'] ??= s.now;
+      addXp(s, 300);
+    }
+    notify(s, `Temporada ${prevSeason} encerrada`, `Veja o histórico em Meu Time. A temporada ${L.season} já tem calendário.`, 'jogo');
+  }
+  // lembrete do próximo jogo
+  const next = L.fixtures.find((f) => !f.played && (f.home === s.character.clubId || f.away === s.character.clubId) && f.kickoff >= today + DAY && f.kickoff < today + 2 * DAY);
+  if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${clubById(next.home).stadium}.`, 'jogo');
+  checkMatchConflicts(s);
+  rollDailyEvent(s);
+  if (s.needs.health < 20 && !s.counters['saude-' + dayKey(s.now)]) {
+    s.counters['saude-' + dayKey(s.now)] = 1;
+    notify(s, 'Saúde em risco', 'Sua saúde está muito baixa. Vá ao médico (Perfil > Vida).', 'perigo');
+  }
+  if (s.needs.health <= 4) {
+    chargeAny(s, 1500, 'saude', 'Internação hospitalar');
+    s.needs.health = 55;
+    startActivity(s, 'hospital', 'Internado no hospital', 48 * 60);
+    pushEvent(s, { title: 'Internado 🏥', emoji: '🏥', body: 'Você passou mal e ficou 2 dias internado. Cuide melhor da alimentação, sono e estresse.', options: [{ label: 'Entendi', action: 'ok' }] });
+  }
+  // limpeza de contadores antigos
+  for (const k of Object.keys(s.counters)) if (k.startsWith('dormiu-mal-') || k.startsWith('saude-')) if (k.slice(-10) < dayKey(s.now - 5 * DAY)) delete s.counters[k];
+  checkAchievements(s);
+}
+
+// ---------- Avanço do tempo ----------
+
+export function step(s: GameState, dt: number) {
+  const t0 = s.now;
+  const t1 = t0 + dt;
+  processTravel(s, t0, t1);
+  processMatches(s, t0, t1);
+  processCommitments(s, t0, t1);
+  meals(s, t0, t1);
+  updateNeeds(s, dt / HOUR);
+  if (s.activity && s.activity.until <= t1) s.activity = null;
+  s.now = t1;
+  if (dayKey(s.now) !== s.lastProcessedDay) {
+    s.lastProcessedDay = dayKey(s.now);
+    daily(s);
+  }
+}
+
+export function advance(s: GameState, minutes: number, stopOnEvent = true) {
+  const target = s.now + Math.round(minutes) * MIN;
+  while (s.now < target) {
+    const toQuarter = STEP - (s.now % STEP) || STEP;
+    step(s, Math.min(toQuarter, target - s.now));
+    if (stopOnEvent && s.pendingEvents.length) break;
+  }
+}
+
+/** Executa uma ação que consome tempo (o relógio avança durante a ação). */
+export function doTimedAction(s: GameState, kind: string, label: string, minutes: number) {
+  startActivity(s, kind, label, minutes);
+  advance(s, minutes, false);
+}
+
+export const minutesToNextMorning = (s: GameState) => {
+  const md = minuteOfDay(s.now);
+  return md < 7 * 60 ? 7 * 60 - md : 24 * 60 - md + 7 * 60;
+};
+
+export { brl };

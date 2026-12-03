@@ -1,0 +1,45 @@
+import { createRng, type Rng } from './rng';
+import type { GameState, Notification, TxCategory } from './types';
+
+export const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+
+export const brl = (v: number, cents = false) =>
+  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+
+/** RNG ligado ao estado salvo: cada chamada avança e grava s.rng */
+export function R(s: GameState): Rng {
+  const next = () => {
+    const r = createRng(s.rng);
+    const v = r.next();
+    s.rng = r.state();
+    return v;
+  };
+  return {
+    next,
+    int: (min, max) => Math.floor(next() * (max - min + 1)) + min,
+    pick: (arr) => arr[Math.floor(next() * arr.length)],
+    chance: (p) => next() < p,
+    normal: (mean, sd) => {
+      const u = Math.max(next(), 1e-9);
+      const v = next();
+      return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    },
+    state: () => s.rng,
+  };
+}
+
+export function uid(s: GameState, prefix = 'id') {
+  s.idSeq += 1;
+  return `${prefix}${s.idSeq.toString(36)}`;
+}
+
+export function notify(s: GameState, title: string, body: string, kind: Notification['kind'] = 'info') {
+  s.notifications.unshift({ id: uid(s, 'n'), t: s.now, title, body, kind, read: false });
+  if (s.notifications.length > 150) s.notifications.length = 150;
+}
+
+export function bump(s: GameState, key: string, n = 1) {
+  s.counters[key] = (s.counters[key] ?? 0) + n;
+}
+
+export type { TxCategory };

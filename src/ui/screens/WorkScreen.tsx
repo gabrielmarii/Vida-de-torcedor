@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { Briefcase, GraduationCap, Store } from 'lucide-react';
+import { useGame } from '../../store/gameStore';
+import { useNav } from '../nav';
+import { BUSINESSES, COURSES, EDU_NAMES, jobDef } from '../../data/jobs';
+import { WEEKDAYS_SHORT, DAY, dayKey, fmtDate } from '../../engine/time';
+import { brl } from '../../engine/util';
+import { INTERVIEW, askRaise, eduOk, finishInterview, hourlyRate, openBusiness, quitJob, requestDayOff, requestVacation, scheduleOvertime, sellBusiness, shiftHours } from '../../engine/work';
+import { dropCourse, enroll, study, workOnBusiness } from '../../engine/actions';
+import { Bar, Card, Empty, Meter, Modal, Stat, Tabs } from '../components/ui';
+
+type Sub = 'emprego' | 'vagas' | 'estudos' | 'negocio';
+
+export function WorkScreen() {
+  const nav = useNav();
+  const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'emprego');
+  return (
+    <div className="stack">
+      <h2 style={{ fontSize: 24 }}>Trabalho e carreira</h2>
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'emprego', label: 'Meu emprego' }, { id: 'vagas', label: 'Vagas' }, { id: 'estudos', label: 'Estudos' }, { id: 'negocio', label: 'Negócio próprio' }]} />
+      {sub === 'emprego' && <MyJob onSearch={() => setSub('vagas')} />}
+      {sub === 'vagas' && <Offers />}
+      {sub === 'estudos' && <Studies />}
+      {sub === 'negocio' && <Business />}
+    </div>
+  );
+}
+
+function MyJob({ onSearch }: { onSearch: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const run = useGame((s) => s.run);
+  const j = g.job;
+  const [day, setDay] = useState(dayKey(g.now + DAY));
+  const [hours, setHours] = useState(2);
+  const [vacDays, setVacDays] = useState(10);
+  const [confirmQuit, setConfirmQuit] = useState(false);
+  const dayTs = Date.parse(day + 'T12:00:00Z');
+  if (!j) {
+    return (
+      <Card title="Desempregado" icon={<Briefcase size={20} />}>
+        <p className="muted">Sem salário, contas e viagens ficam comprometidas. Procure uma vaga ou abra um negócio.</p>
+        <button className="btn primary" onClick={onSearch}>Procurar emprego</button>
+        {g.jobHistory.length > 0 && <JobHistory />}
+      </Card>
+    );
+  }
+  const def = jobDef(j.defId);
+  return (
+    <div className="stack">
+      <Card title={j.title} icon={<Briefcase size={20} />} aside={j.company}>
+        <div className="grid g3">
+          <Stat label="Salário" value={brl(j.salary)} tone="gold" sub={`${brl(hourlyRate(j), true)}/h`} />
+          <Stat label="Horário" value={`${j.start}h–${j.end}h`} sub={j.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} />
+          <Stat label="A receber" value={brl(g.finance.pendingSalary)} sub="pago todo dia 5" />
+        </div>
+        <div className="grid g2 collapse mt">
+          <Meter label="Desempenho" value={j.performance} />
+          <div className="col" style={{ gap: 5 }}>
+            <div className="row between small"><span>Faltas (30 dias)</span><b className={j.absences.length >= 2 ? 'bad' : ''}>{j.absences.length}/3</b></div>
+            <Bar value={j.absences.length} max={3} tone="inverse" thin />
+          </div>
+        </div>
+        <p className="tiny dim">Setor: {def.sector} • {shiftHours(j)}h por dia • desde {fmtDate(j.hiredAt)}{def.remote ? ' • permite trabalho remoto' : ''}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. 3 faltas em 30 dias = demissão.</p>
+      </Card>
+
+      <Card title="Ações">
+        <div className="stack">
+          <div className="grid g2 collapse">
+            <div className="field"><label>Dia</label><input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
+            <div className="field"><label>Horas extras</label><select className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{h}h</option>)}</select></div>
+          </div>
+          <div className="row wrap">
+            <button className="btn" onClick={() => run((s) => requestDayOff(s, dayTs))}>🙏 Pedir folga no dia</button>
+            <button className="btn" onClick={() => run((s) => scheduleOvertime(s, dayTs, hours))}>⏱️ Agendar hora extra</button>
+            <button className="btn" onClick={() => run((s) => askRaise(s))}>💸 Pedir aumento</button>
+          </div>
+          <hr className="sep" />
+          <div className="row wrap">
+            <select className="input" style={{ width: 'auto' }} value={vacDays} onChange={(e) => setVacDays(Number(e.target.value))}>{[5, 10, 15, 20, 30].map((d) => <option key={d} value={d}>{d} dias</option>)}</select>
+            <button className="btn" onClick={() => run((s) => requestVacation(s, dayTs, vacDays))}>🏖️ Pedir férias a partir do dia</button>
+            {j.vacation && <span className="chip good">Férias: {j.vacation.from.split('-').reverse().join('/')} a {j.vacation.to.split('-').reverse().join('/')}</span>}
+          </div>
+          {j.dayOffs.length > 0 && <div className="small muted">Folgas aprovadas: {j.dayOffs.slice(-6).map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}</div>}
+          {j.overtime.filter((o) => o.day >= dayKey(g.now)).length > 0 && <div className="small muted">Horas extras: {j.overtime.filter((o) => o.day >= dayKey(g.now)).map((o) => `${o.day.split('-').reverse().slice(0, 2).join('/')} (${o.hours}h)`).join(', ')}</div>}
+          <hr className="sep" />
+          {confirmQuit ? (
+            <div className="row wrap"><span className="small">Tem certeza? Você perde o salário.</span><button className="btn danger" onClick={() => { act((s) => quitJob(s)); setConfirmQuit(false); }}>Sim, pedir demissão</button><button className="btn" onClick={() => setConfirmQuit(false)}>Cancelar</button></div>
+          ) : <button className="btn danger" onClick={() => setConfirmQuit(true)}>Pedir demissão</button>}
+        </div>
+      </Card>
+      {g.jobHistory.length > 0 && <Card title="Histórico profissional"><JobHistory /></Card>}
+    </div>
+  );
+}
+
+function JobHistory() {
+  const g = useGame((s) => s.game)!;
+  return (
+    <div className="list">
+      {g.jobHistory.map((h, i) => (
+        <div key={i} className="list-item small"><span className="grow">{h.title} — {h.company}<div className="tiny muted">{fmtDate(h.from)} a {fmtDate(h.to)}</div></span><span className="muted">{h.reason}</span></div>
+      ))}
+    </div>
+  );
+}
+
+function Offers() {
+  const g = useGame((s) => s.game)!;
+  const [interview, setInterview] = useState<string | null>(null);
+  const offers = g.jobOffers.filter((o) => o.status === 'aberta' && o.expires > g.now);
+  return (
+    <Card title="Vagas abertas" aside={`${offers.length} vagas • atualiza toda segunda`}>
+      {offers.length === 0 && <Empty>Sem vagas no momento. Novas vagas surgem toda segunda-feira.</Empty>}
+      <div className="list">
+        {offers.map((o) => {
+          const def = jobDef(o.defId);
+          const okEdu = eduOk(g, def);
+          return (
+            <div key={o.id} className="list-item">
+              <div className="grow">
+                <div className="bold small">{def.title} <span className="muted">• {o.company}</span></div>
+                <div className="tiny muted">{brl(o.salary)}/mês • {def.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} • {def.start}h–{def.end}h • exige {EDU_NAMES[def.education]} • expira {fmtDate(o.expires)}</div>
+                {def.days.includes(0) || def.days.includes(6) ? <div className="tiny warn">Trabalha no fim de semana: pode conflitar com jogos.</div> : null}
+              </div>
+              <button className="btn sm primary" disabled={!okEdu} onClick={() => setInterview(o.id)}>{okEdu ? 'Candidatar' : 'Sem requisito'}</button>
+            </div>
+          );
+        })}
+      </div>
+      {interview && <InterviewModal offerId={interview} onClose={() => setInterview(null)} />}
+    </Card>
+  );
+}
+
+function InterviewModal({ offerId, onClose }: { offerId: string; onClose: () => void }) {
+  const act = useGame((s) => s.act);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [result, setResult] = useState<{ hired: boolean; msg: string } | null>(null);
+  const q = INTERVIEW[answers.length];
+  const pick = (score: number) => {
+    const next = [...answers, score];
+    setAnswers(next);
+    if (next.length === INTERVIEW.length) setResult(act((s) => finishInterview(s, offerId, next.reduce((a, b) => a + b, 0))));
+  };
+  return (
+    <Modal title="Entrevista de emprego" onClose={onClose}>
+      {!result && q && (
+        <div className="stack">
+          <div className="small muted">Pergunta {answers.length + 1} de {INTERVIEW.length}</div>
+          <div className="bold">{q.q}</div>
+          {q.options.map((o) => <button key={o.text} className="btn block" style={{ justifyContent: 'flex-start' }} onClick={() => pick(o.score)}>{o.text}</button>)}
+        </div>
+      )}
+      {result && (
+        <div className="stack center">
+          <div style={{ fontSize: 48 }}>{result.hired ? '🎉' : '😕'}</div>
+          <div className="bold">{result.msg}</div>
+          <button className="btn primary" onClick={onClose}>OK</button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function Studies() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  return (
+    <div className="stack">
+      <Card title="Escolaridade" icon={<GraduationCap size={20} />} aside={EDU_NAMES[g.education.level]}>
+        {g.education.courses.length === 0 && <p className="small muted">Nenhum curso em andamento. Cursos liberam profissões melhores.</p>}
+        {g.education.courses.map((c) => {
+          const def = COURSES.find((x) => x.id === c.courseId)!;
+          return (
+            <div key={c.courseId} className="list-item">
+              <div className="grow">
+                <div className="bold small">{def.name}</div>
+                <Bar value={c.hoursDone} max={def.hours} thin />
+                <div className="tiny muted">{c.hoursDone}/{def.hours}h • {brl(def.monthly)}/mês</div>
+              </div>
+              <button className="btn sm primary" onClick={() => run((s) => study(s, c.courseId))}>Estudar {def.perSession}h</button>
+              <button className="btn sm" onClick={() => run((s) => dropCourse(s, c.courseId))}>Trancar</button>
+            </div>
+          );
+        })}
+      </Card>
+      <Card title="Cursos disponíveis">
+        <div className="list">
+          {COURSES.filter((c) => !g.education.courses.some((x) => x.courseId === c.id)).map((c) => (
+            <div key={c.id} className="list-item">
+              <div className="grow">
+                <div className="bold small">{c.name} {g.education.completed.includes(c.id) && <span className="chip good tiny">concluído</span>}</div>
+                <div className="tiny muted">{c.hours}h no total • {brl(c.monthly)}/mês • requer {EDU_NAMES[c.requires]}{c.grants ? ` • concede ${EDU_NAMES[c.grants]}` : ''}</div>
+              </div>
+              <button className="btn sm" disabled={g.education.completed.includes(c.id)} onClick={() => run((s) => enroll(s, c.id))}>Matricular</button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Business() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const act = useGame((s) => s.act);
+  const toast = useGame((s) => s.toast);
+  const b = g.business;
+  if (b) {
+    return (
+      <Card title={b.name} icon={<Store size={20} />} aside={`desde ${fmtDate(b.openedAt)}`}>
+        <div className="grid g3">
+          <Stat label="Investido" value={brl(b.invested)} />
+          <Stat label="Último mês" value={brl(b.lastProfit)} tone={b.lastProfit >= 0 ? 'good' : 'bad'} />
+          <Stat label="Gestão" value={`${Math.round(b.management)}%`} />
+        </div>
+        <p className="small muted">O lucro sai todo dia 1º e depende da gestão, que cai a cada mês. Dedique horas ao negócio para mantê-lo saudável.</p>
+        <div className="row wrap">
+          <button className="btn primary" onClick={() => run((s) => workOnBusiness(s))}>Trabalhar no negócio (4h)</button>
+          <button className="btn danger" onClick={() => { const v = act((s) => sellBusiness(s)); toast(`Negócio vendido por ${brl(v ?? 0)}.`); }}>Vender negócio</button>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Abrir meu próprio negócio" icon={<Store size={20} />}>
+      <div className="list">
+        {BUSINESSES.map((x) => (
+          <div key={x.kind} className="list-item">
+            <div className="grow"><div className="bold small">{x.name}</div><div className="tiny muted">Investimento {brl(x.cost)} • lucro base ~{brl(x.baseProfit)}/mês • ~{x.hours}h de gestão/mês</div></div>
+            <button className="btn sm primary" onClick={() => { const r = act((s) => openBusiness(s, x.kind)); toast(r.msg, r.ok); }}>Abrir</button>
+          </div>
+        ))}
+      </div>
+      <p className="tiny dim">Valores simulados. Dá para manter o emprego e o negócio ao mesmo tempo.</p>
+    </Card>
+  );
+}

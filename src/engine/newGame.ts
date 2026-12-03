@@ -1,0 +1,136 @@
+import { jobDef } from '../data/jobs';
+import { addNews, newLeague, progressCup } from './league';
+import { hashSeed } from './rng';
+import { initFamily } from './social';
+import { dayKey, mk } from './time';
+import type { Avatar, EducationLevel, FinancialStart, GameState, Personality } from './types';
+import { hire, refreshJobOffers } from './work';
+import { COMPANIES } from '../data/jobs';
+import { clubById } from '../data/clubs';
+import { notify } from './util';
+import { generateMonthBills } from './finance';
+
+export const SAVE_VERSION = 1;
+export const START_DATE = mk(2027, 1, 11, 8, 0);
+
+export interface NewGameInput {
+  firstName: string;
+  lastName: string;
+  birth: number;
+  homeCityId: string;
+  country: string;
+  avatar: Avatar;
+  gender: 'm' | 'f' | 'x';
+  clubId: string;
+  financial: FinancialStart;
+  jobId: string | null;
+  personality: Personality;
+  education: EducationLevel;
+}
+
+export const FINANCIAL_STARTS: Record<FinancialStart, { label: string; balance: number; savings: number; card: number; score: number; housing: string; desc: string }> = {
+  apertado: { label: 'Apertado', balance: 600, savings: 0, card: 800, score: 480, housing: 'pais', desc: 'Pouco dinheiro, mora com os pais.' },
+  medio: { label: 'Equilibrado', balance: 3500, savings: 2000, card: 2500, score: 620, housing: 'kitnet', desc: 'Uma reserva pequena e uma kitnet alugada.' },
+  confortavel: { label: 'Confortável', balance: 12000, savings: 15000, card: 8000, score: 780, housing: 'apto', desc: 'Boa reserva, apartamento e crédito bom.' },
+};
+
+export const PERSONALITIES: Record<Personality, { label: string; desc: string }> = {
+  fanatico: { label: 'Fanático', desc: '+Paixão pelo time; resultados mexem mais com o humor.' },
+  equilibrado: { label: 'Equilibrado', desc: 'Sem bônus ou penalidades.' },
+  festeiro: { label: 'Festeiro', desc: 'Faz amigos com mais facilidade.' },
+  racional: { label: 'Racional', desc: 'Mais estável emocionalmente, menos sociável.' },
+  workaholic: { label: 'Workaholic', desc: 'Menos estresse no trabalho e mais chance em entrevistas.' },
+};
+
+export function createGame(input: NewGameInput): GameState {
+  const seed = hashSeed(input.firstName, input.lastName, input.clubId, Date.now());
+  const fin = FINANCIAL_STARTS[input.financial];
+  const s: GameState = {
+    version: SAVE_VERSION,
+    rng: seed,
+    now: START_DATE,
+    createdAt: seed,
+    character: {
+      firstName: input.firstName.trim(),
+      lastName: input.lastName.trim(),
+      birth: input.birth,
+      homeCityId: input.homeCityId,
+      country: input.country,
+      avatar: input.avatar,
+      clubId: input.clubId,
+      personality: input.personality,
+      gender: input.gender,
+    },
+    needs: { energy: 85, sleep: 85, satiety: 70, health: 90, happiness: 65, stress: 25 },
+    fan: {
+      passion: input.personality === 'fanatico' ? 80 : 60,
+      reputation: 5,
+      xp: 0,
+      gamesAttended: 0,
+      gamesTV: 0,
+      awayGames: 0,
+      trips: 0,
+      stadiums: [],
+      classicsAttended: 0,
+      finalsAttended: 0,
+      torcidaMember: false,
+      caravans: 0,
+      seasonsFollowed: 0,
+    },
+    finance: {
+      balance: fin.balance,
+      savings: fin.savings,
+      investments: { cdb: 0, acoes: 0, cripto: 0 },
+      creditScore: fin.score,
+      cardLimit: fin.card,
+      cardOpen: 0,
+      invoices: [],
+      installments: [],
+      loans: [],
+      bills: [],
+      transactions: [],
+      autopay: true,
+      pendingSalary: 0,
+      monthlyIncomeHistory: [],
+    },
+    job: null,
+    jobHistory: [],
+    jobOffers: [],
+    business: null,
+    education: { level: input.education, courses: [], completed: [] },
+    housingId: fin.housing,
+    car: null,
+    people: [],
+    relationship: { status: 'solteiro', partnerId: null, since: START_DATE },
+    groups: [],
+    league: newLeague(seed, 2027, input.clubId),
+    tickets: [],
+    bookings: [],
+    stays: [],
+    commitments: [],
+    location: { cityId: input.homeCityId, transit: null },
+    inventory: [],
+    achievements: {},
+    notifications: [],
+    pendingEvents: [],
+    counters: {},
+    activity: null,
+    matchLog: [],
+    lastProcessedDay: dayKey(START_DATE),
+    idSeq: 0,
+  };
+  initFamily(s);
+  if (input.jobId) {
+    const def = jobDef(input.jobId);
+    hire(s, def, COMPANIES[seed % COMPANIES.length], def.salary);
+    s.notifications = [];
+  }
+  refreshJobOffers(s);
+  generateMonthBills(s); // contas de janeiro (vencem dia 10/01 -> já vencidas não: ajusta para dia 20)
+  for (const b of s.finance.bills) b.due = mk(2027, 1, 20, 12);
+  progressCup(s);
+  const club = clubById(input.clubId);
+  addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. A estreia no Brasileirão é no fim de janeiro.`, 'geral');
+  notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
+  return s;
+}

@@ -1,0 +1,386 @@
+import { useState } from 'react';
+import { AlertTriangle, Landmark, Ticket, Trophy } from 'lucide-react';
+import { useGame } from '../../store/gameStore';
+import { useNav } from '../nav';
+import { CLUBS, clubById } from '../../data/clubs';
+import { cityById } from '../../data/cities';
+import { URBAN_MODES } from '../../data/companies';
+import { CUP_STAGES, clubFixtures, isClassic, matchWinner, standings } from '../../engine/league';
+import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
+import { brl } from '../../engine/util';
+import { buyTicket, salesOpen, sectorsFor, watchAtBar } from '../../engine/actions';
+import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
+import type { PayMethod } from '../../engine/finance';
+import type { Fixture, SeatSector, UrbanMode } from '../../engine/types';
+import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
+import { MatchDetail } from '../components/MatchDetail';
+
+type Sub = 'jogos' | 'tabela' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'historico';
+
+export function TeamScreen() {
+  const g = useGame((s) => s.game)!;
+  const nav = useNav();
+  const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'jogos');
+  const club = clubById(g.character.clubId);
+  return (
+    <div className="stack">
+      <div className="row">
+        <Crest clubId={club.id} size={52} />
+        <div className="grow">
+          <h2 style={{ fontSize: 26, color: 'var(--accent2)' }}>{club.name}</h2>
+          <div className="small muted">{club.stadium} • Técnico: {g.league.coaches[club.id]} <SimTag /></div>
+        </div>
+      </div>
+      <Tabs value={sub} onChange={setSub} tabs={[
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'tabela', label: 'Classificação' }, { id: 'copa', label: 'Copa' },
+        { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
+      ]} />
+      {sub === 'jogos' && <Fixtures />}
+      {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
+      {sub === 'tabela' && <Table />}
+      {sub === 'copa' && <Cup />}
+      {sub === 'elenco' && <Squad />}
+      {sub === 'clube' && <Club />}
+      {sub === 'noticias' && <News />}
+      {sub === 'historico' && <History />}
+    </div>
+  );
+}
+
+function resultChip(f: Fixture, my: string) {
+  if (!f.played) return null;
+  const w = matchWinner(f);
+  const r = w === my ? 'V' : w === null ? 'E' : 'D';
+  return <span className={`form-dot ${r}`}>{r}</span>;
+}
+
+function Fixtures() {
+  const g = useGame((s) => s.game)!;
+  const my = g.character.clubId;
+  const [filter, setFilter] = useState<'todos' | 'brasileirao' | 'copa'>('todos');
+  const [detail, setDetail] = useState<string | null>(null);
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter);
+  const nextIdx = list.findIndex((f) => !f.played);
+  return (
+    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'brasileirao', label: 'Liga' }, { id: 'copa', label: 'Copa' }]} />}>
+      <div className="list">
+        {list.map((f, i) => {
+          const opp = f.home === my ? f.away : f.home;
+          const log = g.matchLog.find((e) => e.fixtureId === f.id);
+          const ticket = g.tickets.find((t) => t.fixtureId === f.id);
+          return (
+            <div key={f.id} className="list-item clickable" onClick={() => setDetail(f.id)} style={i === nextIdx ? { background: 'rgba(239,111,116,.08)', borderRadius: 10 } : undefined}>
+              <Crest clubId={opp} size={30} />
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
+                <div className="tiny muted">{f.comp === 'copa' ? f.stage : `Rodada ${f.round}`} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {clubById(f.home).stadium}</div>
+              </div>
+              {ticket && <span title="ingresso">🎟️</span>}
+              {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
+              <div className="right" style={{ minWidth: 54 }}>
+                {f.played ? <><b>{f.hg} x {f.ag}</b> {resultChip(f, my)}</> : <span className="tiny muted">{f.home === my ? 'Casa' : 'Fora'}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </Card>
+  );
+}
+
+function Table() {
+  const g = useGame((s) => s.game)!;
+  const rows = standings(g.league);
+  return (
+    <Card title={`Brasileirão ${g.league.season}`} icon={<Trophy size={20} />} aside={<SimTag />}>
+      <div className="table-wrap">
+        <table className="t">
+          <thead><tr><th>#</th><th>Clube</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th><th className="hide-sm">Últimos</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.clubId} className={r.clubId === g.character.clubId ? 'me' : ''}>
+                <td style={{ color: i < 4 ? 'var(--good)' : i >= 16 ? 'var(--bad)' : undefined }}>{i + 1}</td>
+                <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{clubById(r.clubId).name}</span></td>
+                <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
+                <td className="hide-sm">{r.form.map((x, k) => <span key={k} className={`form-dot ${x}`}>{x}</span>)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tiny dim">Verde: zona de Libertadores • Vermelho: rebaixamento (ilustrativo, a liga mantém os mesmos 20 clubes nesta versão).</p>
+    </Card>
+  );
+}
+
+function Cup() {
+  const g = useGame((s) => s.game)!;
+  const [detail, setDetail] = useState<string | null>(null);
+  return (
+    <div className="stack">
+      {CUP_STAGES.map((st, i) => {
+        const games = g.league.fixtures.filter((f) => f.comp === 'copa' && f.round === i + 1);
+        return (
+          <Card key={st.stage} title={st.stage} aside={games[0] ? fmtDate(games[0].kickoff) : `sorteio em breve`}>
+            {games.length === 0 && <span className="small muted">Aguardando a fase anterior.</span>}
+            <div className="list">
+              {games.map((f) => (
+                <div key={f.id} className="list-item clickable" onClick={() => setDetail(f.id)}>
+                  <Crest clubId={f.home} size={24} /><span className="grow small">{clubById(f.home).name}</span>
+                  <b>{f.played ? `${f.hg} x ${f.ag}${f.pens ? ` (${f.pens[0]}x${f.pens[1]})` : ''}` : fmtTime(f.kickoff)}</b>
+                  <span className="grow small right">{clubById(f.away).name}</span><Crest clubId={f.away} size={24} />
+                </div>
+              ))}
+            </div>
+          </Card>
+        );
+      })}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+function Squad() {
+  const g = useGame((s) => s.game)!;
+  const squad = [...g.league.squads[g.character.clubId]].sort((a, b) => 'GOLZAGLATVOLMEIATA'.indexOf(a.pos) - 'GOLZAGLATVOLMEIATA'.indexOf(b.pos) || b.overall - a.overall);
+  return (
+    <Card title="Elenco" aside={<SimTag>elenco simulado</SimTag>}>
+      <div className="table-wrap">
+        <table className="t">
+          <thead><tr><th>Nº</th><th>Pos</th><th>Nome</th><th className="num">Idade</th><th className="num">Overall</th><th className="num">Gols</th><th className="num">Valor</th></tr></thead>
+          <tbody>
+            {squad.map((p) => (
+              <tr key={p.id}><td>{p.number}</td><td className="muted">{p.pos}</td><td>{p.name}</td><td className="num">{p.age}</td><td className="num bold" style={{ color: p.overall >= 80 ? 'var(--gold)' : undefined }}>{p.overall}</td><td className="num">{p.goals}</td><td className="num">R$ {p.value.toFixed(1)}M</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function Club() {
+  const g = useGame((s) => s.game)!;
+  const c = clubById(g.character.clubId);
+  const L = g.league;
+  const value = L.squads[c.id].reduce((a, p) => a + p.value, 0);
+  return (
+    <div className="stack">
+      <div className="grid g3">
+        <Stat label="Diretoria" value={`${Math.round(L.boardApproval[c.id])}%`} sub="aprovação" />
+        <Stat label="Força" value={Math.round(L.strength[c.id])} sub="índice simulado" />
+        <Stat label="Elenco" value={`R$ ${Math.round(value)}M`} sub="valor de mercado" tone="gold" />
+      </div>
+      <Card title="Ficha do clube" icon={<Landmark size={20} />}>
+        <div className="info-line">🏟️ Estádio: {c.stadium} ({c.capacity.toLocaleString('pt-BR')} lugares)</div>
+        <div className="info-line">📍 Cidade: {cityById(c.cityId).name} – {cityById(c.cityId).state}</div>
+        <div className="info-line">🧑‍💼 Treinador: {L.coaches[c.id]} <SimTag /></div>
+        <div className="info-line">🏛️ Presidente: {L.presidents[c.id]} <SimTag /></div>
+        <div className="info-line">⚔️ Rivais: {c.rivals.map((r) => clubById(r).name).join(', ') || '—'}</div>
+        <div className="info-line">🏆 Títulos no jogo: {(L.titles[c.id] ?? []).join(', ') || 'nenhum ainda'}</div>
+      </Card>
+    </div>
+  );
+}
+
+function News() {
+  const g = useGame((s) => s.game)!;
+  const [mine, setMine] = useState(true);
+  const list = g.league.news.filter((n) => !mine || n.clubId === g.character.clubId || n.kind === 'titulo');
+  return (
+    <Card title="Notícias, contratações e transferências" aside={<Seg value={mine ? 'meu' : 'todos'} onChange={(v) => setMine(v === 'meu')} options={[{ id: 'meu', label: 'Meu time' }, { id: 'todos', label: 'Geral' }]} />}>
+      {list.length === 0 && <Empty>Sem notícias ainda. Avance o tempo.</Empty>}
+      <div className="list">
+        {list.slice(0, 60).map((n) => (
+          <div key={n.id} className="list-item">
+            {n.clubId ? <Crest clubId={n.clubId} size={26} /> : <span>📰</span>}
+            <div className="grow">
+              <div className="small bold">{n.kind === 'contratacao' ? '✍️ ' : n.kind === 'saida' ? '👋 ' : n.kind === 'titulo' ? '🏆 ' : ''}{n.title}</div>
+              <div className="small muted">{n.body}</div>
+              <div className="tiny dim">{fmtDateTime(n.t)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function History() {
+  const g = useGame((s) => s.game)!;
+  const L = g.league;
+  const attended = g.matchLog.filter((e) => e.how === 'estadio');
+  return (
+    <div className="stack">
+      <Card title="Temporadas" icon={<Trophy size={20} />}>
+        {L.history.length === 0 && <Empty>A primeira temporada ({L.season}) está em andamento.</Empty>}
+        <div className="list">
+          {L.history.map((h) => (
+            <div key={h.season} className="list-item">
+              <b>{h.season}</b>
+              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}</div>
+              <div className="right small">Seu time: <b>{h.myClubPos}º</b> ({h.myClubPts} pts)<br /><span className="tiny muted">{h.attended} jogo(s) no estádio</span></div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card title="Partidas assistidas no estádio" icon={<Ticket size={20} />} aside={`${attended.length}`}>
+        {attended.length === 0 && <Empty>Você ainda não foi ao estádio.</Empty>}
+        <div className="list">
+          {attended.map((e) => {
+            const f = L.fixtures.find((x) => x.id === e.fixtureId);
+            const it = g.inventory.find((i) => i.category === 'ingresso' && i.acquiredAt >= e.t && i.acquiredAt <= e.t + DAY);
+            return (
+              <div key={e.fixtureId + e.t} className="list-item">
+                <span>🎟️</span>
+                <div className="grow small">{f ? `${clubById(f.home).name} ${f.hg} x ${f.ag} ${clubById(f.away).name}` : it?.name ?? 'Partida de temporada anterior'}<div className="tiny muted">{fmtDate(e.t)} {e.late ? '• chegou atrasado' : ''}</div></div>
+                {e.result && <span className={`form-dot ${e.result}`}>{e.result}</span>}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Ingressos ----------
+
+function Tickets({ initialFixture }: { initialFixture?: string }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const my = g.character.clubId;
+  const [buying, setBuying] = useState<string | null>(initialFixture ?? null);
+  const [barFor, setBarFor] = useState<string | null>(null);
+  const upcomingF = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now).slice(0, 8);
+  const mine = g.tickets.filter((t) => t.status === 'valido');
+  const past = g.tickets.filter((t) => t.status !== 'valido').slice(-15).reverse();
+  return (
+    <div className="stack">
+      <Card title="Meus ingressos" icon={<Ticket size={20} />}>
+        {mine.length === 0 && <Empty>Nenhum ingresso válido.</Empty>}
+        {mine.map((t) => {
+          const f = g.league.fixtures.find((x) => x.id === t.fixtureId)!;
+          return (
+            <div key={t.id} className="list-item">
+              <span style={{ fontSize: 24 }}>🎟️</span>
+              <div className="grow">
+                <div className="bold small">{clubById(f.home).name} x {clubById(f.away).name}</div>
+                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {t.sector}{t.companions.length ? ` • com ${t.companions.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
+              </div>
+              <span className="small gold">{brl(t.price)}</span>
+            </div>
+          );
+        })}
+      </Card>
+      <Card title="Comprar ingresso" aside="vendas abrem 20 dias antes">
+        <div className="list">
+          {upcomingF.map((f) => {
+            const open = salesOpen(g, f);
+            const has = g.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido');
+            const soon = f.kickoff - g.now < 3 * 3600_000;
+            return (
+              <div key={f.id} className="list-item">
+                <Crest clubId={f.home === my ? f.away : f.home} size={30} />
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="small bold ellipsis">{clubById(f.home).short} x {clubById(f.away).short} • {clubById(f.home).stadium}</div>
+                  <div className="tiny muted">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</div>
+                </div>
+                {soon && <button className="btn sm" onClick={() => setBarFor(f.id)}>🍻 Bar</button>}
+                {has ? <span className="chip good">comprado</span> : <button className="btn sm primary" disabled={!open} onClick={() => setBuying(f.id)}>{open ? 'Comprar' : `abre ${fmtDate(f.kickoff - 20 * DAY)}`}</button>}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+      <Card title="Ingressos históricos">
+        {past.length === 0 && <Empty>Seus ingressos usados aparecem aqui e na coleção.</Empty>}
+        {past.map((t) => {
+          const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
+          return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">{f ? `${clubById(f.home).short} ${f.played ? `${f.hg}x${f.ag}` : 'x'} ${clubById(f.away).short}` : 'Temporada anterior'} • {t.sector}</span><span className="muted">{t.status}</span></div>;
+        })}
+      </Card>
+      {buying && <BuyTicketModal fixtureId={buying} onClose={() => setBuying(null)} />}
+      {barFor && <BarModal fixtureId={barFor} onClose={() => setBarFor(null)} onConfirm={(ids) => { if (run((s) => watchAtBar(s, s.league.fixtures.find((x) => x.id === barFor)!, ids))) setBarFor(null); }} />}
+    </div>
+  );
+}
+
+function BarModal({ fixtureId, onClose, onConfirm }: { fixtureId: string; onClose: () => void; onConfirm: (ids: string[]) => void }) {
+  const [ids, setIds] = useState<string[]>([]);
+  const g = useGame((s) => s.game)!;
+  const f = g.league.fixtures.find((x) => x.id === fixtureId)!;
+  return (
+    <Modal title="Assistir no bar com amigos" onClose={onClose}>
+      <p className="small muted">{clubById(f.home).name} x {clubById(f.away).name} às {fmtTime(f.kickoff)}. Custo: R$ 70 (consumo).</p>
+      <PeoplePicker value={ids} onChange={setIds} max={6} />
+      <button className="btn primary block mt" onClick={() => onConfirm(ids)}>Reservar mesa</button>
+    </Modal>
+  );
+}
+
+function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const { go } = useNav();
+  const f = g.league.fixtures.find((x) => x.id === fixtureId)!;
+  const sectors = sectorsFor(g, f);
+  const [sector, setSector] = useState<SeatSector>(sectors[0].id);
+  const [qty, setQty] = useState(1);
+  const [companions, setCompanions] = useState<string[]>([]);
+  const city = cityById(clubById(f.home).cityId);
+  const [urban, setUrban] = useState<UrbanMode>(city.metro ? 'metro' : 'uber');
+  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
+  const price = sectors.find((x) => x.id === sector)!.price;
+  const total = price * qty;
+  const plan = plannedCityAt(g, f.kickoff - 30 * MIN);
+  const inCity = plan.cityId === city.id && !plan.transit;
+  const arrival = inCity && plan.arrive ? checkArrival(plan.arrive, plan.transferMin ?? 30, f, urban) : null;
+  const urb = urbanCost(urban, STADIUM_BASE_MIN);
+  return (
+    <Modal title="Comprar ingresso" onClose={onClose}>
+      <div className="match" style={{ marginBottom: 10 }}>
+        <div><Crest clubId={f.home} size={44} /><div className="small bold">{clubById(f.home).short}</div></div>
+        <div className="small muted">{fmtWeekdayDate(f.kickoff)}<br />{fmtTime(f.kickoff)}</div>
+        <div><Crest clubId={f.away} size={44} /><div className="small bold">{clubById(f.away).short}</div></div>
+      </div>
+      <p className="center small muted" style={{ marginTop: 0 }}>{clubById(f.home).stadium} • {city.name}</p>
+      <div className="stack">
+        <div className="field"><label>Setor</label>
+          <div className="col">
+            {sectors.map((s) => (
+              <button key={s.id} className={`option-card ${sector === s.id ? 'on' : ''}`} onClick={() => setSector(s.id)}>
+                <div className="row between"><b>{s.name}</b><b className="gold">{brl(s.price)}</b></div>
+                <div className="tiny muted">{s.desc}{s.id === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid g2 collapse">
+          <div className="field"><label>Quantidade</label>
+            <select className="input" value={qty} onChange={(e) => setQty(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
+          </div>
+          <div className="field"><label>Ida ao estádio</label>
+            <select className="input" value={urban} onChange={(e) => setUrban(e.target.value as UrbanMode)}>
+              {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car)).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}
+            </select>
+          </div>
+        </div>
+        {qty > 1 && <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={setCompanions} max={qty - 1} /></div>}
+        {!inCity && (
+          <Notice tone="warn" icon={<AlertTriangle size={18} />}>
+            Pelas suas viagens atuais, você não estará em {city.name} na hora do jogo. Compre a passagem em Viagens.
+            <div className="mt"><button className="btn sm" onClick={() => { onClose(); go('viagens', 'planejar', { fixture: f.id }); }}>Planejar viagem</button></div>
+          </Notice>
+        )}
+        {arrival && <Notice tone={arrival.level === 'ok' ? 'good' : arrival.level === 'apertado' ? 'warn' : 'bad'}>{arrival.message}</Notice>}
+        <PayPicker value={pay} onChange={setPay} amount={total} />
+        <div className="row between"><span className="muted">Total ({qty}x {brl(price)}) + transporte no dia ≈ {brl(urb.price)}</span><b className="gold" style={{ fontSize: 20 }}>{brl(total)}</b></div>
+        <button className="btn primary block" onClick={() => { if (run((s) => buyTicket(s, s.league.fixtures.find((x) => x.id === fixtureId)!, sector, qty, companions, urban, pay))) onClose(); }}>Confirmar compra</button>
+      </div>
+    </Modal>
+  );
+}
+
+export { CLUBS };
