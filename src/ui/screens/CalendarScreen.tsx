@@ -11,7 +11,7 @@ type View = 'mes' | 'semana' | 'dia';
 
 const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
   ['jogo', 'Jogo do time'], ['jogo-ingresso', 'Jogo com ingresso'], ['trabalho', 'Trabalho'], ['viagem', 'Viagem'],
-  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'], ['passeio', 'Passeio'],
+  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'], ['passeio', 'Passeio'], ['aluguel', 'Aluguel de carro'],
 ];
 
 export function CalendarScreen() {

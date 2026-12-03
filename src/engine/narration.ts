@@ -41,6 +41,7 @@ const NARR: Record<string, string[]> = {
   familia: ['Almoço de família: a mãe insiste para repetir o prato.', 'O tio torce para o rival e provoca.', 'Vocês olham fotos antigas de jogos no estádio.'],
   estudo: ['Caderno aberto, café do lado.', 'Uma matéria difícil, mas você está pegando o jeito.', 'Você revisa as anotações da aula.'],
   negocio: ['Você confere o caixa do negócio.', 'Um fornecedor liga para negociar preço.', 'Clientes chegando, o movimento está bom.'],
+  locadora: ['O atendente confere a CNH e o cartão.', 'Vistoria: você fotografa cada risquinho do carro.', 'Contrato assinado, chave na mão.', 'O funcionário confere o tanque e a quilometragem.'],
   oficina: ['O mecânico levanta o carro no elevador.', 'Troca de óleo, filtros e uma olhada nos freios.'],
   mudanca: ['Caixas para todo lado.', 'O caminhão de mudança chegou.'],
   hospital: ['O soro pinga devagar.', 'A enfermeira passa para medir a pressão.'],
@@ -52,7 +53,7 @@ const NARR: Record<string, string[]> = {
 
 const ACT_EMOJI: Record<string, string> = {
   sono: '😴', refeicao: '🍽️', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
-  hospital: '🏥', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', ferias: '🏖️',
+  hospital: '🏥', locadora: '🔑', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', ferias: '🏖️',
 };
 
 function line(key: string, t: number, salt = '') {

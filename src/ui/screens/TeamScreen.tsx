@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Landmark, Ticket, Trophy } from 'lucide-react';
+import { rentalAvailableIn } from '../../engine/rental';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CLUBS, clubById } from '../../data/clubs';
@@ -404,7 +405,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
             {qty > 1 && <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={setCompanions} max={qty - 1} /></div>}
             <div className="field"><label>Ida ao estádio</label>
               <select className="input" value={urban} onChange={(e) => setUrban(e.target.value as UrbanMode)}>
-                {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car)).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}
+                {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car || rentalAvailableIn(g, city.id, f.kickoff))).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}
               </select>
             </div>
           </>
