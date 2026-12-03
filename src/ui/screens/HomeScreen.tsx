@@ -1,0 +1,229 @@
+import { useState } from 'react';
+import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
+import { useGame } from '../../store/gameStore';
+import { useNav } from '../nav';
+import { clubById } from '../../data/clubs';
+import { cityById } from '../../data/cities';
+import { fanLevel } from '../../data/progression';
+import { BROADCAST_KIND, nextFixtureOf, standings } from '../../engine/league';
+import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
+import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
+import { brl } from '../../engine/util';
+import { advance } from '../../engine/sim';
+import { eat, sleep } from '../../engine/actions';
+import { plannedCityAt } from '../../engine/travel';
+import { Bar, Card, Crest, Meter, Notice, Stat, Tabs } from '../components/ui';
+import { MatchDetail } from '../components/MatchDetail';
+
+export function HomeScreen() {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const run = useGame((s) => s.run);
+  const { go } = useNav();
+  const [tab, setTab] = useState<'jogo' | 'agenda' | 'indicadores' | 'noticias'>('jogo');
+  const club = clubById(g.character.clubId);
+  const next = nextFixtureOf(g.league, club.id, g.now);
+  const table = standings(g.league);
+  const pos = table.findIndex((r) => r.clubId === club.id) + 1;
+  const lvl = fanLevel(g.fan.xp);
+  const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
+  const unpaid = g.finance.bills.filter((b) => !b.paid && b.overdueDays > 0);
+  const [detail, setDetail] = useState(false);
+
+  return (
+    <div className="stack">
+      <section className="hero">
+        <div className="row" style={{ gap: 16, alignItems: 'center' }}>
+          <Crest clubId={club.id} size={84} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <h1 className="ellipsis">{club.name}</h1>
+            <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
+            <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
+              <span className="chip on">🏆 Brasileirão {g.league.season}</span>
+              <span className="chip">⭐ {lvl.name}</span>
+            </div>
+          </div>
+        </div>
+        <div className="grid g3" style={{ marginTop: 16 }}>
+          <div className="tile">
+            <div className="upper label">Paixão</div>
+            <div className="value" style={{ fontSize: 20 }}>{Math.round(g.fan.passion)}%</div>
+            <Bar value={g.fan.passion} thin />
+          </div>
+          <div className="tile">
+            <div className="upper label">Felicidade</div>
+            <div className="value" style={{ fontSize: 20 }}>{Math.round(g.needs.happiness)}%</div>
+            <Bar value={g.needs.happiness} thin tone="auto" />
+          </div>
+          <div className="tile clickable" onClick={() => go('financas')} style={{ cursor: 'pointer' }}>
+            <div className="upper label">Saldo</div>
+            <div className="value gold" style={{ fontSize: 20 }}>{brl(g.finance.balance)}</div>
+          </div>
+        </div>
+      </section>
+
+      {unpaid.length > 0 && (
+        <Notice tone="bad" icon={<AlertTriangle size={18} />}>
+          Você tem {unpaid.length} conta(s) atrasada(s). <button className="btn sm" onClick={() => go('financas', 'contas')}>Pagar agora</button>
+        </Notice>
+      )}
+      {g.activity && g.activity.until > g.now && (
+        <Notice icon={<span>⏳</span>}>{g.activity.label} até {fmtTime(g.activity.until)}.</Notice>
+      )}
+
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }, { id: 'indicadores', label: 'Indicadores' }, { id: 'noticias', label: 'Notícias' }]} />
+
+      {tab === 'jogo' && (
+        <>
+          {next ? <NextMatchCard /> : <Card><p className="muted">Sem jogos programados. A próxima temporada será divulgada em breve.</p></Card>}
+          <div className="grid g3">
+            <Card className="center" onClick={() => go('time', 'ingressos')}>
+              <Ticket size={26} color="var(--accent)" />
+              <div className="muted mt">{validTickets ? `${validTickets} ingresso(s)` : 'Ingressos'}</div>
+            </Card>
+            <Card className="center" onClick={() => go('viagens')}>
+              <Plane size={26} color="var(--accent)" />
+              <div className="muted mt">Viagens</div>
+            </Card>
+            <Card className="center" onClick={() => go('time', 'tabela')}>
+              <div className="display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos}º</div>
+              <div className="muted">Classificação</div>
+            </Card>
+          </div>
+          <Card title="Rotina rápida" icon={<Zap size={20} />}>
+            <div className="row wrap">
+              <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
+              <button className="btn" onClick={() => run((s) => eat(s, 'delivery'))}>🛵 Delivery (R$ 42)</button>
+              <button className="btn" onClick={() => run((s) => sleep(s))}><Bed size={16} /> Dormir até 7h</button>
+              <button className="btn" onClick={() => act((s) => advance(s, 4 * 60))}>⏩ +4 horas</button>
+              <button className="btn" onClick={() => act((s) => advance(s, 24 * 60))}>⏩ +1 dia</button>
+            </div>
+            <div className="grid g3 mt">
+              <Meter label="Energia" value={g.needs.energy} />
+              <Meter label="Sono" value={g.needs.sleep} />
+              <Meter label="Alimentação" value={g.needs.satiety} />
+            </div>
+          </Card>
+        </>
+      )}
+
+      {tab === 'agenda' && <UpcomingCard />}
+
+      {tab === 'indicadores' && (
+        <Card title="Indicadores do personagem" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil completo</button>}>
+          <div className="grid g2 collapse">
+            <Meter label="Saúde" value={g.needs.health} />
+            <Meter label="Energia" value={g.needs.energy} />
+            <Meter label="Felicidade" value={g.needs.happiness} />
+            <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
+            <Meter label="Paixão pelo time" value={g.fan.passion} tone="gold" />
+            <Meter label="Reputação de torcedor" value={g.fan.reputation} tone="gold" />
+          </div>
+          <div className="grid g4 mt">
+            <Stat label="Jogos no estádio" value={g.fan.gamesAttended} />
+            <Stat label="Jogos na TV" value={g.fan.gamesTV} />
+            <Stat label="Viagens" value={g.fan.trips} />
+            <Stat label="Amizades" value={g.people.filter((p) => p.role === 'amigo').length} />
+          </div>
+          <div className="mt">
+            <div className="row between small"><span>{lvl.name}</span><span className="muted">{g.fan.xp} XP{lvl.next ? ` / ${lvl.next.xp}` : ''}</span></div>
+            <Bar value={lvl.progress * 100} tone="gold" />
+          </div>
+        </Card>
+      )}
+
+      {tab === 'noticias' && (
+        <Card title="Notícias" icon={<Landmark size={20} />}>
+          <div className="list">
+            {g.league.news.slice(0, 12).map((n) => (
+              <div key={n.id} className="list-item">
+                {n.clubId ? <Crest clubId={n.clubId} size={28} /> : <span>📰</span>}
+                <div className="grow">
+                  <div className="bold small">{n.title}</div>
+                  <div className="small muted">{n.body}</div>
+                  <div className="tiny dim">{fmtDateTime(n.t)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {next && (
+        <div className="card sticky-next" style={{ position: 'sticky', bottom: 'calc(var(--nav-h) + 8px)', padding: 12, zIndex: 5 }}>
+          <div className="row">
+            <Crest clubId={next.home === club.id ? next.away : next.home} size={36} />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="bold ellipsis">vs {clubById(next.home === club.id ? next.away : next.home).name}</div>
+              <div className="small muted ellipsis">{next.comp === 'copa' ? 'Copa' : 'Brasileirão'} • {fmtWeekdayDate(next.kickoff)} {fmtTime(next.kickoff)}</div>
+            </div>
+            {next.kickoff > g.now ? (
+              <button className="btn primary" onClick={() => act((s) => advance(s, Math.max(15, (next.kickoff - s.now) / MIN)))}>▶ Ir até o jogo</button>
+            ) : (
+              <button className="btn primary" onClick={() => setDetail(true)}>Ao vivo</button>
+            )}
+          </div>
+        </div>
+      )}
+      {detail && next && <MatchDetail fixtureId={next.id} onClose={() => setDetail(false)} />}
+    </div>
+  );
+}
+
+function NextMatchCard() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const club = clubById(g.character.clubId);
+  const f = nextFixtureOf(g.league, club.id, g.now)!;
+  const home = clubById(f.home);
+  const away = clubById(f.away);
+  const stadiumCity = home.cityId;
+  const ticket = g.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
+  const plan = plannedCityAt(g, f.kickoff - 30 * MIN);
+  const conflicts = agenda(g, f.kickoff - 3 * 3600_000, f.kickoff + 2 * 3600_000).filter((i) => i.conflict && i.ref === f.id);
+  const needTravel = stadiumCity !== g.location.cityId && plan.cityId !== stadiumCity;
+  return (
+    <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={f.comp === 'copa' ? f.stage : `Rodada ${f.round}`}>
+      <div className="match">
+        <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
+        <div className="vs">{f.comp === 'copa' ? 'COPA' : 'BRASILEIRÃO'}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+        <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
+      </div>
+      <hr className="sep" />
+      <div className="info-line"><CalendarDays size={18} /> {fmtWeekdayDate(f.kickoff)} • {fmtTime(f.kickoff)}</div>
+      <div className="info-line"><Landmark size={18} /> {home.stadium}</div>
+      <div className="info-line"><MapPin size={18} /> {cityById(stadiumCity).name} – {cityById(stadiumCity).state}{stadiumCity !== g.character.homeCityId ? ' (fora da sua cidade)' : ''}</div>
+      <div className="info-line"><Tv size={18} /> <span className="row wrap" style={{ gap: 6 }}>{f.broadcast.map((b) => <span key={b} className="chip">{b} <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>)}</span></div>
+      {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Conflito na agenda: o horário do jogo bate com outro compromisso (trabalho ou viagem). Veja no Calendário.</Notice>}
+      {ticket && needTravel && <Notice tone="bad" icon={<AlertTriangle size={18} />}>Você tem ingresso, mas ainda não tem viagem para {cityById(stadiumCity).name}! <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>Planejar</button></Notice>}
+      <div className="row wrap mt">
+        {ticket ? <span className="chip good">🎟️ Ingresso garantido ({ticket.sector})</span> : <button className="btn primary" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Comprar ingresso</button>}
+        {stadiumCity !== g.character.homeCityId && <button className="btn" onClick={() => go('viagens', 'planejar', { fixture: f.id })}><Plane size={16} /> Planejar viagem</button>}
+        <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
+      </div>
+    </Card>
+  );
+}
+
+function UpcomingCard() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const items = upcoming(g, 8);
+  return (
+    <Card title="Próximos acontecimentos" icon={<CalendarDays size={20} />} aside={<button className="btn sm" onClick={() => go('calendario')}>Calendário</button>}>
+      <div className="col">
+        {items.length === 0 && <span className="muted">Nada agendado.</span>}
+        {items.map((i) => (
+          <div key={i.id} className={`agenda-item ${i.conflict ? 'conflict' : ''}`}>
+            <span className="stripe" style={{ background: AGENDA_COLORS[i.kind] }} />
+            <div className="grow">
+              <div className="bold small">{i.title} {i.conflict && <span className="chip bad tiny">conflito</span>}</div>
+              {i.subtitle && <div className="tiny muted">{i.subtitle}</div>}
+            </div>
+            <div className="right tiny muted">{fmtWeekdayDate(i.start)}<br />{i.allDay ? 'dia todo' : fmtTime(i.start)}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

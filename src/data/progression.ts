@@ -1,0 +1,46 @@
+export const FAN_LEVELS = [
+  { level: 1, name: 'Torcedor iniciante', xp: 0 },
+  { level: 2, name: 'Torcedor de sofá', xp: 120 },
+  { level: 3, name: 'Torcedor presente', xp: 400 },
+  { level: 4, name: 'Frequentador de estádio', xp: 1000 },
+  { level: 5, name: 'Torcedor viajante', xp: 2200 },
+  { level: 6, name: 'Torcedor fanático', xp: 4200 },
+  { level: 7, name: 'Lenda da arquibancada', xp: 8000 },
+];
+
+export function fanLevel(xp: number) {
+  let cur = FAN_LEVELS[0];
+  for (const l of FAN_LEVELS) if (xp >= l.xp) cur = l;
+  const next = FAN_LEVELS.find((l) => l.xp > xp) ?? null;
+  return { ...cur, next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 };
+}
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  desc: string;
+  emoji: string;
+  xp: number;
+}
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  { id: 'primeiro-jogo', name: 'Primeiro jogo no estádio', desc: 'Assista a uma partida presencialmente.', emoji: '🏟️', xp: 50 },
+  { id: 'primeira-viagem', name: 'Primeira viagem', desc: 'Conclua uma viagem para outra cidade.', emoji: '✈️', xp: 60 },
+  { id: 'primeiro-classico', name: 'Primeiro clássico', desc: 'Assista a um clássico no estádio.', emoji: '⚔️', xp: 80 },
+  { id: 'primeira-final', name: 'Primeira final', desc: 'Assista a uma final no estádio.', emoji: '🏆', xp: 150 },
+  { id: 'primeira-camisa', name: 'Primeira camisa', desc: 'Compre uma camisa do seu time.', emoji: '👕', xp: 30 },
+  { id: 'primeira-caravana', name: 'Primeira caravana', desc: 'Viaje com uma caravana de torcedores.', emoji: '🚌', xp: 80 },
+  { id: 'jogo-fora', name: 'Visitante', desc: 'Assista a um jogo do seu time fora de casa.', emoji: '🧳', xp: 70 },
+  { id: '10-jogos', name: 'Frequentador', desc: 'Assista a 10 jogos no estádio.', emoji: '🎟️', xp: 100 },
+  { id: '100-jogos', name: 'Centenário', desc: 'Assista a 100 jogos no estádio.', emoji: '💯', xp: 1000 },
+  { id: '5-estadios', name: 'Turista de estádios', desc: 'Conheça 5 estádios diferentes.', emoji: '🗺️', xp: 200 },
+  { id: '10-estadios', name: 'Colecionador de estádios', desc: 'Conheça 10 estádios diferentes.', emoji: '🌎', xp: 500 },
+  { id: 'temporada-completa', name: 'Temporada completa', desc: 'Acompanhe uma temporada inteira do início ao fim.', emoji: '📅', xp: 300 },
+  { id: 'primeiro-emprego', name: 'Carteira assinada', desc: 'Seja contratado em um emprego.', emoji: '💼', xp: 20 },
+  { id: 'primeiro-amigo', name: 'Resenha garantida', desc: 'Faça um amigo com afinidade acima de 70.', emoji: '🤝', xp: 30 },
+  { id: 'colecionador', name: 'Colecionador', desc: 'Tenha 10 itens na coleção.', emoji: '🗃️', xp: 100 },
+  { id: 'casamento', name: 'Casamento', desc: 'Case-se.', emoji: '💍', xp: 50 },
+  { id: 'reserva', name: 'Reserva de emergência', desc: 'Tenha R$ 10.000 guardados na poupança.', emoji: '🐷', xp: 40 },
+  { id: 'empreendedor', name: 'Empreendedor', desc: 'Abra o seu próprio negócio.', emoji: '🏪', xp: 60 },
+  { id: 'torcida', name: 'Da organizada', desc: 'Entre para uma torcida organizada.', emoji: '📣', xp: 40 },
+];

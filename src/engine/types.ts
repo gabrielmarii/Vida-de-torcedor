@@ -1,0 +1,479 @@
+// Modelo de dados central do jogo. Tudo aqui é serializável (JSON)
+// para permitir o salvamento automático no navegador.
+
+export type Personality = 'fanatico' | 'equilibrado' | 'festeiro' | 'racional' | 'workaholic';
+export type FinancialStart = 'apertado' | 'medio' | 'confortavel';
+export type EducationLevel = 'fundamental' | 'medio' | 'tecnico' | 'superior' | 'pos';
+
+export interface Avatar {
+  skin: number; // índice de paleta
+  hair: number;
+  emoji: string;
+}
+
+export interface Character {
+  firstName: string;
+  lastName: string;
+  birth: number;
+  homeCityId: string;
+  country: string;
+  avatar: Avatar;
+  clubId: string;
+  personality: Personality;
+  gender: 'm' | 'f' | 'x';
+}
+
+export interface Needs {
+  energy: number; // 0-100
+  sleep: number; // descanso (0 = exausto)
+  satiety: number; // alimentação
+  health: number;
+  happiness: number;
+  stress: number; // 0 = tranquilo, 100 = no limite
+}
+
+export interface FanStats {
+  passion: number; // 0-100
+  reputation: number; // 0-100
+  xp: number;
+  gamesAttended: number;
+  gamesTV: number;
+  awayGames: number;
+  trips: number;
+  stadiums: string[];
+  classicsAttended: number;
+  finalsAttended: number;
+  torcidaMember: boolean;
+  caravans: number;
+  seasonsFollowed: number;
+}
+
+export type TxCategory =
+  | 'salario' | 'moradia' | 'contas' | 'alimentacao' | 'transporte' | 'futebol' | 'viagens'
+  | 'hospedagem' | 'compras' | 'saude' | 'educacao' | 'lazer' | 'cartao' | 'emprestimo'
+  | 'investimento' | 'negocio' | 'outros' | 'familia';
+
+export interface Transaction {
+  id: string;
+  t: number;
+  amount: number; // + entrada, - saída
+  category: TxCategory;
+  desc: string;
+  method: 'saldo' | 'credito' | 'poupanca';
+}
+
+export interface Bill {
+  id: string;
+  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'carro' | 'outros';
+  name: string;
+  amount: number;
+  due: number;
+  paid: boolean;
+  overdueDays: number;
+  fine: number;
+}
+
+export interface Installment {
+  id: string;
+  desc: string;
+  total: number;
+  monthly: number;
+  remaining: number; // parcelas restantes
+  category: TxCategory;
+}
+
+export interface CardInvoice {
+  id: string;
+  closedAt: number;
+  due: number;
+  amount: number;
+  paid: number;
+  status: 'aberta' | 'fechada' | 'paga' | 'atrasada';
+}
+
+export interface Loan {
+  id: string;
+  principal: number;
+  monthly: number;
+  remaining: number;
+  rate: number;
+  nextDue: number;
+}
+
+export interface Finance {
+  balance: number;
+  savings: number;
+  investments: { cdb: number; acoes: number; cripto: number };
+  creditScore: number; // 0-1000
+  cardLimit: number;
+  cardOpen: number; // fatura aberta (compras do ciclo)
+  invoices: CardInvoice[];
+  installments: Installment[];
+  loans: Loan[];
+  bills: Bill[];
+  transactions: Transaction[];
+  autopay: boolean;
+  pendingSalary: number;
+  monthlyIncomeHistory: { month: string; income: number; expense: number }[];
+}
+
+export interface JobDef {
+  id: string;
+  title: string;
+  sector: string;
+  salary: number;
+  days: number[]; // dias da semana (0=dom)
+  start: number; // hora
+  end: number;
+  education: EducationLevel;
+  stress: number; // estresse por hora
+  overtime: boolean;
+  remote: boolean;
+  promotesTo?: string;
+}
+
+export interface Job {
+  defId: string;
+  company: string;
+  title: string;
+  salary: number;
+  days: number[];
+  start: number;
+  end: number;
+  hiredAt: number;
+  performance: number; // 0-100
+  absences: number[]; // timestamps das faltas
+  lastRaiseAsk: number;
+  dayOffs: string[]; // dayKeys de folgas aprovadas
+  vacation?: { from: string; to: string };
+  overtime: { day: string; hours: number }[];
+  workedToday: number;
+  absentToday: number;
+}
+
+export interface JobOffer {
+  id: string;
+  defId: string;
+  company: string;
+  salary: number;
+  expires: number;
+  status: 'aberta' | 'entrevista' | 'reprovado' | 'contratado';
+}
+
+export interface Business {
+  kind: string;
+  name: string;
+  invested: number;
+  level: number;
+  management: number; // 0-100
+  openedAt: number;
+  lastProfit: number;
+}
+
+export interface CourseEnrollment {
+  courseId: string;
+  startedAt: number;
+  hoursDone: number;
+}
+
+export interface Education {
+  level: EducationLevel;
+  courses: CourseEnrollment[];
+  completed: string[];
+}
+
+export type PersonRole = 'pai' | 'mae' | 'irmao' | 'amigo' | 'conhecido' | 'rival' | 'colega' | 'parceiro' | 'filho';
+
+export interface Person {
+  id: string;
+  name: string;
+  gender: 'm' | 'f';
+  birth: number;
+  clubId: string;
+  role: PersonRole;
+  affinity: number; // 0-100
+  romance: number; // 0-100 (apenas para interesses amorosos)
+  emoji: string;
+  trait: string;
+  lastContact: number;
+  inTorcida: boolean;
+}
+
+export interface Relationship {
+  status: 'solteiro' | 'namorando' | 'noivo' | 'casado';
+  partnerId: string | null;
+  since: number;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  members: string[];
+  createdAt: number;
+}
+
+export type Competition = 'brasileirao' | 'copa';
+
+export interface MatchEvent {
+  minute: number;
+  type: 'gol' | 'amarelo' | 'vermelho' | 'penalti';
+  side: 'home' | 'away';
+  player: string;
+}
+
+export interface Fixture {
+  id: string;
+  comp: Competition;
+  round: number;
+  stage?: string;
+  home: string;
+  away: string;
+  kickoff: number;
+  played: boolean;
+  hg: number;
+  ag: number;
+  pens?: [number, number];
+  events: MatchEvent[];
+  broadcast: string[];
+  attendance?: number;
+}
+
+export interface SquadPlayer {
+  id: string;
+  name: string;
+  pos: 'GOL' | 'ZAG' | 'LAT' | 'VOL' | 'MEI' | 'ATA';
+  age: number;
+  overall: number;
+  value: number; // em milhões
+  goals: number;
+  number: number;
+}
+
+export interface NewsItem {
+  id: string;
+  t: number;
+  clubId: string | null;
+  title: string;
+  body: string;
+  kind: 'resultado' | 'contratacao' | 'saida' | 'treinador' | 'geral' | 'titulo';
+}
+
+export interface SeasonRecord {
+  season: number;
+  champion: string;
+  cupChampion: string | null;
+  myClubPos: number;
+  myClubPts: number;
+  attended: number;
+}
+
+export interface LeagueState {
+  season: number;
+  fixtures: Fixture[];
+  squads: Record<string, SquadPlayer[]>;
+  coaches: Record<string, string>;
+  presidents: Record<string, string>;
+  strength: Record<string, number>;
+  boardApproval: Record<string, number>;
+  news: NewsItem[];
+  history: SeasonRecord[];
+  titles: Record<string, string[]>;
+  cupClubs: string[];
+  seasonClosed: boolean;
+}
+
+export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';
+
+export interface Ticket {
+  id: string;
+  fixtureId: string;
+  sector: SeatSector;
+  qty: number;
+  companions: string[]; // ids de pessoas
+  price: number; // total
+  boughtAt: number;
+  urbanMode: UrbanMode;
+  status: 'valido' | 'usado' | 'perdido';
+  gift?: boolean;
+}
+
+export type UrbanMode = 'uber' | 'taxi' | 'onibus-urbano' | 'metro' | 'carro' | 'a-pe';
+export type TravelMode = 'aviao' | 'onibus' | 'carro' | 'caravana';
+
+export interface Leg {
+  from: string; // código aeroporto / terminal
+  to: string;
+  depart: number;
+  arrive: number;
+  flight?: string;
+}
+
+export interface TransportOption {
+  id: string;
+  mode: TravelMode;
+  company: string;
+  code: string;
+  fromCity: string;
+  toCity: string;
+  fromTerminal: string;
+  toTerminal: string;
+  depart: number;
+  arrive: number;
+  legs: Leg[];
+  price: number; // por passageiro, classe base
+  category: string; // econômica/executiva, convencional/leito...
+  stops: string[];
+  seatsTotal: number;
+  seatsTaken: number[];
+  transferMin: number; // terminal -> centro
+  distanceKm: number;
+}
+
+export interface TravelBooking {
+  id: string;
+  option: TransportOption;
+  passengers: number;
+  companions: string[];
+  seats: number[];
+  category: string;
+  baggage: string;
+  price: number;
+  boughtAt: number;
+  status: 'confirmada' | 'em-andamento' | 'concluida' | 'cancelada' | 'perdida' | 'remarcar';
+  checkedIn: boolean;
+  gate?: string;
+  delayMin: number;
+  incidents: string[];
+  actualDepart: number;
+  actualArrive: number;
+  tripTag?: string; // fixtureId associado
+}
+
+export interface Stay {
+  id: string;
+  cityId: string;
+  name: string;
+  kind: 'hotel' | 'pousada' | 'hostel' | 'apartamento';
+  neighborhood: string;
+  distanceKm: number;
+  checkIn: number;
+  checkOut: number;
+  guests: number;
+  nightly: number;
+  total: number;
+  rating: number;
+  status: 'reservada' | 'ativa' | 'concluida' | 'cancelada';
+}
+
+export interface Car {
+  modelId: string;
+  name: string;
+  kmPerL: number;
+  condition: number; // 0-100
+  km: number;
+  fuel: number; // litros
+  tank: number;
+  boughtAt: number;
+}
+
+export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias';
+
+export interface Commitment {
+  id: string;
+  kind: CommitmentKind;
+  title: string;
+  start: number;
+  end: number;
+  cityId: string;
+  payload?: Record<string, string | number>;
+  done: boolean;
+  blocking: boolean; // ocupa o personagem
+}
+
+export interface OwnedItem {
+  id: string;
+  itemId: string;
+  name: string;
+  category: 'camisa' | 'cachecol' | 'bola' | 'autografo' | 'foto' | 'ingresso' | 'oficial' | 'historico' | 'casa' | 'eletronico';
+  acquiredAt: number;
+  note: string;
+  displayed: boolean;
+  value: number;
+}
+
+export interface Notification {
+  id: string;
+  t: number;
+  title: string;
+  body: string;
+  kind: 'info' | 'sucesso' | 'alerta' | 'perigo' | 'jogo' | 'viagem' | 'dinheiro' | 'social' | 'trabalho';
+  read: boolean;
+}
+
+export interface EventOption {
+  label: string;
+  action: string; // chave resolvida pelo motor de eventos
+  hint?: string;
+}
+
+export interface PendingEvent {
+  id: string;
+  t: number;
+  title: string;
+  body: string;
+  emoji: string;
+  options: EventOption[];
+  data?: Record<string, string | number>;
+}
+
+export interface GameState {
+  version: number;
+  rng: number;
+  now: number;
+  createdAt: number;
+  character: Character;
+  needs: Needs;
+  fan: FanStats;
+  finance: Finance;
+  job: Job | null;
+  jobHistory: { title: string; company: string; from: number; to: number; reason: string }[];
+  jobOffers: JobOffer[];
+  business: Business | null;
+  education: Education;
+  housingId: string;
+  car: Car | null;
+  people: Person[];
+  relationship: Relationship;
+  groups: Group[];
+  league: LeagueState;
+  tickets: Ticket[];
+  bookings: TravelBooking[];
+  stays: Stay[];
+  commitments: Commitment[];
+  location: { cityId: string; transit: string | null };
+  inventory: OwnedItem[];
+  achievements: Record<string, number>;
+  notifications: Notification[];
+  pendingEvents: PendingEvent[];
+  counters: Record<string, number>;
+  activity: Activity | null;
+  matchLog: MatchLogEntry[];
+  lastProcessedDay: string;
+  idSeq: number;
+}
+
+export interface Activity {
+  kind: string;
+  label: string;
+  start: number;
+  until: number;
+}
+
+export interface MatchLogEntry {
+  fixtureId: string;
+  how: 'estadio' | 'tv' | 'bar' | 'radio' | 'perdeu';
+  t: number;
+  result?: 'V' | 'E' | 'D';
+  late?: boolean;
+  note?: string;
+}

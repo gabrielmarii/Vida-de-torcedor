@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
+import { useGame, exportSave, importSave, saveNow } from '../../store/gameStore';
+import { clubById } from '../../data/clubs';
+import { cityById } from '../../data/cities';
+import { EDU_NAMES } from '../../data/jobs';
+import { ACHIEVEMENTS, FAN_LEVELS, fanLevel } from '../../data/progression';
+import { HOUSING, housingById, MEALS } from '../../data/lifestyle';
+import { PERSONALITIES } from '../../engine/newGame';
+import { ageAt, fmtDate } from '../../engine/time';
+import { brl } from '../../engine/util';
+import { LEISURE, conflictsWithWork, eat, leisure, moveHouse, sleep } from '../../engine/actions';
+import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
+
+type Sub = 'perfil' | 'vida' | 'conquistas' | 'config';
+
+export function ProfileScreen() {
+  const [sub, setSub] = useState<Sub>('perfil');
+  return (
+    <div className="stack">
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      {sub === 'perfil' && <Profile />}
+      {sub === 'vida' && <Life />}
+      {sub === 'conquistas' && <Achievements />}
+      {sub === 'config' && <Config />}
+    </div>
+  );
+}
+
+function Profile() {
+  const g = useGame((s) => s.game)!;
+  const c = g.character;
+  const lvl = fanLevel(g.fan.xp);
+  const SK = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c'];
+  return (
+    <div className="stack">
+      <Card>
+        <div className="row" style={{ gap: 16 }}>
+          <div className="avatar lg" style={{ background: SK[c.avatar.skin] }}>{c.avatar.emoji}</div>
+          <div className="grow">
+            <h2 style={{ fontSize: 24 }}>{c.firstName} {c.lastName}</h2>
+            <div className="small muted">{ageAt(c.birth, g.now)} anos • nasceu em {fmtDate(c.birth)}</div>
+            <div className="small muted">📍 {cityById(c.homeCityId).name} – {cityById(c.homeCityId).state}, {c.country}</div>
+            <div className="small muted">🧠 {PERSONALITIES[c.personality].label} • 🎓 {EDU_NAMES[g.education.level]}</div>
+            <div className="small muted">🏠 {housingById(g.housingId).name} • {g.job ? `💼 ${g.job.title}` : '💼 Desempregado'}</div>
+          </div>
+          <Crest clubId={c.clubId} size={56} />
+        </div>
+      </Card>
+      <Card title="Indicadores" icon={<Heart size={20} />}>
+        <div className="grid g2 collapse">
+          <Meter label="Saúde" value={g.needs.health} />
+          <Meter label="Energia" value={g.needs.energy} />
+          <Meter label="Sono / descanso" value={g.needs.sleep} />
+          <Meter label="Alimentação" value={g.needs.satiety} />
+          <Meter label="Felicidade" value={g.needs.happiness} />
+          <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
+          <Meter label="Paixão pelo time" value={g.fan.passion} tone="gold" />
+          <Meter label="Reputação" value={g.fan.reputation} tone="gold" />
+        </div>
+      </Card>
+      <Card title={`Nível ${lvl.level}: ${lvl.name}`} icon={<Award size={20} />} aside={`${g.fan.xp} XP`}>
+        <Bar value={lvl.progress * 100} tone="gold" />
+        <div className="tiny muted mt">{lvl.next ? `Próximo: ${lvl.next.name} (${lvl.next.xp} XP)` : 'Nível máximo!'}</div>
+        <div className="row wrap mt" style={{ gap: 6 }}>{FAN_LEVELS.map((l) => <span key={l.level} className={`chip tiny ${g.fan.xp >= l.xp ? 'on' : ''}`}>{l.level}. {l.name}</span>)}</div>
+        <div className="grid g4 mt">
+          <Stat label="Dinheiro" value={brl(g.finance.balance)} tone="gold" />
+          <Stat label="Jogos no estádio" value={g.fan.gamesAttended} sub={`${g.fan.awayGames} fora de casa`} />
+          <Stat label="Jogos pela TV" value={g.fan.gamesTV} />
+          <Stat label="Viagens" value={g.fan.trips} sub={`${g.fan.caravans} caravanas`} />
+          <Stat label="Estádios" value={g.fan.stadiums.length} />
+          <Stat label="Clássicos" value={g.fan.classicsAttended} />
+          <Stat label="Finais" value={g.fan.finalsAttended} />
+          <Stat label="Amizades" value={g.people.filter((p) => p.role === 'amigo').length} />
+        </div>
+        {g.fan.stadiums.length > 0 && <p className="tiny muted">Estádios visitados: {g.fan.stadiums.join(', ')}</p>}
+      </Card>
+    </div>
+  );
+}
+
+function Life() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [confirm, setConfirm] = useState<{ label: string; minutes: number; fn: () => void } | null>(null);
+  const guard = (label: string, minutes: number, fn: () => void) => {
+    if (conflictsWithWork(g, minutes)) setConfirm({ label, minutes, fn });
+    else fn();
+  };
+  return (
+    <div className="stack">
+      <Card title="Alimentação" icon={<span>🍽️</span>}>
+        <div className="grid auto-sm">
+          {MEALS.map((m) => (
+            <button key={m.id} className="option-card" onClick={() => guard(m.name, m.minutes, () => run((s) => eat(s, m.id)))}>
+              <div className="bold small">{m.name}</div>
+              <div className="tiny muted">{m.price ? brl(m.price) : 'Grátis'} • {m.minutes} min • +{m.satiety} saciedade</div>
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="Sono" icon={<span>😴</span>}>
+        <div className="row wrap">
+          <button className="btn" onClick={() => guard('Dormir até 7h', 600, () => run((s) => sleep(s)))}>Dormir até as 7h</button>
+          <button className="btn" onClick={() => guard('Cochilo', 60, () => run((s) => sleep(s, 1)))}>Cochilo de 1h</button>
+        </div>
+        <p className="tiny dim">À noite o personagem dorme sozinho (23h–7h) se estiver livre. Viagens noturnas e falta de hospedagem prejudicam o sono.</p>
+      </Card>
+      <Card title="Saúde, lazer e bem-estar" icon={<span>🌿</span>}>
+        <div className="grid auto-sm">
+          {LEISURE.map((l) => (
+            <button key={l.id} className="option-card" onClick={() => guard(l.name, l.minutes, () => run((s) => leisure(s, l.id)))}>
+              <div className="bold small">{l.emoji} {l.name}</div>
+              <div className="tiny muted">{l.cost ? brl(l.cost) : 'Grátis'} • {l.minutes >= 60 ? `${l.minutes / 60}h` : `${l.minutes} min`}</div>
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="Moradia" icon={<Home size={20} />} aside={housingById(g.housingId).name}>
+        <div className="list">
+          {HOUSING.map((h) => (
+            <div key={h.id} className="list-item">
+              <div className="grow"><div className="small bold">{h.name}</div><div className="tiny muted">{h.rent ? `${brl(h.rent)}/mês` : 'sem aluguel'} • conforto {h.rest}/8 • felicidade {h.happiness > 0 ? '+' : ''}{h.happiness}</div></div>
+              {g.housingId === h.id ? <span className="chip good">atual</span> : <button className="btn sm" onClick={() => guard('Mudança', 360, () => run((s) => moveHouse(s, h.id)))}>Mudar{h.rent ? ` (${brl(h.rent + 800)})` : ''}</button>}
+            </div>
+          ))}
+        </div>
+      </Card>
+      {confirm && (
+        <Modal title="Conflito com o trabalho" onClose={() => setConfirm(null)}>
+          <p>"{confirm.label}" ocupa o horário do seu expediente. Isso conta como falta. Continuar?</p>
+          <div className="row"><button className="btn danger" onClick={() => { confirm.fn(); setConfirm(null); }}>Sim, faltar</button><button className="btn" onClick={() => setConfirm(null)}>Cancelar</button></div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Achievements() {
+  const g = useGame((s) => s.game)!;
+  const got = Object.keys(g.achievements).length;
+  return (
+    <Card title="Conquistas" icon={<Award size={20} />} aside={`${got}/${ACHIEVEMENTS.length}`}>
+      <div className="grid auto-sm">
+        {ACHIEVEMENTS.map((a) => {
+          const at = g.achievements[a.id];
+          return (
+            <div key={a.id} className="tile" style={{ opacity: at ? 1 : 0.45 }}>
+              <div style={{ fontSize: 28, filter: at ? 'none' : 'grayscale(1)' }}>{a.emoji}</div>
+              <div className="bold small">{a.name}</div>
+              <div className="tiny muted">{a.desc}</div>
+              <div className="tiny gold">{at ? `✓ ${fmtDate(at)}` : `+${a.xp} XP`}</div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function Config() {
+  const setGame = useGame((s) => s.setGame);
+  const lastSaved = useGame((s) => s.lastSaved);
+  const toast = useGame((s) => s.toast);
+  const [text, setText] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const g = useGame((s) => s.game)!;
+  return (
+    <div className="stack">
+      <Card title="Salvamento" icon={<Settings size={20} />}>
+        <p className="small muted">O jogo salva automaticamente no navegador a cada mudança{lastSaved ? ` (último: ${new Date(lastSaved).toLocaleTimeString('pt-BR')})` : ''}.</p>
+        <div className="row wrap">
+          <button className="btn" onClick={() => { saveNow(); toast('Jogo salvo.'); }}>Salvar agora</button>
+          <button className="btn" onClick={() => {
+            const blob = new Blob([exportSave()], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `minha-vida-meu-futebol-${g.character.firstName.toLowerCase()}.json`;
+            a.click();
+          }}><Download size={16} /> Exportar save</button>
+        </div>
+        <textarea className="input mt" rows={3} placeholder="Cole um save exportado para importar" value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn mt" onClick={() => toast(importSave(text) ? 'Save importado!' : 'Save inválido.', true)}><Upload size={16} /> Importar</button>
+      </Card>
+      <Card title="Sobre os dados">
+        <p className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos. A arquitetura (src/services/providers.ts) está preparada para futuras APIs.</p>
+        <p className="tiny dim">Clube: {clubById(g.character.clubId).name} • Temporada {g.league.season}</p>
+      </Card>
+      <Card title="Novo jogo">
+        {confirm ? (
+          <div className="row wrap"><span className="small">Isso apaga o progresso atual.</span><button className="btn danger" onClick={() => { setGame(null); saveNow(); }}><Trash2 size={16} /> Apagar e recomeçar</button><button className="btn" onClick={() => setConfirm(false)}>Cancelar</button></div>
+        ) : <button className="btn danger" onClick={() => setConfirm(true)}>Começar uma nova vida</button>}
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,193 @@
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useGame } from '../../store/gameStore';
+import { AGENDA_COLORS, agenda, type AgendaItem } from '../../engine/calendar';
+import { DAY, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtTime, mk, startOfDay, weekday, MIN } from '../../engine/time';
+import { addCommitment, removeCommitment } from '../../engine/actions';
+import { advance } from '../../engine/sim';
+import { Card, Modal, Seg } from '../components/ui';
+import { MatchDetail } from '../components/MatchDetail';
+
+type View = 'mes' | 'semana' | 'dia';
+
+const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
+  ['jogo', 'Jogo do time'], ['jogo-ingresso', 'Jogo com ingresso'], ['trabalho', 'Trabalho'], ['viagem', 'Viagem'],
+  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'],
+];
+
+export function CalendarScreen() {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const run = useGame((s) => s.run);
+  const [view, setView] = useState<View>('mes');
+  const [sel, setSel] = useState(startOfDay(g.now));
+  const [adding, setAdding] = useState(false);
+  const [match, setMatch] = useState<string | null>(null);
+  const { y, m } = dateParts(sel);
+
+  const range = useMemo(() => {
+    if (view === 'mes') {
+      const first = mk(y, m, 1);
+      const start = first - weekday(first) * DAY;
+      return [start, start + 42 * DAY] as const;
+    }
+    if (view === 'semana') {
+      const start = sel - weekday(sel) * DAY;
+      return [start, start + 7 * DAY] as const;
+    }
+    return [sel, sel + DAY] as const;
+  }, [view, sel, y, m]);
+  const items = useMemo(() => agenda(g, range[0], range[1]), [g, range]);
+  const dayItems = (d: number) => items.filter((i) => i.start < d + DAY && i.end > d);
+  const today = startOfDay(g.now);
+
+  const shift = (dir: number) => {
+    if (view === 'mes') setSel(mk(y, m + dir, 1));
+    else setSel(sel + dir * (view === 'semana' ? 7 : 1) * DAY);
+  };
+
+  const conflicts = items.filter((i) => i.conflict && i.end > g.now);
+
+  return (
+    <div className="stack">
+      <div className="row between wrap">
+        <h2 style={{ fontSize: 24 }}>Calendário</h2>
+        <Seg value={view} onChange={setView} options={[{ id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
+      </div>
+      <div className="row between">
+        <button className="icon-btn" onClick={() => shift(-1)} aria-label="Anterior"><ChevronLeft size={18} /></button>
+        <div className="bold center">
+          {view === 'mes' ? `${MONTHS[m - 1]} de ${y}` : view === 'semana' ? `Semana de ${fmtDate(range[0])}` : `${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}
+        </div>
+        <button className="icon-btn" onClick={() => shift(1)} aria-label="Próximo"><ChevronRight size={18} /></button>
+      </div>
+      <div className="row wrap">
+        <button className="btn sm" onClick={() => setSel(today)}>Hoje</button>
+        <button className="btn sm" onClick={() => setAdding(true)}><Plus size={14} /> Compromisso</button>
+        {sel > today && <button className="btn sm" onClick={() => act((s) => advance(s, (sel + 7 * 60 * MIN - s.now) / MIN))}>⏩ Avançar até {fmtDate(sel)} 7h</button>}
+      </div>
+
+      {conflicts.length > 0 && (
+        <div className="notice bad"><span>⚠️</span><div className="small">{conflicts.length} compromisso(s) em conflito neste período. Ex.: {conflicts[0].title} em {fmtDate(conflicts[0].start)}. Negocie folga na aba Trabalho ou ajuste a viagem.</div></div>
+      )}
+
+      {view === 'mes' && (
+        <div className="card" style={{ padding: 10 }}>
+          <div className="cal-grid">
+            {WEEKDAYS_SHORT.map((w) => <div key={w} className="cal-head">{w}</div>)}
+            {Array.from({ length: 42 }, (_, i) => {
+              const d = range[0] + i * DAY;
+              const its = dayItems(d).filter((x) => x.kind !== 'hospedagem');
+              const dp = dateParts(d);
+              return (
+                <div key={i} className={`cal-cell ${dp.m !== m ? 'other' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d)}>
+                  <div className="d">{dp.d}</div>
+                  {its.slice(0, 3).map((it) => (
+                    <div key={it.id} className={`cal-ev ${it.conflict ? 'conflict' : ''}`} style={{ background: AGENDA_COLORS[it.kind] }}>{it.title}</div>
+                  ))}
+                  {its.length > 3 && <div className="tiny muted">+{its.length - 3}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {view === 'semana' && (
+        <div className="week">
+          {Array.from({ length: 7 }, (_, i) => {
+            const d = range[0] + i * DAY;
+            return (
+              <div key={i} className={`card flat ${d === today ? 'today' : ''}`} style={{ padding: 8, minHeight: 160, borderColor: d === today ? 'var(--accent)' : undefined }} onClick={() => setSel(d)}>
+                <div className="bold small">{WEEKDAYS_SHORT[weekday(d)]} {dateParts(d).d}</div>
+                <div className="col" style={{ gap: 4, marginTop: 6 }}>
+                  {dayItems(d).map((it) => <MiniItem key={it.id} it={it} onClick={() => it.kind.startsWith('jogo') && it.ref && setMatch(it.ref)} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Card title={`${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}>
+        <DayTimeline items={dayItems(sel)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} />
+      </Card>
+
+      <Card>
+        <div className="row wrap" style={{ gap: 10 }}>
+          {LEGEND.map(([k, l]) => <span key={k} className="row tiny" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: AGENDA_COLORS[k] }} />{l}</span>)}
+          <span className="row tiny" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, outline: '2px solid var(--bad)' }} />Conflito</span>
+        </div>
+      </Card>
+
+      {adding && <AddCommitment day={sel} onClose={() => setAdding(false)} />}
+      {match && <MatchDetail fixtureId={match} onClose={() => setMatch(null)} />}
+    </div>
+  );
+}
+
+function MiniItem({ it, onClick }: { it: AgendaItem; onClick?: () => void }) {
+  return (
+    <div className={`agenda-item ${it.conflict ? 'conflict' : ''}`} style={{ padding: 6 }} onClick={onClick}>
+      <span className="stripe" style={{ background: AGENDA_COLORS[it.kind] }} />
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="tiny bold ellipsis">{it.title}</div>
+        <div className="tiny muted">{it.allDay ? 'dia todo' : fmtTime(it.start)}</div>
+      </div>
+    </div>
+  );
+}
+
+function DayTimeline({ items, onMatch, onRemove }: { items: AgendaItem[]; onMatch: (id: string) => void; onRemove: (id: string) => void }) {
+  if (!items.length) return <p className="muted small">Dia livre. Que tal marcar algo com os amigos?</p>;
+  return (
+    <div className="col">
+      {items.map((it) => (
+        <div key={it.id} className={`agenda-item ${it.conflict ? 'conflict' : ''}`} onClick={() => it.kind.startsWith('jogo') && it.ref && onMatch(it.ref)} style={{ cursor: it.kind.startsWith('jogo') ? 'pointer' : undefined }}>
+          <span className="stripe" style={{ background: AGENDA_COLORS[it.kind] }} />
+          <div className="grow">
+            <div className="bold small">{it.title} {it.conflict && <span className="chip bad tiny">conflito</span>}</div>
+            {it.subtitle && <div className="tiny muted">{it.subtitle}</div>}
+          </div>
+          <div className="right tiny muted">{it.allDay ? 'dia todo' : `${fmtTime(it.start)} – ${fmtTime(it.end)}`}</div>
+          {it.kind === 'compromisso' && it.ref && <button className="icon-btn" onClick={(e) => { e.stopPropagation(); onRemove(it.ref!); }} aria-label="Remover"><Trash2 size={14} /></button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AddCommitment({ day, onClose }: { day: number; onClose: () => void }) {
+  const run = useGame((s) => s.run);
+  const [title, setTitle] = useState('');
+  const [kind, setKind] = useState<'pessoal' | 'consulta' | 'familia' | 'social'>('pessoal');
+  const [date, setDate] = useState(dayKey(day));
+  const [time, setTime] = useState('10:00');
+  const [dur, setDur] = useState(60);
+  const submit = () => {
+    const [hh, mm] = time.split(':').map(Number);
+    const start = Date.parse(date + 'T00:00:00Z') + (hh * 60 + mm) * MIN;
+    if (run((s) => addCommitment(s, title || (kind === 'consulta' ? 'Consulta médica' : 'Compromisso'), kind, start, dur))) onClose();
+  };
+  return (
+    <Modal title="Novo compromisso" onClose={onClose}>
+      <div className="stack">
+        <div className="field"><label>Título</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Dentista, aniversário da avó..." /></div>
+        <div className="field"><label>Tipo</label>
+          <Seg value={kind} onChange={setKind} options={[{ id: 'pessoal', label: 'Pessoal' }, { id: 'consulta', label: 'Consulta (R$ 150)' }, { id: 'familia', label: 'Família' }, { id: 'social', label: 'Social' }]} />
+        </div>
+        <div className="grid g3 collapse">
+          <div className="field"><label>Data</label><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          <div className="field"><label>Horário</label><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+          <div className="field"><label>Duração</label>
+            <select className="input" value={dur} onChange={(e) => setDur(Number(e.target.value))}>
+              {[30, 60, 90, 120, 180, 240].map((d) => <option key={d} value={d}>{d >= 60 ? `${d / 60}h` : `${d} min`}</option>)}
+            </select>
+          </div>
+        </div>
+        <p className="tiny dim" style={{ margin: 0 }}>Compromissos ocupam o personagem: se cair no horário de trabalho, conta como falta.</p>
+        <button className="btn primary" onClick={submit}>Agendar</button>
+      </div>
+    </Modal>
+  );
+}
