@@ -6,7 +6,9 @@ import { cityById, roadKm, haversineKm } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { createRng, hashSeed } from './rng';
-import { DAY, HOUR, MIN, daysBetween, fmtDateTime, fmtTime, startOfDay } from './time';
+import { DAY, HOUR, MIN, WEEKDAYS_SHORT, daysBetween, fmtDateTime, fmtTime, startOfDay, weekday } from './time';
+import { jobDef } from '../data/jobs';
+import { shiftsBetween } from './work';
 import type { Fixture, GameState, Leg, TransportOption, TravelBooking, UrbanMode } from './types';
 
 const r5 = (m: number) => Math.round(m / 5) * 5;
@@ -304,4 +306,86 @@ export function bookingLabel(b: TravelBooking) {
   const o = b.option;
   const modes = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
   return `${modes[o.mode]} ${cityById(o.fromCity).name} → ${cityById(o.toCity).name}`;
+}
+
+// ---------- Volta x trabalho ----------
+
+/** Horas entre chegar em casa e o início do próximo expediente que o jogo recomenda. */
+export const IDEAL_REST_HOURS = 9;
+/** Do terminal até a porta de casa, além do deslocamento terminal → centro. */
+export const HOME_EXTRA_MIN = 30;
+/** Atraso que acontece com alguma frequência em cada meio de transporte. */
+export const TYPICAL_DELAY_MIN: Record<TransportOption['mode'], number> = { aviao: 120, onibus: 100, carro: 60, caravana: 90 };
+
+export type WorkFitLevel = 'ideal' | 'ok' | 'apertado' | 'risco' | 'perde';
+
+export interface WorkFit {
+  level: WorkFitLevel;
+  arriveHome: number;
+  shiftStart: number | null;
+  /** minutos entre chegar em casa e o início do expediente */
+  marginMin: number | null;
+  label: string;
+  detail: string;
+}
+
+export const WORKFIT_TONE: Record<WorkFitLevel, 'good' | 'warn' | 'bad'> = { ideal: 'good', ok: 'good', apertado: 'warn', risco: 'bad', perde: 'bad' };
+
+const hfmt = (min: number) => {
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+};
+
+/**
+ * Compara uma viagem com a escala de trabalho.
+ * - Se o trajeto cruza um expediente, você perde (parte d)o trabalho.
+ * - Se a viagem termina em casa, mede a folga até o próximo expediente
+ *   (ideal: chegar 9h antes, para dormir e descansar).
+ */
+export function workFit(s: GameState, o: TransportOption): WorkFit | null {
+  const job = s.job;
+  if (!job) return null;
+  const home = s.character.homeCityId;
+  const remote = jobDef(job.defId).remote;
+  const toHome = o.toCity === home;
+  const leaveHome = o.fromCity === home ? o.depart - (o.transferMin + HOME_EXTRA_MIN) * MIN : o.depart;
+  const arriveHome = toHome ? o.arrive + (o.transferMin + HOME_EXTRA_MIN) * MIN : o.arrive;
+  const clash = shiftsBetween(job, leaveHome, arriveHome).find((w) => w[1] > s.now);
+  if (clash && !remote) {
+    const lateMin = Math.round((arriveHome - clash[0]) / MIN);
+    const day = `${WEEKDAYS_SHORT[weekday(clash[0])]} ${fmtTime(clash[0])}–${fmtTime(clash[1])}`;
+    return {
+      level: 'perde', arriveHome, shiftStart: clash[0], marginMin: -lateMin, label: '✕ Perde o trabalho',
+      detail: leaveHome > clash[0]
+        ? `Você precisa sair durante o expediente (${day}) e leva falta.`
+        : toHome && arriveHome < clash[1]
+          ? `Chega em casa ~${fmtTime(arriveHome)}, ${hfmt(lateMin)} depois do início do expediente (${day}): conta como falta.`
+          : `Você ainda estará viajando no expediente (${day}) e leva falta.`,
+    };
+  }
+  if (!toHome) return null;
+  const next = shiftsBetween(job, arriveHome, arriveHome + 8 * DAY).find((w) => w[0] >= arriveHome);
+  if (!next) return { level: 'ideal', arriveHome, shiftStart: null, marginMin: null, label: '✓ Sem trabalho na volta', detail: `Chega em casa ${fmtTime(arriveHome)} e não há expediente nos próximos dias.` };
+  const margin = Math.round((next[0] - arriveHome) / MIN);
+  const shift = `${WEEKDAYS_SHORT[weekday(next[0])]} ${fmtTime(next[0])}`;
+  const delay = TYPICAL_DELAY_MIN[o.mode];
+  const base = `Chega em casa ~${fmtTime(arriveHome)} (${WEEKDAYS_SHORT[weekday(arriveHome)]}), ${hfmt(margin)} antes do trabalho (${shift}).`;
+  if (margin >= IDEAL_REST_HOURS * 60) return { level: 'ideal', arriveHome, shiftStart: next[0], marginMin: margin, label: `✓ ${hfmt(margin)} antes do trabalho`, detail: `${base} Dá para dormir bem.` };
+  if (margin >= 6 * 60) return { level: 'ok', arriveHome, shiftStart: next[0], marginMin: margin, label: `${hfmt(margin)} antes • pouco sono`, detail: `${base} Menos que as ${IDEAL_REST_HOURS}h ideais: você dorme pouco.` };
+  if (margin > delay) return { level: 'apertado', arriveHome, shiftStart: next[0], marginMin: margin, label: `⚠ Apertado: ${hfmt(margin)}`, detail: `${base} Vai trabalhar cansado e sem dormir direito.` };
+  return { level: 'risco', arriveHome, shiftStart: next[0], marginMin: margin, label: `⚠ Risco de atraso: ${hfmt(margin)}`, detail: `${base} Um atraso comum (até ${delay} min) faz você chegar atrasado ou faltar.` };
+}
+
+/** Escolhe as melhores voltas: as que respeitam as 9h e as mais apertadas. */
+export function returnSuggestions(s: GameState, list: TransportOption[]) {
+  const avail = list.filter((o) => o.depart > s.now);
+  const fits = avail.map((o) => ({ o, fit: workFit(s, o) })).filter((x): x is { o: TransportOption; fit: WorkFit } => !!x.fit);
+  const ideal = fits.filter((x) => x.fit.level === 'ideal');
+  // a que deixa mais tempo no destino (sai mais tarde) e a mais barata
+  const latestIdeal = ideal.slice().sort((a, b) => b.o.depart - a.o.depart)[0];
+  const cheapestIdeal = ideal.slice().sort((a, b) => a.o.price - b.o.price)[0];
+  const tight = fits.filter((x) => x.fit.level === 'ok' || x.fit.level === 'apertado' || x.fit.level === 'risco').sort((a, b) => (b.fit.marginMin ?? 0) - (a.fit.marginMin ?? 0));
+  const lost = fits.filter((x) => x.fit.level === 'perde').length;
+  return { latestIdeal, cheapestIdeal: cheapestIdeal && cheapestIdeal.o.id !== latestIdeal?.o.id ? cheapestIdeal : undefined, tight: tight.slice(0, 3), lost, any: fits.length > 0 };
 }

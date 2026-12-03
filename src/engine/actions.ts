@@ -8,10 +8,13 @@ import { charge, earn, type PayMethod } from './finance';
 import { isClassic, isFinal } from './league';
 import { nightsOf } from './lodging';
 import { blockAvailability, describeSeats, stadiumLayout, type StadiumBlock } from './stadium';
-import { meetPerson, MEET_PLACES } from './social';
+import { makePerson, meetPerson, MEET_PLACES } from './social';
+import { applyHangout, hangoutById } from './hangouts';
+import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
+import { cityById } from '../data/cities';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
-import type { Fixture, GameState, SeatSector, Stay, TransportOption, TravelBooking, UrbanMode } from './types';
+import type { Fixture, GameState, HangoutKind, SeatSector, Stay, TransportOption, TravelBooking, UrbanMode } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 
 export interface Res { ok: boolean; msg: string }
@@ -537,6 +540,114 @@ export function familyVisit(s: GameState): Res {
   return ok('Almoço de família com direito a discussão sobre futebol. 🍝');
 }
 
+// ---------- Mais vida social ----------
+
+/** Fazer um programa agora, com quem você escolher. */
+export function hangoutNow(s: GameState, kind: HangoutKind, personIds: string[]): Res {
+  const h = hangoutById(kind);
+  if (s.location.transit) return fail('Você está viajando.');
+  if (kind === 'almoco-familia' && s.location.cityId !== s.character.homeCityId) return fail('Sua família está na sua cidade.');
+  const present = personIds.filter((id) => {
+    const p = s.people.find((x) => x.id === id);
+    return p && (s.location.cityId === s.character.homeCityId || p.role === 'parceiro');
+  });
+  if (personIds.length && !present.length) return fail('Seus amigos estão na sua cidade. Chame-os quando voltar.');
+  if (kind === 'happy-hour') {
+    if (!s.job) return fail('Happy hour da firma precisa de um emprego.');
+    if (!s.people.some((p) => p.role === 'colega')) for (let i = 0; i < 2; i++) s.people.push(makePerson(s, 'colega'));
+    if (!present.length) present.push(...s.people.filter((p) => p.role === 'colega').slice(0, 3).map((p) => p.id));
+    s.job.performance = clamp(s.job.performance + 1);
+  }
+  const res = applyHangout(s, kind, present);
+  if (!res.ok) return fail(res.msg);
+  ensurePhone(s);
+  if (h.moment) addMoment(s, h.moment, `${h.name}${present.length ? ' com a galera' : ''}`, cityById(s.location.cityId).name, h.art, h.hue, 0.8 + Math.min(0.6, present.length * 0.1));
+  const warn = conflictsWithWork(s, h.minutes) ? ' ⚠️ Isso cai no seu horário de trabalho (falta!).' : '';
+  doTimedAction(s, 'social', h.name, h.minutes);
+  return ok(res.msg + warn);
+}
+
+/** Ligação rápida (sem sair de casa). */
+export function call(s: GameState, id: string): Res {
+  const p = person(s, id);
+  const today = s.counters['call-' + id] === Math.floor(s.now / DAY);
+  const family = ['pai', 'mae', 'irmao', 'filho'].includes(p.role);
+  p.affinity = clamp(p.affinity + (today ? 0.5 : family ? 5 : 3));
+  if (p.role === 'parceiro') p.romance = clamp(p.romance + (today ? 0.5 : 3));
+  p.lastContact = s.now;
+  s.counters['call-' + id] = Math.floor(s.now / DAY);
+  s.needs.happiness = clamp(s.needs.happiness + (family || p.role === 'parceiro' ? 3 : 1));
+  s.needs.stress = clamp(s.needs.stress - 2);
+  doTimedAction(s, 'social', `Ligação com ${p.name.split(' ')[0]}`, family ? 30 : 15);
+  return ok(family ? `Ligou para ${p.name.split(' ')[0]}. Coração quentinho ❤️` : `Papo bom por telefone com ${p.name.split(' ')[0]}.`);
+}
+
+/** Zoar um rival pessoalmente/por mensagem. Pode render reputação ou estragar a relação. */
+export function provoke(s: GameState, id: string): Res {
+  const p = person(s, id);
+  if (!isRival(p.clubId, s.character.clubId)) return fail(`${p.name.split(' ')[0]} não torce para um rival.`);
+  const key = 'zoa-' + id;
+  if (s.counters[key] === Math.floor(s.now / DAY)) return fail('Já zoou hoje. Deixa o coitado respirar 😅');
+  s.counters[key] = Math.floor(s.now / DAY);
+  const r = R(s);
+  ensurePhone(s);
+  const chat = chatForPerson(s, id);
+  pushMsg(s, chat, 'me', r.pick(['Vocês vão cair esse ano 😂', 'Quantos títulos mesmo? 🤔', 'Time de série B 🤡', 'Cadê o estádio de vocês? 😂']));
+  if (r.chance(0.5 + s.fan.passion / 400)) {
+    s.fan.reputation = clamp(s.fan.reputation + 2);
+    s.needs.happiness = clamp(s.needs.happiness + 4);
+    p.affinity = clamp(p.affinity + (p.trait === 'Resenha boa' ? 3 : -1));
+    pushMsg(s, chat, id, r.pick(['Kkkkk essa doeu 😂', 'Tá bom, essa eu deixo passar', '🤐']));
+    return ok('Zoeira certeira! +reputação');
+  }
+  p.affinity = clamp(p.affinity - 5);
+  s.needs.stress = clamp(s.needs.stress + 4);
+  pushMsg(s, chat, id, r.pick(['Olha quem fala 🤡', 'Vem falar isso no clássico!', 'Bloqueado. 😤']));
+  return ok('Ele(a) não gostou nada... afinidade -5');
+}
+
+/** Pedir dinheiro emprestado para a família. */
+export function askFamilyMoney(s: GameState, id: string): Res {
+  const p = person(s, id);
+  if (!['pai', 'mae', 'irmao'].includes(p.role)) return fail('Só a família empresta assim.');
+  const key = 'pedido-' + id;
+  if (s.counters[key] && s.now - s.counters[key] < 30 * DAY) return fail('Você pediu há pouco tempo. Espere um mês.');
+  s.counters[key] = s.now;
+  const r = R(s);
+  if (r.chance(0.3 + p.affinity / 200)) {
+    const v = r.pick([200, 300, 500, 800]);
+    earn(s, v, 'familia', `Ajuda de ${p.name.split(' ')[0]}`);
+    p.affinity = clamp(p.affinity - 3);
+    return ok(`${p.name.split(' ')[0]} te mandou ${brl(v)}. "Mas é a última vez, hein!"`);
+  }
+  p.affinity = clamp(p.affinity - 5);
+  return fail(`${p.name.split(' ')[0]} disse que também está apertado(a). 😕`);
+}
+
+/** Pix de presente/ajuda para alguém. */
+export function sendPix(s: GameState, id: string, amount: number): Res {
+  const p = person(s, id);
+  const res = charge(s, amount, p.role === 'mae' || p.role === 'pai' || p.role === 'irmao' || p.role === 'filho' ? 'familia' : 'outros', `Pix para ${p.name}`);
+  if (!res.ok) return fail(res.error!);
+  p.affinity = clamp(p.affinity + Math.min(10, amount / 25));
+  ensurePhone(s);
+  pushMsg(s, chatForPerson(s, id), id, R(s).pick(['Nossa, obrigado(a)!! ❤️', 'Você é demais! 🙏', 'Não precisava! Valeu demais 😍']));
+  return ok(`Pix de ${brl(amount)} enviado para ${p.name.split(' ')[0]}.`);
+}
+
+/** Noite tranquila em casa com o(a) parceiro(a). */
+export function movieNight(s: GameState): Res {
+  const p = s.people.find((x) => x.id === s.relationship.partnerId);
+  if (!p) return fail('Você não está em um relacionamento.');
+  p.romance = clamp(p.romance + 5);
+  p.affinity = clamp(p.affinity + 3);
+  p.lastContact = s.now;
+  s.needs.happiness = clamp(s.needs.happiness + 5);
+  s.needs.stress = clamp(s.needs.stress - 8);
+  doTimedAction(s, 'social', `Noite de filme com ${p.name.split(' ')[0]}`, 150);
+  return ok('Pipoca, sofá e filme a dois. 🍿❤️');
+}
+
 // ---------- Compromissos ----------
 
 export function addCommitment(s: GameState, title: string, kind: 'pessoal' | 'consulta' | 'familia' | 'social', start: number, minutes: number): Res {
@@ -586,7 +697,7 @@ export function toggleDisplay(s: GameState, invId: string): Res {
 export const roomCapacity = (s: GameState) => 8 + s.inventory.filter((i) => i.itemId === 'estante').length * 10 + (s.housingId === 'apto' || s.housingId === 'casa' ? 4 : 0);
 
 export function roomScore(s: GameState) {
-  const pts: Record<string, number> = { camisa: 8, cachecol: 4, bola: 4, autografo: 15, foto: 3, ingresso: 2, oficial: 3, historico: 12 };
+  const pts: Record<string, number> = { camisa: 8, cachecol: 4, bola: 4, autografo: 15, foto: 3, ingresso: 2, oficial: 3, historico: 12, lembranca: 3 };
   return s.inventory.filter((i) => i.displayed).reduce((a, i) => a + (pts[i.category] ?? 1), 0);
 }
 

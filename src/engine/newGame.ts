@@ -2,6 +2,8 @@ import { jobDef } from '../data/jobs';
 import { addNews, newLeague, progressCup } from './league';
 import { hashSeed } from './rng';
 import { initFamily } from './social';
+import { ensurePhone } from './phone';
+import type { PhoneState } from './types';
 import { dayKey, mk } from './time';
 import type { Avatar, EducationLevel, FinancialStart, GameState, Personality } from './types';
 import { hire, refreshJobOffers } from './work';
@@ -118,8 +120,11 @@ export function createGame(input: NewGameInput): GameState {
     matchLog: [],
     lastProcessedDay: dayKey(START_DATE),
     idSeq: 0,
+    phone: undefined as unknown as PhoneState,
+    tourism: { visits: [] },
   };
   initFamily(s);
+  ensurePhone(s);
   if (input.jobId) {
     const def = jobDef(input.jobId);
     hire(s, def, COMPANIES[seed % COMPANIES.length], def.salary);

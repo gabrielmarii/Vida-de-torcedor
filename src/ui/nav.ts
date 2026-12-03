@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type TabId = 'inicio' | 'calendario' | 'time' | 'trabalho' | 'social' | 'viagens' | 'financas' | 'compras' | 'perfil';
+export type TabId = 'inicio' | 'calendario' | 'time' | 'trabalho' | 'social' | 'telefone' | 'viagens' | 'financas' | 'compras' | 'perfil';
 
 interface Nav {
   tab: TabId;
