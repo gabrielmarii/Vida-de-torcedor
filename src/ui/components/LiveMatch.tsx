@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, FastForward } from 'lucide-react';
+import { useGame, type Speed } from '../../store/gameStore';
+import { clubById } from '../../data/clubs';
+import { FIRST_HALF_END, FULL_TIME, MATCH_END, SECOND_HALF_START, ambientLine, liveFixture, liveView, type LiveView } from '../../engine/live';
+import { ticketPlace } from '../../engine/stadium';
+import { MIN } from '../../engine/time';
+import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
+import { Crest } from './ui';
+
+const ICON: Record<LiveItem['kind'], string> = {
+  apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
+  escanteio: '🚩', falta: '✋', impedimento: '🏳️', substituicao: '🔁', var: '📺', intervalo: '⏸️', fim: '🏁',
+};
+
+const HOW_TEXT = {
+  estadio: (f: Fixture) => `🏟️ Você está no ${clubById(f.home).stadium}`,
+  tv: (f: Fixture) => `📺 Você assiste pela TV • ${f.broadcast.join(' / ')}`,
+  bar: () => '🍻 Você assiste no bar com os amigos',
+  radio: () => '📱 Você acompanha pelo celular / rádio',
+  perdeu: () => '🔔 Você acompanha pelas notificações',
+};
+
+/**
+ * Controla o jogo ao vivo: abre sozinho no apito inicial, pode ser
+ * minimizado (a janelinha inferior mostra o placar) e mostra o resumo final.
+ */
+export function LiveMatchHost() {
+  const g = useGame((s) => s.game)!;
+  const open = useGame((s) => s.liveOpen);
+  const setOpen = useGame((s) => s.setLiveOpen);
+  const live = liveFixture(g);
+  // guarda a narração para continuar mostrando depois do apito final
+  const last = useRef<{ id: string; data: LiveMatch } | null>(null);
+  if (live?.live) last.current = { id: live.id, data: live.live };
+  if (!open || !last.current) return null;
+  const f = g.league.fixtures.find((x) => x.id === last.current!.id);
+  if (!f) return null;
+  const fx: Fixture = f.live ? f : { ...f, live: last.current.data };
+  // depois do fim, mostra tudo revelado
+  const at = f.played ? fx.kickoff + FULL_TIME * MIN : g.now;
+  return <LiveSheet f={fx} now={at} onClose={() => setOpen(false)} finished={f.played} />;
+}
+
+function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onClose: () => void; finished: boolean }) {
+  const g = useGame((s) => s.game)!;
+  const speed = useGame((s) => s.speed);
+  const setSpeed = useGame((s) => s.setSpeed);
+  const skipTo = useGame((s) => s.skipTo);
+  const v = liveView(f, now)!;
+  const my = g.character.clubId;
+  const entry = g.matchLog.find((e) => e.fixtureId === f.id);
+  const how = entry?.how ?? 'tv';
+  const ticket = g.tickets.find((t) => t.fixtureId === f.id && t.status === 'usado');
+  const home = clubById(f.home);
+  const away = clubById(f.away);
+  const flash = useGoalFlash(v, f, my);
+  const mySide = f.home === my ? 0 : 1;
+  const ambient = ambientLine(f, how, my, now, v.score);
+  const phaseSkip = v.clock.phase === '1T' ? { t: f.kickoff + FIRST_HALF_END * MIN, l: 'Intervalo' } : v.clock.phase === 'INT' ? { t: f.kickoff + SECOND_HALF_START * MIN, l: '2º tempo' } : v.clock.phase === '2T' ? { t: f.kickoff + MATCH_END * MIN, l: 'Fim de jogo' } : null;
+  const result = finished ? (v.score[mySide] > v.score[1 - mySide] || (f.pens && f.pens[mySide] > f.pens[1 - mySide]) ? 'V' : v.score[mySide] === v.score[1 - mySide] && !f.pens ? 'E' : 'D') : null;
+
+  return (
+    <div className="overlay live-overlay" onClick={onClose}>
+      <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
+        <div className="live-top">
+          {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
+          <span className="tiny muted grow ellipsis">{f.comp === 'copa' ? `Copa • ${f.stage}` : `Brasileirão • Rodada ${f.round}`} • {home.stadium}</span>
+          <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
+        </div>
+
+        <div className="live-board" style={{ ['--h' as string]: home.colors[0], ['--a' as string]: away.colors[0] }}>
+          <div className="live-team"><Crest clubId={f.home} size={58} /><span>{home.short}</span>{v.cards.reds[0] > 0 && <i className="red-card">{v.cards.reds[0]}</i>}</div>
+          <div className="live-score">
+            <div className="nums"><span key={'h' + v.score[0]} className="pop">{v.score[0]}</span><em>x</em><span key={'a' + v.score[1]} className="pop">{v.score[1]}</span></div>
+            {finished && f.pens && <div className="tiny muted">pênaltis {f.pens[0]} x {f.pens[1]}</div>}
+            <div className={`minute ${v.clock.phase === 'INT' ? 'int' : ''}`}>{finished ? 'Fim de jogo' : v.clock.label}</div>
+          </div>
+          <div className="live-team"><Crest clubId={f.away} size={58} /><span>{away.short}</span>{v.cards.reds[1] > 0 && <i className="red-card">{v.cards.reds[1]}</i>}</div>
+          <div className="live-timeline">
+            <span className="half" style={{ width: `${(FIRST_HALF_END / MATCH_END) * 100}%` }} />
+            <span className="break" style={{ left: `${(FIRST_HALF_END / MATCH_END) * 100}%`, width: `${((SECOND_HALF_START - FIRST_HALF_END) / MATCH_END) * 100}%` }} />
+            <span className="fill" style={{ width: `${v.clock.progress * 100}%` }} />
+            {f.live!.feed.filter((i) => (i.kind === 'gol' || i.kind === 'penalti') && i.at <= v.clock.elapsed).map((i, k) => (
+              <i key={k} className={`tl-goal ${i.side}`} style={{ left: `${(i.at / MATCH_END) * 100}%` }}>⚽</i>
+            ))}
+          </div>
+        </div>
+
+        {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
+
+        <div className="live-how">
+          <div className="small bold">{HOW_TEXT[how](f)}{ticket ? ` • ${ticketPlace(ticket)}` : ''}</div>
+          <div key={ambient} className="small muted now-line">“{ambient}”</div>
+        </div>
+
+        {result && (
+          <div className={`live-result ${result}`}>
+            {result === 'V' ? '🎉 Vitória! O dia ficou bem melhor.' : result === 'E' ? '😐 Empate. Fica a sensação de que dava para mais.' : '😞 Derrota. Vai ser difícil dormir hoje.'}
+          </div>
+        )}
+
+        <Stats v={v} />
+
+        <div className="live-feed">
+          {v.feed.length === 0 && <div className="small muted center">Aguardando o apito inicial…</div>}
+          {v.feed.map((i, k) => {
+            const mine = i.side ? (i.side === 'home' ? 0 : 1) === mySide : false;
+            return (
+              <div key={`${i.at}-${k}-${i.kind}`} className={`feed-item k-${i.kind} ${i.side ? (mine ? 'mine' : 'opp') : ''} ${k === 0 && !finished ? 'fresh' : ''}`}>
+                <span className="feed-min">{i.kind === 'apito' && i.minute === 0 ? '0\'' : i.kind === 'intervalo' ? 'INT' : i.kind === 'fim' ? 'FIM' : i.minute > 90 ? `90+${i.minute - 90}'` : `${i.minute}'`}</span>
+                <span className="feed-ico">{ICON[i.kind]}</span>
+                <span className="feed-text">{i.text}{i.score && (i.kind === 'gol' || i.kind === 'penalti') ? <b className="feed-score"> {home.short} {i.score[0]} x {i.score[1]} {away.short}</b> : null}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="live-controls">
+          {finished ? (
+            <button className="btn primary block" onClick={onClose}>Fechar</button>
+          ) : (
+            <>
+              <div className="seg">
+                {([1, 2, 3] as Speed[]).map((sp) => (
+                  <button key={sp} className={speed === sp ? 'on' : ''} onClick={() => setSpeed(sp)}>{sp === 1 ? 'Normal' : sp === 2 ? 'Rápido' : 'Turbo'}</button>
+                ))}
+              </div>
+              {phaseSkip && <button className="btn sm" onClick={() => skipTo(phaseSkip.t, phaseSkip.l)}><FastForward size={14} /> {phaseSkip.l}</button>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stats({ v }: { v: LiveView }) {
+  const rows: [string, number, number][] = [
+    ['Finalizações', v.stats.shots[0], v.stats.shots[1]],
+    ['No alvo', v.stats.onTarget[0], v.stats.onTarget[1]],
+    ['Escanteios', v.stats.corners[0], v.stats.corners[1]],
+    ['Cartões', v.cards.home + v.cards.reds[0], v.cards.away + v.cards.reds[1]],
+  ];
+  return (
+    <div className="live-stats">
+      <div className="stat-row">
+        <b>{v.stats.possHome}%</b><span className="tiny muted">Posse de bola</span><b>{100 - v.stats.possHome}%</b>
+      </div>
+      <div className="poss"><span style={{ width: `${v.stats.possHome}%` }} /></div>
+      <div className="stat-grid">
+        {rows.map(([l, a, b]) => (
+          <div key={l} className="stat-row small"><b>{a}</b><span className="tiny muted">{l}</span><b>{b}</b></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Mostra a comemoração por alguns segundos quando sai um gol novo. */
+function useGoalFlash(v: LiveView, f: Fixture, my: string) {
+  const [flash, setFlash] = useState<{ key: string; mine: boolean; text: string } | null>(null);
+  const seen = useRef<string | null>(null);
+  const goal = v.lastGoal;
+  const key = goal ? `${f.id}-${goal.at}-${goal.side}` : null;
+  useEffect(() => {
+    if (!key || !goal || key === seen.current) return;
+    const first = seen.current === null;
+    seen.current = key;
+    if (first && v.clock.elapsed - goal.at > 2) return; // abriu a tela depois do gol
+    const mine = (goal.side === 'home' ? f.home : f.away) === my;
+    setFlash({ key, mine, text: goal.text });
+    try { if (mine) navigator.vibrate?.([120, 60, 220]); } catch { /* sem vibração */ }
+    const t = setTimeout(() => setFlash(null), 2600);
+    return () => clearTimeout(t);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return flash;
+}

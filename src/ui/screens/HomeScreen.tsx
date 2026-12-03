@@ -9,15 +9,14 @@ import { BROADCAST_KIND, nextFixtureOf, standings } from '../../engine/league';
 import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
 import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { advance } from '../../engine/sim';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { Bar, Card, Crest, Meter, Notice, Stat, Tabs } from '../components/ui';
-import { MatchDetail } from '../components/MatchDetail';
+import { left } from '../components/TimeControls';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
-  const act = useGame((s) => s.act);
+  const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
   const { go } = useNav();
   const [tab, setTab] = useState<'jogo' | 'agenda' | 'indicadores' | 'noticias'>('jogo');
@@ -28,7 +27,6 @@ export function HomeScreen() {
   const lvl = fanLevel(g.fan.xp);
   const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
   const unpaid = g.finance.bills.filter((b) => !b.paid && b.overdueDays > 0);
-  const [detail, setDetail] = useState(false);
 
   return (
     <div className="stack">
@@ -67,9 +65,6 @@ export function HomeScreen() {
           Você tem {unpaid.length} conta(s) atrasada(s). <button className="btn sm" onClick={() => go('financas', 'contas')}>Pagar agora</button>
         </Notice>
       )}
-      {g.activity && g.activity.until > g.now && (
-        <Notice icon={<span>⏳</span>}>{g.activity.label} até {fmtTime(g.activity.until)}.</Notice>
-      )}
 
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }, { id: 'indicadores', label: 'Indicadores' }, { id: 'noticias', label: 'Notícias' }]} />
 
@@ -95,8 +90,8 @@ export function HomeScreen() {
               <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
               <button className="btn" onClick={() => run((s) => eat(s, 'delivery'))}>🛵 Delivery (R$ 42)</button>
               <button className="btn" onClick={() => run((s) => sleep(s))}><Bed size={16} /> Dormir até 7h</button>
-              <button className="btn" onClick={() => act((s) => advance(s, 4 * 60))}>⏩ +4 horas</button>
-              <button className="btn" onClick={() => act((s) => advance(s, 24 * 60))}>⏩ +1 dia</button>
+              <button className="btn" onClick={() => skipMinutes(4 * 60, '+4 horas')}>⏩ +4 horas</button>
+              <button className="btn" onClick={() => skipMinutes(24 * 60, '+1 dia')}>⏩ +1 dia</button>
             </div>
             <div className="grid g3 mt">
               <Meter label="Energia" value={g.needs.energy} />
@@ -149,29 +144,14 @@ export function HomeScreen() {
         </Card>
       )}
 
-      {next && (
-        <div className="card sticky-next" style={{ position: 'sticky', bottom: 'calc(var(--nav-h) + 8px)', padding: 12, zIndex: 5 }}>
-          <div className="row">
-            <Crest clubId={next.home === club.id ? next.away : next.home} size={36} />
-            <div className="grow" style={{ minWidth: 0 }}>
-              <div className="bold ellipsis">vs {clubById(next.home === club.id ? next.away : next.home).name}</div>
-              <div className="small muted ellipsis">{next.comp === 'copa' ? 'Copa' : 'Brasileirão'} • {fmtWeekdayDate(next.kickoff)} {fmtTime(next.kickoff)}</div>
-            </div>
-            {next.kickoff > g.now ? (
-              <button className="btn primary" onClick={() => act((s) => advance(s, Math.max(15, (next.kickoff - s.now) / MIN)))}>▶ Ir até o jogo</button>
-            ) : (
-              <button className="btn primary" onClick={() => setDetail(true)}>Ao vivo</button>
-            )}
-          </div>
-        </div>
-      )}
-      {detail && next && <MatchDetail fixtureId={next.id} onClose={() => setDetail(false)} />}
     </div>
   );
 }
 
 function NextMatchCard() {
   const g = useGame((s) => s.game)!;
+  const skipTo = useGame((s) => s.skipTo);
+  const setLiveOpen = useGame((s) => s.setLiveOpen);
   const { go } = useNav();
   const club = clubById(g.character.clubId);
   const f = nextFixtureOf(g.league, club.id, g.now)!;
@@ -197,6 +177,11 @@ function NextMatchCard() {
       {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Conflito na agenda: o horário do jogo bate com outro compromisso (trabalho ou viagem). Veja no Calendário.</Notice>}
       {ticket && needTravel && <Notice tone="bad" icon={<AlertTriangle size={18} />}>Você tem ingresso, mas ainda não tem viagem para {cityById(stadiumCity).name}! <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>Planejar</button></Notice>}
       <div className="row wrap mt">
+        {f.kickoff > g.now ? (
+          <button className="btn primary" onClick={() => skipTo(f.kickoff, 'Até o apito inicial')}>▶ Ir até o jogo <span className="tiny" style={{ opacity: .75 }}>em {left(f.kickoff - g.now)}</span></button>
+        ) : f.live ? (
+          <button className="btn primary" onClick={() => setLiveOpen(true)}><span className="live-dot" /> Assistir ao vivo</button>
+        ) : null}
         {ticket ? <span className="chip good">🎟️ Ingresso garantido ({ticket.sector})</span> : <button className="btn primary" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Comprar ingresso</button>}
         {stadiumCity !== g.character.homeCityId && <button className="btn" onClick={() => go('viagens', 'planejar', { fixture: f.id })}><Plane size={16} /> Planejar viagem</button>}
         <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
