@@ -15,6 +15,7 @@ import { STADIUM_BASE_MIN, urbanCost } from './travel';
 import type { Fixture, GameState, MatchLogEntry, TravelBooking, TxCategory } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
+import { ticketPlace } from './stadium';
 
 export const STEP = 15 * MIN;
 
@@ -295,7 +296,7 @@ function onFullTime(s: GameState, f: Fixture) {
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
     n.energy = clamp(n.energy - 12);
-    s.inventory.push({ id: uid(s, 'i'), itemId: 'ingresso', name: `Ingresso: ${score}`, category: 'ingresso', acquiredAt: s.now, note: `${stadium} • ${fmtDateTime(f.kickoff)}${t ? ` • ${t.sector}` : ''}`, displayed: true, value: 0 });
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'ingresso', name: `Ingresso: ${score}`, category: 'ingresso', acquiredAt: s.now, note: `${stadium} • ${fmtDateTime(f.kickoff)}${t ? ` • ${ticketPlace(t)}` : ''}`, displayed: true, value: 0 });
     if (t) for (const pid of t.companions) {
       const p = s.people.find((x) => x.id === pid);
       if (p) { p.affinity = clamp(p.affinity + 10); p.lastContact = s.now; }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertTriangle, Landmark, Ticket, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -8,10 +8,12 @@ import { URBAN_MODES } from '../../data/companies';
 import { CUP_STAGES, clubFixtures, isClassic, matchWinner, standings } from '../../engine/league';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { buyTicket, salesOpen, sectorsFor, watchAtBar } from '../../engine/actions';
+import { blockAllowed, blockPrice, buyTicket, salesOpen, sectorsFor, watchAtBar } from '../../engine/actions';
+import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
+import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
 import type { PayMethod } from '../../engine/finance';
-import type { Fixture, SeatSector, UrbanMode } from '../../engine/types';
+import type { Fixture, UrbanMode } from '../../engine/types';
 import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
@@ -267,7 +269,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
               <span style={{ fontSize: 24 }}>🎟️</span>
               <div className="grow">
                 <div className="bold small">{clubById(f.home).name} x {clubById(f.away).name}</div>
-                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {t.sector}{t.companions.length ? ` • com ${t.companions.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
+                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
               </div>
               <span className="small gold">{brl(t.price)}</span>
             </div>
@@ -298,7 +300,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
         {past.length === 0 && <Empty>Seus ingressos usados aparecem aqui e na coleção.</Empty>}
         {past.map((t) => {
           const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
-          return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">{f ? `${clubById(f.home).short} ${f.played ? `${f.hg}x${f.ag}` : 'x'} ${clubById(f.away).short}` : 'Temporada anterior'} • {t.sector}</span><span className="muted">{t.status}</span></div>;
+          return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">{f ? `${clubById(f.home).short} ${f.played ? `${f.hg}x${f.ag}` : 'x'} ${clubById(f.away).short}` : 'Temporada anterior'} • {ticketPlace(t)}</span><span className="muted">{t.status}</span></div>;
         })}
       </Card>
       {buying && <BuyTicketModal fixtureId={buying} onClose={() => setBuying(null)} />}
@@ -326,18 +328,38 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
   const { go } = useNav();
   const f = g.league.fixtures.find((x) => x.id === fixtureId)!;
   const sectors = sectorsFor(g, f);
-  const [sector, setSector] = useState<SeatSector>(sectors[0].id);
+  const layout = useMemo(() => stadiumLayout(f.home), [f.home]);
+  const avail = useMemo(() => Object.fromEntries(layout.blocks.map((b) => [b.id, blockAvailability(g, f, b)])), [layout, g.tickets, f]);
+  const states = useMemo(() => Object.fromEntries(layout.blocks.map((b) => [b.id, { allowed: blockAllowed(g, f, b), soldOut: avail[b.id].soldOut, free: avail[b.id].free, total: avail[b.id].total }])), [layout, avail]);
+  const [blockId, setBlockId] = useState<string | null>(null);
+  const block = layout.blocks.find((b) => b.id === blockId) ?? null;
   const [qty, setQty] = useState(1);
+  const [seats, setSeats] = useState<string[]>([]);
   const [companions, setCompanions] = useState<string[]>([]);
   const city = cityById(clubById(f.home).cityId);
   const [urban, setUrban] = useState<UrbanMode>(city.metro ? 'metro' : 'uber');
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
-  const price = sectors.find((x) => x.id === sector)!.price;
+  const price = block ? blockPrice(g, f, block) : 0;
   const total = price * qty;
   const plan = plannedCityAt(g, f.kickoff - 30 * MIN);
   const inCity = plan.cityId === city.id && !plan.transit;
   const arrival = inCity && plan.arrive ? checkArrival(plan.arrive, plan.transferMin ?? 30, f, urban) : null;
   const urb = urbanCost(urban, STADIUM_BASE_MIN);
+  const anyOpen = layout.blocks.some((b) => states[b.id].allowed && !states[b.id].soldOut);
+  const away = f.away === g.character.clubId;
+
+  const pickBlock = (id: string) => {
+    setBlockId(id);
+    const b = layout.blocks.find((x) => x.id === id)!;
+    setSeats(bestSeats(b, avail[id].taken, Math.min(qty, avail[id].free)));
+  };
+  const changeQty = (n: number) => {
+    setQty(n);
+    setCompanions(companions.slice(0, n - 1));
+    if (block) setSeats(bestSeats(block, avail[block.id].taken, n));
+  };
+  const toggleSeat = (id: string) => setSeats(seats.includes(id) ? seats.filter((x) => x !== id) : [...seats, id].slice(-qty));
+
   return (
     <Modal title="Comprar ingresso" onClose={onClose}>
       <div className="match" style={{ marginBottom: 10 }}>
@@ -347,27 +369,45 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
       </div>
       <p className="center small muted" style={{ marginTop: 0 }}>{clubById(f.home).stadium} • {city.name}</p>
       <div className="stack">
-        <div className="field"><label>Setor</label>
-          <div className="col">
-            {sectors.map((s) => (
-              <button key={s.id} className={`option-card ${sector === s.id ? 'on' : ''}`} onClick={() => setSector(s.id)}>
-                <div className="row between"><b>{s.name}</b><b className="gold">{brl(s.price)}</b></div>
-                <div className="tiny muted">{s.desc}{s.id === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
-              </button>
+        <div className="field"><label>1. Escolha o setor no mapa</label>
+          <div className="tiny muted" style={{ marginBottom: 6 }}>{away ? 'Jogo fora de casa: só o setor visitante (verde) e as cadeiras estão liberados para você.' : 'Toque num setor colorido. Setores escuros com ✕ estão esgotados.'}</div>
+          <StadiumMap layout={layout} states={states} selected={blockId} onSelect={(b) => pickBlock(b.id)} />
+          <div className="sector-legend">
+            {sectors.map((x) => (
+              <span key={x.id}><i style={{ background: SECTOR_COLORS[x.id] }} />{x.name} <b className="gold">a partir de {brl(Math.round(x.price * 0.9))}</b></span>
             ))}
+            <span><i style={{ background: '#3a2a2e' }} />Esgotado</span>
+            <span><i style={{ background: SECTOR_COLORS[away ? 'arquibancada' : 'visitante'], opacity: 0.25 }} />{away ? 'Torcida da casa' : 'Torcida visitante'}</span>
           </div>
+          {!anyOpen && <Notice tone="bad">Ingressos esgotados para esta partida. 😢</Notice>}
         </div>
-        <div className="grid g2 collapse">
-          <div className="field"><label>Quantidade</label>
-            <select className="input" value={qty} onChange={(e) => setQty(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
-          </div>
-          <div className="field"><label>Ida ao estádio</label>
-            <select className="input" value={urban} onChange={(e) => setUrban(e.target.value as UrbanMode)}>
-              {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car)).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}
-            </select>
-          </div>
-        </div>
-        {qty > 1 && <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={setCompanions} max={qty - 1} /></div>}
+
+        {block && (
+          <>
+            <div className="option-card on">
+              <div className="row between"><b>{block.name}</b><b className="gold">{brl(price)} / lugar</b></div>
+              <div className="tiny muted">{sectorLabel(block.type)} • {block.ring === 1 ? 'anel inferior' : 'anel superior'} • {states[block.id].free} de {states[block.id].total} lugares livres{block.type === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
+            </div>
+            <div className="field"><label>2. Quantos ingressos?</label>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {[1, 2, 3, 4, 5, 6].map((n) => <button key={n} className={`btn sm ${qty === n ? 'primary' : ''}`} disabled={n > states[block.id].free} onClick={() => changeQty(n)}>{n}</button>)}
+              </div>
+            </div>
+            <div className="field"><label>3. Escolha os lugares ({seats.length}/{qty})</label>
+              <SeatGrid block={block} taken={avail[block.id].taken} selected={seats} max={qty} onToggle={toggleSeat} />
+              <div className="seat-legend tiny muted"><span><i className="sseat" />livre</span><span><i className="sseat sel" />seu</span><span><i className="sseat taken" />vendido</span>
+                <button className="btn sm" onClick={() => setSeats(bestSeats(block, avail[block.id].taken, qty))}>Melhores lugares juntos</button>
+              </div>
+              {seats.length > 0 && <div className="small">🎟️ {describeSeats(seats)}</div>}
+            </div>
+            {qty > 1 && <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={setCompanions} max={qty - 1} /></div>}
+            <div className="field"><label>Ida ao estádio</label>
+              <select className="input" value={urban} onChange={(e) => setUrban(e.target.value as UrbanMode)}>
+                {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car)).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}
+              </select>
+            </div>
+          </>
+        )}
         {!inCity && (
           <Notice tone="warn" icon={<AlertTriangle size={18} />}>
             Pelas suas viagens atuais, você não estará em {city.name} na hora do jogo. Compre a passagem em Viagens.
@@ -375,9 +415,15 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
           </Notice>
         )}
         {arrival && <Notice tone={arrival.level === 'ok' ? 'good' : arrival.level === 'apertado' ? 'warn' : 'bad'}>{arrival.message}</Notice>}
-        <PayPicker value={pay} onChange={setPay} amount={total} />
-        <div className="row between"><span className="muted">Total ({qty}x {brl(price)}) + transporte no dia ≈ {brl(urb.price)}</span><b className="gold" style={{ fontSize: 20 }}>{brl(total)}</b></div>
-        <button className="btn primary block" onClick={() => { if (run((s) => buyTicket(s, s.league.fixtures.find((x) => x.id === fixtureId)!, sector, qty, companions, urban, pay))) onClose(); }}>Confirmar compra</button>
+        {block && (
+          <>
+            <PayPicker value={pay} onChange={setPay} amount={total} />
+            <div className="row between"><span className="muted">Total ({qty}x {brl(price)}) + transporte no dia ≈ {brl(urb.price)}</span><b className="gold" style={{ fontSize: 20 }}>{brl(total)}</b></div>
+          </>
+        )}
+        <button className="btn primary block" disabled={!block || seats.length !== qty} onClick={() => { if (block && run((s) => buyTicket(s, s.league.fixtures.find((x) => x.id === fixtureId)!, block.type, qty, companions, urban, pay, { blockId: block.id, seats }))) onClose(); }}>
+          {!block ? 'Escolha um setor no mapa' : seats.length !== qty ? `Escolha ${qty - seats.length} lugar(es)` : `Confirmar compra • ${brl(total)}`}
+        </button>
       </div>
     </Modal>
   );
