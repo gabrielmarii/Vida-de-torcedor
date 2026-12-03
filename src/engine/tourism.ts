@@ -121,7 +121,7 @@ export interface TripWindow {
   stay?: Stay;
 }
 
-const terminalLead = (b: TravelBooking) => (b.option.mode === 'aviao' ? 120 : b.option.mode === 'carro' ? 0 : 40) + b.option.transferMin;
+const terminalLead = (b: TravelBooking) => (b.option.mode === 'aviao' ? 120 : b.option.mode === 'carro' ? 0 : 40) + (b.option.fromTransferMin ?? b.option.transferMin);
 
 function departureFrom(s: GameState, cityId: string, after: number): { b: TravelBooking; leaveAt: number } | null {
   let best: { b: TravelBooking; leaveAt: number } | null = null;

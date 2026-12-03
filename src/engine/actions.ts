@@ -309,6 +309,26 @@ export function moveHouse(s: GameState, housingId: string): Res {
 }
 export { HOUSING };
 
+/** Custo do caminhão de mudança para outra cidade. */
+export const MOVE_CITY_COST = 1500;
+
+/** Muda a cidade onde você mora (ex.: voltar para Itapetininga). */
+export function moveCity(s: GameState, cityId: string): Res {
+  const old = s.character.homeCityId;
+  if (cityId === old) return fail('Você já mora nessa cidade.');
+  if (s.location.transit || s.location.cityId !== old) return fail('Volte para casa antes de fazer a mudança.');
+  if (s.bookings.some((b) => b.status === 'confirmada' || b.status === 'em-andamento')) return fail('Cancele ou conclua suas viagens compradas antes de se mudar.');
+  const res = charge(s, MOVE_CITY_COST, 'moradia', `Mudança para ${cityById(cityId).name}`);
+  if (!res.ok) return fail(res.error!);
+  s.character.homeCityId = cityId;
+  s.location.cityId = cityId;
+  for (const c of s.commitments) if (!c.done && c.cityId === old) c.cityId = cityId;
+  s.needs.stress = clamp(s.needs.stress + 12);
+  doTimedAction(s, 'mudanca', `Mudando para ${cityById(cityId).name}`, 8 * 60);
+  const c = cityById(cityId);
+  return ok(`Bem-vindo a ${c.name} – ${c.state}! Suas viagens agora saem de ${c.busStation}${s.job ? ' e seu emprego foi transferido junto' : ''}.`);
+}
+
 // ---------- Estudos ----------
 
 export function enroll(s: GameState, courseId: string): Res {

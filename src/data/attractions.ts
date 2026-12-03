@@ -199,6 +199,74 @@ export const SPOTS: Spot[] = [
     { id: 'praca-tubal', name: 'Praça Tubal Vilela', kind: 'centro', emoji: '⛲', open: 7, close: 22, price: 0, minutes: 45, travelMin: 5, star: 1, desc: 'A praça central da cidade.', fact: 'O chafariz da praça ilumina à noite.' },
     { id: 'pao-queijo', name: 'Pão de queijo com café', kind: 'comida', emoji: '🧀', open: 7, close: 20, price: 20, minutes: 30, travelMin: 5, star: 1, desc: 'O clássico do Triângulo Mineiro.', fact: 'O pão de queijo sai do forno estalando.' },
   ]),
+  ...C('itapetininga', [
+    { id: 'largo-amores', name: 'Largo dos Amores', kind: 'centro', emoji: '💕', open: 6, close: 23, price: 0, minutes: 60, travelMin: 5, star: 2, desc: 'A praça mais famosa da cidade, no coração do centro.', fact: 'No Largo dos Amores sempre tem alguém conhecido sentado no banco.', souvenir: 'Cartão-postal do Largo dos Amores' },
+    { id: 'catedral', name: 'Catedral de Nossa Senhora dos Prazeres', kind: 'religioso', emoji: '⛪', open: 7, close: 19, price: 0, minutes: 45, travelMin: 5, star: 2, desc: 'A catedral da padroeira, marco do centro histórico.', fact: 'O sino da catedral marca a hora para metade da cidade.', souvenir: 'Santinho de Nossa Senhora dos Prazeres' },
+    { id: 'museu', name: 'Museu Histórico (Centro Cultural Brazílio Ayres de Aguirre)', kind: 'museu', emoji: '🏛️', open: 9, close: 17, closed: [0, 1], price: 0, minutes: 75, travelMin: 5, star: 1, desc: 'A história de Itapetininga, dos tropeiros aos dias de hoje.', fact: 'Uma foto antiga mostra o centro quando ainda era de terra batida.' },
+    { id: 'chapadinha', name: 'Parque Ecológico Regina Freire (Lagoa da Chapadinha)', kind: 'parque', emoji: '🌳', open: 6, close: 19, price: 0, minutes: 90, travelMin: 10, star: 2, desc: 'Trilhas, piquenique e a volta na Lagoa da Chapadinha.', fact: 'De manhã cedo a lagoa fica cheia de gente caminhando.', souvenir: 'Foto na Lagoa da Chapadinha' },
+    { id: 'pedra-branca', name: 'Parque da Pedra Branca', kind: 'parque', emoji: '🥾', open: 7, close: 18, price: 0, minutes: 120, travelMin: 20, star: 1, desc: 'Área verde com trilhas para fugir da rotina.', fact: 'Na trilha só se ouve passarinho e o vento.' },
+    { id: 'rio', name: 'Pescaria no Rio Itapetininga', kind: 'passeio', emoji: '🎣', open: 6, close: 18, price: 40, minutes: 180, travelMin: 15, star: 1, desc: 'Ranchos de pesca a uns 7 km do centro.', fact: 'O peixe não belisca, mas a conversa no rancho rende.' },
+    { id: 'pamonha', name: 'Pamonha e curau de milho', kind: 'comida', emoji: '🌽', open: 9, close: 20, price: 25, minutes: 40, travelMin: 5, star: 2, desc: 'A cidade da Festa do Milho leva pamonha a sério.', fact: 'A pamonha sai quentinha, doce ou salgada, você escolhe.' },
+    { id: 'boteco', name: 'Boteco no centro', kind: 'bar', emoji: '🍻', open: 17, close: 25, price: 60, minutes: 150, travelMin: 5, star: 1, desc: 'Porção, cerveja gelada e o jogo na TV com a turma.', fact: 'Na mesa do lado já estão discutindo a escalação do seu time.' },
+  ]),
+  ...C('sorocaba', [
+    { id: 'zoo', name: 'Zoológico Quinzinho de Barros', kind: 'parque', emoji: '🦁', open: 9, close: 17, closed: MON, price: 0, minutes: 150, travelMin: 15, star: 3, desc: 'Um dos zoológicos mais tradicionais do interior paulista.', fact: 'As crianças disputam lugar na frente do recinto dos felinos.', souvenir: 'Pelúcia do Zoo de Sorocaba' },
+    { id: 'botanico', name: 'Jardim Botânico Irmãos Villas-Bôas', kind: 'parque', emoji: '🌿', open: 8, close: 17, closed: MON, price: 0, minutes: 90, travelMin: 15, star: 2, desc: 'Estufas, lago e trilhas no meio da cidade.', fact: 'O lago do Jardim Botânico rende a melhor foto do dia.' },
+    { id: 'parque-aguas', name: 'Parque das Águas', kind: 'parque', emoji: '💧', open: 6, close: 22, price: 0, minutes: 75, travelMin: 10, star: 2, desc: 'Lagos, pista de caminhada e muita gente no fim de tarde.', fact: 'No fim de tarde a pista do parque vira um formigueiro de corredores.' },
+    { id: 'mosteiro', name: 'Mosteiro de São Bento e centro histórico', kind: 'religioso', emoji: '⛪', open: 8, close: 18, price: 0, minutes: 60, travelMin: 5, star: 2, desc: 'O mosteiro do século XVII e a Catedral Metropolitana.', fact: 'O mosteiro é mais antigo que a maioria das cidades do estado.', souvenir: 'Medalha de São Bento' },
+    { id: 'mercadao', name: 'Mercado Municipal de Sorocaba', kind: 'comida', emoji: '🥟', open: 7, close: 18, closed: [0], price: 35, minutes: 60, travelMin: 5, star: 2, desc: 'Pastel, caldo de cana e as bancas de sempre.', fact: 'O pastel do Mercadão vem com o recheio escapando.' },
+  ]),
+  ...C('tatui', [
+    { id: 'conservatorio', name: 'Conservatório de Tatuí', kind: 'cultura', emoji: '🎻', open: 9, close: 21, closed: [0], price: 0, minutes: 90, travelMin: 5, star: 3, desc: 'A Capital da Música: concertos e recitais quase todo dia.', fact: 'Da calçada já dá para ouvir alguém estudando trompete.', souvenir: 'Programa de concerto do Conservatório' },
+    { id: 'museu-paulo-setubal', name: 'Museu Histórico Paulo Setúbal', kind: 'museu', emoji: '🏛️', open: 9, close: 17, closed: MON, price: 0, minutes: 60, travelMin: 5, star: 1, desc: 'Casarão com a história da cidade e do escritor tatuiano.', fact: 'Os móveis antigos do casarão rangem a cada passo.' },
+  ]),
+  ...C('botucatu', [
+    { id: 'cuesta', name: 'Mirante da Cuesta e Gigante Adormecido', kind: 'mirante', emoji: '⛰️', open: 6, close: 19, price: 0, minutes: 120, travelMin: 25, star: 3, desc: 'A serra que, de longe, parece um gigante deitado.', fact: 'Do mirante, o pôr do sol na Cuesta faz todo mundo parar.', souvenir: 'Foto do Gigante Adormecido' },
+    { id: 'veu-noiva', name: 'Cachoeira Véu da Noiva', kind: 'passeio', emoji: '💦', open: 8, close: 17, price: 20, minutes: 150, travelMin: 30, star: 2, desc: 'Trilha curta até uma queda d’água no meio da mata.', fact: 'A água da cachoeira é gelada até no verão.' },
+  ]),
+  ...C('sao-luis', [
+    { id: 'praia-grande', name: 'Centro Histórico da Praia Grande', kind: 'centro', emoji: '🏛️', open: 8, close: 19, price: 0, minutes: 120, travelMin: 10, star: 3, desc: 'Casarões cobertos de azulejos portugueses, patrimônio mundial.', fact: 'Cada fachada tem um azulejo de desenho diferente.', souvenir: 'Azulejo de São Luís' },
+    { id: 'cuxa', name: 'Arroz de cuxá com peixe', kind: 'comida', emoji: '🍚', open: 11, close: 16, price: 55, minutes: 60, travelMin: 10, star: 2, desc: 'O prato típico maranhense, com vinagreira e camarão seco.', fact: 'O garçom jura que o cuxá da casa é o melhor da ilha.' },
+    { id: 'reggae', name: 'Bar de reggae na Praia Grande', kind: 'bar', emoji: '🎶', open: 19, close: 26, price: 50, minutes: 150, travelMin: 10, star: 2, desc: 'A Jamaica brasileira dança agarradinho.', fact: 'O DJ solta uma pedra de reggae e a pista lota.' },
+  ]),
+  ...C('teresina', [
+    { id: 'encontro-rios', name: 'Parque Encontro dos Rios', kind: 'parque', emoji: '🌊', open: 8, close: 18, price: 0, minutes: 90, travelMin: 20, star: 3, desc: 'Onde o Poti encontra o Parnaíba.', fact: 'Dá para ver a cor das águas dos dois rios se misturando.', souvenir: 'Cartão-postal do Encontro dos Rios' },
+    { id: 'cajuina', name: 'Cajuína gelada com galinha caipira', kind: 'comida', emoji: '🥤', open: 11, close: 20, price: 45, minutes: 60, travelMin: 10, star: 2, desc: 'A bebida símbolo do Piauí.', fact: 'A cajuína desce gelada no calor de 40 graus.' },
+  ]),
+  ...C('joao-pessoa', [
+    { id: 'seixas', name: 'Ponta do Seixas', kind: 'mirante', emoji: '🌅', open: 5, close: 18, price: 0, minutes: 75, travelMin: 20, star: 3, desc: 'O ponto mais oriental das Américas.', fact: 'Aqui o sol nasce antes do que em qualquer lugar do continente.', souvenir: 'Certificado do ponto mais oriental' },
+    { id: 'tambau', name: 'Orla de Tambaú', kind: 'praia', emoji: '🏖️', open: 6, close: 22, price: 0, minutes: 120, travelMin: 10, star: 2, desc: 'Calçadão, coqueiros e mar calmo.', fact: 'Os coqueiros da orla dão sombra para o dia inteiro.' },
+    { id: 'estacao', name: 'Estação Cabo Branco', kind: 'cultura', emoji: '🏛️', open: 9, close: 19, price: 0, minutes: 60, travelMin: 15, star: 2, desc: 'Prédio de Niemeyer no alto da falésia.', fact: 'Do terraço da Estação a vista do mar é de tirar o fôlego.' },
+  ]),
+  ...C('maceio', [
+    { id: 'pajucara', name: 'Piscinas naturais da Pajuçara', kind: 'praia', emoji: '🛶', open: 7, close: 15, price: 60, minutes: 150, travelMin: 10, star: 3, desc: 'Jangada até as piscinas naturais de água verde.', fact: 'Os peixinhos nadam em volta do seu pé.', souvenir: 'Miniatura de jangada' },
+    { id: 'sururu', name: 'Caldinho de sururu na orla', kind: 'comida', emoji: '🍲', open: 10, close: 22, price: 30, minutes: 45, travelMin: 10, star: 2, desc: 'O marisco da lagoa Mundaú, orgulho alagoano.', fact: 'O caldinho de sururu vem com pimenta da casa.' },
+  ]),
+  ...C('aracaju', [
+    { id: 'atalaia', name: 'Orla de Atalaia', kind: 'praia', emoji: '🏖️', open: 6, close: 23, price: 0, minutes: 120, travelMin: 10, star: 3, desc: 'Uma das orlas mais bonitas do país, cheia de atrações.', fact: 'Os letreiros de Aracaju na orla rendem a foto da viagem.', souvenir: 'Cartão-postal da Orla de Atalaia' },
+    { id: 'caranguejo', name: 'Passarela do Caranguejo', kind: 'comida', emoji: '🦀', open: 11, close: 24, price: 70, minutes: 90, travelMin: 10, star: 2, desc: 'Rua de bares com caranguejo na casquinha e no martelinho.', fact: 'Você aprende a quebrar caranguejo com o garçom.' },
+    { id: 'mercado', name: 'Mercado Thales Ferraz', kind: 'mercado', emoji: '🧺', open: 7, close: 18, closed: [0], price: 0, minutes: 60, travelMin: 5, star: 2, desc: 'Artesanato, castanhas e forró pé de serra.', fact: 'Um trio de forró toca no meio do mercado.' },
+  ]),
+  ...C('campo-grande', [
+    { id: 'nacoes', name: 'Parque das Nações Indígenas', kind: 'parque', emoji: '🌳', open: 6, close: 21, price: 0, minutes: 90, travelMin: 10, star: 3, desc: 'Um dos maiores parques urbanos do país, com capivaras.', fact: 'As capivaras do parque não ligam para os corredores.', souvenir: 'Cartão-postal do Parque das Nações' },
+    { id: 'soba', name: 'Sobá na Feira Central', kind: 'comida', emoji: '🍜', open: 17, close: 24, closed: [1, 2], price: 35, minutes: 60, travelMin: 10, star: 2, desc: 'Prato japonês que virou patrimônio da cidade.', fact: 'O sobá vem num tigelão fumegante.' },
+  ]),
+  ...C('palmas', [
+    { id: 'girassois', name: 'Praça dos Girassóis', kind: 'centro', emoji: '🌻', open: 6, close: 22, price: 0, minutes: 60, travelMin: 10, star: 2, desc: 'Uma das maiores praças do mundo, com o Palácio Araguaia.', fact: 'O Palácio Araguaia brilha no fim de tarde.', souvenir: 'Cartão-postal da Praça dos Girassóis' },
+    { id: 'graciosa', name: 'Praia da Graciosa', kind: 'praia', emoji: '🏝️', open: 7, close: 22, price: 0, minutes: 120, travelMin: 15, star: 2, desc: 'Praia de rio no lago, com pôr do sol famoso.', fact: 'O sol se põe atrás da ponte e a praia aplaude.' },
+  ]),
+  ...C('porto-velho', [
+    { id: 'madeira-mamore', name: 'Estrada de Ferro Madeira-Mamoré', kind: 'museu', emoji: '🚂', open: 8, close: 18, price: 0, minutes: 90, travelMin: 10, star: 3, desc: 'O complexo da ferrovia histórica à beira do Rio Madeira.', fact: 'A locomotiva antiga parece pronta para partir.', souvenir: 'Miniatura de locomotiva da Madeira-Mamoré' },
+    { id: 'tambaqui', name: 'Costela de tambaqui', kind: 'comida', emoji: '🐟', open: 11, close: 22, price: 65, minutes: 60, travelMin: 10, star: 2, desc: 'O peixe amazônico assado na brasa.', fact: 'A costela de tambaqui é dividida pela mesa inteira.' },
+  ]),
+  ...C('rio-branco', [
+    { id: 'gameleira', name: 'Calçadão da Gameleira', kind: 'centro', emoji: '🌳', open: 6, close: 23, price: 0, minutes: 60, travelMin: 5, star: 2, desc: 'A árvore centenária onde a cidade nasceu, à beira do Rio Acre.', fact: 'A gameleira é mais velha que a própria cidade.', souvenir: 'Cartão-postal da Gameleira' },
+    { id: 'palacio', name: 'Palácio Rio Branco', kind: 'museu', emoji: '🏛️', open: 8, close: 18, closed: [1], price: 0, minutes: 60, travelMin: 5, star: 2, desc: 'Museu da história do Acre no antigo palácio do governo.', fact: 'No palácio você entende como o Acre virou Brasil.' },
+  ]),
+  ...C('boa-vista', [
+    { id: 'orla', name: 'Orla Taumanan', kind: 'bar', emoji: '🌅', open: 16, close: 24, price: 40, minutes: 120, travelMin: 10, star: 2, desc: 'Bares e mirante à beira do Rio Branco.', fact: 'O pôr do sol na orla pinta o rio de laranja.', souvenir: 'Foto na Orla Taumanan' },
+    { id: 'pioneiros', name: 'Praça das Águas e Monumento aos Pioneiros', kind: 'centro', emoji: '⛲', open: 6, close: 23, price: 0, minutes: 45, travelMin: 5, star: 2, desc: 'O centro planejado em forma de leque.', fact: 'Do monumento, as avenidas se abrem como um leque.' },
+  ]),
 ];
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);

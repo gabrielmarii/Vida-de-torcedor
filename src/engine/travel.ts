@@ -24,23 +24,31 @@ function advanceMult(now: number, depart: number) {
 
 // ---------- Avião ----------
 
+/** Abaixo disso (linha reta) não existe voo comercial entre as cidades. */
+export const MIN_FLIGHT_KM = 200;
+
+/** Cidades sem aeroporto próprio: avisa quanto tempo de estrada até o aeroporto. */
+const roadNote = (min: number, city: string) => (min >= 90 ? ` • a ~${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')} de estrada de ${city}` : '');
+
 export function searchFlights(fromCityId: string, toCityId: string, date: number, now: number): TransportOption[] {
   const from = cityById(fromCityId);
   const to = cityById(toCityId);
   if (fromCityId === toCityId) return [];
   const dist = haversineKm(from, to);
+  // Trechos curtos (ex.: Itapetininga → São Paulo) não têm voo: vá de ônibus ou carro.
+  if (dist < MIN_FLIGHT_KM) return [];
   const day = startOfDay(date);
   const out: TransportOption[] = [];
   for (const al of AIRLINES) {
     const serves = (code: string) => al.serves === 'all' || al.serves.includes(code);
     const origins = from.airports.filter((a) => serves(a.code));
-    const dests = to.airports.filter((a) => serves(a.code));
+    const dests = to.airports.filter((a) => serves(a.code) && !origins.every((o) => o.code === a.code));
     if (!origins.length || !dests.length) continue;
     const rng = createRng(hashSeed(al.id, fromCityId, toCityId, day));
     const count = rng.int(2, 4);
     for (let i = 0; i < count; i++) {
       const o = rng.pick(origins);
-      const d = rng.pick(dests);
+      const d = rng.pick(dests.filter((x) => x.code !== o.code).length ? dests.filter((x) => x.code !== o.code) : dests);
       const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU'].includes(c);
       const needsConnection = dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
       const hub = al.hubs.find((h) => h !== o.code && h !== d.code) ?? null;
@@ -72,8 +80,8 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
         code: legs.map((l) => l.flight).join(' + '),
         fromCity: fromCityId,
         toCity: toCityId,
-        fromTerminal: `${o.code} — ${o.name}`,
-        toTerminal: `${d.code} — ${d.name}`,
+        fromTerminal: `${o.code} — ${o.name}${roadNote(o.transferMin, from.name)}`,
+        toTerminal: `${d.code} — ${d.name}${roadNote(d.transferMin, to.name)}`,
         depart: legs[0].depart,
         arrive: legs[legs.length - 1].arrive,
         legs,
@@ -83,6 +91,7 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
         seatsTotal: 174,
         seatsTaken: Array.from(new Set(taken)),
         transferMin: d.transferMin,
+        fromTransferMin: o.transferMin,
         distanceKm: Math.round(dist),
       });
     }
@@ -95,7 +104,7 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
 export function busCompaniesFor(fromCityId: string, toCityId: string) {
   const a = cityById(fromCityId).state;
   const b = cityById(toCityId).state;
-  const list = BUS_COMPANIES.filter((c) => c.states.includes(a) && c.states.includes(b));
+  const list = BUS_COMPANIES.filter((c) => c.states.includes(a) && c.states.includes(b) && (!c.cities || (c.cities.includes(fromCityId) && c.cities.includes(toCityId))));
   if (list.length) return list;
   return roadKm(fromCityId, toCityId) <= 3200 ? [BUS_COMPANIES.find((c) => c.id === 'gontijo')!] : [];
 }
@@ -139,6 +148,7 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
         seatsTotal: cat.seats,
         seatsTaken: Array.from(new Set(taken)),
         transferMin: 25,
+        fromTransferMin: 25,
         distanceKm: km,
       });
     }
@@ -349,7 +359,7 @@ export function workFit(s: GameState, o: TransportOption): WorkFit | null {
   const home = s.character.homeCityId;
   const remote = jobDef(job.defId).remote;
   const toHome = o.toCity === home;
-  const leaveHome = o.fromCity === home ? o.depart - (o.transferMin + HOME_EXTRA_MIN) * MIN : o.depart;
+  const leaveHome = o.fromCity === home ? o.depart - ((o.fromTransferMin ?? o.transferMin) + HOME_EXTRA_MIN) * MIN : o.depart;
   const arriveHome = toHome ? o.arrive + (o.transferMin + HOME_EXTRA_MIN) * MIN : o.arrive;
   const clash = shiftsBetween(job, leaveHome, arriveHome).find((w) => w[1] > s.now);
   if (clash && !remote) {

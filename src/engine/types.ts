@@ -360,6 +360,8 @@ export interface TransportOption {
   seatsTotal: number;
   seatsTaken: number[];
   transferMin: number; // terminal -> centro
+  /** casa/centro -> terminal de embarque (aeroporto fora da cidade demora mais) */
+  fromTransferMin?: number;
   distanceKm: number;
 }
 

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
 import { useGame, exportSave, importSave, saveNow } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
-import { cityById } from '../../data/cities';
+import { CITIES, STATES, cityById } from '../../data/cities';
 import { EDU_NAMES } from '../../data/jobs';
 import { ACHIEVEMENTS, FAN_LEVELS, fanLevel } from '../../data/progression';
 import { HOUSING, housingById, MEALS } from '../../data/lifestyle';
 import { PERSONALITIES } from '../../engine/newGame';
 import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { LEISURE, conflictsWithWork, eat, leisure, moveHouse, sleep } from '../../engine/actions';
+import { LEISURE, MOVE_CITY_COST, conflictsWithWork, eat, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
 type Sub = 'perfil' | 'vida' | 'conquistas' | 'config';
@@ -126,6 +126,7 @@ function Life() {
           ))}
         </div>
       </Card>
+      <HomeCity guard={guard} />
       {confirm && (
         <Modal title="Conflito com o trabalho" onClose={() => setConfirm(null)}>
           <p>"{confirm.label}" ocupa o horário do seu expediente. Isso conta como falta. Continuar?</p>
@@ -192,5 +193,29 @@ function Config() {
         ) : <button className="btn danger" onClick={() => setConfirm(true)}>Começar uma nova vida</button>}
       </Card>
     </div>
+  );
+}
+
+function HomeCity({ guard }: { guard: (label: string, minutes: number, fn: () => void) => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const home = cityById(g.character.homeCityId);
+  const [state, setState] = useState(home.state);
+  const [cityId, setCityId] = useState(home.id);
+  const target = cityById(cityId);
+  return (
+    <Card title="Cidade onde você mora" icon={<span>📍</span>} aside={`${home.name} – ${home.state}`}>
+      <p className="tiny muted">Suas viagens, a volta para casa antes do trabalho e os programas com os amigos partem daqui.</p>
+      <div className="row wrap" style={{ gap: 8 }}>
+        <select className="input" value={state} onChange={(e) => { setState(e.target.value); setCityId(CITIES.find((c) => c.state === e.target.value)!.id); }}>
+          {STATES.map((st) => <option key={st}>{st}</option>)}
+        </select>
+        <select className="input" value={cityId} onChange={(e) => setCityId(e.target.value)}>
+          {CITIES.filter((c) => c.state === state).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <button className="btn" disabled={cityId === home.id} onClick={() => guard('Mudança de cidade', 480, () => run((s) => moveCity(s, cityId)))}>Mudar para {target.name} ({brl(MOVE_CITY_COST)})</button>
+      </div>
+      <p className="tiny dim">Rodoviária: {target.busStation} • aeroporto(s): {target.airports.map((a) => `${a.code}${a.transferMin >= 90 ? ` (~${Math.floor(a.transferMin / 60)}h${a.transferMin % 60 ? String(a.transferMin % 60).padStart(2, '0') : ''} de estrada)` : ''}`).join(', ')}</p>
+    </Card>
   );
 }
