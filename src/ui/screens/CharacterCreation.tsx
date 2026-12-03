@@ -21,7 +21,7 @@ export function CharacterCreation() {
   const [gender, setGender] = useState<'m' | 'f' | 'x'>('m');
   const [birth, setBirth] = useState('2000-06-15');
   const [state, setState] = useState('SP');
-  const [cityId, setCity] = useState('sao-paulo');
+  const [cityId, setCity] = useState('itapetininga');
   const [avatar, setAvatar] = useState(0);
   const [skin, setSkin] = useState(2);
   const [clubId, setClub] = useState('');

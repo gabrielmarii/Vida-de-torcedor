@@ -45,6 +45,23 @@ export const CITIES: City[] = [
   { id: 'ribeirao-preto', name: 'Ribeirão Preto', state: 'SP', country: 'Brasil', lat: -21.18, lon: -47.81, airports: [{ code: 'RAO', name: 'Leite Lopes', transferMin: 20 }], busStation: 'Rodoviária de Ribeirão Preto', metro: false },
   { id: 'londrina', name: 'Londrina', state: 'PR', country: 'Brasil', lat: -23.31, lon: -51.16, airports: [{ code: 'LDB', name: 'Gov. José Richa', transferMin: 20 }], busStation: 'Rodoviária de Londrina', metro: false },
   { id: 'uberlandia', name: 'Uberlândia', state: 'MG', country: 'Brasil', lat: -18.92, lon: -48.28, airports: [{ code: 'UDI', name: 'Ten. Cel. Aviador César Bombonato', transferMin: 20 }], busStation: 'Rodoviária de Uberlândia', metro: false },
+  // Interior de SP: região de Itapetininga / Sorocaba. Não têm voos
+  // comerciais regulares: usam Viracopos ou os aeroportos de São Paulo.
+  { id: 'itapetininga', name: 'Itapetininga', state: 'SP', country: 'Brasil', lat: -23.59, lon: -48.05, airports: [{ code: 'VCP', name: 'Viracopos (Campinas)', transferMin: 130 }, { code: 'CGH', name: 'Congonhas', transferMin: 150 }, { code: 'GRU', name: 'Guarulhos', transferMin: 180 }], busStation: 'Terminal Rodoviário de Itapetininga', metro: false },
+  { id: 'sorocaba', name: 'Sorocaba', state: 'SP', country: 'Brasil', lat: -23.5, lon: -47.46, airports: [{ code: 'VCP', name: 'Viracopos (Campinas)', transferMin: 80 }, { code: 'CGH', name: 'Congonhas', transferMin: 100 }, { code: 'GRU', name: 'Guarulhos', transferMin: 130 }], busStation: 'Rodoviária de Sorocaba', metro: false },
+  { id: 'tatui', name: 'Tatuí', state: 'SP', country: 'Brasil', lat: -23.36, lon: -47.86, airports: [{ code: 'VCP', name: 'Viracopos (Campinas)', transferMin: 105 }, { code: 'CGH', name: 'Congonhas', transferMin: 130 }], busStation: 'Rodoviária de Tatuí', metro: false },
+  { id: 'botucatu', name: 'Botucatu', state: 'SP', country: 'Brasil', lat: -22.89, lon: -48.44, airports: [{ code: 'VCP', name: 'Viracopos (Campinas)', transferMin: 140 }, { code: 'CGH', name: 'Congonhas', transferMin: 170 }], busStation: 'Rodoviária de Botucatu', metro: false },
+  // Capitais que faltavam
+  { id: 'sao-luis', name: 'São Luís', state: 'MA', country: 'Brasil', lat: -2.53, lon: -44.3, airports: [{ code: 'SLZ', name: 'Marechal Cunha Machado', transferMin: 30 }], busStation: 'Rodoviária de São Luís', metro: false },
+  { id: 'teresina', name: 'Teresina', state: 'PI', country: 'Brasil', lat: -5.09, lon: -42.8, airports: [{ code: 'THE', name: 'Senador Petrônio Portella', transferMin: 20 }], busStation: 'Rodoviária de Teresina', metro: false },
+  { id: 'joao-pessoa', name: 'João Pessoa', state: 'PB', country: 'Brasil', lat: -7.12, lon: -34.86, airports: [{ code: 'JPA', name: 'Presidente Castro Pinto', transferMin: 35 }], busStation: 'Rodoviária de João Pessoa', metro: false },
+  { id: 'maceio', name: 'Maceió', state: 'AL', country: 'Brasil', lat: -9.67, lon: -35.74, airports: [{ code: 'MCZ', name: 'Zumbi dos Palmares', transferMin: 40 }], busStation: 'Rodoviária de Maceió', metro: false },
+  { id: 'aracaju', name: 'Aracaju', state: 'SE', country: 'Brasil', lat: -10.91, lon: -37.07, airports: [{ code: 'AJU', name: 'Santa Maria', transferMin: 20 }], busStation: 'Rodoviária de Aracaju', metro: false },
+  { id: 'campo-grande', name: 'Campo Grande', state: 'MS', country: 'Brasil', lat: -20.47, lon: -54.62, airports: [{ code: 'CGR', name: 'Campo Grande', transferMin: 20 }], busStation: 'Rodoviária de Campo Grande', metro: false },
+  { id: 'palmas', name: 'Palmas', state: 'TO', country: 'Brasil', lat: -10.18, lon: -48.33, airports: [{ code: 'PMW', name: 'Brigadeiro Lysias Rodrigues', transferMin: 25 }], busStation: 'Rodoviária de Palmas', metro: false },
+  { id: 'porto-velho', name: 'Porto Velho', state: 'RO', country: 'Brasil', lat: -8.76, lon: -63.9, airports: [{ code: 'PVH', name: 'Gov. Jorge Teixeira', transferMin: 20 }], busStation: 'Rodoviária de Porto Velho', metro: false },
+  { id: 'rio-branco', name: 'Rio Branco', state: 'AC', country: 'Brasil', lat: -9.97, lon: -67.81, airports: [{ code: 'RBR', name: 'Plácido de Castro', transferMin: 30 }], busStation: 'Rodoviária de Rio Branco', metro: false },
+  { id: 'boa-vista', name: 'Boa Vista', state: 'RR', country: 'Brasil', lat: 2.82, lon: -60.67, airports: [{ code: 'BVB', name: 'Atlas Brasil Cantanhede', transferMin: 15 }], busStation: 'Rodoviária de Boa Vista', metro: false },
 ];
 
 export const cityById = (id: string) => CITIES.find((c) => c.id === id)!;

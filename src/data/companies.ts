@@ -12,8 +12,8 @@ export interface Airline {
 }
 
 export const AIRLINES: Airline[] = [
-  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI'], priceMult: 1.08 },
-  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI'], priceMult: 1.0 },
+  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.08 },
+  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.0 },
   { id: 'azul', name: 'Azul Linhas Aéreas', code: 'AD', color: '#1b5fbf', hubs: ['VCP', 'CNF', 'REC'], serves: 'all', priceMult: 1.04 },
 ];
 
@@ -31,6 +31,8 @@ export interface BusCompany {
   color: string;
   states: string[];
   categories: string[];
+  /** linha regional: só atende estas cidades (entre si) */
+  cities?: string[];
 }
 
 export const BUS_COMPANIES: BusCompany[] = [
@@ -38,6 +40,7 @@ export const BUS_COMPANIES: BusCompany[] = [
   { id: '1001', name: 'Viação 1001', color: '#d8232a', states: ['RJ', 'SP', 'MG', 'ES'], categories: ['convencional', 'executivo', 'semi-leito', 'leito-cama'] },
   { id: 'aguia', name: 'Águia Branca', color: '#00843d', states: ['ES', 'BA', 'MG', 'RJ', 'SP'], categories: ['convencional', 'executivo', 'leito', 'leito-cama'] },
   { id: 'gontijo', name: 'Gontijo', color: '#f2a900', states: ['MG', 'SP', 'BA', 'GO', 'DF', 'PE', 'CE', 'RN', 'ES', 'RJ', 'PA', 'MT'], categories: ['convencional', 'executivo', 'semi-leito', 'leito'] },
+  { id: 'transpen', name: 'Transpen', color: '#0a7d4f', states: ['SP', 'PR'], categories: ['convencional', 'executivo'], cities: ['itapetininga', 'sorocaba', 'tatui', 'botucatu', 'sao-paulo', 'campinas', 'curitiba', 'londrina'] },
   { id: 'catarinense', name: 'Catarinense', color: '#0074c8', states: ['SC', 'PR', 'RS', 'SP'], categories: ['convencional', 'executivo', 'semi-leito', 'leito-cama'] },
 ];
 
