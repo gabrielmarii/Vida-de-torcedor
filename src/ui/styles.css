@@ -672,3 +672,5 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .stamp:nth-child(2n) { transform: rotate(3deg); }
 .stamp.off { filter: grayscale(1); opacity: .3; border-color: var(--line2); background: none; }
 .tour-stats .label { letter-spacing: .3px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emoji-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.emoji-pick .chip { font-size: 20px; padding: 4px 8px; }

@@ -16,6 +16,7 @@ import type { PayMethod } from '../../engine/finance';
 import type { Fixture, UrbanMode } from '../../engine/types';
 import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
+import { shortName } from '../../engine/people';
 
 type Sub = 'jogos' | 'tabela' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'historico';
 
@@ -269,7 +270,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
               <span style={{ fontSize: 24 }}>🎟️</span>
               <div className="grow">
                 <div className="bold small">{clubById(f.home).name} x {clubById(f.away).name}</div>
-                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => g.people.find((p) => p.id === id)?.name.split(' ')[0]).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
+                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
               </div>
               <span className="small gold">{brl(t.price)}</span>
             </div>

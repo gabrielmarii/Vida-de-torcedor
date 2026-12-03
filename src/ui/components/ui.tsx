@@ -5,6 +5,7 @@ import { useGame } from '../../store/gameStore';
 import { cardAvailable, type PayMethod } from '../../engine/finance';
 import { brl } from '../../engine/util';
 import type { Person } from '../../engine/types';
+import { isFamilyRole, shortName } from '../../engine/people';
 
 export function Card({ title, icon, aside, children, className = '', onClick }: { title?: ReactNode; icon?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; onClick?: () => void }) {
   return (
@@ -153,7 +154,7 @@ export function PersonAvatar({ p, size = 'md' }: { p: Pick<Person, 'emoji' | 'cl
 
 export function PeoplePicker({ value, onChange, max }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const g = useGame((s) => s.game)!;
-  const people = g.people.filter((p) => ['amigo', 'parceiro', 'irmao', 'pai', 'mae', 'conhecido', 'filho'].includes(p.role));
+  const people = g.people.filter((p) => p.role === 'amigo' || p.role === 'parceiro' || p.role === 'conhecido' || isFamilyRole(p.role));
   if (!people.length) return <span className="small muted">Você ainda não tem amigos para convidar.</span>;
   return (
     <div className="row wrap" style={{ gap: 6 }}>
@@ -164,7 +165,7 @@ export function PeoplePicker({ value, onChange, max }: { value: string[]; onChan
             if (on) onChange(value.filter((x) => x !== p.id));
             else if (!max || value.length < max) onChange([...value, p.id]);
           }}>
-            {p.emoji} {p.name.split(' ')[0]}
+            {p.emoji} {shortName(p)}
           </button>
         );
       })}

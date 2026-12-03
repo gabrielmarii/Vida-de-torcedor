@@ -8,6 +8,7 @@ import { DAY, HOUR, MIN, WEEKDAYS, fmtTime, startOfDay, weekday } from './time';
 import type { GameState, HangoutKind, MomentKind, Needs, Person } from './types';
 import { R, clamp } from './util';
 import { workWindowAt } from './work';
+import { shortName, isFamilyRole } from './people';
 
 export interface HangoutDef {
   id: HangoutKind;
@@ -76,7 +77,7 @@ export function whenOptions(s: GameState): { label: string; t: number }[] {
 export function acceptChance(s: GameState, p: Person, kind: HangoutKind) {
   let c = 0.25 + p.affinity / 130;
   if (p.role === 'parceiro') c += 0.25;
-  if (['pai', 'mae', 'irmao', 'filho'].includes(p.role)) c += kind === 'almoco-familia' ? 0.35 : 0.05;
+  if (isFamilyRole(p.role)) c += kind === 'almoco-familia' ? 0.35 : 0.05;
   if (p.role === 'rival') c -= 0.2;
   if ((kind === 'jogo-casa' || kind === 'pelada') && p.clubId === s.character.clubId) c += 0.1;
   return Math.max(0.05, Math.min(0.95, c));
@@ -116,7 +117,7 @@ export function applyHangout(s: GameState, kind: HangoutKind, personIds: string[
 }
 
 export function nameList(s: GameState, ids: string[]) {
-  const names = ids.map((id) => s.people.find((p) => p.id === id)?.name.split(' ')[0]).filter(Boolean) as string[];
+  const names = ids.map((id) => shortName(s.people.find((p) => p.id === id))).filter(Boolean) as string[];
   if (names.length <= 2) return names.join(' e ');
   return `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}`;
 }
