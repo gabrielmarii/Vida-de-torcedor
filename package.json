@@ -9,9 +9,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "android:apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "8.3.7",
+    "@capacitor/core": "8.3.7",
     "immer": "10.1.1",
     "lucide-react": "0.511.0",
     "react": "19.1.0",
@@ -19,6 +22,7 @@
     "zustand": "5.0.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.3.7",
     "@types/react": "19.1.6",
     "@types/react-dom": "19.1.5",
     "@vitejs/plugin-react": "4.4.1",
