@@ -28,6 +28,14 @@ export const estadualOf = (clubId: string) => ESTADUAIS.find((e) => e.clubs.incl
 /** Até quantas rodadas a fase única tem (Paulistão: 8, como no formato real). */
 export const ESTADUAL_MAX_ROUNDS = 8;
 
+/** Fases da Copa do Brasil no calendário do jogo (a final é jogo único em campo neutro). */
+export const CUP_STAGES = [
+  { stage: 'Oitavas de final', month: 4, day: 14 },
+  { stage: 'Quartas de final', month: 6, day: 16 },
+  { stage: 'Semifinal', month: 8, day: 18 },
+  { stage: 'Final', month: 10, day: 20 },
+];
+
 export const COMP_NAMES = {
   brasileirao: 'Brasileirão',
   'serie-b': 'Série B',

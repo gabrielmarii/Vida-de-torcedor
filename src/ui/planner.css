@@ -1,0 +1,28 @@
+/* Planejador de viagens (Viagens › Planejar viagem) */
+.planner-hero { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--club, var(--accent)) 40%, transparent), transparent 60%), linear-gradient(135deg, #14283b, #0d1420); }
+.pkg-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; border: 1px solid var(--line2); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.2)); }
+.pkg-top { display: flex; align-items: center; gap: 10px; }
+.pkg-emoji { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--accent) 22%, transparent); flex-shrink: 0; }
+.pkg-city { font-family: 'Rubik'; font-size: 18px; font-weight: 700; }
+.pkg-price { padding-top: 6px; border-top: 1px dashed var(--line2); }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.opt { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--text); }
+.opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.opt-emoji { font-size: 20px; }
+.day-modes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.day-mode { flex: 0 0 132px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.18); }
+.day-mode .input { padding: 6px 8px; font-size: 12.5px; }
+.spot-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.check-row { gap: 8px; cursor: pointer; }
+.check-row input { accent-color: var(--accent); width: 18px; height: 18px; }
+.plan-lines { display: flex; flex-direction: column; }
+.plan-line { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.plan-line:last-child { border-bottom: 0; }
+.plan-line.good b, .plan-line.good .bold { color: var(--good); }
+.pl-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgba(255,255,255,.05); flex-shrink: 0; }
+.day-bars { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.day-bar { flex: 1 0 56px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.db-col { height: 70px; width: 22px; display: flex; align-items: flex-end; border-radius: 6px; background: rgba(255,255,255,.04); overflow: hidden; }
+.db-col i { display: block; width: 100%; border-radius: 6px; background: linear-gradient(180deg, var(--accent2), var(--accent)); }
+.plan-item .good { color: var(--good); }
+.plan-item .warn { color: var(--warn); }

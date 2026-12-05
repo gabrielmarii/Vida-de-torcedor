@@ -334,6 +334,11 @@ export const SPOTS: Spot[] = [
     { id: 'malecon-2000', name: 'Malecón 2000', kind: 'passeio', emoji: '🌊', open: 7, close: 23, price: 0, minutes: 90, travelMin: 15, star: 3, desc: 'Orla do Rio Guayas com jardins, museus e roda-gigante.', fact: 'No fim da tarde o Malecón lota de famílias passeando.' },
     { id: 'las-penas', name: 'Cerro Santa Ana e Las Peñas', kind: 'mirante', emoji: '🏘️', open: 9, close: 20, price: 0, minutes: 90, travelMin: 20, star: 3, desc: 'Escadaria de 444 degraus com casas coloridas e vista da cidade.', fact: 'Cada degrau tem o número da escada pintado.', souvenir: 'Cartão-postal de Las Peñas' },
   ]),
+  ...C('santa-cruz-bol', [
+    { id: 'plaza-24-septiembre', name: 'Plaza 24 de Septiembre e Catedral', kind: 'centro', emoji: '⛪', open: 0, close: 24, price: 0, minutes: 60, travelMin: 15, star: 3, desc: 'A praça central de Santa Cruz, com preguiças nas árvores e a catedral de tijolos.', fact: 'Às vezes dá para ver bichos-preguiça nas árvores da praça.' },
+    { id: 'guembe', name: 'Biocentro Güembé', kind: 'parque', emoji: '🦋', open: 8, close: 18, price: 90, minutes: 180, travelMin: 30, star: 3, desc: 'Borboletário, piscinas e trilhas na mata, perto da cidade.', fact: 'O borboletário é um dos maiores da América do Sul.', souvenir: 'Ímã de borboleta do Güembé' },
+    { id: 'tahuichi-tour', name: 'Estádio Ramón Tahuichi Aguilera', kind: 'futebol', emoji: '🏟️', open: 9, close: 17, price: 20, minutes: 60, travelMin: 15, star: 2, desc: 'O maior estádio de Santa Cruz, palco de clássicos de Blooming e Oriente Petrolero.', fact: 'O nome homenageia o goleiro e fundador da escola de futebol Tahuichi.' },
+  ]),
   ...C('la-paz', [
     { id: 'teleferico-lapaz', name: 'Mi Teleférico de La Paz', kind: 'passeio', emoji: '🚠', open: 6, close: 22, price: 10, minutes: 90, travelMin: 15, star: 3, desc: 'O maior teleférico urbano do mundo, ligando La Paz a El Alto.', fact: 'As cabines passam por cima de telhados e quadras de futebol.', souvenir: 'Ímã do Teleférico de La Paz' },
     { id: 'valle-luna', name: 'Valle de la Luna', kind: 'parque', emoji: '🪨', open: 9, close: 17, price: 15, minutes: 120, travelMin: 40, star: 2, desc: 'Formações de rocha moldadas pela erosão na periferia da cidade.', fact: 'Parece outro planeta, a mais de 3.500 m.' },

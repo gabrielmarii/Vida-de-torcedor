@@ -10,6 +10,12 @@ export const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 export const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 export const mk = (y: number, m: number, d: number, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h, mi);
+/** Primeiro dia da semana `wd` (0 = domingo) a partir de y-m-d. */
+export function weekdayOnOrAfter(y: number, m: number, d: number, wd: number) {
+  let t = mk(y, m, d);
+  while (weekday(t) !== wd) t += DAY;
+  return t;
+}
 export const startOfDay = (t: number) => Math.floor(t / DAY) * DAY;
 export const dayKey = (t: number) => new Date(startOfDay(t)).toISOString().slice(0, 10);
 export const fromDayKey = (k: string) => Date.parse(k + 'T00:00:00Z');

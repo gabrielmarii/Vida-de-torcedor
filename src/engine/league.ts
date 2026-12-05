@@ -1,9 +1,10 @@
 import { ALL_CLUBS, CLUBS, SERIE_B_CLUBS, SERIE_C_POOL, clubById, isRival } from '../data/clubs';
-import { CONTINENTAL, CONT_IDS, ESTADUAIS, isContinental } from '../data/competitions';
+import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, isContinental } from '../data/competitions';
+import { finalInfo } from './finals';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST, NICK } from '../data/names';
 import { createRng, hashSeed, poisson, type Rng } from './rng';
-import { DAY, HOUR, MIN, mk, startOfDay, weekday } from './time';
+import { DAY, HOUR, MIN, mk, startOfDay, weekday, weekdayOnOrAfter } from './time';
 import { INTERCONTINENTAL, MUNDIAL, isMundialYear } from '../data/world';
 import { intercontinentalChampion, libRankingPoints, mundialChampion, mundialRun, mundialSetup, progressWorld, venueOf } from './world';
 import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
@@ -112,18 +113,9 @@ export function generateLeagueFixtures(season: number, seed: number, clubs: stri
   return fixtures;
 }
 
-export const CUP_STAGES = [
-  { stage: 'Oitavas de final', month: 4, day: 14 },
-  { stage: 'Quartas de final', month: 6, day: 16 },
-  { stage: 'Semifinal', month: 8, day: 18 },
-  { stage: 'Final', month: 10, day: 20 },
-];
+export { CUP_STAGES };
 
-function wednesdayNear(y: number, m: number, d: number) {
-  let t = mk(y, m, d);
-  while (weekday(t) !== 3) t += DAY;
-  return t;
-}
+export const wednesdayNear = (y: number, m: number, d: number) => weekdayOnOrAfter(y, m, d, 3);
 
 export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
   const r = R(s);
@@ -131,9 +123,10 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
   const st = CUP_STAGES[stageIdx];
   const pool = shuffle(r, [...clubs]);
   const date = wednesdayNear(L.season, st.month, st.day);
+  const fin = st.stage === 'Final' ? finalInfo('copa', L.season, s.createdAt) : null;
   for (let i = 0; i < pool.length; i += 2) {
     let [home, away] = [pool[i], pool[i + 1]];
-    if (st.stage === 'Final' && L.strength[away] > L.strength[home]) [home, away] = [away, home];
+    if (fin && L.strength[away] > L.strength[home]) [home, away] = [away, home];
     const cf: Fixture = {
       id: `C${L.season}-${stageIdx}-${home}`,
       comp: 'copa',
@@ -148,6 +141,16 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
       events: [],
       broadcast: r.pick(BROADCASTS),
     };
+    if (fin) {
+      // final única em campo neutro, com sede definida desde o começo do ano
+      cf.venue = fin.venue.id;
+      cf.kickoff = fin.kickoff;
+      cf.broadcast = ['Globo', 'SporTV', 'Premiere'];
+      L.fixtures.push(cf);
+      clearForFinal(s, [home, away], cf.kickoff, 'Copa do Brasil', 'copa');
+      addNews(s, null, `Final da Copa do Brasil: ${clubById(home).name} x ${clubById(away).name}`, `Jogo único no ${fin.venue.stadium} (${cityById(fin.venue.cityId).name}), ${new Date(cf.kickoff).toISOString().slice(8, 10)}/${new Date(cf.kickoff).toISOString().slice(5, 7)}.`, 'geral');
+      continue;
+    }
     L.fixtures.push(cf);
     fitKickoff(L.fixtures, cf); // sem choque com a Libertadores e a Sul-Americana
   }
@@ -480,7 +483,7 @@ export function koFixture(s: GameState, comp: Fixture['comp'], id: string, stage
 }
 
 /** Próxima quarta-feira livre (sem jogo de copa) depois de `t`. */
-function nextWednesday(L: LeagueState, t: number) {
+export function nextWednesday(L: LeagueState, t: number) {
   let d = startOfDay(t) + DAY;
   const busy = new Set(L.fixtures.filter((f) => f.comp === 'copa').map((f) => startOfDay(f.kickoff)));
   while (weekday(d) !== 3 || busy.has(d)) d += DAY;
@@ -689,14 +692,8 @@ export const GROUP_LETTERS = ['A', 'B', 'C', 'D'];
 /** Semanas da fase de grupos a partir da 3ª semana de abril (depois das oitavas da Copa do Brasil). */
 const GROUP_WEEKS = [0, 1, 2, 3, 4, 5];
 
-function weekdayOnOrAfter(y: number, m: number, d: number, wd: number) {
-  let t = mk(y, m, d);
-  while (weekday(t) !== wd) t += DAY;
-  return t;
-}
-
 /** Libertadores às terças, Sul-Americana às quintas (quartas ficam para a Copa e os estaduais). */
-const contDay = (comp: ContinentalComp, y: number, m: number, d: number) => weekdayOnOrAfter(y, m, d, 2) + (comp === 'sulamericana' ? 2 * DAY : 0);
+export const contDay = (comp: ContinentalComp, y: number, m: number, d: number) => weekdayOnOrAfter(y, m, d, 2) + (comp === 'sulamericana' ? 2 * DAY : 0);
 
 /** Brasileiros da primeira temporada (classificação real de 2025). */
 export const initialQualifiers = (): Record<ContinentalComp, string[]> => ({ libertadores: [...CONTINENTAL.libertadores.initialBr], sulamericana: [...CONTINENTAL.sulamericana.initialBr] });
@@ -798,12 +795,16 @@ function contTie(s: GameState, comp: ContinentalComp, stage: string, code: strin
   fitKickoff(L.fixtures, l2);
 }
 
-/** Adia jogos dos finalistas que caem no fim de semana da final. */
-function clearForFinal(s: GameState, finalists: string[], t: number, comp: ContinentalComp) {
+/** Adia jogos dos finalistas que caem perto da final. */
+function clearForFinal(s: GameState, finalists: string[], t: number, name: string, comp: Fixture['comp']) {
   for (const f of s.league.fixtures) {
     if (f.played || f.comp === comp || !finalists.some((c) => c === f.home || c === f.away) || Math.abs(f.kickoff - t) > 2.5 * DAY) continue;
-    f.kickoff = startOfDay(t) + 4 * DAY + (f.kickoff % DAY);
-    addNews(s, null, `Jogo adiado por causa da final da ${CONTINENTAL[comp].name}`, `${clubById(f.home).name} x ${clubById(f.away).name} foi remarcado para ${new Date(f.kickoff).toISOString().slice(8, 10)}/${new Date(f.kickoff).toISOString().slice(5, 7)}.`, 'geral');
+    // primeiro dia depois da final sem jogo dos dois clubes a menos de 40h
+    const others = s.league.fixtures.filter((x) => x !== f && [x.home, x.away].some((c) => c === f.home || c === f.away)).map((x) => x.kickoff);
+    let k = startOfDay(t) + 2 * DAY + (f.kickoff % DAY);
+    while (k - t < MIN_GAP || others.some((x) => Math.abs(x - k) < MIN_GAP)) k += DAY;
+    f.kickoff = k;
+    addNews(s, null, `Jogo adiado por causa da final da ${name}`, `${clubById(f.home).name} x ${clubById(f.away).name} foi remarcado para ${new Date(f.kickoff).toISOString().slice(8, 10)}/${new Date(f.kickoff).toISOString().slice(5, 7)}.`, 'geral');
   }
 }
 
@@ -834,10 +835,10 @@ export function progressContinental(s: GameState) {
       addNews(s, null, `${def.name}: semifinais definidas`, `${clubById(winners[0]).name} x ${clubById(winners[1]).name} e ${clubById(winners[2]).name} x ${clubById(winners[3]).name}.`, 'geral');
     } else if (lastStage === 'Semifinal') {
       const [home, away] = campaign(L, comp, winners[0]) >= campaign(L, comp, winners[1]) ? winners : [winners[1], winners[0]];
-      const t = weekdayOnOrAfter(L.season, def.final[0], def.final[1], 6) + 17 * HOUR;
-      clearForFinal(s, [home, away], t, comp);
-      koFixture(s, comp, `${def.code}${L.season}-final`, 'Final', 11, home, away, t, { broadcast: comp === 'libertadores' ? ['Globo', 'ESPN', 'Paramount+'] : ['ESPN', 'Disney+'] });
-      addNews(s, null, `Final da ${def.name}: ${clubById(home).name} x ${clubById(away).name}`, `Jogo único no ${clubById(home).stadium} (casa da melhor campanha), sábado às 17h.`, 'geral');
+      const fin = finalInfo(comp, L.season, s.createdAt);
+      clearForFinal(s, [home, away], fin.kickoff, def.name, comp);
+      koFixture(s, comp, `${def.code}${L.season}-final`, 'Final', 11, home, away, fin.kickoff, { venue: fin.venue.id, broadcast: comp === 'libertadores' ? ['Globo', 'ESPN', 'Paramount+'] : ['ESPN', 'Disney+'] });
+      addNews(s, null, `Final da ${def.name}: ${clubById(home).name} x ${clubById(away).name}`, `Jogo único no ${fin.venue.stadium}, em ${cityById(fin.venue.cityId).name}, sábado às 17h.`, 'geral');
     }
   }
 }

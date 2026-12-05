@@ -126,8 +126,8 @@ export function intercontinentalChampion(L: LeagueState): string | null {
 export const MUNDIAL_GROUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const MUNDIAL_TIMES = [13, 16, 19, 22];
 /** dia (desde a abertura) de cada fase do mata-mata */
-const KO_DAYS: Record<string, number> = { Oitavas: 15, 'Quartas de final': 20, Semifinal: 24, Final: 28 };
-const KO_ORDER = ['Oitavas', 'Quartas de final', 'Semifinal', 'Final'];
+export const KO_DAYS: Record<string, number> = { Oitavas: 15, 'Quartas de final': 20, Semifinal: 24, Final: 28 };
+export const KO_ORDER = ['Oitavas', 'Quartas de final', 'Semifinal', 'Final'];
 
 export const mundialStart = (season: number) => mk(season, MUNDIAL.start[0], MUNDIAL.start[1]);
 
