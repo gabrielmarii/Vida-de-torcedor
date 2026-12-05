@@ -8,7 +8,7 @@ import { cityById } from '../../data/cities';
 import { PLACES } from '../../data/food';
 import { hungerLabel, isOpenAt, orderDelivery, placePrice } from '../../engine/food';
 import { AGENDA_COLORS, agenda } from '../../engine/calendar';
-import { moveSavings } from '../../engine/finance';
+import { CAT_LABEL, budgetStatus, goalsTotal, investTotal, moveSavings } from '../../engine/finance';
 import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
   addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
@@ -412,6 +412,7 @@ function Compose({ onDone }: { onDone: () => void }) {
 
 function BankApp() {
   const g = useGame((s) => s.game)!;
+  const { go } = useNav();
   const run = useGame((s) => s.run);
   const f = g.finance;
   const invoice = f.invoices.find((i) => i.status === 'fechada' || i.status === 'atrasada');
@@ -421,7 +422,11 @@ function BankApp() {
         <span className="tiny upper">Saldo em conta</span>
         <b className="bank-bal">{brl(f.balance, true)}</b>
         <span className="tiny">Poupança {brl(f.savings)} • Fatura aberta {brl(f.cardOpen)}</span>
+        <span className="tiny">Investido {brl(investTotal(g))} • Metas {brl(goalsTotal(g))}</span>
       </div>
+      {budgetStatus(g).filter((b) => b.spent >= b.limit * 0.8).map((b) => (
+        <div key={b.cat} className="tiny warn">⚠️ Orçamento de {CAT_LABEL[b.cat] ?? b.cat}: {brl(b.spent)} de {brl(b.limit)}</div>
+      ))}
       {invoice && <div className="tiny warn">💳 Fatura de {brl(invoice.amount - invoice.paid)} vence em {fmtDate(invoice.due)} (pague em Finanças).</div>}
       <div className="row wrap" style={{ gap: 6 }}>
         <button className="btn sm" onClick={() => run((s) => { const r = moveSavings(s, 100); return { ok: r.ok, msg: r.ok ? 'R$ 100 guardados na poupança.' : r.error! }; })}>Guardar R$ 100</button>
@@ -435,6 +440,11 @@ function BankApp() {
             <b className={t.amount >= 0 ? 'good' : ''}>{t.amount >= 0 ? '+' : ''}{brl(t.amount)}</b>
           </div>
         ))}
+      </div>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="btn sm" onClick={() => go('financas', 'orcamento')}>Orçamento e metas</button>
+        <button className="btn sm" onClick={() => go('financas', 'investir')}>Investir</button>
+        <button className="btn sm" onClick={() => go('trabalho', 'renda')}>Renda extra</button>
       </div>
       <p className="tiny dim">Para mandar Pix a alguém, abra a conversa no Resenha.</p>
     </div>

@@ -28,6 +28,7 @@ export interface NowInfo {
 
 const NARR: Record<string, string[]> = {
   trabalho: ['O e-mail não para de chegar.', 'Reunião rápida com a equipe sobre as metas da semana.', 'Um colega puxa assunto sobre o último jogo.', 'Você confere a tabela escondido entre uma tarefa e outra.', 'O café da copa acabou de sair.', 'O chefe passa e pergunta como está o relatório.'],
+  bico: ['Mais um pedido na tela. O dia rende.', 'Você confere o ganho acumulado e sorri.', 'Cansaço batendo, mas a meta do dia está perto.', 'Um cliente deixa uma avaliação cinco estrelas.', 'Você pensa em quanto falta para a meta de economia.'],
   'trabalho-fim': ['Falta pouco para bater o ponto.', 'Você já está arrumando as coisas para ir embora.'],
   sono: ['Zzz… você sonha com um gol no último minuto.', 'Sono pesado. O celular está no silencioso.', 'Você vira de lado e puxa o cobertor.', 'Lá fora, a cidade está em silêncio.'],
   'sono-hotel': ['A cama do hotel até que é confortável.', 'O ar-condicionado do quarto faz um barulhinho constante.'],
@@ -55,7 +56,7 @@ const NARR: Record<string, string[]> = {
 
 const ACT_EMOJI: Record<string, string> = {
   sono: '😴', refeicao: '🍽️', compras: '🛒', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
-  hospital: '🏥', locadora: '🔑', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', ferias: '🏖️',
+  hospital: '🏥', locadora: '🔑', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', bico: '💸', ferias: '🏖️',
 };
 
 function line(key: string, t: number, salt = '') {

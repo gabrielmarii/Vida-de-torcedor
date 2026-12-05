@@ -40,4 +40,11 @@ export function checkAchievements(s: GameState) {
   if (s.relationship.status === 'casado') unlock(s, 'casamento');
   if (s.finance.savings >= 10000) unlock(s, 'reserva');
   if (s.business) unlock(s, 'empreendedor');
+  const stats = Object.values(s.income?.stats ?? {});
+  if (stats.some((x) => x.jobs > 0)) unlock(s, 'primeiro-bico');
+  if (stats.reduce((a, x) => a + x.earned, 0) >= 1000) unlock(s, 'bicos-1000');
+  if ((s.finance.goals ?? []).some((g) => g.done)) unlock(s, 'meta-batida');
+  const inv = s.finance.investments;
+  if ([s.finance.savings, inv.cdb, inv.acoes, inv.cripto, inv.tesouro ?? 0, inv.fii ?? 0].filter((v) => v > 0).length >= 3) unlock(s, 'carteira-diversa');
+  if (Object.values(s.finance.tax ?? {}).some((x) => x.filedAt && !x.fined)) unlock(s, 'declarou-ir');
 }
