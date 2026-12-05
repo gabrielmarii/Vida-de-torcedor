@@ -30,3 +30,11 @@
 .mem-polaroid .photo span { font-size: 84px; }
 .mem-polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #333; font-family: 'Rubik'; font-size: 13px; }
 .mem-cat { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); }
+
+/* Torcida organizada */
+.org-card { position: relative; overflow: hidden; border-radius: 18px; padding: 16px; color: #fff; max-width: 420px; width: 100%; background: linear-gradient(135deg, #1b1b1b, color-mix(in srgb, var(--c1) 55%, #000) 80%); border: 2px solid var(--c2); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.org-card::after { content: attr(data-emoji); position: absolute; right: -8px; top: -14px; font-size: 120px; opacity: .12; pointer-events: none; }
+.org-pick { border: 2px solid var(--line); border-radius: var(--radius-sm); padding: 12px; background: rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4px; }
+.org-pick .big { font-size: 30px; }
+.heat { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.heat i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--bad)); }

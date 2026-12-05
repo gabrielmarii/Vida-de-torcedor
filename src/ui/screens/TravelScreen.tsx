@@ -1083,7 +1083,7 @@ function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: 
             <div className="grow">
               <div className="bold small">{o.company}</div>
               <div className="tiny muted">Saída {fmtDateTime(o.depart)} • {o.fromTerminal} • chegada ~{fmtTime(o.arrive)} • {o.code}</div>
-              <div className="tiny muted">{free.length} vagas • ida e volta {g.fan.torcidaMember ? '• membros da torcida têm prioridade' : ''}</div>
+              <div className="tiny muted">{free.length} vagas • ida e volta {o.orgId ? '• exclusiva dos filiados da organizada' : ''}</div>
               <ArrivalBadge o={o} fixture={fixture} />
             </div>
             <div className="right"><div className="gold bold">{brl(travelOff(g, fixture.id) ? Math.round(o.price * (1 - travelOff(g, fixture.id))) : o.price)}</div>{travelOff(g, fixture.id) > 0 && <div className="tiny muted">💳 sócio -{Math.round(travelOff(g, fixture.id) * 100)}%</div>}<button className="btn sm primary" disabled={free.length < pax} onClick={() => run((s) => bookTransport(s, o, { passengers: pax, companions, seats: free.slice(0, pax), travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture.id }))}>Reservar {pax} vaga(s)</button></div>

@@ -27,6 +27,7 @@ import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
+import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { tripPlansDaily } from './tripPlanner';
@@ -267,6 +268,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     addXp(s, 15);
   }
   memoriesOnArrive(s, b);
+  torcidaOnArrive(s, b);
   accessToEnd(s, b);
   voyageOnArrive(s, b);
   abroadOnArrive(s, b);
@@ -402,6 +404,7 @@ function onFullTime(s: GameState, f: Fixture) {
     const newStadium = !fan.stadiums.includes(stadium);
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
+    torcidaOnGame(s, f, result, classic, away);
     voyageOnStadium(s, f, result);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
@@ -416,7 +419,7 @@ function onFullTime(s: GameState, f: Fixture) {
       if (p) { p.affinity = clamp(p.affinity + 10); p.lastContact = s.now; }
     }
     const r = R(s);
-    if (fan.torcidaMember && f.home === my) {
+    if (fan.torcidaMember && f.home === my && !s.torcida?.mosaics.includes(f.id)) {
       fan.reputation = clamp(fan.reputation + 1);
       if (r.chance(0.3)) notify(s, 'Festa na arquibancada 🎉', 'Você ajudou no mosaico e na bateria da torcida. +reputação', 'jogo');
     }
@@ -513,6 +516,7 @@ function daily(s: GameState) {
   socialDaily(s);
   phoneDaily(s);
   socioDaily(s);
+  torcidaDaily(s);
   docsDaily(s);
   voyageDaily(s);
   tripPlansDaily(s);

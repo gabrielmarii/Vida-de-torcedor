@@ -17,6 +17,7 @@ import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, r
 import { carTrip } from './travel';
 import { docCheck, isIntlTrip, localPrice, tripCountry } from './abroad';
 import { presaleDays, shopPrice, socioTicketDiscount, stayOff, travelOff } from './socio';
+import { torcidaActive, torcidaTicketOff } from './torcida';
 import { addSplit, awardQuote, cardPoints, freeBagPerk, refundMiles, spendMiles, useBusVoucher } from './voyage';
 import { memoryOnShirt } from './memories';
 import { cityById } from '../data/cities';
@@ -47,7 +48,7 @@ export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   const base = f.venue ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
   const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.venue ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
-  const discount = s.fan.torcidaMember && sector === 'arquibancada' ? 0.8 : 1;
+  const discount = sector === 'arquibancada' ? 1 - torcidaTicketOff(s) : 1;
   return Math.round(base * mult * sec.mult * discount);
 }
 
@@ -139,6 +140,7 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     if (o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.fromCity).country) || o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.toCity).country)) return fail('Não há estrada ligando essas cidades: vá de avião.');
     if (s.car && o.mode === 'carro' && !o.rentalId && s.car.condition < 40) return fail('Carro em estado ruim para cruzar a fronteira: faça a revisão antes.');
   }
+  if (o.orgId && (!torcidaActive(s) || s.torcida?.orgId !== o.orgId)) return fail('Esta caravana é exclusiva dos filiados da torcida organizada (com a mensalidade em dia).');
   if (o.mode !== 'carro' && opts.seats.length !== opts.passengers) return fail(`Escolha ${opts.passengers} assento(s).`);
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);
   let liters = 0;
@@ -634,21 +636,6 @@ export function watchAtBar(s: GameState, f: Fixture, friendIds: string[]): Res {
   }
   s.activity = { kind: 'bar-jogo', label: 'Vendo o jogo no bar', start: s.now, until: f.kickoff + 125 * 60000 };
   return ok('Mesa reservada no bar! Avance o tempo até o jogo.');
-}
-
-export function joinTorcida(s: GameState): Res {
-  if (s.fan.torcidaMember) return fail('Você já é membro.');
-  const res = charge(s, 100, 'futebol', 'Adesão à torcida organizada');
-  if (!res.ok) return fail(res.error!);
-  s.fan.torcidaMember = true;
-  s.fan.reputation = clamp(s.fan.reputation + 5);
-  checkAchievements(s);
-  return ok('Bem-vindo à torcida! Desconto de 20% na arquibancada, acesso a encontros e festas. Mensalidade de R$ 45.');
-}
-
-export function leaveTorcida(s: GameState): Res {
-  s.fan.torcidaMember = false;
-  return ok('Você saiu da torcida organizada.');
 }
 
 export function familyVisit(s: GameState): Res {

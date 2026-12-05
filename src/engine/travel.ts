@@ -5,6 +5,8 @@ import { venueOf } from './world';
 import { AIRLINES, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../data/companies';
 import { cityById, crossesBorder, roadKm, haversineKm } from '../data/cities';
 import { clubById } from '../data/clubs';
+import { torcidaById } from '../data/torcidas';
+import { torcidaActive, torcidaCaravanOff } from './torcida';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { createRng, hashSeed } from './rng';
 import { DAY, HOUR, MIN, WEEKDAYS_SHORT, daysBetween, fmtDateTime, fmtTime, startOfDay, weekday } from './time';
@@ -240,7 +242,8 @@ export function caravansFor(s: GameState, f: Fixture): TransportOption[] {
   const depart = r5((arriveTarget - dur * MIN) / MIN) * MIN;
   const back = f.kickoff + 3 * HOUR;
   const club = clubById(myClub);
-  const groups = [`Caravana da Torcida ${club.name} — ${cityById(home).name}`, `Excursão Amigos do ${club.short}`];
+  const org = torcidaActive(s) && s.torcida?.clubId === myClub ? torcidaById(s.torcida.orgId) : undefined;
+  const groups = [org ? `Caravana oficial ${org.name}` : `Caravana da Torcida ${club.name} — ${cityById(home).name}`, `Excursão Amigos do ${club.short}`];
   return groups.slice(0, km > 1200 ? 1 : 2).map((g, i) => ({
     id: `K-${f.id}-${i}`,
     mode: 'caravana' as const,
@@ -248,7 +251,7 @@ export function caravansFor(s: GameState, f: Fixture): TransportOption[] {
     code: `Ida e volta • retorno ${fmtTime(back)}`,
     fromCity: home,
     toCity: stadiumCity,
-    fromTerminal: i === 0 ? 'Ponto de encontro: sede da torcida' : 'Ponto de encontro: praça central',
+    fromTerminal: i === 0 ? (org ? `Ponto de encontro: sede da ${org.short}` : 'Ponto de encontro: sede da torcida') : 'Ponto de encontro: praça central',
     toTerminal: `${club.stadium === venueOf(f).stadium ? club.stadium : venueOf(f).stadium}`,
     depart: depart - i * HOUR,
     arrive: depart - i * HOUR + dur * MIN,
@@ -256,13 +259,14 @@ export function caravansFor(s: GameState, f: Fixture): TransportOption[] {
       { from: cityById(home).name, to: cityById(stadiumCity).name, depart: depart - i * HOUR, arrive: depart - i * HOUR + dur * MIN },
       { from: cityById(stadiumCity).name, to: cityById(home).name, depart: back, arrive: back + dur * MIN },
     ],
-    price: Math.round((30 + km * 0.16) * (i === 0 ? 1 : 1.15) * 2),
-    category: 'Ônibus fretado (ida e volta)',
-    stops: ['Parada para lanche'],
+    price: Math.round((30 + km * 0.16) * (i === 0 ? 1 : 1.15) * 2 * (i === 0 && org ? 1 - torcidaCaravanOff(s) : 1)),
+    category: i === 0 && org ? 'Ônibus fretado da organizada (ida e volta)' : 'Ônibus fretado (ida e volta)',
+    stops: i === 0 && org ? ['Parada para lanche', 'Bateria e cantoria no corredor'] : ['Parada para lanche'],
     seatsTotal: 46,
     seatsTaken: Array.from(new Set(Array.from({ length: rng.int(10, 38) }, () => rng.int(1, 46)))),
     transferMin: 0,
     distanceKm: km,
+    ...(i === 0 && org ? { orgId: org.id } : {}),
   }));
 }
 

@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { Heart, Megaphone, Pencil, UserPlus, Users } from 'lucide-react';
+import { Heart, Pencil, UserPlus, Users } from 'lucide-react';
 import { PersonEditor } from './PersonEditor';
+import { TorcidaScreen } from './TorcidaScreen';
 import { cityById } from '../../data/cities';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { ageAt, fmtDate } from '../../engine/time';
 import { MEET_PLACES } from '../../engine/social';
-import { advanceRelationship, askFamilyMoney, bbq, breakUp, call, createGroup, date, familyVisit, gift, goMeet, goOut, hangoutNow, joinTorcida, leaveTorcida, movieNight, provoke, talk } from '../../engine/actions';
+import { advanceRelationship, askFamilyMoney, bbq, breakUp, call, createGroup, date, familyVisit, gift, goMeet, goOut, hangoutNow, movieNight, provoke, talk } from '../../engine/actions';
 import { NOW_HANGOUTS, hangoutById, overlapsWork, whenOptions } from '../../engine/hangouts';
 import { chatForPerson, ensurePhone, playerInvite } from '../../engine/phone';
 import { fmtTime, fmtWeekdayDate } from '../../engine/time';
 import type { HangoutKind } from '../../engine/types';
 import { brl } from '../../engine/util';
 import type { Person } from '../../engine/types';
-import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PeoplePicker, PersonAvatar, Seg, Stat, Tabs } from '../components/ui';
+import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PeoplePicker, PersonAvatar, Seg, Tabs } from '../components/ui';
 import { CLOSE_FAMILY, FAMILY_ROLES, isFamilyRole, personCity, roleLabel, shortName } from '../../engine/people';
 
 type Sub = 'pessoas' | 'programas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
@@ -236,23 +237,11 @@ function Groups() {
 
 function Torcida() {
   const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
   const club = clubById(g.character.clubId);
   const members = g.people.filter((p) => p.inTorcida && p.clubId === club.id);
   return (
     <div className="stack">
-      <div className="grid g3">
-        <Stat label="Reputação" value={Math.round(g.fan.reputation)} />
-        <Stat label="Caravanas" value={g.fan.caravans} />
-        <Stat label="Membro" value={g.fan.torcidaMember ? 'Sim' : 'Não'} />
-      </div>
-      <Card title={`Torcida organizada do ${club.name}`} icon={<Megaphone size={20} />} aside="opcional">
-        <p className="small muted">Participar é opcional. Membros têm 20% de desconto na arquibancada, acesso a caravanas e festas nas arquibancadas e ganham mais reputação. Mensalidade: R$ 45. (Torcida fictícia/simulada.)</p>
-        <div className="row wrap">
-          {g.fan.torcidaMember ? <button className="btn danger" onClick={() => run((s) => leaveTorcida(s))}>Sair da torcida</button> : <button className="btn primary" onClick={() => run((s) => joinTorcida(s))}>Entrar (adesão R$ 100)</button>}
-          <button className="btn" onClick={() => run((s) => goMeet(s, 'torcida'))}>📣 Ir a um encontro de torcedores (3h)</button>
-        </div>
-      </Card>
+      <TorcidaScreen />
       <Card title="Integrantes que você conhece">
         {members.length === 0 && <Empty>Vá a encontros de torcedores e ao estádio para conhecer integrantes.</Empty>}
         {members.map((p) => <div key={p.id} className="list-item"><PersonAvatar p={p} size="sm" /><span className="grow small">{p.name}</span><span className="tiny muted">afinidade {Math.round(p.affinity)}</span></div>)}
