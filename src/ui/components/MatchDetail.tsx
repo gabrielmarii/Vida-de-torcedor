@@ -15,7 +15,7 @@ export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose
   const log = g.matchLog.find((e) => e.fixtureId === f.id);
   return (
     <Modal title={compLabel(f)} onClose={onClose}>
-      <div className="center"><CompMark comp={f.comp} name={compLabel(f).split(' • ')[0]} height={34} /></div>
+      <div className="center"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={34} /></div>
       <div className="match">
         <div><Crest clubId={f.home} size={60} /><div className="team-name">{clubById(f.home).name}</div></div>
         <div className="score">{f.played ? `${f.hg} x ${f.ag}` : 'x'}{f.pens && <div className="small muted">pên. {f.pens[0]} x {f.pens[1]}</div>}</div>

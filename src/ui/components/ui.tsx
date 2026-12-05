@@ -162,8 +162,8 @@ export function BrandMark({ kind, id, name, height = 22, fallback, className = '
 }
 
 /** Logo da competição (Brasileirão, Copa do Brasil, Libertadores...). Sem logo: `fallback`. */
-export function CompMark({ comp, name, height = 22, fallback, className = '' }: { comp: string; name: string; height?: number; fallback?: ReactNode; className?: string }) {
-  return <BrandMark kind="comp" id={comp} name={name} height={height} fallback={fallback} className={`comp-plate ${className}`} />;
+export function CompMark({ comp, group, name, height = 22, fallback, className = '' }: { comp: string; group?: string; name: string; height?: number; fallback?: ReactNode; className?: string }) {
+  return <BrandMark kind="comp" id={comp === 'estadual' ? `estadual-${(group ?? '').toLowerCase()}` : comp} name={name} height={height} fallback={fallback} className={`comp-plate ${className}`} />;
 }
 
 /** Há logo real para esta empresa/emissora? */

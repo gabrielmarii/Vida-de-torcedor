@@ -31,10 +31,12 @@ describe('logos reais', () => {
     expect(n.air + n.bus).toBe(AIRLINES.length + BUS_COMPANIES.length - NO_BRAND_LOGO.length);
   });
 
-  it('competições nacionais, continentais e da FIFA têm logo (estaduais ainda não)', () => {
+  it('competições nacionais, continentais e da FIFA têm logo (estaduais: só o Paulistão)', () => {
     for (const c of ['brasileirao', 'serie-b', 'copa', 'libertadores', 'sulamericana', 'intercontinental', 'mundial']) expect(compLogo(c), c).toBeTruthy();
+    expect(compLogo('estadual', 'SP')).toBeTruthy();
+    expect(compLogo('estadual', 'RJ')).toBeUndefined();
     expect(compLogo('estadual')).toBeUndefined();
-    expect(logoCount().comp).toBe(7);
+    expect(logoCount().comp).toBe(8);
   });
 
   it('sem logo, cai no estilizado (undefined)', () => {

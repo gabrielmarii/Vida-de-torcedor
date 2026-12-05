@@ -41,8 +41,9 @@ const TV_FILE: Record<string, string> = {
   DAZN: 'dazn',
 };
 
-/** Logo da competição (id = Fixture.comp: brasileirao, serie-b, copa, libertadores...). Estaduais ainda sem logo. */
-export const compLogo = (comp: string): string | undefined => glob.comp[comp];
+/** Logo da competição (id = Fixture.comp: brasileirao, serie-b, copa, libertadores...). Estaduais: passe a UF em `group` (só o Paulistão tem logo). */
+export const compLogo = (comp: string, group?: string): string | undefined =>
+  comp === 'estadual' ? (group ? glob.comp[`estadual-${group.toLowerCase()}`] : undefined) : glob.comp[comp];
 
 /** Escudo real do clube (URL) ou undefined para usar o estilizado. */
 export const clubLogo = (clubId: string): string | undefined => glob.clubs[clubId];

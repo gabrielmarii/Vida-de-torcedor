@@ -93,7 +93,7 @@ function Fixtures() {
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
-                <div className="tiny muted"><CompMark comp={f.comp} name={compLabel(f).split(' • ')[0]} height={16} /> {compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
+                <div className="tiny muted"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={16} /> {compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
               </div>
               {ticket && <span title="ingresso">🎟️</span>}
               {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
@@ -172,7 +172,7 @@ function Estadual() {
   const champ = games.find((f) => f.stage === 'Final' && f.played);
   return (
     <div className="stack">
-      <Card title={`${estadualName(uf)} ${g.league.season}`} icon={<Trophy size={20} />} aside={
+      <Card title={<><CompMark comp="estadual" group={uf} name={estadualName(uf)} height={40} fallback={<Trophy size={20} />} />{`${estadualName(uf)} ${g.league.season}`}</>} aside={
         <select className="input" style={{ width: 'auto' }} value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estadual">
           {ufs.map((u) => <option key={u} value={u}>{estadualName(u)} ({u})</option>)}
         </select>}>

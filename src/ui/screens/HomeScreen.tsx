@@ -169,7 +169,7 @@ function NextMatchCard() {
     <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
       <div className="match">
         <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-        <div className="vs"><CompMark comp={f.comp} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+        <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
         <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
       </div>
       <hr className="sep" />

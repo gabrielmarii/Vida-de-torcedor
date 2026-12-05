@@ -70,7 +70,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
       <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
-          <CompMark comp={f.comp} name={compLabel(f).split(' • ')[0]} height={20} />
+          <CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={20} />
           <span className="tiny muted grow ellipsis">{compLabel(f)} • {venueOf(f).stadium}</span>
           <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
         </div>

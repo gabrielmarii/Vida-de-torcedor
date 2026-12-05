@@ -5,7 +5,7 @@ ficam em `src/assets/logos/` e são registrados em `src/ui/logos.ts`.
 
 - `clubs/<id do clube>.svg|webp` — id igual ao de `src/data/clubs.ts` e `src/data/world.ts`.
 - `tv/<arquivo>.svg|webp` — nome da transmissão → arquivo em `TV_FILE` (logos.ts).
-- `comp/<Fixture.comp>.webp` — brasileirao, serie-b, copa, libertadores, sulamericana, intercontinental, mundial (componente `CompMark`).
+- `comp/<Fixture.comp>.webp` — brasileirao, serie-b, copa, libertadores, sulamericana, intercontinental, mundial e `estadual-<uf>` (hoje só `estadual-sp`, Paulistão); componente `CompMark`.
 - `air/`, `bus/`, `car/` — id da empresa em `companies.ts` / `rentals.ts`.
 
 Componentes: `Crest` (escudo) e `BrandMark` (logo em plaquinha clara), em
@@ -40,14 +40,14 @@ vieram de repositórios públicos do GitHub, conferidos um a um visualmente:
 - Viações: github.com/gustavohbz/CRUD_MVC_Viacoes (`src/public/media/Viacoes/`);
   Greyhound de github.com/detain/svg-logos.
 
-- Competições: Brasileirão, Copa do Brasil, Libertadores e Mundial de Clubes enviados pelo usuário (PNG, convertidos para WebP); Série B, Sul-Americana e Intercontinental de github.com/JoseArroyave/football-logos.
+- Competições: Brasileirão, Copa do Brasil, Libertadores, Mundial de Clubes e Paulistão enviados pelo usuário (PNG, convertidos para WebP); Série B, Sul-Americana e Intercontinental de github.com/JoseArroyave/football-logos.
 
 ## Ficaram de fora (usam o estilizado)
 
 - Fluminense de Feira — o arquivo encontrado não era confiável.
 - SKY Airline, Transpen, Crucero del Norte, Pluma, EGA — sem arquivo de boa
   qualidade.
-- Estaduais (Paulistão, Carioca...) — sem logo ainda.
+- Estaduais além do Paulistão (Carioca, Mineiro...) — sem logo ainda.
 - Band — o jogo ainda não tem jogos na Band; não foi incluída.
 
 Para adicionar um logo: coloque o arquivo com o id certo na pasta da categoria
