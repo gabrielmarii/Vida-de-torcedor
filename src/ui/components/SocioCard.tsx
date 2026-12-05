@@ -8,7 +8,7 @@ import '../socio.css';
 const hashStr = (str: string) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return h; };
 
 /** Código de leitura da catraca (padrão fixo gerado a partir do número). */
-function Code({ seed }: { seed: string }) {
+export function Code({ seed }: { seed: string }) {
   const n = 17;
   let h = hashStr(seed);
   const cells: [number, number][] = [];

@@ -509,6 +509,8 @@ export interface TransportOption {
   distanceKm: number;
   /** viagem de carro feita com um carro alugado */
   rentalId?: string;
+  /** caravana oficial de uma torcida organizada (só filiados embarcam) */
+  orgId?: string;
 }
 
 export interface TravelBooking {
@@ -678,6 +680,30 @@ export interface GameState {
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
   income?: IncomeState;
+  /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
+  torcida?: TorcidaMembership | null;
+}
+
+// ---------- Torcida organizada ----------
+
+export type TorcidaAla = 'arquibancada' | 'bateria' | 'bandeirao' | 'mosaico';
+
+export interface TorcidaMembership {
+  orgId: string;
+  clubId: string;
+  number: string;
+  since: number;
+  /** pontos de presença: jogos, caravanas, ensaios, mosaicos e ações sociais */
+  presence: number;
+  ala: TorcidaAla;
+  caravans: number;
+  games: number;
+  /** eventos da agenda já cumpridos (ids) */
+  attended: string[];
+  /** jogos em que você ajudou a montar o mosaico (ids de partida) */
+  mosaics: string[];
+  /** maior patente já alcançada (para avisar ao subir) */
+  rank: number;
 }
 
 // ---------- Alimentação ----------

@@ -246,12 +246,16 @@ const AMBIENT: Record<MatchLogEntry['how'], { base: string[]; win: string[]; los
 };
 
 /** Frase de ambiente: muda a cada poucos minutos e reage ao placar. */
-export function ambientLine(f: Fixture, how: MatchLogEntry['how'], myClub: string, now: number, score: [number, number]) {
+export function ambientLine(f: Fixture, how: MatchLogEntry['how'], myClub: string, now: number, score: [number, number], torcida?: string) {
   const e = Math.floor((now - f.kickoff) / MIN / 4);
   const mySide = f.home === myClub ? 0 : 1;
   const diff = score[mySide] - score[1 - mySide];
   const pool = AMBIENT[how] ?? AMBIENT.tv;
   const rng = createRng(hashSeed('amb', f.id, e));
+  if (how === 'estadio' && torcida && rng.chance(0.3)) {
+    const own = [`A bateria da ${torcida} não para e a arquibancada responde.`, `Bandeirões da ${torcida} sobem e descem no ritmo do canto.`, `Você puxa o canto ao lado do pessoal da ${torcida}.`, `Faixas da ${torcida} cobrem a grade do setor.`];
+    return own[Math.floor(rng.next() * own.length)];
+  }
   const list = diff > 0 && rng.chance(0.5) ? pool.win : diff < 0 && rng.chance(0.5) ? pool.lose : pool.base;
   return list[Math.floor(rng.next() * list.length)];
 }

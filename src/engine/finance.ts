@@ -1,5 +1,6 @@
 import { clubById } from '../data/clubs';
 import { planById, planPrice } from './socio';
+import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
 import { COURSES } from '../data/jobs';
 import { DAY, dateParts, fmtDate, mk } from './time';
@@ -170,7 +171,9 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
   }
   const kids = s.people.filter((p) => p.role === 'filho').length;
   if (kids) list.push({ kind: 'filhos', name: `Despesas com filhos (${kids})`, amount: 850 * kids });
-  if (s.fan.torcidaMember) list.push({ kind: 'torcida', name: 'Mensalidade da torcida organizada', amount: 45 });
+  const org = s.torcida ? torcidaById(s.torcida.orgId) : undefined;
+  if (org) list.push({ kind: 'torcida', name: `Mensalidade — ${org.name}`, amount: org.monthly });
+  else if (s.fan.torcidaMember) list.push({ kind: 'torcida', name: 'Mensalidade da torcida organizada', amount: 45 });
   if (s.socio) list.push({ kind: 'socio', name: `Sócio-torcedor ${clubById(s.socio.clubId).short} — plano ${planById(s.socio.plan).name}`, amount: planPrice(s, s.socio.plan, s.socio.clubId) });
   return list;
 }
@@ -189,7 +192,7 @@ export function payBill(s: GameState, billId: string, method: PayMethod = { type
   const b = s.finance.bills.find((x) => x.id === billId);
   if (!b || b.paid) return { ok: false, error: 'Conta não encontrada.' };
   const total = b.amount + b.fine;
-  const res = charge(s, total, b.kind === 'aluguel' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : 'contas', b.name, method);
+  const res = charge(s, total, b.kind === 'aluguel' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' || b.kind === 'torcida' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : 'contas', b.name, method);
   if (res.ok) {
     b.paid = true;
     if (b.overdueDays === 0) s.finance.creditScore = clamp(s.finance.creditScore + 2, 0, 1000);

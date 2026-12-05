@@ -13,8 +13,10 @@ import { CONTINENTAL, CONT_IDS, estadualOf } from '../../data/competitions';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { blockAllowed, blockPrice, buyTicket, salesOpen, salesOpenAt, sectorsFor, watchAtBar } from '../../engine/actions';
+import { torcidaTicketOff } from '../../engine/torcida';
 import { presaleDays, socioTicketDiscount } from '../../engine/socio';
 import { SocioScreen } from './SocioScreen';
+import { TorcidaScreen } from './TorcidaScreen';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
@@ -26,7 +28,7 @@ import { shortName } from '../../engine/people';
 import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
 import { LAST_REAL_FINAL } from '../../data/finals';
 
-type Sub = 'jogos' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -43,12 +45,13 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'decisoes', label: 'Decisões' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'torcida', label: 'Torcida' }, { id: 'decisoes', label: 'Decisões' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
       {sub === 'socio' && <SocioScreen />}
+      {sub === 'torcida' && <TorcidaScreen />}
       {sub === 'decisoes' && <Decisions />}
       {sub === 'tabela' && <Table />}
       {sub === 'estadual' && <Estadual />}
@@ -657,7 +660,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
           <>
             <div className="option-card on">
               <div className="row between"><b>{block.name}</b><b className="gold">{brl(price)} / lugar</b></div>
-              <div className="tiny muted">{sectorLabel(block.type)} • {block.level} • {states[block.id].free} de {states[block.id].total} lugares livres{block.type === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
+              <div className="tiny muted">{sectorLabel(block.type)} • {block.level} • {states[block.id].free} de {states[block.id].total} lugares livres{block.type === 'arquibancada' && g.torcida && torcidaTicketOff(g) > 0 ? ` • ${Math.round(torcidaTicketOff(g) * 100)}% off da torcida` : ''}</div>
             </div>
             <div className="field"><label>2. Quantos ingressos?</label>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, FastForward } from 'lucide-react';
 import { useGame, type Speed } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
+import { torcidaById } from '../../data/torcidas';
 import { FIRST_HALF_END, FULL_TIME, MATCH_END, SECOND_HALF_START, ambientLine, liveFixture, liveView, type LiveView } from '../../engine/live';
 import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
@@ -58,7 +59,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const away = clubById(f.away);
   const flash = useGoalFlash(v, f, my);
   const mySide = f.home === my ? 0 : 1;
-  const ambient = ambientLine(f, how, my, now, v.score);
+  const ambient = ambientLine(f, how, my, now, v.score, g.torcida && f.home === my ? torcidaById(g.torcida.orgId)?.short : undefined);
   const phaseSkip = v.clock.phase === '1T' ? { t: f.kickoff + FIRST_HALF_END * MIN, l: 'Intervalo' } : v.clock.phase === 'INT' ? { t: f.kickoff + SECOND_HALF_START * MIN, l: '2º tempo' } : v.clock.phase === '2T' ? { t: f.kickoff + MATCH_END * MIN, l: 'Fim de jogo' } : null;
   const result = finished ? (v.score[mySide] > v.score[1 - mySide] || (f.pens && f.pens[mySide] > f.pens[1 - mySide]) ? 'V' : v.score[mySide] === v.score[1 - mySide] && !f.pens ? 'E' : 'D') : null;
 

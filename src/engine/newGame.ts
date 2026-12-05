@@ -131,6 +131,7 @@ export function createGame(input: NewGameInput): GameState {
     tourism: { visits: [] },
     rentals: [],
     socio: null,
+    torcida: null,
     memories: [],
   };
   initFamily(s);
