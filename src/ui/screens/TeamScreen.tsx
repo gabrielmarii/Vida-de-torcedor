@@ -375,12 +375,15 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
           <div className="tiny muted" style={{ marginBottom: 6 }}>{away ? 'Jogo fora de casa: só o setor visitante (verde) e as cadeiras estão liberados para você.' : 'Toque num setor colorido. Setores escuros com ✕ estão esgotados.'}</div>
           <StadiumMap layout={layout} states={states} selected={blockId} onSelect={(b) => pickBlock(b.id)} />
           <div className="sector-legend">
-            {sectors.map((x) => (
-              <span key={x.id}><i style={{ background: SECTOR_COLORS[x.id] }} />{x.name} <b className="gold">a partir de {brl(Math.round(x.price * 0.9))}</b></span>
-            ))}
+            {sectors.map((x) => {
+              const prices = layout.blocks.filter((b) => b.type === x.id).map((b) => blockPrice(g, f, b));
+              if (!prices.length) return null;
+              return <span key={x.id}><i style={{ background: SECTOR_COLORS[x.id] }} />{x.name} <b className="gold">a partir de {brl(Math.min(...prices))}</b></span>;
+            })}
             <span><i style={{ background: '#3a2a2e' }} />Esgotado</span>
             <span><i style={{ background: SECTOR_COLORS[away ? 'arquibancada' : 'visitante'], opacity: 0.25 }} />{away ? 'Torcida da casa' : 'Torcida visitante'}</span>
           </div>
+          <div className="tiny muted stadium-note">🏟️ {clubById(f.home).stadium} • capacidade {clubById(f.home).capacity.toLocaleString('pt-BR')}{layout.def.note ? ` • ${layout.def.note}` : ''}{layout.def.aprox ? ' • Desenho aproximado.' : ''}</div>
           {!anyOpen && <Notice tone="bad">Ingressos esgotados para esta partida. 😢</Notice>}
         </div>
 
@@ -388,7 +391,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
           <>
             <div className="option-card on">
               <div className="row between"><b>{block.name}</b><b className="gold">{brl(price)} / lugar</b></div>
-              <div className="tiny muted">{sectorLabel(block.type)} • {block.ring === 1 ? 'anel inferior' : 'anel superior'} • {states[block.id].free} de {states[block.id].total} lugares livres{block.type === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
+              <div className="tiny muted">{sectorLabel(block.type)} • {block.level} • {states[block.id].free} de {states[block.id].total} lugares livres{block.type === 'arquibancada' && g.fan.torcidaMember ? ' • 20% off da torcida' : ''}</div>
             </div>
             <div className="field"><label>2. Quantos ingressos?</label>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
