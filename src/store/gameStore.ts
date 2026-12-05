@@ -7,6 +7,7 @@ import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
+import { ensureCompetitions } from '../engine/league';
 import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
@@ -170,6 +171,7 @@ export function loadGame(): GameState | null {
     ensurePhone(g); // saves antigos ganham o celular sem perder o progresso
     ensureTourism(g);
     ensureRentals(g);
+    ensureCompetitions(g);
     ensureSocio(g);
     ensureMemories(g);
     return g;
@@ -200,6 +202,7 @@ export function importSave(json: string): boolean {
     ensurePhone(g);
     ensureTourism(g);
     ensureRentals(g);
+    ensureCompetitions(g);
     ensureSocio(g);
     ensureMemories(g);
     useGame.getState().setGame(g);

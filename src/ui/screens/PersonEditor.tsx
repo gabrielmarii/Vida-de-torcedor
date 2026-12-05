@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
-import { CLUBS } from '../../data/clubs';
+import { CLUBS, SERIE_B_CLUBS } from '../../data/clubs';
 import { CITIES } from '../../data/cities';
 import { TRAITS } from '../../data/names';
 import { AVATAR_EMOJIS, EDITABLE_ROLES, genderForRole, roleLabel } from '../../engine/people';
@@ -28,7 +28,7 @@ export function PersonEditor({ id, initialRole, onClose, onSaved }: { id?: strin
   const locked = current?.role === 'parceiro' || current?.role === 'filho';
   const roles: PersonRole[] = locked ? [current!.role] : EDITABLE_ROLES;
   const cities = useMemo(() => [...CITIES].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), []);
-  const clubs = useMemo(() => [...CLUBS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), []);
+  const clubs = useMemo(() => [...CLUBS, ...SERIE_B_CLUBS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), []);
   const traits = TRAITS.includes(f.trait) ? TRAITS : [f.trait, ...TRAITS];
   const gender = genderForRole(f.role, f.gender);
   const age = ageAt(f.birth, g.now);

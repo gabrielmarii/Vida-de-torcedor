@@ -5,10 +5,10 @@ import { cityById } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { housingById } from '../data/lifestyle';
 import { jobDef } from '../data/jobs';
-import { addXp, checkAchievements } from './achievements';
+import { addXp, checkAchievements, unlock } from './achievements';
 import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
 import { charge, energyCut, financeDaily } from './finance';
-import { addNews, closeSeason, dailyTransfers, isClassic, isFinal, matchWinner, maybeCoachChange, progressCup, simulateFixture } from './league';
+import { addNews, closeSeason, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
 import { STADIUM_BASE_MIN, urbanCost } from './travel';
@@ -348,12 +348,19 @@ function onFullTime(s: GameState, f: Fixture) {
   } else if (how === 'radio') {
     addXp(s, 3);
   }
-  const title = result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : final ? 'É CAMPEÃO! 🏆' : 'Vitória! ⚽') : result === 'D' ? (final ? 'Vice... perdemos a final 💔' : classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
-  notify(s, title, `${score} — ${f.comp === 'copa' ? `Copa (${f.stage})` : `Brasileirão, rodada ${f.round}`}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
+  // mata-mata: quem passa (pênaltis e agregado contam)
+  const advances = f.stage ? tieWinner(L, f) : null;
+  const champ = final && advances === my;
+  const title = champ ? `É CAMPEÃO DO ${compName(f).toUpperCase()}! 🏆` : final && advances ? 'Vice... perdemos a final 💔'
+    : f.leg === 2 && advances === my ? 'Classificado! 🙌' : f.leg === 2 && advances ? 'Eliminado 💔'
+    : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
+  notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${clubById(f.home).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
-  if (final && result === 'V') {
-    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título da Copa ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
+  if (champ) {
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título do ${compName(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
+    if (f.comp === 'estadual') unlock(s, 'campeao-estadual');
+    n.happiness = clamp(n.happiness + 10);
   }
   if (L.boardApproval[my] < 30 && maybeCoachChange(s, my)) {
     notify(s, 'Troca de treinador', `${clubById(my).name} anunciou ${L.coaches[my]} como novo técnico.`, 'jogo');
@@ -429,19 +436,19 @@ function daily(s: GameState) {
     s.fan.passion = clamp(s.fan.passion + 2);
     notify(s, 'Reforço! ✍️', `Seu time anunciou ${tr.signing.name} (${tr.signing.pos}, overall ${tr.signing.overall}).`, 'jogo');
   }
-  progressCup(s);
+  progressCompetitions(s);
   const L = s.league;
-  const leagueLeft = L.fixtures.some((f) => f.comp === 'brasileirao' && !f.played);
-  const cupLeft = L.fixtures.some((f) => f.comp === 'copa' && !f.played);
-  if (!leagueLeft && !cupLeft && !L.seasonClosed) {
+  if (!L.fixtures.some((f) => !f.played) && !L.seasonClosed) {
     const ids = new Set(L.fixtures.map((f) => f.id));
     const followed = s.matchLog.filter((e) => ids.has(e.fixtureId) && (e.how === 'estadio' || e.how === 'tv' || e.how === 'bar')).length;
     const attended = s.matchLog.filter((e) => ids.has(e.fixtureId) && e.how === 'estadio').length;
     if (followed >= 30) s.fan.seasonsFollowed += 1;
     const prevSeason = L.season;
-    closeSeason(s, attended);
+    const wasA = divisionsOf(L).a.includes(s.character.clubId);
+    const res = closeSeason(s, attended);
+    seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
-    if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, champion: rec.champion === s.character.clubId, cup: rec.cupChampion === s.character.clubId, attended, followed });
+    if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
     if (followed >= 30) {
       s.achievements['temporada-completa'] ??= s.now;
       addXp(s, 300);
@@ -466,6 +473,35 @@ function daily(s: GameState) {
   // limpeza de contadores antigos
   for (const k of Object.keys(s.counters)) if (k.startsWith('dormiu-mal-') || k.startsWith('saude-')) if (k.slice(-10) < dayKey(s.now - 5 * DAY)) delete s.counters[k];
   checkAchievements(s);
+}
+
+/** Rebaixamento, acesso e título mexem com a vida do torcedor. */
+function seasonVerdict(s: GameState, wasA: boolean, relegated: string[], promoted: string[], champion: string) {
+  const my = s.character.clubId;
+  const club = clubById(my).name;
+  const n = s.needs;
+  const k = s.character.personality === 'fanatico' ? 1.4 : s.character.personality === 'racional' ? 0.7 : 1;
+  if (champion === my) {
+    n.happiness = clamp(n.happiness + 30 * k);
+    unlock(s, 'campeao-brasileiro');
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Pôster: ${club} campeão brasileiro`, category: 'historico', acquiredAt: s.now, note: `Temporada ${s.league.season - 1}`, displayed: true, value: 200 });
+    notify(s, 'CAMPEÃO BRASILEIRO! 🏆', `O ${club} é campeão brasileiro! A cidade inteira vai para a rua.`, 'sucesso');
+  }
+  if (wasA && relegated.includes(my)) {
+    n.happiness = clamp(n.happiness - 25 * k);
+    n.stress = clamp(n.stress + 15 * k);
+    s.fan.passion = clamp(s.fan.passion + 3);
+    unlock(s, 'rebaixado');
+    notify(s, 'Rebaixado... 💔', `O ${club} caiu para a Série B. Ano que vem é Série B: viagens para cidades novas e jogos de sexta a segunda. Quem é torcedor de verdade fica.`, 'perigo');
+    pushEvent(s, { title: 'O time caiu 💔', emoji: '😢', body: `${club} rebaixado para a Série B. Os amigos rivais não vão perdoar. Como você reage?`, options: [{ label: 'Apoiar mais ainda', action: 'ok' }] });
+  } else if (!wasA && promoted.includes(my)) {
+    n.happiness = clamp(n.happiness + 25 * k);
+    n.stress = clamp(n.stress - 10);
+    s.fan.passion = clamp(s.fan.passion + 5);
+    unlock(s, 'acesso');
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Faixa do acesso: ${club} de volta à Série A`, category: 'historico', acquiredAt: s.now, note: `Temporada ${s.league.season - 1}`, displayed: true, value: 120 });
+    notify(s, 'ACESSO! 🎉', `O ${club} voltou para a Série A!`, 'sucesso');
+  }
 }
 
 // ---------- Avanço do tempo ----------

@@ -38,7 +38,7 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   const base = 55 + (clubById(f.home).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
-  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.comp === 'copa' ? 1.3 : 1);
+  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.comp === 'copa' || f.leg ? 1.3 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
   const discount = s.fan.torcidaMember && sector === 'arquibancada' ? 0.8 : 1;
   return Math.round(base * mult * sec.mult * discount);

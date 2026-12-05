@@ -4,6 +4,7 @@
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { birthdaysOn } from './social';
+import { compLabel } from './league';
 import { DAY, HOUR, MIN, dayKey, holidayOn, overlaps, startOfDay } from './time';
 import type { GameState } from './types';
 import { overtimeWindow, shiftsBetween } from './work';
@@ -52,7 +53,7 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
       id: 'f-' + f.id,
       kind: hasTicket ? 'jogo-ingresso' : 'jogo',
       title: `${clubById(f.home).short} x ${clubById(f.away).short}${f.played ? ` (${f.hg}x${f.ag})` : ''}`,
-      subtitle: `${f.comp === 'copa' ? `Copa • ${f.stage}` : `Brasileirão • R${f.round}`} • ${clubById(f.home).stadium}${hasTicket ? ' • 🎟️ ingresso' : ''}`,
+      subtitle: `${compLabel(f, true)} • ${clubById(f.home).stadium}${hasTicket ? ' • 🎟️ ingresso' : ''}`,
       start: f.kickoff,
       end: f.kickoff + 2 * HOUR,
       blocking: hasTicket,

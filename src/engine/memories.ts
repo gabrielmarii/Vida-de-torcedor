@@ -19,6 +19,7 @@ const CAT_FOR: Record<string, MemoryCategory> = {
   'primeiro-jogo': 'estadio', 'primeiro-classico': 'estadio', 'primeira-final': 'estadio', 'jogo-fora': 'viagem', '10-jogos': 'estadio', '100-jogos': 'estadio',
   '5-estadios': 'estadio', '10-estadios': 'estadio', 'primeira-viagem': 'viagem', 'primeira-caravana': 'viagem', 'primeira-camisa': 'colecao', colecionador: 'colecao',
   torcida: 'clube', 'temporada-completa': 'temporada',
+  'campeao-estadual': 'titulo', 'campeao-brasileiro': 'titulo', acesso: 'titulo', rebaixado: 'temporada',
 };
 
 const MOMENT_KIND: Record<MemoryCategory, MomentKind> = { estadio: 'estadio', viagem: 'viagem', titulo: 'estadio', colecao: 'colecao', clube: 'selfie', temporada: 'resenha', conquista: 'resenha' };
@@ -75,7 +76,8 @@ export function memoryFromAchievement(s: GameState, id: string) {
   recordMemory(s, { key: id, category: CAT_FOR[id] ?? (id.includes('turista') || id.includes('passeio') || id === 'cidade-completa' || id === 'gastronomo' || id === 'lembrancas-10' ? 'viagem' : 'conquista'), title: a.name, desc: a.desc, place: cityById(s.location.cityId).name, art: a.emoji, hue: clubHue(s), details: [{ label: 'Conquista', value: `${a.name} (+${a.xp} XP)` }], silent: true });
 }
 
-const compLabel = (f: Fixture) => (f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : `Brasileirão, rodada ${f.round}`);
+const compLabel = (f: Fixture) =>
+  f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
 
 /** Jogo assistido no estádio: primeiro jogo, clássico, final, título, estádio novo, marcos. */
 export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', newStadium: boolean) {
@@ -110,7 +112,7 @@ export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E
   if (result === 'V') recordMemory(s, { ...base, key: 'primeira-vitoria', category: 'estadio', art: '🙌', title: 'Primeira vitória no estádio', desc: `Ver o time vencer de perto: ${score}.` });
   if (isFinal(f) && result === 'V') {
     const first = !hasMemory(s, 'primeiro-titulo');
-    recordMemory(s, { ...base, key: first ? 'primeiro-titulo' : `titulo:${f.id}`, category: 'titulo', art: '🏆', title: first ? 'Primeiro título presenciado' : `Campeão da Copa ${s.league.season}`, desc: `É CAMPEÃO! Você viu a taça ser levantada no ${place} depois de ${score}.` });
+    recordMemory(s, { ...base, key: first ? 'primeiro-titulo' : `titulo:${f.id}`, category: 'titulo', art: '🏆', title: first ? 'Primeiro título presenciado' : `Campeão ${f.comp === 'estadual' ? 'estadual' : 'da Copa'} ${s.league.season}`, desc: `É CAMPEÃO! Você viu a taça ser levantada no ${place} depois de ${score}.` });
   }
   if (newStadium && fan.gamesAttended > 1) recordMemory(s, { ...base, key: `estadio:${place}`, category: 'estadio', art: '📍', title: `Estádio novo: ${place}`, desc: `Mais um estádio na coleção (${fan.stadiums.length}º). Jogo: ${score}.` });
   for (const n of [10, 50, 100]) {
@@ -149,16 +151,17 @@ export function memoryOnShirt(s: GameState, name: string, price: number, how: st
 }
 
 /** Encerramento de temporada marcante (título do clube, muitos jogos ou temporada inteira acompanhada). */
-export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; champion: boolean; cup: boolean; attended: number; followed: number }) {
+export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; division: 'A' | 'B'; champion: boolean; cup: boolean; estadual: boolean; promoted: boolean; relegated: boolean; attended: number; followed: number }) {
   const club = clubById(s.character.clubId);
-  if (!info.champion && !info.cup && info.attended < 10 && info.followed < 30) return;
-  const titles = [info.champion && `Brasileirão ${season}`, info.cup && `Copa ${season}`].filter(Boolean).join(' e ');
+  if (!info.champion && !info.cup && !info.estadual && !info.promoted && !info.relegated && info.attended < 10 && info.followed < 30) return;
+  const titles = [info.champion && `${info.division === 'B' ? 'Série B' : 'Brasileirão'} ${season}`, info.cup && `Copa ${season}`, info.estadual && `Estadual ${season}`].filter(Boolean).join(', ');
+  const extra = info.promoted ? ' Ainda veio o acesso para a Série A!' : info.relegated ? ' O time caiu para a Série B, mas você seguiu junto.' : '';
   recordMemory(s, {
-    key: `temporada:${season}`, category: titles ? 'titulo' : 'temporada', art: titles ? '🏆' : '📅', hue: clubHue(s), place: club.stadium,
-    title: titles ? `Temporada histórica ${season}: campeão!` : `Temporada ${season} acompanhada de perto`,
-    desc: titles ? `O ${club.name} conquistou ${titles} e você acompanhou tudo.` : `Você acompanhou ${info.followed} jogos e foi a ${info.attended} no estádio.`,
+    key: `temporada:${season}`, category: titles || info.promoted ? 'titulo' : 'temporada', art: titles ? '🏆' : info.promoted ? '🎉' : info.relegated ? '💔' : '📅', hue: clubHue(s), place: club.stadium,
+    title: titles ? `Temporada histórica ${season}: campeão!` : info.promoted ? `Temporada ${season}: acesso à Série A!` : info.relegated ? `Temporada ${season}: a queda` : `Temporada ${season} acompanhada de perto`,
+    desc: (titles ? `O ${club.name} conquistou ${titles} e você acompanhou tudo.` : `Você acompanhou ${info.followed} jogos e foi a ${info.attended} no estádio.`) + extra,
     details: [
-      { label: 'Posição no Brasileirão', value: `${info.pos}º (${info.pts} pts)` },
+      { label: `Posição na ${info.division === 'B' ? 'Série B' : 'Série A'}`, value: `${info.pos}º (${info.pts} pts)` },
       { label: 'Jogos acompanhados', value: String(info.followed) },
       { label: 'Jogos no estádio', value: String(info.attended) },
       ...(titles ? [{ label: 'Títulos', value: titles }] : []),

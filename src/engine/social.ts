@@ -1,4 +1,4 @@
-import { CLUBS } from '../data/clubs';
+import { CLUBS, clubById } from '../data/clubs';
 import { FIRST_F, FIRST_M, LAST, PERSON_EMOJI_F, PERSON_EMOJI_M, TRAITS } from '../data/names';
 import { DAY, mk, dateParts } from './time';
 import type { GameState, Person, PersonRole } from './types';
@@ -162,7 +162,7 @@ function validate(s: GameState, f: PersonForm, current?: Person): string | null 
   if (name.length < 2) return 'Escreva o nome da pessoa.';
   if (name.length > 40) return 'Nome muito comprido (máx. 40 letras).';
   if (f.nickname.trim().length > 20) return 'Apelido muito comprido (máx. 20 letras).';
-  if (!CLUBS.some((c) => c.id === f.clubId)) return 'Escolha um time.';
+  if (!clubById(f.clubId)) return 'Escolha um time.';
   if (!cityById(f.cityId)) return 'Escolha uma cidade.';
   if (f.birth > s.now) return 'A data de nascimento está no futuro.';
   const locked = current && (current.role === 'parceiro' || current.role === 'filho');
