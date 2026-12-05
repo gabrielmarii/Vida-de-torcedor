@@ -68,7 +68,7 @@ export function SocioScreen() {
                 <li>{p.ticketOff >= 1 ? 'Seu ingresso grátis' : `${pct(p.ticketOff)} off no seu ingresso`} em casa (até {brl(TICKET_OFF_CAP)})</li>
                 <li>Pré-venda {p.presaleDays} dias antes do público</li>
                 <li>{pct(p.shopOff)} off na loja do clube</li>
-                <li>{p.travelOff ? `${pct(p.travelOff)} off em passagens e caravanas para jogos` : 'Sem desconto em viagens'}</li>
+                <li>{p.travelOff ? `${pct(p.travelOff)} off em passagens, caravanas e hospedagem para jogos (+20% de milhas)` : 'Sem desconto em viagens'}</li>
                 <li>{p.monthPts} pontos por mês</li>
               </ul>
               {m ? (

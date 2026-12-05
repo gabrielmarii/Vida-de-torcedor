@@ -9,7 +9,7 @@ import { addXp, checkAchievements, unlock } from './achievements';
 import { abroadCost, docCheck } from './abroad';
 import { countryOf } from '../data/international';
 import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
-import { charge, energyCut, financeDaily } from './finance';
+import { charge, earn, energyCut, financeDaily } from './finance';
 import { altitudeOnArrive, docsDaily } from './abroad';
 import { addNews, closeSeason, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
@@ -25,6 +25,8 @@ import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
+import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
+import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
 
@@ -136,6 +138,33 @@ function meals(s: GameState, t0: number, t1: number) {
 
 const MODE_NAME = { aviao: 'voo', onibus: 'ônibus', carro: 'viagem de carro', caravana: 'caravana' };
 
+/** Cobra o acesso ao terminal de embarque e sorteia imprevisto no caminho. Devolve um motivo se perdeu a saída. */
+function accessFromStart(s: GameState, b: TravelBooking): string | null {
+  const o = b.option;
+  if (!b.accessFrom || (o.mode !== 'aviao' && o.mode !== 'onibus')) return null;
+  const term = terminalOf(o.mode, o.fromTerminal, o.fromCity);
+  if (!term) return null;
+  const opt = accessOptions(term, o.fromTransferMin ?? o.transferMin).find((x) => x.mode === b.accessFrom);
+  if (!opt) return null;
+  const cost = accessCost(opt, b.passengers);
+  chargeAny(s, cost, 'transporte', `${opt.name} até ${term.name}`);
+  const r = R(s);
+  if (!r.chance(ACCESS_RISK[opt.mode] * (term.size === 3 ? 1.3 : 1))) return null;
+  b.incidents.push(`Imprevisto no caminho (${opt.name})`);
+  const lose = o.mode === 'aviao' ? (b.checkedIn ? 0.15 : 0.45) : 0.3;
+  if (!hasPriority(s, o.company) && r.chance(lose)) return `${opt.name} atrasou muito no caminho para ${term.name}: você chegou depois do fechamento do embarque. Remarque na aba Viagens.`;
+  notify(s, 'Aperto no caminho', `${opt.name} demorou, mas você chegou ao ${term.name} a tempo.`, 'viagem');
+  return null;
+}
+
+function accessToEnd(s: GameState, b: TravelBooking) {
+  const o = b.option;
+  if (!b.accessTo || (o.mode !== 'aviao' && o.mode !== 'onibus')) return;
+  const term = terminalOf(o.mode, o.toTerminal, o.toCity);
+  const opt = term ? accessOptions(term, o.transferMin).find((x) => x.mode === b.accessTo) : undefined;
+  if (term && opt) chargeAny(s, accessCost(opt, b.passengers), 'transporte', `${opt.name}: saída de ${term.name}`);
+}
+
 function departBooking(s: GameState, b: TravelBooking) {
   const o = b.option;
   const r = R(s);
@@ -145,7 +174,9 @@ function departBooking(s: GameState, b: TravelBooking) {
     notify(s, `Você perdeu o ${MODE_NAME[o.mode]}!`, `Você não estava em ${where} no horário de saída (${fmtTime(o.depart)}). Remarque na aba Viagens.`, 'perigo');
     return;
   }
-  if (o.mode === 'aviao' && !b.checkedIn && r.chance(0.35)) {
+  const accessErr = accessFromStart(s, b);
+  if (accessErr) { b.status = 'perdida'; notify(s, `Perdeu o ${MODE_NAME[o.mode]}!`, accessErr, 'perigo'); return; }
+  if (o.mode === 'aviao' && !b.checkedIn && !hasPriority(s, o.company) && r.chance(0.35)) {
     b.status = 'perdida';
     notify(s, 'Perdeu o voo ✈️', 'Sem check-in antecipado, a fila do balcão foi longa e o embarque fechou. Remarque a passagem.', 'perigo');
     return;
@@ -161,9 +192,16 @@ function departBooking(s: GameState, b: TravelBooking) {
     }
     if (r.chance(0.1)) { const g = `${r.pick(['A', 'B', 'C'])}${r.int(1, 30)}`; inc.push(`Mudança de portão: ${b.gate} → ${g}`); b.gate = g; }
     if (r.chance(0.18)) { const d = r.int(20, 150); delay += d; inc.push(`Atraso de ${d} min`); }
-    if (o.legs.length > 1) {
-      const layover = (o.legs[1].depart - o.legs[0].arrive) / MIN;
-      if (delay > layover - 35) { delay += 180; inc.push(`Perda de conexão em ${o.legs[0].to}: realocado no próximo voo (+3h)`); }
+    const conn = connectionInfo(o);
+    if (conn) {
+      const missed = delay > conn.layoverMin - 35 || r.chance(conn.missChance);
+      if (missed) {
+        delay += 180;
+        inc.push(`Perda de conexão em ${o.legs[0].to}: realocado no próximo voo (+3h)`);
+        const meal = 60 * b.passengers;
+        earn(s, meal, 'viagens', `Voucher de alimentação — ${o.company}`);
+        inc.push(`A companhia deu voucher de lanche de ${brl(meal)}`);
+      } else if (conn.level === 'curta') inc.push(`Conexão curta em ${o.legs[0].to}: você correu e pegou o voo por pouco`);
     }
   } else if (o.mode === 'onibus' || o.mode === 'caravana') {
     if (r.chance(0.02)) {
@@ -228,6 +266,8 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     addXp(s, 15);
   }
   memoriesOnArrive(s, b);
+  accessToEnd(s, b);
+  voyageOnArrive(s, b);
   abroadOnArrive(s, b);
   phoneOnArrive(s, b);
   tourismOnArrive(s, b);
@@ -256,7 +296,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
   processRentals(s, t0, t1);
   for (const st of s.stays) {
     if (st.status === 'reservada' && st.checkIn <= t1) st.status = 'ativa';
-    if (st.status === 'ativa' && st.checkOut <= t1) st.status = 'concluida';
+    if (st.status === 'ativa' && st.checkOut <= t1) { st.status = 'concluida'; voyageOnStayDone(s, st.cityId, Math.max(1, Math.round((startOfDay(st.checkOut) - startOfDay(st.checkIn)) / DAY))); }
   }
 }
 
@@ -345,6 +385,7 @@ function onFullTime(s: GameState, f: Fixture) {
     const newStadium = !fan.stadiums.includes(stadium);
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
+    voyageOnStadium(s, f, result);
     if (cityById(clubById(f.home).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
     memoriesOnStadiumGame(s, f, result, newStadium);
@@ -447,6 +488,7 @@ function daily(s: GameState) {
   phoneDaily(s);
   socioDaily(s);
   docsDaily(s);
+  voyageDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
@@ -543,6 +585,7 @@ export function step(s: GameState, dt: number) {
   processMatches(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
+  processPlans(s);
   meals(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;

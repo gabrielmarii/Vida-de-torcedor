@@ -10,6 +10,7 @@ import type { GameState, PendingEvent } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { requestDayOff, shiftOn } from './work';
 import { meetPerson } from './social';
+import { resolveBagEvent } from './voyage';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
   s.pendingEvents.push({ ...e, id: uid(s, 'ev'), t: s.now });
@@ -168,6 +169,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   s.pendingEvents = s.pendingEvents.filter((e) => e.id !== eventId);
   const r = R(s);
   const person = ev.data?.personId ? s.people.find((p) => p.id === ev.data!.personId) : undefined;
+  const bag = resolveBagEvent(s, action, ev.data, startActivity);
+  if (bag !== null) return bag;
   switch (action) {
     case 'doente:medico': {
       const res = charge(s, 180, 'saude', 'Consulta médica');

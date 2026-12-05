@@ -12,6 +12,7 @@ import { ensureDocs } from '../engine/abroad';
 import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
+import { ensureVoyage } from '../engine/voyage';
 
 setAutoFreeze(false);
 
@@ -177,6 +178,7 @@ export function loadGame(): GameState | null {
     ensureDocs(g);
     ensureSocio(g);
     ensureMemories(g);
+    ensureVoyage(g);
     return g;
   } catch {
     return null;
@@ -210,6 +212,7 @@ export function importSave(json: string): boolean {
     ensureDocs(g);
     ensureSocio(g);
     ensureMemories(g);
+    ensureVoyage(g);
     useGame.getState().setGame(g);
     saveNow();
     return true;
