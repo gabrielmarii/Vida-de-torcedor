@@ -45,13 +45,13 @@ export const stayAt = (s: GameState, cityId: string, t: number) =>
 
 export type Status = 'transito' | 'atividade' | 'trabalho' | 'sono' | 'livre';
 
-export function statusAt(s: GameState, t = s.now): { status: Status; absentFromWork: boolean; overtime: boolean } {
+export function statusAt(s: GameState, t = s.now): { status: Status; absentFromWork: boolean; overtime: boolean; bank?: boolean } {
   const work = workWindowAt(s, t);
   const busy = !!s.location.transit || (s.activity && t < s.activity.until);
   const remoteOk = s.job ? jobDef(s.job.defId).remote : false;
   const atWorkCity = s.location.cityId === s.character.homeCityId || remoteOk;
   if (work) {
-    if (!busy && atWorkCity) return { status: 'trabalho', absentFromWork: false, overtime: work.overtime };
+    if (!busy && atWorkCity) return { status: 'trabalho', absentFromWork: false, overtime: work.overtime, bank: work.bank };
     return { status: s.location.transit ? 'transito' : busy ? 'atividade' : 'livre', absentFromWork: true, overtime: work.overtime };
   }
   if (s.location.transit) return { status: 'transito', absentFromWork: false, overtime: false };
@@ -73,8 +73,9 @@ function updateNeeds(s: GameState, dtH: number) {
     n.sleep -= 3.6 * dtH;
     n.stress += def.stress * 1.6 * dtH * (s.character.personality === 'workaholic' ? 0.6 : 1);
     n.satiety -= 4 * dtH;
-    const pay = hourlyRate(job) * dtH * (st.overtime ? 1.5 : 1);
-    s.finance.pendingSalary += pay;
+    // hora extra no banco de horas não é paga agora: vira folga paga depois
+    if (st.bank) job.hourBank = (job.hourBank ?? 0) + dtH;
+    else s.finance.pendingSalary += hourlyRate(job) * dtH * (st.overtime ? 1.5 : 1);
     job.workedToday += dtH;
   } else if (st.status === 'sono') {
     const away = s.location.cityId !== s.character.homeCityId;
