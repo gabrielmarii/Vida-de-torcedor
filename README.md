@@ -2,6 +2,14 @@
 
 Simulador de vida de um torcedor de futebol. Você trabalha, paga contas, cuida da saúde, faz amigos, namora, compra ingressos, viaja de avião, ônibus, carro ou caravana e acompanha seu time do coração por várias temporadas.
 
+## Jogar no navegador
+
+O jogo é publicado automaticamente no GitHub Pages a cada mudança na `main` (workflow `site.yml`):
+
+**https://gabrielmarii.github.io/Vida-de-torcedor/**
+
+O save fica no navegador de cada aparelho (localStorage); para levar o progresso de um aparelho para outro, use exportar/importar save em Perfil > Jogo.
+
 ## Como rodar
 
 ```bash
