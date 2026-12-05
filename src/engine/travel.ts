@@ -2,7 +2,7 @@
 // assentos e incidentes são GERADOS PELO SIMULADOR de forma determinística.
 
 import { AIRLINES, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../data/companies';
-import { cityById, roadKm, haversineKm } from '../data/cities';
+import { cityById, crossesBorder, roadKm, haversineKm } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { createRng, hashSeed } from './rng';
@@ -30,6 +30,11 @@ export const MIN_FLIGHT_KM = 200;
 /** Cidades sem aeroporto próprio: avisa quanto tempo de estrada até o aeroporto. */
 const roadNote = (min: number, city: string) => (min >= 90 ? ` • a ~${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')} de estrada de ${city}` : '');
 
+/** Fila de imigração/aduana na chegada de um voo internacional. */
+export const IMMIGRATION_MIN = 40;
+/** Parada na fronteira (aduana) numa viagem por terra. */
+export const BORDER_MIN = 90;
+
 export function searchFlights(fromCityId: string, toCityId: string, date: number, now: number): TransportOption[] {
   const from = cityById(fromCityId);
   const to = cityById(toCityId);
@@ -39,10 +44,16 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
   if (dist < MIN_FLIGHT_KM) return [];
   const day = startOfDay(date);
   const out: TransportOption[] = [];
+  const intl = from.country !== to.country;
   for (const al of AIRLINES) {
-    const serves = (code: string) => al.serves === 'all' || al.serves.includes(code);
-    const origins = from.airports.filter((a) => serves(a.code));
-    const dests = to.airports.filter((a) => serves(a.code) && !origins.every((o) => o.code === a.code));
+    const domestic = (code: string) => al.serves === 'all' || al.serves.includes(code);
+    // internacional: no Brasil, sai de um portão internacional (direto) ou de
+    // um aeroporto doméstico da mesma companhia (com conexão); fora, só destinos da rota
+    const serves = (code: string, c: typeof from) => intl
+      ? (c.country === 'Brasil' ? domestic(code) || !!al.intl?.gateways.includes(code) : !!al.intl?.dest.includes(code))
+      : c.country === 'Brasil' && domestic(code);
+    const origins = from.airports.filter((a) => serves(a.code, from));
+    const dests = to.airports.filter((a) => serves(a.code, to) && !origins.every((o) => o.code === a.code));
     if (!origins.length || !dests.length) continue;
     const rng = createRng(hashSeed(al.id, fromCityId, toCityId, day));
     const count = rng.int(2, 4);
@@ -50,8 +61,13 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
       const o = rng.pick(origins);
       const d = rng.pick(dests.filter((x) => x.code !== o.code).length ? dests.filter((x) => x.code !== o.code) : dests);
       const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU', 'CXJ', 'JJG'].includes(c);
-      const needsConnection = dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
-      const hub = al.hubs.find((h) => h !== o.code && h !== d.code) ?? null;
+      const brSide = intl ? (from.country === 'Brasil' ? o.code : to.country === 'Brasil' ? d.code : null) : null;
+      const direct = intl ? !brSide || !!al.intl?.gateways.includes(brSide) : false;
+      const needsConnection = intl ? !direct || rng.chance(0.15) : dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
+      const hub = intl && brSide
+        ? (al.intl!.gateways.find((h) => h !== o.code && h !== d.code) ?? al.hubs.find((h) => h !== o.code && h !== d.code) ?? null)
+        : al.hubs.find((h) => h !== o.code && h !== d.code) ?? null;
+      if (intl && !direct && !hub) continue;
       const depMin = r5(rng.int(5 * 60 + 30, 22 * 60));
       const depart = day + depMin * MIN;
       const legs: Leg[] = [];
@@ -70,6 +86,8 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
         const dur = r5(dist / 12.5 + 40);
         legs.push({ from: o.code, to: d.code, depart, arrive: depart + dur * MIN, flight: `${al.code} ${rng.int(1000, 9999)}` });
       }
+      // internacional: tarifa maior, taxa de embarque internacional e fila da imigração na chegada
+      if (intl) price = price * 1.3 + 95;
       if (depMin < 7 * 60 || depMin > 20 * 60) price *= 0.88;
       else if (depMin > 16 * 60 && depMin < 19 * 60) price *= 1.15;
       const taken = Array.from({ length: rng.int(40, 150) }, () => rng.int(1, 174));
@@ -90,7 +108,7 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
         stops: legs.length > 1 ? [`Conexão em ${legs[0].to}`] : [],
         seatsTotal: 174,
         seatsTaken: Array.from(new Set(taken)),
-        transferMin: d.transferMin,
+        transferMin: d.transferMin + (intl ? IMMIGRATION_MIN : 0),
         fromTransferMin: o.transferMin,
         distanceKm: Math.round(dist),
       });
@@ -104,7 +122,8 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
 export function busCompaniesFor(fromCityId: string, toCityId: string) {
   const a = cityById(fromCityId).state;
   const b = cityById(toCityId).state;
-  const list = BUS_COMPANIES.filter((c) => c.states.includes(a) && c.states.includes(b) && (!c.cities || (c.cities.includes(fromCityId) && c.cities.includes(toCityId))));
+  if (crossesBorder(fromCityId, toCityId)) return BUS_COMPANIES.filter((c) => c.intl && c.states.includes(a) && c.states.includes(b));
+  const list = BUS_COMPANIES.filter((c) => !c.intl && c.states.includes(a) && c.states.includes(b) && (!c.cities || (c.cities.includes(fromCityId) && c.cities.includes(toCityId))));
   if (list.length) return list;
   return roadKm(fromCityId, toCityId) <= 3200 ? [BUS_COMPANIES.find((c) => c.id === 'gontijo')!] : [];
 }
@@ -126,10 +145,12 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
       const depMin = r5(rng.int(5 * 60, 23 * 60 + 30));
       const depart = day + depMin * MIN;
       const nStops = Math.floor(km / 280);
-      const dur = r5((km / 68) * 60 + nStops * 25);
+      const border = crossesBorder(fromCityId, toCityId);
+      const dur = r5((km / 68) * 60 + nStops * 25 + (border ? BORDER_MIN : 0));
       const stops = Array.from({ length: Math.min(nStops, 6) }, (_, k) => `Parada de apoio (km ${Math.round(((k + 1) * km) / (nStops + 1))})`);
+      if (border) stops.splice(Math.floor(stops.length / 2), 0, 'Aduana na fronteira (documentos de todos)');
       const taken = Array.from({ length: rng.int(5, cat.seats - 3) }, () => rng.int(1, cat.seats));
-      const price = (22 + km * 0.21) * cat.mult * (0.9 + rng.next() * 0.25) * (advanceMult(now, depart) > 2 ? 1.15 : 1);
+      const price = (22 + km * 0.21) * (border ? 1.25 : 1) * cat.mult * (0.9 + rng.next() * 0.25) * (advanceMult(now, depart) > 2 ? 1.15 : 1);
       out.push({
         id: `B-${co.id}-${day}-${i}`,
         mode: 'onibus',
@@ -158,6 +179,9 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
 
 // ---------- Carro ----------
 
+/** Carta Verde: seguro obrigatório para entrar de carro nos países do Mercosul. */
+export const CARTA_VERDE = 120;
+
 /** Carro usado na viagem: o próprio (padrão) ou um alugado. */
 export interface TripVehicle { name: string; kmPerL: number; rentalId?: string }
 
@@ -169,9 +193,11 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
   const fuel = Math.round(liters * FUEL_PRICE);
   const states = [cityById(fromCityId).state, cityById(toCityId).state];
   const tollRate = states.some((x) => ['SP', 'RJ', 'PR', 'RS'].includes(x)) ? 0.11 : 0.05;
-  const tolls = Math.round(km * tollRate);
+  const border = crossesBorder(fromCityId, toCityId);
+  // fora do Brasil: Carta Verde (seguro obrigatório no Mercosul) e parada na aduana
+  const tolls = Math.round(km * tollRate) + (border ? CARTA_VERDE : 0);
   const stops = Math.floor(km / 250);
-  const dur = r5((km / 82) * 60 + stops * 30);
+  const dur = r5((km / 82) * 60 + stops * 30 + (border ? BORDER_MIN : 0));
   const option: TransportOption = {
     id: `C-${fromCityId}-${toCityId}-${depart}${vehicle?.rentalId ? `-${vehicle.rentalId}` : ''}`,
     mode: 'carro',
@@ -186,7 +212,7 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
     legs: [{ from: cityById(fromCityId).name, to: cityById(toCityId).name, depart, arrive: depart + dur * MIN }],
     price: fuel + tolls,
     category: vehicle?.rentalId ? 'Carro alugado' : 'Carro',
-    stops: Array.from({ length: Math.min(stops, 5) }, (_, k) => `Parada para descanso ${k + 1}`),
+    stops: [...Array.from({ length: Math.min(stops, 5) }, (_, k) => `Parada para descanso ${k + 1}`), ...(border ? ['Aduana na fronteira + Carta Verde'] : [])],
     seatsTotal: 5,
     seatsTaken: [],
     transferMin: 15,

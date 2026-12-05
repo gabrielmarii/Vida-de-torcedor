@@ -46,6 +46,8 @@ export interface FanStats {
   torcidaMember: boolean;
   caravans: number;
   seasonsFollowed: number;
+  /** países visitados fora do país de origem (saves antigos começam vazio) */
+  countries?: string[];
 }
 
 export type TxCategory =
@@ -220,7 +222,8 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual' | 'libertadores' | 'sulamericana';
+export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
   minute: number;
@@ -234,7 +237,7 @@ export interface Fixture {
   comp: Competition;
   round: number;
   stage?: string;
-  /** Estadual: UF do campeonato. */
+  /** Estadual: UF do campeonato. Libertadores/Sul-Americana: letra do grupo. */
   group?: string;
   /** Mata-mata em ida e volta (playoff da Série B). */
   leg?: 1 | 2;
@@ -314,6 +317,10 @@ export interface SeasonRecord {
   promoted?: string[];
   /** Campeões estaduais por UF. */
   estaduais?: Record<string, string>;
+  libertadores?: string | null;
+  sulamericana?: string | null;
+  /** até onde o seu time foi no torneio continental (ex.: "Libertadores • Semifinal") */
+  myContinental?: string;
 }
 
 export interface LeagueState {
@@ -331,6 +338,8 @@ export interface LeagueState {
   seasonClosed: boolean;
   /** Séries A e B da temporada (saves antigos ganham na migração). */
   divisions?: { a: string[]; b: string[] };
+  /** Grupos da Libertadores e da Sul-Americana da temporada (saves antigos ganham em ensureContinental). */
+  continental?: Record<ContinentalComp, { groups: Record<string, string[]> }>;
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';
@@ -529,6 +538,16 @@ export interface GameState {
   socio: SocioMembership | null;
   /** Memórias de Arquibancada: marcos da trajetória do torcedor. */
   memories: StandMemory[];
+  /** RG e passaporte (saves antigos ganham em ensureDocs). */
+  docs?: TravelDocs;
+}
+
+export interface TravelDocs {
+  /** emissão do RG/CIN atual (vale para a América do Sul por 10 anos) */
+  rgIssued: number;
+  rgReadyAt?: number;
+  passport: { number: string; issued: number; expires: number } | null;
+  passportReadyAt?: number;
 }
 
 // ---------- Sócio-torcedor ----------

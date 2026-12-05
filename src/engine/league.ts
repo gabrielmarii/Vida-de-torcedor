@@ -1,14 +1,16 @@
 import { ALL_CLUBS, CLUBS, SERIE_B_CLUBS, SERIE_C_POOL, clubById, isRival } from '../data/clubs';
-import { ESTADUAIS } from '../data/competitions';
+import { CONTINENTAL, CONT_IDS, ESTADUAIS, isContinental } from '../data/competitions';
+import { cityById } from '../data/cities';
 import { FIRST_M, LAST, NICK } from '../data/names';
 import { createRng, hashSeed, poisson, type Rng } from './rng';
 import { DAY, HOUR, MIN, mk, startOfDay, weekday } from './time';
-import type { Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
+import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
 import { R, clamp, uid } from './util';
 
 const POS_PLAN: [SquadPlayer['pos'], number][] = [['GOL', 3], ['ZAG', 4], ['LAT', 4], ['VOL', 3], ['MEI', 4], ['ATA', 5]];
 const BROADCASTS = [['Globo', 'Premiere'], ['SporTV', 'Premiere'], ['CazéTV'], ['Amazon Prime Video'], ['Record', 'CazéTV'], ['Premiere']];
-export const BROADCAST_KIND: Record<string, string> = { Globo: 'TV aberta', Record: 'TV aberta', SporTV: 'TV paga', Premiere: 'Pay-per-view', CazéTV: 'YouTube', 'Amazon Prime Video': 'streaming' };
+export const BROADCAST_KIND: Record<string, string> = { Globo: 'TV aberta', Record: 'TV aberta', SporTV: 'TV paga', Premiere: 'Pay-per-view', CazéTV: 'YouTube', 'Amazon Prime Video': 'streaming', ESPN: 'TV paga', 'Disney+': 'streaming', 'Paramount+': 'streaming' };
+const CONT_BROADCASTS: Record<ContinentalComp, string[][]> = { libertadores: [['Globo', 'ESPN'], ['ESPN', 'Disney+'], ['Paramount+']], sulamericana: [['ESPN', 'Disney+'], ['Paramount+']] };
 
 function playerName(rng: Rng) {
   return rng.chance(0.3) ? `${rng.pick(NICK)} ${rng.pick(LAST)}` : `${rng.pick(FIRST_M)} ${rng.pick(LAST)}`;
@@ -130,7 +132,7 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
   for (let i = 0; i < pool.length; i += 2) {
     let [home, away] = [pool[i], pool[i + 1]];
     if (st.stage === 'Final' && L.strength[away] > L.strength[home]) [home, away] = [away, home];
-    L.fixtures.push({
+    const cf: Fixture = {
       id: `C${L.season}-${stageIdx}-${home}`,
       comp: 'copa',
       round: stageIdx + 1,
@@ -143,7 +145,9 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
       ag: 0,
       events: [],
       broadcast: r.pick(BROADCASTS),
-    });
+    };
+    L.fixtures.push(cf);
+    fitKickoff(L.fixtures, cf); // sem choque com a Libertadores e a Sul-Americana
   }
 }
 
@@ -162,10 +166,12 @@ export function newLeague(seed: number, season: number, myClub: string): LeagueS
     board[c.id] = rng.int(55, 85);
   }
   const divisions = { a: CLUBS.map((c) => c.id), b: SERIE_B_CLUBS.map((c) => c.id) };
+  const cont = continentalSetup(season, seed, initialQualifiers());
   return {
     season,
     divisions,
-    fixtures: seasonFixtures(season, seed, divisions),
+    continental: cont.continental,
+    fixtures: withContinental(seasonFixtures(season, seed, divisions), cont.fixtures),
     squads,
     coaches,
     presidents,
@@ -287,7 +293,10 @@ export function rollOutcome(s: GameState, f: Fixture): FixtureOutcome {
   const hs = L.strength[f.home];
   const as = L.strength[f.away];
   const diff = (hs - as) / 10;
-  const neutralBoost = f.stage === 'Final' ? 0.05 : 0.17;
+  // altitude (La Paz, Quito, Bogotá): o visitante de baixo sofre
+  const alt = cityById(clubById(f.home).cityId).altitude ?? 0;
+  const altBoost = alt >= 2500 && (cityById(clubById(f.away).cityId).altitude ?? 0) < 2000 ? (alt > 3500 ? 0.22 : 0.12) : 0;
+  const neutralBoost = (f.stage === 'Final' ? 0.05 : 0.17) + altBoost;
   let hg = poisson(r, Math.exp(0.18 + 0.2 * diff + neutralBoost));
   let ag = poisson(r, Math.exp(0.05 - 0.2 * diff));
   hg = Math.min(hg, 7);
@@ -372,9 +381,9 @@ export interface StandingRow {
 }
 
 /** Classificação da fase de pontos corridos (Série A por padrão; Série B; estadual pela UF). */
-export function standings(L: LeagueState, comp: 'brasileirao' | 'serie-b' | 'estadual' = 'brasileirao', uf?: string): StandingRow[] {
+export function standings(L: LeagueState, comp: 'brasileirao' | 'serie-b' | 'estadual' | ContinentalComp = 'brasileirao', uf?: string): StandingRow[] {
   const d = divisionsOf(L);
-  const clubs = comp === 'brasileirao' ? d.a : comp === 'serie-b' ? d.b : (ESTADUAIS.find((e) => e.uf === uf)?.clubs ?? []);
+  const clubs = comp === 'brasileirao' ? d.a : comp === 'serie-b' ? d.b : isContinental(comp) ? (L.continental?.[comp]?.groups[uf ?? ''] ?? []) : (ESTADUAIS.find((e) => e.uf === uf)?.clubs ?? []);
   const rows: Record<string, StandingRow> = {};
   for (const id of clubs) rows[id] = { clubId: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
   const played = L.fixtures.filter((f) => f.comp === comp && !f.stage && f.played && (!uf || f.group === uf) && rows[f.home] && rows[f.away]).sort((a, b) => a.kickoff - b.kickoff);
@@ -526,6 +535,7 @@ export function progressCompetitions(s: GameState) {
   progressCup(s);
   progressEstaduais(s);
   progressSerieB(s);
+  progressContinental(s);
 }
 
 export const estadualName = (uf: string) => ESTADUAIS.find((e) => e.uf === uf)?.name ?? 'Estadual';
@@ -544,12 +554,16 @@ export function serieBPromoted(L: LeagueState): string[] {
 
 /** Rótulo da competição de uma partida (ex.: "Paulistão • Semifinal"). */
 export function compLabel(f: Fixture, short = false) {
-  const name = f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : 'Brasileirão';
-  const phase = f.stage ? `${f.stage}${f.leg ? ` (${f.leg === 1 ? 'ida' : 'volta'})` : ''}` : `${short ? 'R' : 'Rodada '}${f.round}`;
+  const name = isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : 'Brasileirão';
+  const group = isContinental(f.comp) && !f.stage ? (short ? `Gr. ${f.group} ` : `Grupo ${f.group}, `) : '';
+  const phase = f.stage ? `${f.stage}${f.leg ? ` (${f.leg === 1 ? 'ida' : 'volta'})` : ''}` : `${group}${short ? 'R' : group ? 'rodada ' : 'Rodada '}${f.round}`;
   return `${name} • ${phase}`;
 }
 
 export const compName = (f: Fixture) => compLabel(f).split(' • ')[0];
+
+/** "da Libertadores", "do Brasileirão"... */
+export const ofComp = (f: Fixture) => `${f.comp === 'brasileirao' || f.comp === 'estadual' ? 'do' : 'da'} ${compName(f)}`;
 
 /** Fecha a temporada: títulos, rebaixamento/acesso e calendário novo. */
 export function closeSeason(s: GameState, attended: number) {
@@ -574,7 +588,13 @@ export function closeSeason(s: GameState, attended: number) {
       (L.titles[c] ??= []).push(`${e.name} ${L.season}`);
     }
   }
-  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais });
+  const lib = continentalChampion(L, 'libertadores');
+  const sula = continentalChampion(L, 'sulamericana');
+  if (lib) (L.titles[lib] ??= []).push(`Libertadores ${L.season}`);
+  if (sula) (L.titles[sula] ??= []).push(`Sul-Americana ${L.season}`);
+  const myRun = continentalRun(L, my);
+  const qualified = continentalQualifiers(table.map((r) => r.clubId), cup, lib, sula);
+  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, ...(myRun ? { myContinental: myRun } : {}) });
   (L.titles[champion] ??= []).push(`Brasileirão ${L.season}`);
   if (tableB[0]) (L.titles[tableB[0].clubId] ??= []).push(`Série B ${L.season}`);
   if (cup) (L.titles[cup] ??= []).push(`Copa ${L.season}`);
@@ -610,10 +630,13 @@ export function closeSeason(s: GameState, attended: number) {
     L.strength[id] = clamp(L.strength[id] * 0.85 + (clubById(id).strength + bump + r.int(-4, 4)) * 0.15 + bump, 45, 92);
   }
   L.season += 1;
-  L.fixtures = seasonFixtures(L.season, s.createdAt, L.divisions);
+  const cont = continentalSetup(L.season, s.createdAt, qualified);
+  L.continental = cont.continental;
+  L.fixtures = withContinental(seasonFixtures(L.season, s.createdAt, L.divisions), cont.fixtures);
   L.cupClubs = cupClubsFor(L.strength, L.divisions, my);
   L.seasonClosed = false;
-  return { relegated, promoted, champion, estaduais };
+  addNews(s, null, `Sorteio da Libertadores ${L.season}`, `Brasileiros: ${qualified.libertadores.map((c) => clubById(c).name).join(', ')}. Na Sul-Americana: ${qualified.sulamericana.map((c) => clubById(c).name).join(', ')}.`, 'geral');
+  return { relegated, promoted, champion, estaduais, libertadores: lib, sulamericana: sula, qualified };
 }
 
 export const nextFixtureOf = (L: LeagueState, clubId: string, now: number) =>
@@ -644,5 +667,208 @@ export function ensureCompetitions(s: GameState) {
     for (const f of late.sort((a, b) => a.kickoff - b.kickoff)) applyOutcome(s, f, rollOutcome(s, f));
     progressEstaduais(s);
     progressSerieB(s);
+  }
+}
+
+// ---------- Libertadores e Sul-Americana ----------
+
+export const GROUP_LETTERS = ['A', 'B', 'C', 'D'];
+/** Semanas da fase de grupos a partir da 3ª semana de abril (depois das oitavas da Copa do Brasil). */
+const GROUP_WEEKS = [0, 1, 2, 3, 4, 5];
+
+function weekdayOnOrAfter(y: number, m: number, d: number, wd: number) {
+  let t = mk(y, m, d);
+  while (weekday(t) !== wd) t += DAY;
+  return t;
+}
+
+/** Libertadores às terças, Sul-Americana às quintas (quartas ficam para a Copa e os estaduais). */
+const contDay = (comp: ContinentalComp, y: number, m: number, d: number) => weekdayOnOrAfter(y, m, d, 2) + (comp === 'sulamericana' ? 2 * DAY : 0);
+
+/** Brasileiros da primeira temporada (classificação real de 2025). */
+export const initialQualifiers = (): Record<ContinentalComp, string[]> => ({ libertadores: [...CONTINENTAL.libertadores.initialBr], sulamericana: [...CONTINENTAL.sulamericana.initialBr] });
+
+const isBrazilian = (clubId: string) => cityById(clubById(clubId).cityId).country === 'Brasil';
+
+/** Vagas do Brasil: campeões continentais, campeão da Copa e o G-8 da Série A; os 6 seguintes vão à Sul-Americana. */
+export function continentalQualifiers(tableA: string[], cup: string | null, lib: string | null, sula: string | null): Record<ContinentalComp, string[]> {
+  const libList: string[] = [];
+  const add = (c: string | null) => { if (c && isBrazilian(c) && !libList.includes(c) && libList.length < CONTINENTAL.libertadores.brSlots) libList.push(c); };
+  [lib, sula, cup, ...tableA].forEach(add);
+  const sulaList = tableA.filter((c) => !libList.includes(c)).slice(0, CONTINENTAL.sulamericana.brSlots);
+  return { libertadores: libList, sulamericana: sulaList };
+}
+
+/** Sorteio dos grupos e tabela da fase de grupos (puro: jogo novo, migração e virada de temporada). */
+export function continentalSetup(season: number, seed: number, br: Record<ContinentalComp, string[]>) {
+  const continental = {} as NonNullable<LeagueState['continental']>;
+  const fixtures: Fixture[] = [];
+  for (const comp of CONT_IDS) {
+    const def = CONTINENTAL[comp];
+    const rng = createRng(hashSeed(def.code, season, seed));
+    const clubs = [...shuffle(rng, [...br[comp]]), ...shuffle(rng, def.foreign.filter((c) => !br[comp].includes(c)))];
+    // potes: os brasileiros se espalham (no máximo 2 por grupo)
+    const groups: Record<string, string[]> = Object.fromEntries(GROUP_LETTERS.map((g) => [g, [] as string[]]));
+    clubs.slice(0, 16).forEach((c, i) => groups[GROUP_LETTERS[i % 4]].push(c));
+    continental[comp] = { groups };
+    GROUP_LETTERS.forEach((g, gi) => {
+      const rounds = roundRobin(rng, groups[g]);
+      const all = [...rounds, ...rounds.map((p) => p.map(([a, b]) => [b, a] as [string, string]))];
+      all.forEach((pairs, ri) => {
+        const day = contDay(comp, season, 4, 20) + GROUP_WEEKS[ri] * 7 * DAY + (gi >= 2 ? DAY : 0);
+        pairs.forEach(([home, away], i) => {
+          fixtures.push({
+            id: `${def.code}${season}-${g}-${ri + 1}-${home}`, comp, group: g, round: ri + 1, home, away,
+            kickoff: day + (i % 2 ? 21 * HOUR + 30 * MIN : 19 * HOUR), played: false, hg: 0, ag: 0, events: [],
+            broadcast: rng.pick(CONT_BROADCASTS[comp]),
+          });
+        });
+      });
+    });
+  }
+  return { continental, fixtures };
+}
+
+const MIN_GAP = 40 * HOUR;
+
+/** Junta o calendário nacional com as copas continentais, sem jogos a menos de 40h. */
+function withContinental(national: Fixture[], cont: Fixture[]) {
+  const all = [...national, ...cont];
+  fitContinentalFixtures(all);
+  return all;
+}
+
+/** Acha o horário mais perto do previsto em que nenhum clube brasileiro joga duas vezes em menos de 40h. */
+export function fitKickoff(all: Fixture[], f: Fixture) {
+  const base = f.kickoff;
+  const clubs = [f.home, f.away].filter(isBrazilian);
+  if (!clubs.length) return;
+  const busy = all.filter((x) => x !== f && (clubs.includes(x.home) || clubs.includes(x.away)));
+  const free = (t: number) => busy.every((x) => Math.abs(x.kickoff - t) >= MIN_GAP);
+  for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
+    // evita dias de jogo de fim de semana (sábado/domingo) para as copas continentais
+    const t = base + k * DAY;
+    if ([0, 6].includes(weekday(t))) continue;
+    if (free(t)) { f.kickoff = t; return; }
+  }
+}
+
+/** Ajusta as partidas continentais de uma lista (jogos de grupo no sorteio). */
+export function fitContinentalFixtures(all: Fixture[]) {
+  all.filter((f) => isContinental(f.comp)).sort((a, b) => a.kickoff - b.kickoff).forEach((f) => fitKickoff(all, f));
+}
+
+/** Pontos e saldo do clube em todo o torneio (desempate da melhor campanha). */
+function campaign(L: LeagueState, comp: ContinentalComp, club: string) {
+  let pts = 0;
+  let gd = 0;
+  for (const f of L.fixtures) {
+    if (f.comp !== comp || !f.played || (f.home !== club && f.away !== club)) continue;
+    const mine = f.home === club ? f.hg : f.ag;
+    const theirs = f.home === club ? f.ag : f.hg;
+    pts += mine > theirs ? 3 : mine === theirs ? 1 : 0;
+    gd += mine - theirs;
+  }
+  return pts * 1000 + gd;
+}
+
+/** Confronto em ida e volta: o de melhor campanha decide em casa. */
+function contTie(s: GameState, comp: ContinentalComp, stage: string, code: string, i: number, a: string, b: string, ida: number, round: number) {
+  const L = s.league;
+  const [best, worst] = campaign(L, comp, a) >= campaign(L, comp, b) ? [a, b] : [b, a];
+  const id = `${CONTINENTAL[comp].code}${L.season}-${code}-${i}`;
+  const time = i % 2 ? 21 * HOUR + 30 * MIN : 19 * HOUR;
+  const r = R(s);
+  const l1 = koFixture(s, comp, `${id}-1`, stage, round, worst, best, ida + time, { leg: 1, broadcast: r.pick(CONT_BROADCASTS[comp]) });
+  fitKickoff(L.fixtures, l1);
+  const l2 = koFixture(s, comp, `${id}-2`, stage, round + 1, best, worst, startOfDay(l1.kickoff) + 7 * DAY + time, { leg: 2, broadcast: r.pick(CONT_BROADCASTS[comp]) });
+  fitKickoff(L.fixtures, l2);
+}
+
+/** Adia jogos dos finalistas que caem no fim de semana da final. */
+function clearForFinal(s: GameState, finalists: string[], t: number, comp: ContinentalComp) {
+  for (const f of s.league.fixtures) {
+    if (f.played || f.comp === comp || !finalists.some((c) => c === f.home || c === f.away) || Math.abs(f.kickoff - t) > 2.5 * DAY) continue;
+    f.kickoff = startOfDay(t) + 4 * DAY + (f.kickoff % DAY);
+    addNews(s, null, `Jogo adiado por causa da final da ${CONTINENTAL[comp].name}`, `${clubById(f.home).name} x ${clubById(f.away).name} foi remarcado para ${new Date(f.kickoff).toISOString().slice(8, 10)}/${new Date(f.kickoff).toISOString().slice(5, 7)}.`, 'geral');
+  }
+}
+
+export function progressContinental(s: GameState) {
+  const L = s.league;
+  if (!L.continental) return;
+  for (const comp of CONT_IDS) {
+    const def = CONTINENTAL[comp];
+    const games = L.fixtures.filter((f) => f.comp === comp);
+    if (!games.length || games.some((f) => !f.played)) continue;
+    const ko = games.filter((f) => f.stage);
+    if (!ko.length) {
+      const first = GROUP_LETTERS.map((g) => standings(L, comp, g)[0].clubId);
+      const second = GROUP_LETTERS.map((g) => standings(L, comp, g)[1].clubId);
+      const pairs = [[first[0], second[1]], [first[1], second[0]], [first[2], second[3]], [first[3], second[2]]];
+      const ida = contDay(comp, L.season, 7, 20);
+      pairs.forEach(([a, b], i) => contTie(s, comp, 'Quartas de final', 'qf', i, a, b, ida, 7));
+      addNews(s, null, `${def.name}: definidas as quartas`, pairs.map(([a, b]) => `${clubById(a).short} x ${clubById(b).short}`).join(' • '), 'geral');
+      continue;
+    }
+    const lastStage = ko.reduce((m, f) => (f.round > m.round ? f : m)).stage;
+    if (lastStage === 'Final') continue;
+    const winners = ko.filter((f) => f.stage === lastStage && f.leg === 2).sort((a, b) => a.id.localeCompare(b.id)).map((f) => tieWinner(L, f)!);
+    if (lastStage === 'Quartas de final') {
+      const ida = contDay(comp, L.season, 9, 21);
+      contTie(s, comp, 'Semifinal', 'sf', 0, winners[0], winners[1], ida, 9);
+      contTie(s, comp, 'Semifinal', 'sf', 1, winners[2], winners[3], ida, 9);
+      addNews(s, null, `${def.name}: semifinais definidas`, `${clubById(winners[0]).name} x ${clubById(winners[1]).name} e ${clubById(winners[2]).name} x ${clubById(winners[3]).name}.`, 'geral');
+    } else if (lastStage === 'Semifinal') {
+      const [home, away] = campaign(L, comp, winners[0]) >= campaign(L, comp, winners[1]) ? winners : [winners[1], winners[0]];
+      const t = weekdayOnOrAfter(L.season, def.final[0], def.final[1], 6) + 17 * HOUR;
+      clearForFinal(s, [home, away], t, comp);
+      koFixture(s, comp, `${def.code}${L.season}-final`, 'Final', 11, home, away, t, { broadcast: comp === 'libertadores' ? ['Globo', 'ESPN', 'Paramount+'] : ['ESPN', 'Disney+'] });
+      addNews(s, null, `Final da ${def.name}: ${clubById(home).name} x ${clubById(away).name}`, `Jogo único no ${clubById(home).stadium} (casa da melhor campanha), sábado às 17h.`, 'geral');
+    }
+  }
+}
+
+export function continentalChampion(L: LeagueState, comp: ContinentalComp): string | null {
+  const fin = L.fixtures.find((f) => f.comp === comp && f.stage === 'Final');
+  return fin && fin.played ? matchWinner(fin) : null;
+}
+
+/** Em que torneio continental o clube está nesta temporada. */
+export const continentalOf = (L: LeagueState, club: string): ContinentalComp | null =>
+  CONT_IDS.find((c) => Object.values(L.continental?.[c]?.groups ?? {}).some((g) => g.includes(club))) ?? null;
+
+/** Até onde o clube foi (ex.: "Libertadores • Semifinal"). */
+export function continentalRun(L: LeagueState, club: string): string | null {
+  const comp = continentalOf(L, club);
+  if (!comp) return null;
+  const name = CONTINENTAL[comp].name;
+  if (continentalChampion(L, comp) === club) return `${name} • Campeão`;
+  const ko = L.fixtures.filter((f) => f.comp === comp && f.stage && (f.home === club || f.away === club)).sort((a, b) => b.round - a.round)[0];
+  return `${name} • ${ko ? (ko.stage === 'Final' ? 'Vice' : ko.stage) : 'Fase de grupos'}`;
+}
+
+/** Saves antigos: cria Libertadores e Sul-Americana (e os clubes de fora) sem trocar SAVE_VERSION. */
+export function ensureContinental(s: GameState) {
+  const L = s.league;
+  if (L.continental) return;
+  const rng = createRng(hashSeed('migra-cont', s.createdAt));
+  for (const c of ALL_CLUBS) {
+    if (L.strength[c.id] != null) continue;
+    L.strength[c.id] = c.strength + rng.int(-2, 2);
+    L.squads[c.id] = generateSquad(c.id, L.strength[c.id], s.createdAt);
+    L.coaches[c.id] = `${rng.pick(FIRST_M)} ${rng.pick(LAST)}`;
+    L.presidents[c.id] = `${rng.pick(FIRST_M)} ${rng.pick(LAST)}`;
+    L.boardApproval[c.id] = rng.int(55, 85);
+  }
+  const cont = continentalSetup(L.season, s.createdAt, initialQualifiers());
+  L.continental = cont.continental;
+  L.fixtures = withContinental(L.fixtures, cont.fixtures);
+  // o que já passou no calendário ganha resultado sem notificar
+  for (let guard = 0; guard < 12; guard++) {
+    const late = L.fixtures.filter((f) => !f.played && isContinental(f.comp) && f.kickoff + 2 * HOUR < s.now);
+    if (!late.length) break;
+    for (const f of late.sort((a, b) => a.kickoff - b.kickoff)) applyOutcome(s, f, rollOutcome(s, f));
+    progressContinental(s);
   }
 }

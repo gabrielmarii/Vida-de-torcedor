@@ -6,8 +6,8 @@ import { useNav } from '../nav';
 import { CLUBS, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { URBAN_MODES } from '../../data/companies';
-import { CUP_STAGES, ESTADUAL_KO, clubFixtures, compLabel, divisionsOf, estadualKoSize, estadualName, isClassic, matchWinner, standings } from '../../engine/league';
-import { estadualOf } from '../../data/competitions';
+import { CUP_STAGES, GROUP_LETTERS, continentalOf, ESTADUAL_KO, clubFixtures, compLabel, divisionsOf, estadualKoSize, estadualName, isClassic, matchWinner, standings } from '../../engine/league';
+import { CONTINENTAL, CONT_IDS, estadualOf } from '../../data/competitions';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { blockAllowed, blockPrice, buyTicket, salesOpen, salesOpenAt, sectorsFor, watchAtBar } from '../../engine/actions';
@@ -22,7 +22,7 @@ import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 
-type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
+type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -39,7 +39,7 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
@@ -48,6 +48,7 @@ export function TeamScreen() {
       {sub === 'tabela' && <Table />}
       {sub === 'estadual' && <Estadual />}
       {sub === 'copa' && <Cup />}
+      {sub === 'copas' && <Continental />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
       {sub === 'noticias' && <News />}
@@ -66,12 +67,12 @@ function resultChip(f: Fixture, my: string) {
 function Fixtures() {
   const g = useGame((s) => s.game)!;
   const my = g.character.clubId;
-  const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa'>('todos');
+  const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')));
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
-    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }]} />}>
+    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Conmebol' }]} />}>
       <div className="list">
         {list.map((f, i) => {
           const opp = f.home === my ? f.away : f.home;
@@ -171,6 +172,47 @@ function Estadual() {
         <p className="tiny dim">Fase única com até 8 rodadas; os {ko} primeiros vão ao mata-mata ({ESTADUAL_KO[ko].join(' → ')}), jogo único na casa do mais bem colocado. Empate vai para os pênaltis.</p>
       </Card>
       {ESTADUAL_KO[ko].map((st) => {
+        const list = games.filter((f) => f.stage === st);
+        return (
+          <Card key={st} title={st} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
+            {list.length === 0 && <span className="small muted">Definido ao fim da fase anterior.</span>}
+            <div className="list">{list.map((f) => <KoGame key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
+          </Card>
+        );
+      })}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+function Continental() {
+  const g = useGame((s) => s.game)!;
+  const my = g.character.clubId;
+  const L = g.league;
+  const mine = continentalOf(L, my);
+  const [comp, setComp] = useState<'libertadores' | 'sulamericana'>(mine ?? 'libertadores');
+  const [detail, setDetail] = useState<string | null>(null);
+  const def = CONTINENTAL[comp];
+  const groups = L.continental?.[comp]?.groups ?? {};
+  const games = L.fixtures.filter((f) => f.comp === comp);
+  const stages = ['Quartas de final', 'Semifinal', 'Final'];
+  const champ = games.find((f) => f.stage === 'Final' && f.played);
+  return (
+    <div className="stack">
+      <Card title={`${def.emoji} ${def.full} ${L.season}`} aside={<Seg value={comp} onChange={setComp} options={CONT_IDS.map((c) => ({ id: c, label: CONTINENTAL[c].name }))} />}>
+        {mine ? <Notice tone="good">Seu {clubById(my).name} está na {CONTINENTAL[mine].full}.</Notice> : <Notice tone="warn">Seu time não está em nenhuma copa continental esta temporada. Os 8 primeiros do Brasileirão vão à Libertadores (e o campeão da Copa do Brasil) e os 6 seguintes à Sul-Americana.</Notice>}
+        {champ && <Notice tone="good">🏆 Campeão: {clubById(matchWinner(champ)!).name}</Notice>}
+        <p className="tiny dim">16 clubes, 4 grupos de 4 em ida e volta. Os 2 primeiros avançam. Quartas e semifinal em ida e volta; final em jogo único na casa da melhor campanha. Participantes reais, resultados simulados.</p>
+      </Card>
+      {GROUP_LETTERS.map((gl) => (
+        <Card key={gl} title={`Grupo ${gl}`}>
+          {groups[gl] && <StandingsTable rows={standings(L, comp, gl)} me={my} zone={(i) => (i < 2 ? 'var(--good)' : undefined)} />}
+          <div className="list">
+            {games.filter((f) => f.group === gl && !f.stage && (f.home === my || f.away === my || !mine)).slice(0, 6).map((f) => <KoGame key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}
+          </div>
+        </Card>
+      ))}
+      {stages.map((st) => {
         const list = games.filter((f) => f.stage === st);
         return (
           <Card key={st} title={st} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
@@ -302,7 +344,7 @@ function History() {
           {L.history.map((h) => (
             <div key={h.season} className="list-item">
               <b>{h.season}</b>
-              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}</div>
+              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}{h.libertadores ? ` • Libertadores: ${clubById(h.libertadores).name}` : ''}{h.sulamericana ? ` • Sul-Americana: ${clubById(h.sulamericana).name}` : ''}{h.myContinental ? <><br /><span className="tiny muted">Seu time: {h.myContinental}</span></> : null}</div>
               <div className="right small">Seu time: <b>{h.myClubPos}º</b> ({h.myClubPts} pts)<br /><span className="tiny muted">{h.attended} jogo(s) no estádio</span></div>
             </div>
           ))}

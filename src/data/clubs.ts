@@ -81,7 +81,29 @@ export const LOWER_CLUBS: ClubDef[] = [
 /** Clubes que podem subir da Série C (os rebaixados da B entram nesta lista). */
 export const SERIE_C_POOL = ['paysandu', 'guarani', 'santa-cruz', 'figueirense', 'portuguesa', 'caxias', 'csa', 'ferroviario'];
 
-export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS];
+/** Clubes sul-americanos da Libertadores e da Sul-Americana (nomes, cidades e estádios reais; força simulada). */
+export const FOREIGN_CLUBS: ClubDef[] = [
+  { id: 'river', name: 'River Plate', short: 'RIV', cityId: 'buenos-aires', stadium: 'Mâs Monumental', capacity: 85018, colors: ['#ffffff', '#d8232a'], strength: 81, rivals: ['boca'] },
+  { id: 'boca', name: 'Boca Juniors', short: 'BOC', cityId: 'buenos-aires', stadium: 'La Bombonera', capacity: 57200, colors: ['#0b2a6b', '#f6c400'], strength: 79, rivals: ['river'] },
+  { id: 'racing', name: 'Racing', short: 'RAC', cityId: 'buenos-aires', stadium: 'El Cilindro (Avellaneda)', capacity: 51389, colors: ['#6cace4', '#ffffff'], strength: 77, rivals: [] },
+  { id: 'estudiantes', name: 'Estudiantes', short: 'EST', cityId: 'buenos-aires', stadium: 'Estadio UNO (La Plata)', capacity: 30018, colors: ['#d8232a', '#ffffff'], strength: 75, rivals: [] },
+  { id: 'velez', name: 'Vélez Sarsfield', short: 'VEL', cityId: 'buenos-aires', stadium: 'José Amalfitani', capacity: 49540, colors: ['#ffffff', '#1d4fa3'], strength: 74, rivals: [] },
+  { id: 'penarol', name: 'Peñarol', short: 'PEN', cityId: 'montevideu', stadium: 'Campeón del Siglo', capacity: 40005, colors: ['#f6c400', '#111111'], strength: 74, rivals: ['nacional-uru'] },
+  { id: 'nacional-uru', name: 'Nacional (URU)', short: 'NAC', cityId: 'montevideu', stadium: 'Gran Parque Central', capacity: 34000, colors: ['#ffffff', '#1d4fa3'], strength: 73, rivals: ['penarol'] },
+  { id: 'colo-colo', name: 'Colo-Colo', short: 'CCO', cityId: 'santiago', stadium: 'Monumental David Arellano', capacity: 43000, colors: ['#ffffff', '#111111'], strength: 72, rivals: ['u-chile'] },
+  { id: 'u-chile', name: 'Universidad de Chile', short: 'UCH', cityId: 'santiago', stadium: 'Estadio Nacional (Santiago)', capacity: 46190, colors: ['#1d4fa3', '#d8232a'], strength: 72, rivals: ['colo-colo'] },
+  { id: 'olimpia', name: 'Olimpia', short: 'OLI', cityId: 'assuncao', stadium: 'Defensores del Chaco', capacity: 42354, colors: ['#111111', '#ffffff'], strength: 71, rivals: ['cerro-porteno'] },
+  { id: 'cerro-porteno', name: 'Cerro Porteño', short: 'CCP', cityId: 'assuncao', stadium: 'La Nueva Olla', capacity: 45000, colors: ['#1d4fa3', '#d8232a'], strength: 71, rivals: ['olimpia'] },
+  { id: 'atletico-nacional', name: 'Atlético Nacional', short: 'ANA', cityId: 'medellin', stadium: 'Atanasio Girardot', capacity: 40043, colors: ['#0b8a3a', '#ffffff'], strength: 73, rivals: [] },
+  { id: 'millonarios', name: 'Millonarios', short: 'MIL', cityId: 'bogota', stadium: 'El Campín', capacity: 36343, colors: ['#1d4fa3', '#ffffff'], strength: 70, rivals: [] },
+  { id: 'universitario', name: 'Universitario', short: 'UNI', cityId: 'lima', stadium: 'Monumental (Lima)', capacity: 80093, colors: ['#f2ead3', '#7a1f3d'], strength: 71, rivals: [] },
+  { id: 'ldu', name: 'LDU Quito', short: 'LDU', cityId: 'quito', stadium: 'Rodrigo Paz Delgado', capacity: 41575, colors: ['#ffffff', '#d8232a'], strength: 75, rivals: [] },
+  { id: 'independiente-del-valle', name: 'Independiente del Valle', short: 'IDV', cityId: 'quito', stadium: 'Banco Guayaquil (Sangolquí)', capacity: 12000, colors: ['#111111', '#1d4fa3'], strength: 74, rivals: [] },
+  { id: 'barcelona-sc', name: 'Barcelona SC', short: 'BSC', cityId: 'guayaquil', stadium: 'Monumental Isidro Romero Carbo', capacity: 57267, colors: ['#f6c400', '#111111'], strength: 70, rivals: [] },
+  { id: 'bolivar', name: 'Bolívar', short: 'BOL', cityId: 'la-paz', stadium: 'Hernando Siles', capacity: 41143, colors: ['#6cace4', '#ffffff'], strength: 70, rivals: [] },
+];
+
+export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS];
 const BY_ID = new Map(ALL_CLUBS.map((c) => [c.id, c]));
 export const clubById = (id: string) => BY_ID.get(id)!;
 export const isRival = (a: string, b: string) => clubById(a).rivals.includes(b) || clubById(b).rivals.includes(a);

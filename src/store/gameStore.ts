@@ -7,7 +7,8 @@ import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
-import { ensureCompetitions } from '../engine/league';
+import { ensureCompetitions, ensureContinental } from '../engine/league';
+import { ensureDocs } from '../engine/abroad';
 import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
@@ -172,6 +173,8 @@ export function loadGame(): GameState | null {
     ensureTourism(g);
     ensureRentals(g);
     ensureCompetitions(g);
+    ensureContinental(g);
+    ensureDocs(g);
     ensureSocio(g);
     ensureMemories(g);
     return g;
@@ -203,6 +206,8 @@ export function importSave(json: string): boolean {
     ensureTourism(g);
     ensureRentals(g);
     ensureCompetitions(g);
+    ensureContinental(g);
+    ensureDocs(g);
     ensureSocio(g);
     ensureMemories(g);
     useGame.getState().setGame(g);

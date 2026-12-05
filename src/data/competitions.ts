@@ -33,4 +33,43 @@ export const COMP_NAMES = {
   'serie-b': 'Série B',
   copa: 'Copa do Brasil',
   estadual: 'Estadual',
+  libertadores: 'Libertadores',
+  sulamericana: 'Sul-Americana',
 } as const;
+
+// ---------- Copas continentais (Conmebol) ----------
+// Formato do jogo (enxuto): 16 clubes, 4 grupos de 4 (ida e volta), os 2
+// primeiros vão às quartas; quartas e semifinal em ida e volta; final em jogo
+// único na casa da melhor campanha. Participantes reais; resto simulado.
+
+export interface ContinentalDef {
+  id: 'libertadores' | 'sulamericana';
+  name: string;
+  full: string;
+  emoji: string;
+  /** vagas do Brasil e clubes estrangeiros fixos */
+  brSlots: number;
+  foreign: string[];
+  /** brasileiros da primeira temporada (classificados pela temporada 2025) */
+  initialBr: string[];
+  /** prefixo dos ids das partidas */
+  code: string;
+  /** mês e dia de referência da final (sábado mais próximo depois) */
+  final: [number, number];
+}
+
+export const CONTINENTAL: Record<'libertadores' | 'sulamericana', ContinentalDef> = {
+  libertadores: {
+    id: 'libertadores', name: 'Libertadores', full: 'Copa Libertadores', emoji: '🏆', brSlots: 8, code: 'LIB', final: [11, 21],
+    foreign: ['river', 'boca', 'penarol', 'colo-colo', 'olimpia', 'atletico-nacional', 'ldu', 'bolivar'],
+    initialBr: ['flamengo', 'palmeiras', 'cruzeiro', 'mirassol', 'fluminense', 'corinthians', 'botafogo', 'bahia'],
+  },
+  sulamericana: {
+    id: 'sulamericana', name: 'Sul-Americana', full: 'Copa Sul-Americana', emoji: '🥈', brSlots: 6, code: 'SUL', final: [11, 14],
+    foreign: ['racing', 'estudiantes', 'velez', 'nacional-uru', 'u-chile', 'cerro-porteno', 'millonarios', 'universitario', 'independiente-del-valle', 'barcelona-sc'],
+    initialBr: ['sao-paulo', 'gremio', 'bragantino', 'atletico-mg', 'santos', 'vasco'],
+  },
+};
+
+export const CONT_IDS = ['libertadores', 'sulamericana'] as const;
+export const isContinental = (comp: string): comp is 'libertadores' | 'sulamericana' => comp === 'libertadores' || comp === 'sulamericana';

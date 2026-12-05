@@ -10,7 +10,7 @@
 // - Na devolução: atraso de mais de 1h cobra horas extras; devolver em
 //   outra cidade sem ter combinado faz a locadora buscar o carro (caro).
 
-import { CITIES, cityById, roadKm } from '../data/cities';
+import { CITIES, cityById, crossesBorder, roadKm } from '../data/cities';
 import { AIRPORT_FEE, EXTRA_DRIVER_DAY, FULL_PROTECTION_DAY, RENTAL_COMPANIES, RENTAL_GROUPS, RENTAL_MIN_AGE, rentalCompanyById, type RentalCompany } from '../data/rentals';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { cardAvailable, charge, earn, type PayMethod } from './finance';
@@ -61,6 +61,8 @@ export const companiesAt = (p: RentalPlace) => RENTAL_COMPANIES.filter((co) => s
 export function rentalPlaces(cityId: string): RentalPlace[] {
   const c = cityById(cityId);
   const out: RentalPlace[] = [];
+  // as locadoras do jogo só operam no Brasil
+  if (c.country !== 'Brasil') return out;
   for (const a of c.airports) {
     if (AIRPORT_OWNER[a.code] === cityId) out.push({ cityId, kind: 'aeroporto', code: a.code, name: `Aeroporto ${a.code} — ${a.name}`, transferMin: a.transferMin });
   }
@@ -253,6 +255,7 @@ export function rentalTrip(s: GameState, r: CarRental, fromCityId: string, toCit
 export function checkRentalTrip(s: GameState, o: TransportOption): string | null {
   const r = ensureRentals(s).find((x) => x.id === o.rentalId);
   if (!r || !isLive(r)) return 'Esse aluguel não está mais ativo.';
+  if (crossesBorder(o.fromCity, o.toCity)) return 'Carro alugado não pode cruzar a fronteira: as locadoras não liberam viagem internacional.';
   if (o.depart < r.pickupAt + PICKUP_MIN * MIN) return `Saída antes da retirada do carro (${fmtTime(r.pickupAt)} + ~${PICKUP_MIN} min no balcão).`;
   if (o.arrive > r.returnAt) return `A viagem termina depois da devolução (${fmtWeekdayDate(r.returnAt)} ${fmtTime(r.returnAt)}). Reserve mais dias ou saia mais cedo.`;
   if (rentalCityAt(s, r, o.depart) !== o.fromCity) return `O carro alugado não estará em ${cityById(o.fromCity).name} nesse horário.`;
