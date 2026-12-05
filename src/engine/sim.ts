@@ -30,6 +30,7 @@ import { socioCheckin, socioDaily } from './socio';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { tripPlansDaily } from './tripPlanner';
+import { mundialPassDaily } from './mundialTrip';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -354,7 +355,23 @@ function onKickoff(s: GameState, f: Fixture) {
 function onFullTime(s: GameState, f: Fixture) {
   const my = s.character.clubId;
   simulateFixture(s, f);
-  if (f.home !== my && f.away !== my) return;
+  if (f.home !== my && f.away !== my) {
+    // torcedor no estádio num jogo de outros times (ingresso do pacote do Mundial)
+    const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
+    const e = s.matchLog.find((x) => x.fixtureId === f.id);
+    if (t && e?.how === 'estadio') {
+      const stadium = venueOf(f).stadium;
+      s.fan.gamesAttended += 1;
+      if (!s.fan.stadiums.includes(stadium)) s.fan.stadiums.push(stadium);
+      if (isFinal(f)) s.fan.finalsAttended += 1;
+      if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'jogo-fifa');
+      s.needs.happiness = clamp(s.needs.happiness + (isFinal(f) ? 8 : 5));
+      s.needs.energy = clamp(s.needs.energy - 10);
+      addXp(s, 40 + (isFinal(f) ? 100 : 0));
+      notify(s, 'Que jogão! 🏟️', `Você viu ${clubById(f.home).name} ${f.hg} x ${f.ag} ${clubById(f.away).name} no ${stadium}.`, 'jogo');
+    }
+    return;
+  }
   const L = s.league;
   const winner = matchWinner(f);
   const result: 'V' | 'E' | 'D' = winner === my ? 'V' : winner === null ? 'E' : 'D';
@@ -473,7 +490,8 @@ function processMatches(s: GameState, t0: number, t1: number) {
   const my = s.character.clubId;
   for (const f of s.league.fixtures) {
     if (f.played) continue;
-    if ((f.home === my || f.away === my) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
+    // jogos do seu time e jogos de outros times em que você tem ingresso (ex.: final do Mundial como torcedor)
+    if ((f.home === my || f.away === my || s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido')) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
     const end = f.kickoff + 115 * MIN;
     if (end > t0 && end <= t1) onFullTime(s, f);
     else if (end <= t0) onFullTime(s, f); // segurança: partidas esquecidas
@@ -498,6 +516,7 @@ function daily(s: GameState) {
   docsDaily(s);
   voyageDaily(s);
   tripPlansDaily(s);
+  mundialPassDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);

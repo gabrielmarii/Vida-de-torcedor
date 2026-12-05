@@ -11,6 +11,7 @@ import {
   FOOD_STYLES, LOCAL_MODES, STAY_CHOICES, bookPlan, ensureTrips, estimatePlan, fixturesDuring, hasKitchen, listPackages, localAvailable, newDraft,
   removePlan, resizeLocal, savePlan, ticketUnit, travelersOf, tripEnd, type LocalMode, type PlanEstimate, type TripDraft, type TripPackage, type TripPlan,
 } from '../../engine/tripPlanner';
+import { MundialCard } from './MundialPackage';
 import { Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat } from '../components/ui';
 import type { RentPrefill } from './CarRental';
 import '../planner.css';
@@ -70,6 +71,7 @@ function Packages({ onCustomize }: { onCustomize: (d: TripDraft) => void }) {
   const tour = list.filter((p) => !p.fixture);
   return (
     <div className="stack">
+      <MundialCard />
       {games.length > 0 && <div className="upper tiny muted">Jogos do seu time</div>}
       <div className="stay-grid">{games.map((p) => <PackageCard key={p.key} p={p} onOpen={() => setPick(p)} onCustomize={() => onCustomize(p.draft)} />)}</div>
       <div className="upper tiny muted">Turismo da semana</div>
