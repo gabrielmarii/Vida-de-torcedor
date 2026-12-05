@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_CLUBS } from '../../data/clubs';
+import { AIRLINES, BUS_COMPANIES } from '../../data/companies';
+import { RENTAL_COMPANIES } from '../../data/rentals';
+import { BROADCAST_KIND } from '../../engine/league';
+import { brandLogo, clubLogo, logoCount } from '../logos';
+
+/** Ficaram de fora de propósito (sem arquivo confiável): usam o visual estilizado. */
+const NO_CLUB_LOGO = ['fluminense-de-feira'];
+const NO_BRAND_LOGO = ['sky', 'transpen', 'crucero', 'pluma', 'ega'];
+
+describe('logos reais', () => {
+  it('todo clube tem escudo real, exceto os da lista de exceções', () => {
+    const missing = ALL_CLUBS.filter((c) => !clubLogo(c.id)).map((c) => c.id);
+    expect(missing.sort()).toEqual([...NO_CLUB_LOGO].sort());
+  });
+
+  it('toda emissora usada nas transmissões tem logo', () => {
+    for (const name of Object.keys(BROADCAST_KIND)) expect(brandLogo('tv', name), name).toBeTruthy();
+  });
+
+  it('companhias aéreas, viações e locadoras têm logo (menos as exceções)', () => {
+    for (const a of AIRLINES) if (!NO_BRAND_LOGO.includes(a.id)) expect(brandLogo('air', a.id), a.id).toBeTruthy();
+    for (const b of BUS_COMPANIES) if (!NO_BRAND_LOGO.includes(b.id)) expect(brandLogo('bus', b.id), b.id).toBeTruthy();
+    for (const r of RENTAL_COMPANIES) expect(brandLogo('car', r.id), r.id).toBeTruthy();
+  });
+
+  it('não há arquivo sobrando sem uso', () => {
+    const n = logoCount();
+    expect(n.clubs).toBe(ALL_CLUBS.length - NO_CLUB_LOGO.length);
+    expect(n.air + n.bus).toBe(AIRLINES.length + BUS_COMPANIES.length - NO_BRAND_LOGO.length);
+  });
+
+  it('sem logo, cai no estilizado (undefined)', () => {
+    expect(clubLogo('time-que-nao-existe')).toBeUndefined();
+    expect(brandLogo('tv', 'Canal Inventado')).toBeUndefined();
+  });
+});

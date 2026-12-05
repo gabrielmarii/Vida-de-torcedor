@@ -17,7 +17,8 @@ import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
-import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import { Bar, BrandMark, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
 import { TripPlanner } from './TripPlanner';
 import { Abroad, IntlNotice } from './Abroad';
@@ -107,10 +108,20 @@ const carrierColor = (o: TransportOption) =>
     : o.mode === 'onibus' ? BUS_COMPANIES.find((c) => c.name === o.company)?.color ?? 'var(--accent)'
       : o.mode === 'caravana' ? 'var(--club)' : o.rentalId ? RENTAL_COMPANIES.find((c) => o.company.startsWith(c.name))?.color ?? '#4a6178' : '#4a6178';
 
+/** Empresa da opção de transporte (para achar o logo real). */
+const carrierRef = (o: TransportOption): { kind: BrandKind; id: string } | null => {
+  const id = o.mode === 'aviao' ? AIRLINES.find((a) => a.name === o.company)?.id
+    : o.mode === 'onibus' ? BUS_COMPANIES.find((c) => c.name === o.company)?.id
+      : o.rentalId ? RENTAL_COMPANIES.find((c) => o.company.startsWith(c.name))?.id : undefined;
+  return id ? { kind: o.mode === 'aviao' ? 'air' : o.mode === 'onibus' ? 'bus' : 'car', id } : null;
+};
+
 function Carrier({ o, size = 38 }: { o: TransportOption; size?: number }) {
   const al = AIRLINES.find((a) => a.name === o.company);
   const label = o.mode === 'aviao' ? al?.code ?? '✈' : o.mode === 'onibus' ? o.company.replace('Viação ', '').slice(0, 2).toUpperCase() : MODE_ICON[o.mode];
-  return <span className="carrier" style={{ width: size, height: size, background: carrierColor(o) }}>{label}</span>;
+  const badge = <span className="carrier" style={{ width: size, height: size, background: carrierColor(o) }}>{label}</span>;
+  const ref = carrierRef(o);
+  return ref ? <BrandMark kind={ref.kind} id={ref.id} name={o.company} height={size} className="carrier-logo" fallback={badge} /> : badge;
 }
 
 function ArrivalBadge({ o, fixture }: { o: TransportOption; fixture: Fixture | null }) {
@@ -339,7 +350,7 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, onDate,
   const [pick, setPick] = useState<TransportOption | null>(null);
   const day = dayKey(g.now);
   const search = mode === 'aviao' ? searchFlights : searchBuses;
-  const carriers = mode === 'aviao' ? AIRLINES.map((a) => ({ name: a.name, color: a.color, short: a.name.split(' ')[0] })) : BUS_COMPANIES.map((c) => ({ name: c.name, color: c.color, short: c.name.replace('Viação ', '') }));
+  const carriers = mode === 'aviao' ? AIRLINES.map((a) => ({ id: a.id, kind: 'air' as const, name: a.name, color: a.color, short: a.name.split(' ')[0] })) : BUS_COMPANIES.map((c) => ({ id: c.id, kind: 'bus' as const, name: c.name, color: c.color, short: c.name.replace('Viação ', '') }));
 
   // faixa de datas com o menor preço de cada dia
   const strip = useMemo(() => {
@@ -396,7 +407,7 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, onDate,
         <button className={`chip ${carrier === 'todas' ? 'on' : ''}`} onClick={() => setCarrier('todas')}>Todas</button>
         {carriers.map((c) => (
           <button key={c.name} className={`chip ${carrier === c.name ? 'on' : ''}`} onClick={() => setCarrier(carrier === c.name ? 'todas' : c.name)}>
-            <i className="dot" style={{ background: c.color }} />{c.short}
+            <BrandMark kind={c.kind} id={c.id} name={c.name} height={18} fallback={<><i className="dot" style={{ background: c.color }} />{c.short}</>} />
           </button>
         ))}
         {mode === 'onibus' && (
