@@ -90,7 +90,8 @@ export function HomeScreen() {
           <Card title="Rotina rápida" icon={<Zap size={20} />}>
             <div className="row wrap">
               <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
-              <button className="btn" onClick={() => run((s) => eat(s, 'delivery'))}>🛵 Delivery (R$ 42)</button>
+              <button className="btn" onClick={() => go('perfil', 'comida')}>🍽️ Comer / mercado</button>
+              <button className="btn" onClick={() => go('telefone', 'rango')}>🛵 Rango</button>
               <button className="btn" onClick={() => run((s) => sleep(s))}><Bed size={16} /> Dormir até 7h</button>
               <button className="btn" onClick={() => skipMinutes(4 * 60, '+4 horas')}>⏩ +4 horas</button>
               <button className="btn" onClick={() => skipMinutes(24 * 60, '+1 dia')}>⏩ +1 dia</button>

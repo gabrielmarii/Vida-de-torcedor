@@ -571,6 +571,42 @@ export interface GameState {
   docs?: TravelDocs;
   /** Milhas, programas de fidelidade e viagens em grupo (ensureVoyage migra). */
   voyage?: VoyageState;
+  /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
+  food?: FoodState;
+}
+
+// ---------- Alimentação ----------
+
+export interface PantryLot {
+  id: string;
+  productId: string;
+  portions: number;
+  expires: number;
+  /** compra pelo app: só chega a esta hora */
+  arrives?: number;
+}
+
+export type WorkLunch = 'marmita' | 'pf' | 'quilo' | 'executivo';
+export type HomeMeal = 'cozinhar' | 'fora' | 'delivery';
+export type TravelFood = 'economico' | 'medio' | 'turistao';
+
+export interface MealLogEntry { t: number; slot: string; desc: string; cost: number; emoji: string }
+
+export interface FoodState {
+  pantry: PantryLot[];
+  /** almoço em dia de trabalho */
+  workLunch: WorkLunch;
+  /** refeições em casa nos horários livres */
+  homeMeal: HomeMeal;
+  /** sem ingredientes em casa: comer fora (true) ou pular a refeição */
+  fallbackOut: boolean;
+  travelStyle: TravelFood;
+  /** repõe a despensa pelo app quando acaba */
+  autoShop: boolean;
+  /** qualidade média da alimentação (0-100) */
+  diet: number;
+  lastMeal: number;
+  log: MealLogEntry[];
 }
 
 // ---------- Viagens: fidelidade, passaporte, grupo ----------

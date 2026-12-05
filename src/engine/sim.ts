@@ -7,7 +7,7 @@ import { clubById } from '../data/clubs';
 import { housingById } from '../data/lifestyle';
 import { jobDef } from '../data/jobs';
 import { addXp, checkAchievements, unlock } from './achievements';
-import { abroadCost, docCheck } from './abroad';
+import { docCheck } from './abroad';
 import { countryOf } from '../data/international';
 import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
 import { charge, earn, energyCut, financeDaily } from './finance';
@@ -27,6 +27,7 @@ import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
+import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -111,6 +112,7 @@ function updateNeeds(s: GameState, dtH: number) {
   if (n.satiety < 15) { n.health -= 0.6 * dtH; n.happiness -= 0.8 * dtH; }
   if (n.sleep < 15) { n.health -= 0.3 * dtH; n.stress += 1 * dtH; n.energy = Math.min(n.energy, 30); }
   if (n.stress > 80) n.health -= 0.35 * dtH;
+  foodNeeds(s, n, dtH);
   if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
   const baseline = 55 + housingById(s.housingId).happiness + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
   n.happiness += (baseline - n.happiness) * 0.004 * dtH;
@@ -119,21 +121,15 @@ function updateNeeds(s: GameState, dtH: number) {
 }
 
 function meals(s: GameState, t0: number, t1: number) {
-  for (const mealMin of [7 * 60 + 30, 12 * 60 + 30, 19 * 60 + 30]) {
+  const slots = [[7 * 60 + 30, 'cafe'], [12 * 60 + 30, 'almoco'], [19 * 60 + 30, 'jantar']] as const;
+  for (const [mealMin, slot] of slots) {
     const mt = startOfDay(t1) + mealMin * MIN;
     if (!(mt > t0 && mt <= t1)) continue;
     const st = statusAt(s, mt);
     if (st.status === 'sono') continue;
-    if (s.location.transit) {
-      if (chargeAny(s, 26, 'alimentacao', 'Lanche na viagem')) s.needs.satiety = clamp(s.needs.satiety + 25);
-    } else if (s.location.cityId !== s.character.homeCityId) {
-      const here = cityById(s.location.cityId);
-      const cost = abroadCost(here.id, Math.round(39 * countryOf(here.country).costLevel), s.now);
-      if (chargeAny(s, cost.total, 'alimentacao', `Refeição em ${here.name}${cost.note}`)) s.needs.satiety = clamp(s.needs.satiety + 40);
-    } else {
-      s.needs.satiety = clamp(s.needs.satiety + (st.status === 'trabalho' ? 32 : 38));
-    }
+    autoMeal(s, slot, mt, st.status === 'trabalho');
   }
+  hungerCheck(s);
 }
 
 // ---------- Viagens ----------
@@ -485,6 +481,7 @@ function daily(s: GameState) {
   const yesterday = today - DAY;
   const { d, m } = dateParts(s.now);
   financeDaily(s);
+  foodDaily(s);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);

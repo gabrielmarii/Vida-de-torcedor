@@ -5,26 +5,28 @@ import { clubById } from '../../data/clubs';
 import { CITIES, STATES, cityById } from '../../data/cities';
 import { EDU_NAMES } from '../../data/jobs';
 import { ACHIEVEMENTS, FAN_LEVELS, fanLevel } from '../../data/progression';
-import { HOUSING, housingById, MEALS } from '../../data/lifestyle';
+import { HOUSING, housingById } from '../../data/lifestyle';
 import { PERSONALITIES } from '../../engine/newGame';
 import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { LEISURE, MOVE_CITY_COST, conflictsWithWork, eat, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
+import { LEISURE, MOVE_CITY_COST, conflictsWithWork, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
+import { FoodScreen } from './FoodScreen';
 import { useNav } from '../nav';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'perfil' | 'memorias' | 'vida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'memorias' | 'vida' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'memorias' && <Memories />}
-      {sub === 'vida' && <Life />}
+      {sub === 'vida' && <Life onFood={() => setSub('comida')} />}
+      {sub === 'comida' && <FoodScreen />}
       {sub === 'conquistas' && <Achievements />}
       {sub === 'config' && <Config />}
     </div>
@@ -83,7 +85,7 @@ function Profile() {
   );
 }
 
-function Life() {
+function Life({ onFood }: { onFood: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [confirm, setConfirm] = useState<{ label: string; minutes: number; fn: () => void } | null>(null);
@@ -93,15 +95,8 @@ function Life() {
   };
   return (
     <div className="stack">
-      <Card title="Alimentação" icon={<span>🍽️</span>}>
-        <div className="grid auto-sm">
-          {MEALS.map((m) => (
-            <button key={m.id} className="option-card" onClick={() => guard(m.name, m.minutes, () => run((s) => eat(s, m.id)))}>
-              <div className="bold small">{m.name}</div>
-              <div className="tiny muted">{m.price ? brl(m.price) : 'Grátis'} • {m.minutes} min • +{m.satiety} saciedade</div>
-            </button>
-          ))}
-        </div>
+      <Card title="Alimentação" icon={<span>🍽️</span>} aside={<button className="btn sm primary" onClick={onFood}>Abrir</button>}>
+        <p className="small muted">Cozinhar, geladeira, mercados, restaurantes e a rotina de refeições ficam na aba Alimentação.</p>
       </Card>
       <Card title="Sono" icon={<span>😴</span>}>
         <div className="row wrap">

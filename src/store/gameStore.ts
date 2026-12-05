@@ -14,6 +14,7 @@ import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
 import { ensureVoyage } from '../engine/voyage';
+import { ensureFood } from '../engine/food';
 
 setAutoFreeze(false);
 
@@ -181,6 +182,7 @@ export function loadGame(): GameState | null {
     ensureSocio(g);
     ensureMemories(g);
     ensureVoyage(g);
+    ensureFood(g);
     return g;
   } catch {
     return null;
