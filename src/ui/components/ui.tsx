@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { clubById } from '../../data/clubs';
 import { useGame } from '../../store/gameStore';
@@ -70,22 +71,44 @@ export function Seg<T extends string | number>({ options, value, onChange }: { o
   );
 }
 
+/** Quantas folhas/modais estão abertos (há modais dentro de modais). */
+let openSheets = 0;
+
+/** Marca o <body> enquanto há uma folha aberta: trava a rolagem do fundo e sobe os avisos para o topo. */
+export function useSheetOpen() {
+  useEffect(() => {
+    openSheets++;
+    document.body.classList.add('sheet-open');
+    return () => {
+      openSheets = Math.max(0, openSheets - 1);
+      if (!openSheets) document.body.classList.remove('sheet-open');
+    };
+  }, []);
+}
+
+/**
+ * Folha inferior (celular) / janela (telas largas). Renderizada direto no <body> via portal:
+ * assim nenhum ancestral com transform/animação vira referência do position: fixed e ela
+ * sempre cobre a tela toda, acima do menu inferior e da janelinha "Agora".
+ */
 export function Modal({ title, onClose, children, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useSheetOpen();
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div className={`modal ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog">
+      <div className={`modal ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-head">
           <h2 className="grow">{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
