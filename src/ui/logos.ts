@@ -2,12 +2,14 @@
 // viações e locadoras). Os arquivos ficam empacotados em src/assets/logos
 // (funciona offline no APK) e cada um só é baixado quando aparece na tela.
 //
+// Competições: src/assets/logos/comp/<Fixture.comp>.webp.
+//
 // Logos são marcas registradas dos seus donos; aqui servem apenas para
 // identificar clubes e empresas reais no jogo. Quando faltar um arquivo,
 // os componentes caem no visual estilizado (sigla + cores).
 // Fontes e lista do que ficou de fora: docs/logos.md.
 
-export type BrandKind = 'tv' | 'air' | 'bus' | 'car';
+export type BrandKind = 'tv' | 'air' | 'bus' | 'car' | 'comp';
 
 type UrlMap = Record<string, string>;
 
@@ -21,6 +23,7 @@ const glob = {
   air: byName(import.meta.glob('../assets/logos/air/*.{svg,webp}', { eager: true, query: '?url', import: 'default' })),
   bus: byName(import.meta.glob('../assets/logos/bus/*.{svg,webp}', { eager: true, query: '?url', import: 'default' })),
   car: byName(import.meta.glob('../assets/logos/car/*.{svg,webp}', { eager: true, query: '?url', import: 'default' })),
+  comp: byName(import.meta.glob('../assets/logos/comp/*.{svg,webp}', { eager: true, query: '?url', import: 'default' })),
 };
 
 /** Nome da transmissão (como aparece em Fixture.broadcast) -> arquivo da emissora. */
@@ -37,6 +40,9 @@ const TV_FILE: Record<string, string> = {
   'Prime Video': 'prime-video',
   DAZN: 'dazn',
 };
+
+/** Logo da competição (id = Fixture.comp: brasileirao, serie-b, copa, libertadores...). Estaduais ainda sem logo. */
+export const compLogo = (comp: string): string | undefined => glob.comp[comp];
 
 /** Escudo real do clube (URL) ou undefined para usar o estilizado. */
 export const clubLogo = (clubId: string): string | undefined => glob.clubs[clubId];
@@ -57,4 +63,5 @@ export const logoCount = () => ({
   air: Object.keys(glob.air).length,
   bus: Object.keys(glob.bus).length,
   car: Object.keys(glob.car).length,
+  comp: Object.keys(glob.comp).length,
 });

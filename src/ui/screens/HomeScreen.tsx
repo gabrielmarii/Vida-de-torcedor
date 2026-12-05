@@ -12,7 +12,7 @@ import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine
 import { brl } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
-import { Bar, BrandMark, Card, Crest, Meter, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
+import { Bar, BrandMark, Card, CompMark, Crest, Meter, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
 import { left } from '../components/TimeControls';
 
 export function HomeScreen() {
@@ -169,7 +169,7 @@ function NextMatchCard() {
     <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
       <div className="match">
         <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-        <div className="vs">{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+        <div className="vs"><CompMark comp={f.comp} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
         <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
       </div>
       <hr className="sep" />

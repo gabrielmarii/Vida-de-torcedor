@@ -22,7 +22,7 @@ import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, UrbanMode } from '../../engine/types';
-import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
+import { Card, CompMark, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
@@ -93,7 +93,7 @@ function Fixtures() {
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
-                <div className="tiny muted">{compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
+                <div className="tiny muted"><CompMark comp={f.comp} name={compLabel(f).split(' • ')[0]} height={16} /> {compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
               </div>
               {ticket && <span title="ingresso">🎟️</span>}
               {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
@@ -120,7 +120,7 @@ function Table() {
     ? (i < 6 ? 'var(--good)' : i >= n - 4 ? 'var(--bad)' : undefined)
     : (i < 2 ? 'var(--good)' : i < 6 ? 'var(--gold)' : i >= n - 4 ? 'var(--bad)' : undefined);
   return (
-    <Card title={`${div === 'brasileirao' ? 'Série A' : 'Série B'} ${g.league.season}`} icon={<Trophy size={20} />} aside={<Seg value={div} onChange={setDiv} options={[{ id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }]} />}>
+    <Card title={<><CompMark comp={div} name={div === 'brasileirao' ? 'Brasileirão Série A' : 'Brasileirão Série B'} height={40} />{`${div === 'brasileirao' ? 'Série A' : 'Série B'} ${g.league.season}`}</>} aside={<Seg value={div} onChange={setDiv} options={[{ id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }]} />}>
       <StandingsTable rows={rows} me={my} zone={zone} />
       <p className="tiny dim">{div === 'brasileirao'
         ? 'Verde: briga por vaga continental • Vermelho: os 4 últimos caem para a Série B.'
@@ -209,7 +209,7 @@ function Continental() {
   const champ = games.find((f) => f.stage === 'Final' && f.played);
   return (
     <div className="stack">
-      <Card title={`${def.emoji} ${def.full} ${L.season}`} aside={<Seg value={comp} onChange={setComp} options={CONT_IDS.map((c) => ({ id: c, label: CONTINENTAL[c].name }))} />}>
+      <Card title={<><CompMark comp={comp} name={def.full} height={40} fallback={`${def.emoji} `} />{`${def.full} ${L.season}`}</>} aside={<Seg value={comp} onChange={setComp} options={CONT_IDS.map((c) => ({ id: c, label: CONTINENTAL[c].name }))} />}>
         {mine ? <Notice tone="good">Seu {clubById(my).name} está na {CONTINENTAL[mine].full}.</Notice> : <Notice tone="warn">Seu time não está em nenhuma copa continental esta temporada. Os 8 primeiros do Brasileirão vão à Libertadores (e o campeão da Copa do Brasil) e os 6 seguintes à Sul-Americana.</Notice>}
         {champ && <Notice tone="good">🏆 Campeão: {clubById(matchWinner(champ)!).name}</Notice>}
         <p className="tiny dim">16 clubes, 4 grupos de 4 em ida e volta. Os 2 primeiros avançam. Quartas e semifinal em ida e volta; final em jogo único na casa da melhor campanha. Participantes reais, resultados simulados.</p>
@@ -328,7 +328,7 @@ function WorldCups() {
   );
   return (
     <div className="stack">
-      <Card title={`${INTERCONTINENTAL.emoji} ${INTERCONTINENTAL.full} ${L.season}`} aside={<SimTag>formato real • resultados simulados</SimTag>}>
+      <Card title={<><CompMark comp="intercontinental" name={INTERCONTINENTAL.full} height={40} fallback={`${INTERCONTINENTAL.emoji} `} />{`${INTERCONTINENTAL.full} ${L.season}`}</>} aside={<SimTag>formato real • resultados simulados</SimTag>}>
         <p className="tiny dim">Dérbi das Américas (campeão da Libertadores x campeão da Concacaf), Copa Challenger (contra o campeão do playoff África-Ásia-Pacífico) e final contra o campeão europeu. Jogo único em Doha, no Catar, em dezembro. Horários de Brasília.</p>
         {!itc.length && <Notice tone="warn">Aguardando o campeão da Libertadores{libFinal && !libFinal.played ? ` (final em ${fmtDate(libFinal.kickoff)})` : ' (final em novembro)'}. O Dérbi das Américas é em {fmtDate(intercontinentalDay(L.season))}.</Notice>}
         {sides && <div className="small muted">Já no Catar: {clubById(sides.concacaf).name} (Concacaf), {clubById(sides.challenger).name} (Challenger) e {clubById(sides.uefa).name} (Europa).</div>}
@@ -336,7 +336,7 @@ function WorldCups() {
         {itc.some((f) => !f.played && (f.home === my || f.away === my)) && docsTip('Catar')}
       </Card>
 
-      <Card title={`${MUNDIAL.emoji} ${MUNDIAL.full} ${year}`} aside={<SimTag>sede e datas simuladas</SimTag>}>
+      <Card title={<><CompMark comp="mundial" name={MUNDIAL.full} height={40} fallback={`${MUNDIAL.emoji} `} />{`${MUNDIAL.full} ${year}`}</>} aside={<SimTag>sede e datas simuladas</SimTag>}>
         {MUNDIAL.extraEditions.includes(year) && <Notice tone="good">Edição extra de {year}, só no jogo{MUNDIAL.invited[year] ? `, com o ${clubById(MUNDIAL.invited[year]).name} convidado` : ''}. Depois o Mundial volta ao ciclo de 4 em 4 anos ({nextMundialYear(year + 1)}).</Notice>}
         <p className="tiny dim">De 4 em 4 anos, 32 clubes: 12 da Europa, 6 da América do Sul, 4 da Concacaf, 4 da África, 4 da Ásia, 1 da Oceania e 1 do país-sede. Grupos de 4 e mata-mata em jogo único. A FIFA ainda não confirmou sede e datas de {year}: o jogo usa os {MUNDIAL.host} (Nova York, Miami e Orlando), de {fmtDate(mundialStart(year))} a {fmtDate(mundialStart(year) + 28 * DAY)}.</p>
         {mineIn ? <Notice tone={provisional ? 'warn' : 'good'}>🌐 {provisional ? `Por enquanto, seu ${clubById(my).name} entra pelo ranking. Cada jogo da Libertadores conta.` : `Seu ${clubById(my).name} está no Mundial${myRun && L.mundial ? ` • ${myRun}` : ''}!`}</Notice> : <Notice tone="warn">Vagas da América do Sul: os 4 campeões da Libertadores de {year - 4} a {year - 1} e os 2 melhores do ranking da Conmebol (no máximo 2 por país).</Notice>}
@@ -379,6 +379,7 @@ function Cup() {
   const [detail, setDetail] = useState<string | null>(null);
   return (
     <div className="stack">
+      <Card title={<><CompMark comp="copa" name="Copa do Brasil" height={40} />{`Copa do Brasil ${g.league.season}`}</>} />
       {CUP_STAGES.map((st, i) => {
         const games = g.league.fixtures.filter((f) => f.comp === 'copa' && f.round === i + 1);
         return (
