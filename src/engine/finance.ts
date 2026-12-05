@@ -78,7 +78,8 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
     list.push({ kind: 'energia', name: 'Energia elétrica', amount: Math.round((110 + 35 * family) * h.utilities * (0.85 + r.next() * 0.35)) });
     list.push({ kind: 'internet', name: 'Internet fibra', amount: 109.9 });
   }
-  list.push({ kind: 'alimentacao', name: 'Supermercado do mês', amount: Math.round(520 * family * (s.housingId === 'pais' ? 0.4 : 1)) });
+  // morando sozinho, a comida sai das compras no mercado (Perfil › Alimentação)
+  if (s.housingId === 'pais') list.push({ kind: 'alimentacao', name: 'Ajuda nas compras de casa', amount: Math.round(520 * family * 0.4) });
   list.push({ kind: 'transporte', name: s.car ? 'Seguro e IPVA (rateio mensal)' : 'Transporte público (bilhete mensal)', amount: s.car ? 320 : 198 });
   list.push({ kind: 'celular', name: 'Plano de celular', amount: 59.9 });
   for (const c of s.education.courses) {

@@ -5,14 +5,15 @@ import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { cityById } from '../../data/cities';
-import { MEALS } from '../../data/lifestyle';
+import { PLACES } from '../../data/food';
+import { hungerLabel, isOpenAt, orderDelivery, placePrice } from '../../engine/food';
 import { AGENDA_COLORS, agenda } from '../../engine/calendar';
 import { moveSavings } from '../../engine/finance';
 import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
   addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
 } from '../../engine/phone';
-import { call, eat, sendPix } from '../../engine/actions';
+import { call, sendPix } from '../../engine/actions';
 import { bookingLabel } from '../../engine/travel';
 import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
@@ -498,25 +499,23 @@ function AgendaApp() {
 function RangoApp() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const menu = [
-    { id: 'delivery', name: 'Marmita caprichada', emoji: '🍱', eta: '40 min' },
-    { id: 'lanche', name: 'Lanche rápido', emoji: '🍔', eta: '15 min' },
-    { id: 'restaurante', name: 'Prato de restaurante (retirar)', emoji: '🍝', eta: '1h20' },
-  ];
+  const city = g.location.cityId;
+  const list = PLACES.filter((p) => p.delivery);
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="tiny muted">Saciedade atual: {Math.round(g.needs.satiety)}% • entrega em {cityById(g.location.cityId).name}</div>
-      {menu.map((it) => {
-        const m = MEALS.find((x) => x.id === it.id)!;
+      <div className="tiny muted">{hungerLabel(g.needs.satiety).emoji} {hungerLabel(g.needs.satiety).label} ({Math.round(g.needs.satiety)}%) • entrega em {cityById(city).name}</div>
+      {g.location.transit && <div className="tiny muted">Em viagem não dá para receber pedido.</div>}
+      {list.map((p) => {
+        const open = isOpenAt(p, g.now);
         return (
-          <div key={it.id} className="list-item">
-            <span style={{ fontSize: 26 }}>{it.emoji}</span>
-            <span className="grow small"><b>{it.name}</b><div className="tiny muted">⏱ {it.eta} • saciedade +{m.satiety}{m.happiness ? ` • alegria +${m.happiness}` : ''}</div></span>
-            <button className="btn sm primary" onClick={() => run((s) => eat(s, it.id))}>{brl(m.price)}</button>
+          <div key={p.id} className="list-item" style={{ opacity: open ? 1 : 0.5 }}>
+            <span style={{ fontSize: 26 }}>{p.emoji}</span>
+            <span className="grow small"><b>{p.name}</b><div className="tiny muted">{p.kind} • {open ? `⏱ ${p.delivery!.eta} min` : `abre ${p.open}h`} • entrega {brl(p.delivery!.fee)} • +{p.satiety}</div></span>
+            <button className="btn sm primary" disabled={!open || !!g.location.transit} onClick={() => run((s) => orderDelivery(s, p.id))}>{brl(placePrice(city, p))}</button>
           </div>
         );
       })}
-      <p className="tiny dim">Restaurantes e preços simulados.</p>
+      <p className="tiny dim">Restaurantes e preços simulados. Em casa com a família, o pedido vem para todos (a pizza já é inteira).</p>
     </div>
   );
 }

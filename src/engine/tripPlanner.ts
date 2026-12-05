@@ -9,6 +9,7 @@ import { spotById, spotsIn, isFood, type Spot } from '../data/attractions';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { PACKAGE_TEMPLATES, type PackageTemplate } from '../data/tripPackages';
 import { docCheck } from './abroad';
+import { mealDailyCost as foodDailyCost } from './food';
 import { IOF_CARD } from '../data/international';
 import { bookStay, bookTransport, buyTicket, salesOpen, sectorsFor, transportTotal, type Res } from './actions';
 import { canPay, charge, cardAvailable, type PayMethod } from './finance';
@@ -148,8 +149,8 @@ export const hasKitchen = (st: StayChoice) => st === 'apartamento' || st === 'ca
  * sistema de fome/mercados: quando houver preços próprios por cidade, troque aqui.
  */
 export function mealDailyCost(cityId: string, style: FoodStyle, travelers: number) {
-  const base = FOOD_STYLES.find((f) => f.id === style)!.perDay;
-  return Math.round(base * costLevel(cityId) * travelers);
+  // mesmos preços de padaria/PF/restaurante da aba Alimentação
+  return foodDailyCost(cityId, style, travelers);
 }
 
 /** O meio escolhido funciona nessa cidade? Se não, qual vale no lugar. */

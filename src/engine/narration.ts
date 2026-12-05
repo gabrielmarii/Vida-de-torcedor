@@ -36,6 +36,7 @@ const NARR: Record<string, string[]> = {
   onibus: ['O ônibus segue pela rodovia, a paisagem passa rápido.', 'Parada rápida no posto: pão de queijo e café.', 'O motorista reduz na serra.', 'Alguém na poltrona da frente ronca alto.', 'Você vê outros torcedores com a camisa do time no ônibus.'],
   carro: ['A playlist do carro toca o hino do clube.', 'Pedágio à frente, separe o cartão.', 'O GPS avisa: trânsito lento em 3 km.', 'Parada para abastecer e esticar as pernas.'],
   caravana: ['A caravana vai cantando o caminho todo.', 'Bandeiras penduradas nas janelas do ônibus.', 'O organizador confere a lista de presença.', 'Batucada no fundo do ônibus.'],
+  compras: ['Carrinho na mão, lista no celular.', 'Você compara o preço do quilo nas prateleiras.', 'Fila no caixa: só um aberto, como sempre.', 'Promoção de leve 3 pague 2. Vale a pena?'],
   refeicao: ['O cheiro da comida enche a casa.', 'Você come com calma, sem pressa.', 'Uma refeição caprichada para recarregar as energias.'],
   lazer: ['Um momento só seu para desligar.', 'O estresse vai baixando aos poucos.', 'Você nem lembra do trabalho agora.'],
   social: ['A conversa flui, risadas na mesa.', 'Alguém relembra aquele jogo histórico.', 'Vocês combinam de ir juntos ao próximo jogo.', 'Brinde ao time!'],
@@ -53,7 +54,7 @@ const NARR: Record<string, string[]> = {
 };
 
 const ACT_EMOJI: Record<string, string> = {
-  sono: '😴', refeicao: '🍽️', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
+  sono: '😴', refeicao: '🍽️', compras: '🛒', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
   hospital: '🏥', locadora: '🔑', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', ferias: '🏖️',
 };
 
