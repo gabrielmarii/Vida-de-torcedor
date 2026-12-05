@@ -10,16 +10,20 @@ import { PERSONALITIES } from '../../engine/newGame';
 import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { LEISURE, MOVE_CITY_COST, conflictsWithWork, eat, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
+import { Memories } from './Memories';
+import { useNav } from '../nav';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'perfil' | 'vida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'memorias' | 'vida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
-  const [sub, setSub] = useState<Sub>('perfil');
+  const nav = useNav();
+  const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
+      {sub === 'memorias' && <Memories />}
       {sub === 'vida' && <Life />}
       {sub === 'conquistas' && <Achievements />}
       {sub === 'config' && <Config />}

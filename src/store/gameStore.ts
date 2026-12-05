@@ -9,6 +9,8 @@ import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureCompetitions } from '../engine/league';
 import { ensureRentals } from '../engine/rental';
+import { ensureMemories } from '../engine/memories';
+import { ensureSocio } from '../engine/socio';
 
 setAutoFreeze(false);
 
@@ -170,6 +172,8 @@ export function loadGame(): GameState | null {
     ensureTourism(g);
     ensureRentals(g);
     ensureCompetitions(g);
+    ensureSocio(g);
+    ensureMemories(g);
     return g;
   } catch {
     return null;
@@ -199,6 +203,8 @@ export function importSave(json: string): boolean {
     ensureTourism(g);
     ensureRentals(g);
     ensureCompetitions(g);
+    ensureSocio(g);
+    ensureMemories(g);
     useGame.getState().setGame(g);
     saveNow();
     return true;

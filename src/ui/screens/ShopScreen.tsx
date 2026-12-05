@@ -4,6 +4,7 @@ import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { SHOP } from '../../data/lifestyle';
 import { clubById } from '../../data/clubs';
+import { shopPrice } from '../../engine/socio';
 import { buyItem, roomCapacity, roomScore, toggleDisplay } from '../../engine/actions';
 import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
@@ -46,7 +47,7 @@ function Store() {
           return (
             <div key={i.id} className="card flat">
               <div className="row"><span style={{ fontSize: 32 }}>{i.emoji}</span><div className="grow"><div className="bold small">{i.name}</div><div className="tiny muted">{i.desc}</div></div></div>
-              <div className="row between mt"><b className="gold">{brl(i.price)}</b>{owned > 0 && <span className="chip tiny">tem {owned}</span>}<button className="btn sm primary" onClick={() => setPick(i.id)}>Comprar</button></div>
+              <div className="row between mt"><b className="gold">{brl(shopPrice(g, i.price, i.clubItem))}{shopPrice(g, i.price, i.clubItem) < i.price && <span className="tiny muted" style={{ textDecoration: 'line-through', marginLeft: 6 }}>{brl(i.price)}</span>}</b>{owned > 0 && <span className="chip tiny">tem {owned}</span>}<button className="btn sm primary" onClick={() => setPick(i.id)}>Comprar</button></div>
             </div>
           );
         })}
@@ -55,8 +56,9 @@ function Store() {
       {it && (
         <Modal title={`${it.emoji} ${it.name}`} onClose={() => setPick(null)}>
           <p className="small muted">{it.desc}</p>
-          <PayPicker value={pay} onChange={setPay} amount={it.price} />
-          <button className="btn primary block mt" onClick={() => { if (run((s) => buyItem(s, it.id, pay))) setPick(null); }}>Pagar {brl(it.price)}</button>
+          {shopPrice(g, it.price, it.clubItem) < it.price && <p className="tiny gold">💳 Desconto de sócio aplicado.</p>}
+          <PayPicker value={pay} onChange={setPay} amount={shopPrice(g, it.price, it.clubItem)} />
+          <button className="btn primary block mt" onClick={() => { if (run((s) => buyItem(s, it.id, pay))) setPick(null); }}>Pagar {brl(shopPrice(g, it.price, it.clubItem))}</button>
         </Modal>
       )}
     </div>

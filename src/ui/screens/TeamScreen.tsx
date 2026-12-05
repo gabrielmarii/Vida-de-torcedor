@@ -10,7 +10,9 @@ import { CUP_STAGES, ESTADUAL_KO, clubFixtures, compLabel, divisionsOf, estadual
 import { estadualOf } from '../../data/competitions';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { blockAllowed, blockPrice, buyTicket, salesOpen, sectorsFor, watchAtBar } from '../../engine/actions';
+import { blockAllowed, blockPrice, buyTicket, salesOpen, salesOpenAt, sectorsFor, watchAtBar } from '../../engine/actions';
+import { presaleDays, socioTicketDiscount } from '../../engine/socio';
+import { SocioScreen } from './SocioScreen';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
@@ -20,7 +22,7 @@ import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 
-type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'historico';
+type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -37,11 +39,12 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
+      {sub === 'socio' && <SocioScreen />}
       {sub === 'tabela' && <Table />}
       {sub === 'estadual' && <Estadual />}
       {sub === 'copa' && <Cup />}
@@ -354,7 +357,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
           );
         })}
       </Card>
-      <Card title="Comprar ingresso" aside="vendas abrem 20 dias antes">
+      <Card title="Comprar ingresso" aside={g.socio ? "sócio compra antes" : "vendas abrem 20 dias antes"}>
         <div className="list">
           {upcomingF.map((f) => {
             const open = salesOpen(g, f);
@@ -368,7 +371,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
                   <div className="tiny muted">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</div>
                 </div>
                 {soon && <button className="btn sm" onClick={() => setBarFor(f.id)}>🍻 Bar</button>}
-                {has ? <span className="chip good">comprado</span> : <button className="btn sm primary" disabled={!open} onClick={() => setBuying(f.id)}>{open ? 'Comprar' : `abre ${fmtDate(f.kickoff - 20 * DAY)}`}</button>}
+                {has ? <span className="chip good">comprado</span> : <button className="btn sm primary" disabled={!open} onClick={() => setBuying(f.id)}>{open ? (presaleDays(g, f) && g.now < f.kickoff - 20 * DAY ? 'Pré-venda' : 'Comprar') : `abre ${fmtDate(salesOpenAt(g, f))}`}</button>}
               </div>
             );
           })}
@@ -418,7 +421,8 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
   const [urban, setUrban] = useState<UrbanMode>(city.metro ? 'metro' : 'uber');
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
   const price = block ? blockPrice(g, f, block) : 0;
-  const total = price * qty;
+  const socioOff = block ? socioTicketDiscount(g, f, price) : 0;
+  const total = price * qty - socioOff;
   const plan = plannedCityAt(g, f.kickoff - 30 * MIN);
   const inCity = plan.cityId === city.id && !plan.transit;
   const arrival = inCity && plan.arrive ? checkArrival(plan.arrive, plan.transferMin ?? 30, f, urban) : null;
@@ -498,6 +502,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
         {arrival && <Notice tone={arrival.level === 'ok' ? 'good' : arrival.level === 'apertado' ? 'warn' : 'bad'}>{arrival.message}</Notice>}
         {block && (
           <>
+            {socioOff > 0 && <div className="row between small"><span className="muted">💳 Desconto de sócio (seu ingresso)</span><span className="good">-{brl(socioOff)}</span></div>}
             <PayPicker value={pay} onChange={setPay} amount={total} />
             <div className="row between"><span className="muted">Total ({qty}x {brl(price)}) + transporte no dia ≈ {brl(urb.price)}</span><b className="gold" style={{ fontSize: 20 }}>{brl(total)}</b></div>
           </>

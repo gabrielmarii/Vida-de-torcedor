@@ -1,12 +1,14 @@
 import { ACHIEVEMENTS, fanLevel } from '../data/progression';
 import type { GameState } from './types';
 import { notify } from './util';
+import { memoryFromAchievement } from './memories';
 
 export function unlock(s: GameState, id: string) {
   if (s.achievements[id]) return;
   const a = ACHIEVEMENTS.find((x) => x.id === id);
   if (!a) return;
   s.achievements[id] = s.now;
+  memoryFromAchievement(s, id);
   addXp(s, a.xp);
   notify(s, `Conquista: ${a.name} ${a.emoji}`, `${a.desc} (+${a.xp} XP)`, 'sucesso');
 }

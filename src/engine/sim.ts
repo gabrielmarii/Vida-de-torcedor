@@ -20,6 +20,8 @@ import { buildLive } from './live';
 import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
+import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
+import { socioCheckin, socioDaily } from './socio';
 
 export const STEP = 15 * MIN;
 
@@ -201,6 +203,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     if (o.mode === 'caravana') s.fan.caravans += 1;
     addXp(s, 15);
   }
+  memoriesOnArrive(s, b);
   phoneOnArrive(s, b);
   tourismOnArrive(s, b);
   notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
@@ -314,7 +317,10 @@ function onFullTime(s: GameState, f: Fixture) {
     if (classic) fan.classicsAttended += 1;
     if (final) fan.finalsAttended += 1;
     const stadium = clubById(f.home).stadium;
-    if (!fan.stadiums.includes(stadium)) fan.stadiums.push(stadium);
+    const newStadium = !fan.stadiums.includes(stadium);
+    if (newStadium) fan.stadiums.push(stadium);
+    socioCheckin(s, f, classic);
+    memoriesOnStadiumGame(s, f, result, newStadium);
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
     n.energy = clamp(n.energy - 12);
@@ -410,6 +416,7 @@ function daily(s: GameState) {
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
   phoneDaily(s);
+  socioDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
@@ -418,6 +425,7 @@ function daily(s: GameState) {
       if (r.chance(0.5)) {
         s.inventory.push({ id: uid(s, 'i'), itemId: 'camisa-1', name: 'Camisa do time (presente de aniversário)', category: 'camisa', acquiredAt: s.now, note: 'Presente da família', displayed: true, value: 399 });
         notify(s, 'Presente!', 'Sua família te deu uma camisa do time.', 'social');
+        memoryOnShirt(s, 'Camisa do time', 0, 'Presente de aniversário da família.');
       }
     } else notify(s, 'Aniversário 🎈', `Hoje é aniversário de ${b.name}. Que tal mandar uma mensagem?`, 'social');
   }
@@ -439,6 +447,8 @@ function daily(s: GameState) {
     const wasA = divisionsOf(L).a.includes(s.character.clubId);
     const res = closeSeason(s, attended);
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
+    const rec = L.history[0];
+    if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
     if (followed >= 30) {
       s.achievements['temporada-completa'] ??= s.now;
       addXp(s, 300);

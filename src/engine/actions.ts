@@ -13,6 +13,8 @@ import { applyHangout, hangoutById } from './hangouts';
 import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
 import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
 import { carTrip } from './travel';
+import { presaleDays, shopPrice, socioTicketDiscount, travelOff } from './socio';
+import { memoryOnShirt } from './memories';
 import { cityById } from '../data/cities';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
@@ -48,7 +50,9 @@ export function sectorsFor(s: GameState, f: Fixture) {
   return SECTORS.filter((x) => (away ? x.id === 'visitante' || x.id === 'cadeira' : x.id !== 'visitante')).map((x) => ({ ...x, price: ticketPrice(s, f, x.id) }));
 }
 
-export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && f.kickoff - s.now <= 20 * DAY;
+/** Abertura das vendas: 20 dias antes, ou antes disso na pré-venda de sócio. */
+export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - (20 + presaleDays(s, f)) * DAY;
+export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && s.now >= salesOpenAt(s, f);
 
 /** Preço de um lugar num setor específico do mapa do estádio. */
 export const blockPrice = (s: GameState, f: Fixture, b: StadiumBlock) => Math.round(ticketPrice(s, f, b.type) * b.priceMult);
@@ -75,7 +79,8 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
     unit = blockPrice(s, f, block);
   }
   if (qty < 1 || qty > 6) return fail('Quantidade inválida (1 a 6).');
-  const total = unit * qty;
+  const socioOff = socioTicketDiscount(s, f, unit);
+  const total = unit * qty - socioOff;
   const where = block ? block.name : SECTORS.find((x) => x.id === sector)!.name;
   const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})`, pay);
   if (!res.ok) return fail(res.error!);
@@ -83,7 +88,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
     id: uid(s, 'tk'), fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido',
     ...(block && place ? { block: block.id, blockName: block.name, seats: place.seats.slice() } : {}),
   });
-  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name}${block ? ` • ${block.name} (${describeSeats(place!.seats)})` : ''} por ${brl(total)}.`);
+  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name}${block ? ` • ${block.name} (${describeSeats(place!.seats)})` : ''} por ${brl(total)}${socioOff ? ` (sócio: -${brl(socioOff)})` : ''}.`);
 }
 
 // ---------- Transporte ----------
@@ -113,6 +118,8 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     const fromTank = Math.min(s.car.fuel, liters);
     total = Math.round(o.price - fromTank * FUEL_PRICE);
   }
+  const off = o.mode === 'carro' ? 0 : travelOff(s, opts.tripTag);
+  if (off) total = Math.round(total * (1 - off));
   const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : o.rentalId ? 'Combustível e pedágios (carro alugado)' : 'Combustível e pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
   const res = charge(s, total, 'viagens', desc, opts.pay);
   if (!res.ok) return fail(res.error!);
@@ -727,7 +734,8 @@ export function buyItem(s: GameState, itemId: string, pay: PayMethod): Res {
   const it = SHOP.find((x) => x.id === itemId)!;
   const club = clubById(s.character.clubId);
   const name = it.clubItem ? `${it.name} — ${club.name}` : it.name;
-  const res = charge(s, it.price, it.clubItem ? 'futebol' : 'compras', name, pay);
+  const price = shopPrice(s, it.price, it.clubItem);
+  const res = charge(s, price, it.clubItem ? 'futebol' : 'compras', name + (price < it.price ? ' (desconto de sócio)' : ''), pay);
   if (!res.ok) return fail(res.error!);
   for (const [k, v] of Object.entries(it.effect ?? {})) {
     if (k === 'passion') s.fan.passion = clamp(s.fan.passion + v!);
@@ -739,6 +747,7 @@ export function buyItem(s: GameState, itemId: string, pay: PayMethod): Res {
   }
   const cat = it.category === 'servico' ? 'eletronico' : it.category;
   s.inventory.push({ id: uid(s, 'i'), itemId, name, category: cat, acquiredAt: s.now, note: it.desc, displayed: it.clubItem, value: it.price });
+  if (cat === 'camisa') memoryOnShirt(s, name, price, 'Comprada na loja do clube. Agora é vestir e ir pro jogo.');
   if (it.clubItem) addXp(s, 5);
   checkAchievements(s);
   return ok(`Comprado: ${name}.`);
