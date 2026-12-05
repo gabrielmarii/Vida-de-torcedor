@@ -1,7 +1,7 @@
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { fmtDateTime } from '../../engine/time';
-import { isClassic } from '../../engine/league';
+import { compLabel, isClassic } from '../../engine/league';
 import { Crest, Modal } from './ui';
 
 const EV_ICON = { gol: '⚽', penalti: '⚽ (pên.)', amarelo: '🟨', vermelho: '🟥' };
@@ -13,7 +13,7 @@ export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose
   if (!f) return null;
   const log = g.matchLog.find((e) => e.fixtureId === f.id);
   return (
-    <Modal title={f.comp === 'copa' ? `Copa • ${f.stage}` : `Brasileirão • Rodada ${f.round}`} onClose={onClose}>
+    <Modal title={compLabel(f)} onClose={onClose}>
       <div className="match">
         <div><Crest clubId={f.home} size={60} /><div className="team-name">{clubById(f.home).name}</div></div>
         <div className="score">{f.played ? `${f.hg} x ${f.ag}` : 'x'}{f.pens && <div className="small muted">pên. {f.pens[0]} x {f.pens[1]}</div>}</div>

@@ -267,6 +267,26 @@ export const SPOTS: Spot[] = [
     { id: 'orla', name: 'Orla Taumanan', kind: 'bar', emoji: '🌅', open: 16, close: 24, price: 40, minutes: 120, travelMin: 10, star: 2, desc: 'Bares e mirante à beira do Rio Branco.', fact: 'O pôr do sol na orla pinta o rio de laranja.', souvenir: 'Foto na Orla Taumanan' },
     { id: 'pioneiros', name: 'Praça das Águas e Monumento aos Pioneiros', kind: 'centro', emoji: '⛲', open: 6, close: 23, price: 0, minutes: 45, travelMin: 5, star: 2, desc: 'O centro planejado em forma de leque.', fact: 'Do monumento, as avenidas se abrem como um leque.' },
   ]),
+  ...C('caxias-do-sul', [
+    { id: 'monumento-imigrante', name: 'Monumento Nacional ao Imigrante', kind: 'centro', emoji: '🗿', open: 8, close: 18, price: 0, minutes: 45, travelMin: 10, star: 2, desc: 'Homenagem aos imigrantes italianos que fundaram a Serra Gaúcha.', fact: 'No monumento, o guia conta como chegaram as primeiras famílias italianas.', souvenir: 'Ímã do Monumento ao Imigrante' },
+    { id: 'vinicola', name: 'Vinícola e galeteria na Serra', kind: 'comida', emoji: '🍷', open: 11, close: 22, price: 120, minutes: 120, travelMin: 25, star: 2, desc: 'Galeto, sopa de agnolini e vinho da serra.', fact: 'O garçom não para de trazer galeto até você pedir arrego.' },
+  ]),
+  ...C('criciuma', [
+    { id: 'mina-visitacao', name: 'Mina de Visitação Octávio Fontana', kind: 'museu', emoji: '⛏️', open: 9, close: 17, closed: MON, price: 20, minutes: 75, travelMin: 10, star: 2, desc: 'Uma mina de carvão de verdade, aberta para visitação.', fact: 'Dentro da mina, o guia apaga a luz para mostrar como era o escuro do trabalho.', souvenir: 'Pedrinha de carvão da mina' },
+  ]),
+  ...C('novo-horizonte', [
+    { id: 'praca-matriz', name: 'Praça da Matriz', kind: 'centro', emoji: '⛪', open: 6, close: 23, price: 0, minutes: 40, travelMin: 5, star: 1, desc: 'Centrinho tranquilo do interior paulista.', fact: 'Na praça, o papo é sempre sobre o Tigre do Vale.' },
+  ]),
+  ...C('ponta-grossa', [
+    { id: 'vila-velha', name: 'Parque Estadual de Vila Velha', kind: 'parque', emoji: '🪨', open: 8, close: 17, closed: [2], price: 35, minutes: 180, travelMin: 25, star: 3, desc: 'Arenitos esculpidos pelo vento e as Furnas.', fact: 'Você tenta achar a famosa "Taça" entre os arenitos de Vila Velha.', souvenir: 'Cartão-postal da Taça de Vila Velha' },
+  ]),
+  ...C('sao-joao-del-rei', [
+    { id: 'centro-historico', name: 'Centro histórico e Igreja de São Francisco', kind: 'religioso', emoji: '⛪', open: 8, close: 17, price: 10, minutes: 90, travelMin: 5, star: 3, desc: 'Barroco mineiro, sinos tocando e pontes de pedra.', fact: 'Em São João del-Rei dizem que os sinos "conversam" entre as igrejas.', souvenir: 'Miniatura de sino de São João del-Rei' },
+    { id: 'maria-fumaca', name: 'Trem Maria Fumaça até Tiradentes', kind: 'passeio', emoji: '🚂', open: 10, close: 16, only: [5, 6, 0], price: 80, minutes: 150, travelMin: 10, star: 3, desc: 'O trem a vapor mais charmoso de Minas.', fact: 'A Maria Fumaça apita e solta fumaça na curva do rio.' },
+  ]),
+  ...C('feira-de-santana', [
+    { id: 'mercado-arte', name: 'Mercado de Arte Popular', kind: 'mercado', emoji: '🧺', open: 8, close: 18, closed: [0], price: 0, minutes: 60, travelMin: 10, star: 2, desc: 'Artesanato do sertão e comida baiana.', fact: 'No Mercado de Arte, o artesão mostra um couro trabalhado à mão.', souvenir: 'Chaveiro de couro de Feira' },
+  ]),
 ];
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);

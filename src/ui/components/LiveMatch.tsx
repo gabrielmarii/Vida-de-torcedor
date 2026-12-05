@@ -1,3 +1,4 @@
+import { compLabel } from '../../engine/league';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, FastForward } from 'lucide-react';
 import { useGame, type Speed } from '../../store/gameStore';
@@ -65,7 +66,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
       <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
-          <span className="tiny muted grow ellipsis">{f.comp === 'copa' ? `Copa • ${f.stage}` : `Brasileirão • Rodada ${f.round}`} • {home.stadium}</span>
+          <span className="tiny muted grow ellipsis">{compLabel(f)} • {home.stadium}</span>
           <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
         </div>
 

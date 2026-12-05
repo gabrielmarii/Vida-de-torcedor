@@ -62,7 +62,7 @@ describe('motor do jogo', () => {
     const s = createGame({ ...input, jobId: null, financial: 'confortavel' });
     s.pendingEvents = [];
     const my = s.character.clubId;
-    const f = s.league.fixtures.filter((x) => x.away === my && clubById(x.home).cityId !== 'sao-paulo').sort((a, b) => a.kickoff - b.kickoff)[0];
+    const f = s.league.fixtures.filter((x) => x.comp === 'brasileirao' && x.away === my && clubById(x.home).cityId !== 'sao-paulo').sort((a, b) => a.kickoff - b.kickoff)[0];
     // avança até 10 dias antes
     advance(s, (f.kickoff - s.now - 10 * DAY) / 60000, false);
     s.pendingEvents = [];
