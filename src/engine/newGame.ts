@@ -1,4 +1,6 @@
 import { ensureFood } from './food';
+import { ensureMoney } from './finance';
+import { ensureIncome } from './income';
 import { ensureWorld } from './world';
 import { ensureDocs } from './abroad';
 import { ensureVoyage } from './voyage';
@@ -87,7 +89,7 @@ export function createGame(input: NewGameInput): GameState {
     finance: {
       balance: fin.balance,
       savings: fin.savings,
-      investments: { cdb: 0, acoes: 0, cripto: 0 },
+      investments: { cdb: 0, acoes: 0, cripto: 0, tesouro: 0, fii: 0 },
       creditScore: fin.score,
       cardLimit: fin.card,
       cardOpen: 0,
@@ -149,5 +151,7 @@ export function createGame(input: NewGameInput): GameState {
   notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
   ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
   ensureFood(s); // geladeira com o básico da semana
+  ensureMoney(s);
+  ensureIncome(s);
   return s;
 }

@@ -7,9 +7,10 @@ import { WEEKDAYS_SHORT, DAY, dayKey, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { INTERVIEW, askPromotion, askRaise, careerInfo, eduOk, finishInterview, fmtHours, hourlyRate, matchClashes, openBusiness, quitJob, requestDayOff, requestVacation, scheduleOvertime, sellBusiness, severance, shiftHours, vacationLeft } from '../../engine/work';
 import { dropCourse, enroll, study, workOnBusiness } from '../../engine/actions';
+import { IncomeScreen } from './Income';
 import { Bar, Card, Empty, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'emprego' | 'vagas' | 'estudos' | 'negocio';
+type Sub = 'emprego' | 'vagas' | 'estudos' | 'negocio' | 'renda';
 
 export function WorkScreen() {
   const nav = useNav();
@@ -17,11 +18,12 @@ export function WorkScreen() {
   return (
     <div className="stack">
       <h2 style={{ fontSize: 24 }}>Trabalho e carreira</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'emprego', label: 'Meu emprego' }, { id: 'vagas', label: 'Vagas' }, { id: 'estudos', label: 'Estudos' }, { id: 'negocio', label: 'Negócio próprio' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'emprego', label: 'Meu emprego' }, { id: 'vagas', label: 'Vagas' }, { id: 'estudos', label: 'Estudos' }, { id: 'negocio', label: 'Negócio próprio' }, { id: 'renda', label: 'Renda extra' }]} />
       {sub === 'emprego' && <MyJob onSearch={() => setSub('vagas')} />}
       {sub === 'vagas' && <Offers />}
       {sub === 'estudos' && <Studies />}
       {sub === 'negocio' && <Business />}
+      {sub === 'renda' && <IncomeScreen />}
     </div>
   );
 }

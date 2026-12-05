@@ -18,6 +18,7 @@ import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf,
 import { STADIUM_BASE_MIN, urbanCost } from './travel';
 import type { Fixture, GameState, MatchLogEntry, TravelBooking, TxCategory } from './types';
 import { R, brl, clamp, notify, uid } from './util';
+import { incomeDaily, runGigCommitment } from './income';
 import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
@@ -446,6 +447,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
       if (runInviteCommitment(s, c) && c.blocking) startActivity(s, 'social', c.title, (c.end - c.start) / MIN);
       continue;
     }
+    if (c.payload?.offerId) {
+      runGigCommitment(s, c);
+      continue;
+    }
     if (c.payload?.spotId) {
       runScheduledVisit(s, c);
       continue;
@@ -482,6 +487,7 @@ function daily(s: GameState) {
   const yesterday = today - DAY;
   const { d, m } = dateParts(s.now);
   financeDaily(s);
+  incomeDaily(s);
   foodDaily(s);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);

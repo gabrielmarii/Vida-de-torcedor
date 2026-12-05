@@ -53,7 +53,7 @@ export interface FanStats {
 export type TxCategory =
   | 'salario' | 'moradia' | 'contas' | 'alimentacao' | 'transporte' | 'futebol' | 'viagens'
   | 'hospedagem' | 'compras' | 'saude' | 'educacao' | 'lazer' | 'cartao' | 'emprestimo'
-  | 'investimento' | 'negocio' | 'outros' | 'familia';
+  | 'investimento' | 'negocio' | 'outros' | 'familia' | 'renda_extra' | 'rendimentos' | 'impostos';
 
 export interface Transaction {
   id: string;
@@ -66,7 +66,7 @@ export interface Transaction {
 
 export interface Bill {
   id: string;
-  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'socio' | 'carro' | 'outros';
+  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'socio' | 'carro' | 'imposto' | 'outros';
   name: string;
   amount: number;
   due: number;
@@ -105,7 +105,20 @@ export interface Loan {
 export interface Finance {
   balance: number;
   savings: number;
-  investments: { cdb: number; acoes: number; cripto: number };
+  investments: { cdb: number; acoes: number; cripto: number; tesouro: number; fii: number };
+  /** quanto foi aplicado em cada investimento (para o IR sobre o lucro; ensureMoney migra) */
+  basis?: Partial<Record<InvestKind, number>>;
+  /** orçamento mensal por categoria */
+  budget?: Partial<Record<TxCategory, number>>;
+  /** alertas de orçamento já enviados no mês ("2027-03:lazer:80") */
+  budgetAlerts?: string[];
+  /** caixinhas / metas de economia */
+  goals?: SavingsGoal[];
+  /** totais por ano-calendário para o Imposto de Renda */
+  yearTotals?: Record<string, YearTotals>;
+  /** declarações do IR por ano-base */
+  tax?: Record<string, TaxReturn>;
+  lastLimitAsk?: number;
   creditScore: number; // 0-1000
   cardLimit: number;
   cardOpen: number; // fatura aberta (compras do ciclo)
@@ -117,6 +130,92 @@ export interface Finance {
   autopay: boolean;
   pendingSalary: number;
   monthlyIncomeHistory: { month: string; income: number; expense: number }[];
+}
+
+export type InvestKind = 'cdb' | 'acoes' | 'cripto' | 'tesouro' | 'fii';
+
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  emoji: string;
+  target: number;
+  saved: number;
+  createdAt: number;
+  deadline?: number;
+  done?: boolean;
+  /** aporte automático todo dia 6 (se houver saldo folgado) */
+  auto?: number;
+}
+
+export interface YearTotals {
+  salario: number;
+  extra: number;
+  saude: number;
+  educacao: number;
+  impostoInvest: number;
+}
+
+export interface TaxReturn {
+  filedAt?: number;
+  /** + a pagar, - restituição */
+  result: number;
+  paid?: boolean;
+  refundAt?: number;
+  refunded?: boolean;
+  fined?: boolean;
+}
+
+// ---------- Renda extra ----------
+
+export interface GigOffer {
+  id: string;
+  gigId: string;
+  title: string;
+  start: number;
+  end: number;
+  pay: number;
+  /** gorjetas/variável estimado */
+  tips: number;
+  cityId: string;
+  expires: number;
+  status: 'aberta' | 'aceita' | 'feita' | 'perdida' | 'recusada';
+  fixtureId?: string;
+  /** custo antecipado (estoque do ambulante) */
+  cost?: number;
+}
+
+export interface Listing {
+  id: string;
+  ownedId: string;
+  name: string;
+  emoji: string;
+  ask: number;
+  market: number;
+  listedAt: number;
+  offer?: { value: number; who: string; expires: number };
+  views: number;
+}
+
+export interface SponsorDeal {
+  id: string;
+  brand: string;
+  pay: number;
+  acceptedAt?: number;
+  expires: number;
+  status: 'oferta' | 'aceita' | 'paga' | 'perdida';
+}
+
+export interface IncomeState {
+  /** horas, nota e ganhos por tipo de bico */
+  stats: Record<string, { hours: number; rating: number; earned: number; jobs: number }>;
+  offers: GigOffer[];
+  listings: Listing[];
+  monetized: boolean;
+  /** quarto/imóvel alugado para inquilino */
+  room?: { since: number; rent: number; tenant: string; late: number };
+  deals: SponsorDeal[];
+  lastAdPay?: number;
+  log: { t: number; source: string; desc: string; value: number }[];
 }
 
 export interface JobDef {
@@ -473,7 +572,7 @@ export interface Car {
   boughtAt: number;
 }
 
-export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias' | 'passeio';
+export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias' | 'passeio' | 'bico';
 
 export interface Commitment {
   id: string;
@@ -575,6 +674,8 @@ export interface GameState {
   voyage?: VoyageState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
+  /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
+  income?: IncomeState;
 }
 
 // ---------- Alimentação ----------
