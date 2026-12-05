@@ -17,6 +17,8 @@ export interface City {
   airports: Airport[];
   busStation: string;
   metro: boolean; // tem metrô/trem urbano
+  /** altitude em metros (só cidades altas: efeito no corpo e no jogo) */
+  altitude?: number;
 }
 
 export const CITIES: City[] = [
@@ -69,10 +71,27 @@ export const CITIES: City[] = [
   { id: 'ponta-grossa', name: 'Ponta Grossa', state: 'PR', country: 'Brasil', lat: -25.09, lon: -50.16, airports: [{ code: 'CWB', name: 'Afonso Pena (Curitiba)', transferMin: 120 }], busStation: 'Rodoviária de Ponta Grossa', metro: false },
   { id: 'sao-joao-del-rei', name: 'São João del-Rei', state: 'MG', country: 'Brasil', lat: -21.14, lon: -44.26, airports: [{ code: 'CNF', name: 'Confins (Belo Horizonte)', transferMin: 200 }, { code: 'IZA', name: 'Zona da Mata', transferMin: 150 }], busStation: 'Rodoviária de São João del-Rei', metro: false },
   { id: 'feira-de-santana', name: 'Feira de Santana', state: 'BA', country: 'Brasil', lat: -12.27, lon: -38.97, airports: [{ code: 'SSA', name: 'Dep. Luís Eduardo Magalhães (Salvador)', transferMin: 100 }], busStation: 'Rodoviária de Feira de Santana', metro: false },
+  // América do Sul: cidades dos clubes da Libertadores e da Sul-Americana.
+  // `state` guarda a sigla do país (não há UF fora do Brasil).
+  { id: 'buenos-aires', name: 'Buenos Aires', state: 'ARG', country: 'Argentina', lat: -34.6, lon: -58.38, airports: [{ code: 'AEP', name: 'Aeroparque Jorge Newbery', transferMin: 25 }, { code: 'EZE', name: 'Ezeiza (Ministro Pistarini)', transferMin: 55 }], busStation: 'Terminal de Ómnibus de Retiro', metro: true },
+  { id: 'montevideu', name: 'Montevidéu', state: 'URU', country: 'Uruguai', lat: -34.9, lon: -56.16, airports: [{ code: 'MVD', name: 'Carrasco', transferMin: 30 }], busStation: 'Terminal Tres Cruces', metro: false },
+  { id: 'santiago', name: 'Santiago', state: 'CHI', country: 'Chile', lat: -33.45, lon: -70.66, airports: [{ code: 'SCL', name: 'Arturo Merino Benítez', transferMin: 35 }], busStation: 'Terminal Sur (Alameda)', metro: true },
+  { id: 'assuncao', name: 'Assunção', state: 'PAR', country: 'Paraguai', lat: -25.26, lon: -57.58, airports: [{ code: 'ASU', name: 'Silvio Pettirossi', transferMin: 30 }], busStation: 'Terminal de Ómnibus de Asunción', metro: false },
+  { id: 'medellin', name: 'Medellín', state: 'COL', country: 'Colômbia', lat: 6.25, lon: -75.56, airports: [{ code: 'MDE', name: 'José María Córdova (Rionegro)', transferMin: 50 }], busStation: 'Terminal del Norte', metro: true, altitude: 1495 },
+  { id: 'bogota', name: 'Bogotá', state: 'COL', country: 'Colômbia', lat: 4.71, lon: -74.07, airports: [{ code: 'BOG', name: 'El Dorado', transferMin: 35 }], busStation: 'Terminal Salitre', metro: false, altitude: 2640 },
+  { id: 'lima', name: 'Lima', state: 'PER', country: 'Peru', lat: -12.05, lon: -77.04, airports: [{ code: 'LIM', name: 'Jorge Chávez', transferMin: 45 }], busStation: 'Terminal Plaza Norte', metro: true },
+  { id: 'quito', name: 'Quito', state: 'EQU', country: 'Equador', lat: -0.18, lon: -78.47, airports: [{ code: 'UIO', name: 'Mariscal Sucre', transferMin: 60 }], busStation: 'Terminal Quitumbe', metro: true, altitude: 2850 },
+  { id: 'guayaquil', name: 'Guayaquil', state: 'EQU', country: 'Equador', lat: -2.19, lon: -79.89, airports: [{ code: 'GYE', name: 'José Joaquín de Olmedo', transferMin: 20 }], busStation: 'Terminal Terrestre de Guayaquil', metro: false },
+  { id: 'la-paz', name: 'La Paz', state: 'BOL', country: 'Bolívia', lat: -16.5, lon: -68.15, airports: [{ code: 'LPB', name: 'El Alto', transferMin: 35 }], busStation: 'Terminal de Buses de La Paz', metro: true, altitude: 3640 },
 ];
 
 export const cityById = (id: string) => CITIES.find((c) => c.id === id)!;
-export const STATES = Array.from(new Set(CITIES.map((c) => c.state))).sort();
+/** Cidades do Brasil (onde o personagem pode morar). */
+export const BR_CITIES = CITIES.filter((c) => c.country === 'Brasil');
+export const STATES = Array.from(new Set(BR_CITIES.map((c) => c.state))).sort();
+export const isForeign = (cityId: string) => cityById(cityId).country !== 'Brasil';
+/** Trecho que cruza fronteira (exige documento e passa pela imigração). */
+export const crossesBorder = (a: string, b: string) => cityById(a).country !== cityById(b).country;
 
 /** Distância em linha reta (km) */
 export function haversineKm(a: City, b: City): number {

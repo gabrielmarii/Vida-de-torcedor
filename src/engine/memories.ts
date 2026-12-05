@@ -77,7 +77,7 @@ export function memoryFromAchievement(s: GameState, id: string) {
 }
 
 const compLabel = (f: Fixture) =>
-  f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
+  f.comp === 'libertadores' || f.comp === 'sulamericana' ? `${f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana'}${f.stage ? ` — ${f.stage}` : `, rodada ${f.round}`}` : f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
 
 /** Jogo assistido no estádio: primeiro jogo, clássico, final, título, estádio novo, marcos. */
 export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', newStadium: boolean) {
@@ -110,9 +110,18 @@ export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E
   if (isFinal(f) && fan.finalsAttended === 1) recordMemory(s, { ...base, key: 'primeira-final', category: 'estadio', art: '🏆', title: 'Primeira final', desc: `Você estava no ${place} na final contra o ${opp.name}: ${score}.` });
   if (f.home !== my && fan.awayGames === 1) recordMemory(s, { ...base, key: 'jogo-fora', category: 'viagem', art: '🧳', title: 'Primeira vez no setor visitante', desc: `Longe de casa, no meio da torcida adversária: ${score} no ${place}.` });
   if (result === 'V') recordMemory(s, { ...base, key: 'primeira-vitoria', category: 'estadio', art: '🙌', title: 'Primeira vitória no estádio', desc: `Ver o time vencer de perto: ${score}.` });
+  const abroad = cityById(home.cityId).country !== cityById(s.character.homeCityId).country;
+  if (f.comp === 'libertadores' || f.comp === 'sulamericana') {
+    const name = f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana';
+    recordMemory(s, { ...base, key: `primeira-${f.comp}`, category: 'estadio', art: f.comp === 'libertadores' ? '⭐' : '🥈', title: `Primeira noite de ${name}`, desc: `O hino da Conmebol tocando e ${score} no ${place}. Arrepio de verdade.` });
+  }
+  if (abroad) {
+    recordMemory(s, { ...base, key: 'primeiro-jogo-exterior', category: 'viagem', art: '🌎', title: 'Primeiro jogo no exterior', desc: `Fora do país, com a camisa do clube: ${score} no ${place} (${cityById(home.cityId).country}).` });
+    recordMemory(s, { ...base, key: `exterior:${home.cityId}`, category: 'viagem', art: '📍', title: `Jogo em ${cityById(home.cityId).name}`, desc: `${score} no ${place}, ${cityById(home.cityId).country}.` });
+  }
   if (isFinal(f) && result === 'V') {
     const first = !hasMemory(s, 'primeiro-titulo');
-    recordMemory(s, { ...base, key: first ? 'primeiro-titulo' : `titulo:${f.id}`, category: 'titulo', art: '🏆', title: first ? 'Primeiro título presenciado' : `Campeão ${f.comp === 'estadual' ? 'estadual' : 'da Copa'} ${s.league.season}`, desc: `É CAMPEÃO! Você viu a taça ser levantada no ${place} depois de ${score}.` });
+    recordMemory(s, { ...base, key: first ? 'primeiro-titulo' : `titulo:${f.id}`, category: 'titulo', art: '🏆', title: first ? 'Primeiro título presenciado' : `Campeão ${f.comp === 'estadual' ? 'estadual' : f.comp === 'libertadores' ? 'da Libertadores' : f.comp === 'sulamericana' ? 'da Sul-Americana' : 'da Copa'} ${s.league.season}`, desc: `É CAMPEÃO! Você viu a taça ser levantada no ${place} depois de ${score}.` });
   }
   if (newStadium && fan.gamesAttended > 1) recordMemory(s, { ...base, key: `estadio:${place}`, category: 'estadio', art: '📍', title: `Estádio novo: ${place}`, desc: `Mais um estádio na coleção (${fan.stadiums.length}º). Jogo: ${score}.` });
   for (const n of [10, 50, 100]) {

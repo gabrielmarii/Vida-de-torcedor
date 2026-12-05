@@ -6,8 +6,11 @@ import { clubById } from '../data/clubs';
 import { housingById } from '../data/lifestyle';
 import { jobDef } from '../data/jobs';
 import { addXp, checkAchievements, unlock } from './achievements';
+import { abroadCost, docCheck } from './abroad';
+import { countryOf } from '../data/international';
 import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
 import { charge, energyCut, financeDaily } from './finance';
+import { altitudeOnArrive, docsDaily } from './abroad';
 import { addNews, closeSeason, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
@@ -120,7 +123,9 @@ function meals(s: GameState, t0: number, t1: number) {
     if (s.location.transit) {
       if (chargeAny(s, 26, 'alimentacao', 'Lanche na viagem')) s.needs.satiety = clamp(s.needs.satiety + 25);
     } else if (s.location.cityId !== s.character.homeCityId) {
-      if (chargeAny(s, 39, 'alimentacao', `Refeição em ${cityById(s.location.cityId).name}`)) s.needs.satiety = clamp(s.needs.satiety + 40);
+      const here = cityById(s.location.cityId);
+      const cost = abroadCost(here.id, Math.round(39 * countryOf(here.country).costLevel), s.now);
+      if (chargeAny(s, cost.total, 'alimentacao', `Refeição em ${here.name}${cost.note}`)) s.needs.satiety = clamp(s.needs.satiety + 40);
     } else {
       s.needs.satiety = clamp(s.needs.satiety + (st.status === 'trabalho' ? 32 : 38));
     }
@@ -187,6 +192,25 @@ function departBooking(s: GameState, b: TravelBooking) {
   if (s.activity) s.activity = null;
 }
 
+/** Chegada ao exterior: imigração, altitude e conquistas internacionais. */
+function abroadOnArrive(s: GameState, b: TravelBooking) {
+  const o = b.option;
+  const to = cityById(o.toCity);
+  const home = cityById(s.character.homeCityId);
+  if (to.country === home.country) return;
+  const countries = new Set(s.fan.countries ?? []);
+  const wasNew = !countries.has(to.country);
+  countries.add(to.country);
+  s.fan.countries = [...countries];
+  s.counters['viagens-intl'] = (s.counters['viagens-intl'] ?? 0) + 1;
+  unlock(s, 'primeira-internacional');
+  if (countries.size >= 3) unlock(s, 'tres-paises');
+  if (countries.size >= 6) unlock(s, 'sul-americano');
+  const doc = o.mode === 'aviao' || o.mode === 'onibus' || o.mode === 'carro' ? docCheck(s, s.now) : null;
+  notify(s, `Imigração: bem-vindo a ${to.country} ${countryOf(to.country).flag}`, `${doc?.doc ?? 'Documento'} conferido${wasNew ? ' e carimbo novo no passaporte mental' : ''}. ${countryOf(to.country).tip}`, 'viagem');
+  altitudeOnArrive(s, to.id);
+}
+
 function arriveBooking(s: GameState, b: TravelBooking) {
   const o = b.option;
   b.status = 'concluida';
@@ -204,6 +228,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
     addXp(s, 15);
   }
   memoriesOnArrive(s, b);
+  abroadOnArrive(s, b);
   phoneOnArrive(s, b);
   tourismOnArrive(s, b);
   notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
@@ -320,6 +345,8 @@ function onFullTime(s: GameState, f: Fixture) {
     const newStadium = !fan.stadiums.includes(stadium);
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
+    if (cityById(clubById(f.home).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
+    if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
     memoriesOnStadiumGame(s, f, result, newStadium);
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
@@ -360,6 +387,8 @@ function onFullTime(s: GameState, f: Fixture) {
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título do ${compName(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
     if (f.comp === 'estadual') unlock(s, 'campeao-estadual');
+    if (f.comp === 'libertadores') unlock(s, 'campeao-libertadores');
+    if (f.comp === 'sulamericana') unlock(s, 'campeao-sulamericana');
     n.happiness = clamp(n.happiness + 10);
   }
   if (L.boardApproval[my] < 30 && maybeCoachChange(s, my)) {
@@ -417,6 +446,7 @@ function daily(s: GameState) {
   socialDaily(s);
   phoneDaily(s);
   socioDaily(s);
+  docsDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);

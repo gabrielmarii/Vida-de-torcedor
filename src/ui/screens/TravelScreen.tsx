@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, Bus, Camera, Car, Clock, Hotel, KeyRound, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bus, Camera, Car, Clock, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -18,12 +18,13 @@ import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import { Sightseeing } from './Sightseeing';
+import { Abroad, IntlNotice } from './Abroad';
 import { scheduledVisits } from '../../engine/tourism';
 import { CarRental, GROUP_EMOJI, RentalBadge, type RentPrefill } from './CarRental';
 import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rentalPrice, rentalsFor, searchRentals, type RentalQuote } from '../../engine/rental';
 import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 
-type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'carro';
+type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -46,6 +47,7 @@ export function TravelScreen() {
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
     { id: 'hospedagem', label: 'Hospedagem', icon: Hotel, badge: activeStays },
     { id: 'aluguel', label: 'Aluguel de carro', icon: KeyRound, badge: rentals },
+    { id: 'exterior', label: 'Exterior', icon: Globe2 },
     { id: 'carro', label: 'Carro e apps', icon: Car },
   ];
   return (
@@ -69,6 +71,7 @@ export function TravelScreen() {
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging />}
       {sub === 'aluguel' && <CarRental key={rent ? JSON.stringify(rent) : 'livre'} prefill={rent} />}
+      {sub === 'exterior' && <Abroad />}
       {sub === 'carro' && <CarAndApps />}
     </div>
   );
@@ -263,6 +266,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
 
       {from !== to && summary && (
         <>
+          <IntlNotice from={from} to={to} when={goTs} />
           <div className="reco">
             <span className="reco-ico">🧠</span>
             <div className="grow">

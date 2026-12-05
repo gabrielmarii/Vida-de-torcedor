@@ -13,9 +13,12 @@ import { applyHangout, hangoutById } from './hangouts';
 import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
 import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
 import { carTrip } from './travel';
+import { docCheck, isIntlTrip, localPrice } from './abroad';
 import { presaleDays, shopPrice, socioTicketDiscount, travelOff } from './socio';
 import { memoryOnShirt } from './memories';
 import { cityById } from '../data/cities';
+import { isContinental } from '../data/competitions';
+import { IOF_CARD } from '../data/international';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
 import type { Fixture, GameState, HangoutKind, SeatSector, Stay, TransportOption, TravelBooking, UrbanMode } from './types';
@@ -38,7 +41,7 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   const base = 55 + (clubById(f.home).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
-  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.comp === 'copa' || f.leg ? 1.3 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
+  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
   const discount = s.fan.torcidaMember && sector === 'arquibancada' ? 0.8 : 1;
   return Math.round(base * mult * sec.mult * discount);
@@ -80,9 +83,13 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
   }
   if (qty < 1 || qty > 6) return fail('Quantidade inválida (1 a 6).');
   const socioOff = socioTicketDiscount(s, f, unit);
-  const total = unit * qty - socioOff;
+  const stadiumCity = clubById(f.home).cityId;
+  const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
+  const net = unit * qty - socioOff;
+  // compra no site do clube estrangeiro: cartão internacional paga IOF
+  const total = abroad ? Math.round(net * (1 + IOF_CARD)) : net;
   const where = block ? block.name : SECTORS.find((x) => x.id === sector)!.name;
-  const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})`, pay);
+  const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})${abroad ? ` • ${localPrice(stadiumCity, net, s.now)} + IOF` : ''}`, pay);
   if (!res.ok) return fail(res.error!);
   s.tickets.push({
     id: uid(s, 'tk'), fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido',
@@ -92,6 +99,9 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
 }
 
 // ---------- Transporte ----------
+
+/** Países ligados ao Brasil por estrada (Mercosul + Chile). */
+const ROAD_COUNTRIES = new Set(['Brasil', 'Argentina', 'Uruguai', 'Paraguai', 'Chile']);
 
 export const CLASS_MULT: Record<string, number> = { Econômica: 1, 'Premium Economy': 1.6, Executiva: 2.8 };
 
@@ -109,6 +119,12 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
   if (o.rentalId) {
     const err = checkRentalTrip(s, o);
     if (err) return fail(err);
+  }
+  if (isIntlTrip(o)) {
+    const dc = docCheck(s, o.depart);
+    if (!dc.ok) return fail(dc.msg);
+    if (o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.fromCity).country) || o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.toCity).country)) return fail('Não há estrada ligando essas cidades: vá de avião.');
+    if (s.car && o.mode === 'carro' && !o.rentalId && s.car.condition < 40) return fail('Carro em estado ruim para cruzar a fronteira: faça a revisão antes.');
   }
   if (o.mode !== 'carro' && opts.seats.length !== opts.passengers) return fail(`Escolha ${opts.passengers} assento(s).`);
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);

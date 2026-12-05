@@ -287,6 +287,58 @@ export const SPOTS: Spot[] = [
   ...C('feira-de-santana', [
     { id: 'mercado-arte', name: 'Mercado de Arte Popular', kind: 'mercado', emoji: '🧺', open: 8, close: 18, closed: [0], price: 0, minutes: 60, travelMin: 10, star: 2, desc: 'Artesanato do sertão e comida baiana.', fact: 'No Mercado de Arte, o artesão mostra um couro trabalhado à mão.', souvenir: 'Chaveiro de couro de Feira' },
   ]),
+
+  // América do Sul (jogos da Libertadores e da Sul-Americana)
+  ...C('buenos-aires', [
+    { id: 'la-bombonera', name: 'La Bombonera e Museo de la Pasión Boquense', kind: 'futebol', emoji: '🏟️', open: 10, close: 18, price: 95, minutes: 120, travelMin: 30, star: 3, desc: 'O estádio-caldeirão do Boca, com museu e tour pelo campo.', fact: 'A Bombonera treme quando a torcida canta, e o museu mostra até a camisa do Maradona.', souvenir: 'Ímã da Bombonera' },
+    { id: 'plaza-de-mayo', name: 'Plaza de Mayo e Casa Rosada', kind: 'centro', emoji: '🏛️', open: 0, close: 24, price: 0, minutes: 60, travelMin: 20, star: 3, desc: 'O coração político de Buenos Aires, com as Madres da Praça.', fact: 'Toda quinta tem a ronda das Madres de Plaza de Mayo.' },
+    { id: 'el-ateneo', name: 'El Ateneo Grand Splendid', kind: 'cultura', emoji: '📚', open: 9, close: 22, price: 0, minutes: 60, travelMin: 20, star: 2, desc: 'Um teatro de 1919 virado livraria, uma das mais bonitas do mundo.', fact: 'O palco do antigo teatro virou café entre as estantes.', souvenir: 'Marcador de livro do Ateneo' },
+    { id: 'parrilla', name: 'Parrilla clássica de San Telmo', kind: 'comida', emoji: '🥩', open: 12, close: 25, price: 95, minutes: 90, travelMin: 15, star: 2, desc: 'Bife de chorizo, provoleta e vinho Malbec.', fact: 'Aqui o assado vai à mesa na chapa e ninguém tem pressa.' },
+  ]),
+  ...C('montevideu', [
+    { id: 'rambla', name: 'Rambla de Montevidéu', kind: 'passeio', emoji: '🌊', open: 0, close: 24, price: 0, minutes: 90, travelMin: 15, star: 3, desc: 'Mais de 20 km de orla com o povo tomando mate ao pôr do sol.', fact: 'Todo uruguaio anda com garrafa térmica e cuia debaixo do braço.' },
+    { id: 'mercado-puerto', name: 'Mercado del Puerto', kind: 'mercado', emoji: '🍖', open: 10, close: 24, price: 110, minutes: 90, travelMin: 15, star: 3, desc: 'Parrillas lendárias no antigo mercado do porto.', fact: 'A fumaça das grelhas toma o mercado inteiro: o chivito é obrigatório.', souvenir: 'Ímã do Mercado del Puerto' },
+    { id: 'estadio-centenario', name: 'Estadio Centenario e Museu do Futebol', kind: 'futebol', emoji: '⚽', open: 10, close: 17, price: 55, minutes: 90, travelMin: 25, star: 3, desc: 'Sede da primeira Copa do Mundo, em 1930, e museu do futebol uruguaio.', fact: 'Aqui o Uruguai ganhou a primeira Copa, em 1930.', souvenir: 'Cartão-postal do Centenário' },
+  ]),
+  ...C('santiago', [
+    { id: 'cerro-san-cristobal', name: 'Cerro San Cristóbal', kind: 'mirante', emoji: '⛰️', open: 8, close: 20, price: 35, minutes: 120, travelMin: 30, star: 3, desc: 'Teleférico e vista da cidade com a Cordilheira dos Andes ao fundo.', fact: 'Num dia limpo os Andes cobertos de neve parecem uma parede.', souvenir: 'Ímã dos Andes' },
+    { id: 'plaza-armas', name: 'Plaza de Armas e Catedral', kind: 'centro', emoji: '⛪', open: 8, close: 20, price: 0, minutes: 60, travelMin: 15, star: 2, desc: 'O centro histórico de Santiago.', fact: 'Artistas de rua e enxadristas lotam a praça no fim de semana.' },
+    { id: 'barrio-lastarria', name: 'Barrio Lastarria', kind: 'cultura', emoji: '🎨', open: 10, close: 24, price: 40, minutes: 120, travelMin: 20, star: 2, desc: 'Cafés, livrarias e arte de rua.', fact: 'Peça um completo (cachorro-quente chileno) com palta.' },
+  ]),
+  ...C('assuncao', [
+    { id: 'palacio-lopez', name: 'Palácio dos López e Costanera', kind: 'centro', emoji: '🏛️', open: 8, close: 18, price: 0, minutes: 60, travelMin: 15, star: 2, desc: 'O palácio presidencial e a orla do Rio Paraguai.', fact: 'A orla enche no fim da tarde com o tereré gelado.' },
+    { id: 'conmebol', name: 'Sede e Museu da Conmebol (Luque)', kind: 'futebol', emoji: '🏆', open: 9, close: 16, price: 0, minutes: 90, travelMin: 35, star: 3, desc: 'A casa do futebol sul-americano, com as taças originais da Libertadores e da Sul-Americana.', fact: 'Tirar foto com a taça da Libertadores é o sonho de qualquer torcedor.', souvenir: 'Réplica da taça da Libertadores' },
+    { id: 'chipa', name: 'Chipa guasú e sopa paraguaia', kind: 'comida', emoji: '🥘', open: 11, close: 22, price: 45, minutes: 60, travelMin: 15, star: 2, desc: 'Pratos de milho e queijo bem paraguaios.', fact: 'A sopa paraguaia é sólida e se come de garfo.' },
+  ]),
+  ...C('medellin', [
+    { id: 'comuna-13', name: 'Comuna 13 e escadas rolantes', kind: 'cultura', emoji: '🎨', open: 9, close: 18, price: 60, minutes: 150, travelMin: 35, star: 3, desc: 'Bairro que virou símbolo de superação, cheio de grafite e dança.', fact: 'Cada mural na Comuna 13 conta uma história do bairro.', souvenir: 'Cartão-postal da Comuna 13' },
+    { id: 'plaza-botero', name: 'Plaza Botero', kind: 'cultura', emoji: '🗿', open: 9, close: 18, price: 0, minutes: 60, travelMin: 20, star: 3, desc: 'As esculturas gordinhas de Fernando Botero ao ar livre.', fact: 'Tocar no bumbum da escultura dá sorte, dizem os guias.' },
+    { id: 'bandeja-paisa', name: 'Bandeja paisa', kind: 'comida', emoji: '🍽️', open: 11, close: 22, price: 55, minutes: 60, travelMin: 15, star: 2, desc: 'Feijão, arroz, carne, ovo, banana e arepa num só prato.', fact: 'Ninguém consegue terminar uma bandeja paisa sozinho.' },
+  ]),
+  ...C('bogota', [
+    { id: 'monserrate', name: 'Cerro de Monserrate', kind: 'mirante', emoji: '⛰️', open: 8, close: 22, price: 45, minutes: 150, travelMin: 35, star: 3, desc: 'Mirante a 3.150 m com santuário e vista de toda a cidade.', fact: 'O teleférico sobe até onde o ar já é bem fino.', souvenir: 'Ímã de Monserrate' },
+    { id: 'museo-oro', name: 'Museu do Ouro', kind: 'museu', emoji: '🥇', open: 9, close: 18, price: 0, minutes: 120, travelMin: 20, star: 3, desc: 'A maior coleção de ouro pré-hispânico do mundo.', fact: 'Na sala das oferendas as luzes simulam um ritual dos Muiscas.', souvenir: 'Cartão do Museu do Ouro' },
+    { id: 'candelaria', name: 'La Candelaria', kind: 'centro', emoji: '🏘️', open: 9, close: 20, price: 0, minutes: 120, travelMin: 20, star: 2, desc: 'Casinhas coloridas, igrejas e muito grafite.', fact: 'Beba um chocolate santafereño com queijo dentro.' },
+  ]),
+  ...C('lima', [
+    { id: 'miraflores', name: 'Malecón de Miraflores', kind: 'mirante', emoji: '🌅', open: 0, close: 24, price: 0, minutes: 90, travelMin: 25, star: 3, desc: 'Falésias sobre o Pacífico com parques e parapente.', fact: 'No fim da tarde o céu fica cor de laranja sobre o Pacífico.', souvenir: 'Cartão-postal de Miraflores' },
+    { id: 'ceviche', name: 'Cevichería tradicional', kind: 'comida', emoji: '🐟', open: 11, close: 17, price: 70, minutes: 75, travelMin: 20, star: 3, desc: 'O prato nacional do Peru, peixe cru marinado no limão.', fact: 'Cevicherias fecham cedo: o ceviche é prato de almoço.' },
+    { id: 'centro-lima', name: 'Centro histórico e Plaza Mayor', kind: 'centro', emoji: '⛪', open: 9, close: 18, price: 0, minutes: 90, travelMin: 30, star: 2, desc: 'Patrimônio da humanidade com a catedral e o palácio do governo.', fact: 'Todo dia ao meio-dia tem troca de guarda na Plaza Mayor.' },
+  ]),
+  ...C('quito', [
+    { id: 'mitad-del-mundo', name: 'Mitad del Mundo', kind: 'passeio', emoji: '🌍', open: 9, close: 18, price: 25, minutes: 150, travelMin: 60, star: 3, desc: 'O monumento sobre a linha do Equador, a 25 km do centro.', fact: 'Em Quito você tem um pé em cada hemisfério.', souvenir: 'Ímã da Mitad del Mundo' },
+    { id: 'teleferico', name: 'TelefériQo e Pichincha', kind: 'mirante', emoji: '🚠', open: 9, close: 20, price: 45, minutes: 150, travelMin: 35, star: 3, desc: 'Teleférico até 4.000 m e vista dos vulcões.', fact: 'Quem sobe sem se aclimatar sente o coração disparar.' },
+    { id: 'centro-quito', name: 'Centro histórico de Quito', kind: 'centro', emoji: '⛪', open: 9, close: 18, price: 0, minutes: 120, travelMin: 15, star: 2, desc: 'Primeiro patrimônio cultural da humanidade da Unesco.', fact: 'A Igreja da Companhia de Jesus tem tanto ouro que ofusca.' },
+  ]),
+  ...C('guayaquil', [
+    { id: 'malecon-2000', name: 'Malecón 2000', kind: 'passeio', emoji: '🌊', open: 7, close: 23, price: 0, minutes: 90, travelMin: 15, star: 3, desc: 'Orla do Rio Guayas com jardins, museus e roda-gigante.', fact: 'No fim da tarde o Malecón lota de famílias passeando.' },
+    { id: 'las-penas', name: 'Cerro Santa Ana e Las Peñas', kind: 'mirante', emoji: '🏘️', open: 9, close: 20, price: 0, minutes: 90, travelMin: 20, star: 3, desc: 'Escadaria de 444 degraus com casas coloridas e vista da cidade.', fact: 'Cada degrau tem o número da escada pintado.', souvenir: 'Cartão-postal de Las Peñas' },
+  ]),
+  ...C('la-paz', [
+    { id: 'teleferico-lapaz', name: 'Mi Teleférico de La Paz', kind: 'passeio', emoji: '🚠', open: 6, close: 22, price: 10, minutes: 90, travelMin: 15, star: 3, desc: 'O maior teleférico urbano do mundo, ligando La Paz a El Alto.', fact: 'As cabines passam por cima de telhados e quadras de futebol.', souvenir: 'Ímã do Teleférico de La Paz' },
+    { id: 'valle-luna', name: 'Valle de la Luna', kind: 'parque', emoji: '🪨', open: 9, close: 17, price: 15, minutes: 120, travelMin: 40, star: 2, desc: 'Formações de rocha moldadas pela erosão na periferia da cidade.', fact: 'Parece outro planeta, a mais de 3.500 m.' },
+    { id: 'mercado-brujas', name: 'Mercado de las Brujas', kind: 'mercado', emoji: '🧿', open: 9, close: 19, price: 0, minutes: 60, travelMin: 15, star: 2, desc: 'Ervas, amuletos e fetos de lhama para rituais andinos.', fact: 'Os feitiços do mercado prometem boa sorte ao time.' },
+  ]),
 ];
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);

@@ -14,7 +14,7 @@ const input: NewGameInput = {
 describe('cidades e Itapetininga como casa', () => {
   it('ids de cidade são únicos e há todas as capitais menos Macapá', () => {
     expect(new Set(CITIES.map((c) => c.id)).size).toBe(CITIES.length);
-    expect(new Set(CITIES.map((c) => c.state)).size).toBe(26);
+    expect(new Set(CITIES.filter((c) => c.country === 'Brasil').map((c) => c.state)).size).toBe(26);
   });
 
   it('Itapetininga → São Paulo: sem voo, com ônibus (inclui linha regional)', () => {
