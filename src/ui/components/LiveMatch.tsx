@@ -10,7 +10,7 @@ import { FIRST_HALF_END, FULL_TIME, MATCH_END, SECOND_HALF_START, ambientLine, l
 import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
-import { Crest, useSheetOpen } from './ui';
+import { CompMark, Crest, useSheetOpen } from './ui';
 
 const ICON: Record<LiveItem['kind'], string> = {
   apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
@@ -70,6 +70,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
       <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
+          <CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={20} />
           <span className="tiny muted grow ellipsis">{compLabel(f)} • {venueOf(f).stadium}</span>
           <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
         </div>
