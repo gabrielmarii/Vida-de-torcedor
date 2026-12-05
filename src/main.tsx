@@ -10,6 +10,7 @@ import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './ui/styles.css';
 import './ui/identity.css';
+import './ui/character.css';
 import { App } from './ui/App';
 
 createRoot(document.getElementById('root')!).render(

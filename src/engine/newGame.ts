@@ -11,6 +11,7 @@ import { initFamily } from './social';
 import { ensurePhone } from './phone';
 import type { PhoneState } from './types';
 import { dayKey, mk } from './time';
+import { defaultLook } from './character';
 import type { Avatar, EducationLevel, FinancialStart, GameState, Personality } from './types';
 import { hire, refreshJobOffers } from './work';
 import { COMPANIES } from '../data/jobs';
@@ -65,7 +66,7 @@ export function createGame(input: NewGameInput): GameState {
       birth: input.birth,
       homeCityId: input.homeCityId,
       country: input.country,
-      avatar: input.avatar,
+      avatar: input.avatar.look ? input.avatar : { ...input.avatar, look: defaultLook(input.gender, input.avatar.emoji) },
       clubId: input.clubId,
       personality: input.personality,
       gender: input.gender,

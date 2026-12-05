@@ -5,10 +5,29 @@ export type Personality = 'fanatico' | 'equilibrado' | 'festeiro' | 'racional' |
 export type FinancialStart = 'apertado' | 'medio' | 'confortavel';
 export type EducationLevel = 'fundamental' | 'medio' | 'tecnico' | 'superior' | 'pos';
 
+export type OutfitChoice = 'auto' | 'casual' | 'social' | 'novo' | 'camisa-1' | 'camisa-2' | 'camisa-retro';
+
+/** Aparência desenhada do personagem (engine/character.ts; ensureAvatar migra saves antigos). */
+export interface AvatarLook {
+  hairStyle: number;
+  hairColor: number;
+  eyes: number;
+  brows: number;
+  beard: number;
+  glasses: number;
+  build: number;
+  /** roupa escolhida (auto = o personagem se veste conforme o momento) */
+  outfit: OutfitChoice;
+  /** usar boné / cachecol quando tiver o item */
+  cap: boolean;
+  scarf: boolean;
+}
+
 export interface Avatar {
   skin: number; // índice de paleta
   hair: number;
   emoji: string;
+  look?: AvatarLook;
 }
 
 export interface Character {

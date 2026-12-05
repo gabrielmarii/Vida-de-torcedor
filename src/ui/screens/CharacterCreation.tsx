@@ -10,9 +10,10 @@ import { brl } from '../../engine/util';
 import type { EducationLevel, FinancialStart, Personality } from '../../engine/types';
 import { importSave, saveNow, useGame } from '../../store/gameStore';
 import { Crest } from '../components/ui';
+import { AvatarEditor } from '../components/CharacterKit';
+import { defaultLook, legacyEmoji } from '../../engine/character';
+import type { AvatarLook } from '../../engine/types';
 
-const AVATARS = ['🧑', '👨', '👩', '🧔', '👱‍♂️', '👱‍♀️', '🧑‍🦱', '👩‍🦱', '👨‍🦲', '👩‍🦰', '🧑‍🦰', '🧕'];
-const SKINS = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c'];
 
 export function CharacterCreation() {
   const setGame = useGame((s) => s.setGame);
@@ -23,8 +24,8 @@ export function CharacterCreation() {
   const [birth, setBirth] = useState('2000-06-15');
   const [state, setState] = useState('SP');
   const [cityId, setCity] = useState('itapetininga');
-  const [avatar, setAvatar] = useState(0);
   const [skin, setSkin] = useState(2);
+  const [look, setLookState] = useState<AvatarLook>(() => defaultLook('m'));
   const [clubId, setClub] = useState('');
   const [financial, setFinancial] = useState<FinancialStart>('medio');
   const [education, setEducation] = useState<EducationLevel>('medio');
@@ -52,7 +53,7 @@ export function CharacterCreation() {
   const start = () => {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
-      avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial,
+      avatar: { emoji: legacyEmoji(look, gender), skin, hair: look.hairStyle, look }, gender, clubId, financial,
       jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education,
     });
     setGame(g);
@@ -96,7 +97,7 @@ export function CharacterCreation() {
               <label>Gênero</label>
               <div className="seg">
                 {([['m', 'Masculino'], ['f', 'Feminino'], ['x', 'Prefiro não dizer']] as const).map(([id, l]) => (
-                  <button key={id} className={gender === id ? 'on' : ''} onClick={() => setGender(id)}>{l}</button>
+                  <button key={id} className={gender === id ? 'on' : ''} onClick={() => { setGender(id); setLookState((l0) => ({ ...defaultLook(id), eyes: l0.eyes, glasses: l0.glasses, build: l0.build })); }}>{l}</button>
                 ))}
               </div>
             </div>
@@ -133,15 +134,8 @@ export function CharacterCreation() {
 
         {step === 2 && (
           <div className="stack">
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <div className="avatar lg" style={{ background: SKINS[skin] }}>{AVATARS[avatar]}</div>
-            </div>
-            <div className="field"><label>Avatar</label>
-              <div className="row wrap">{AVATARS.map((a, i) => <button key={a} className={`chip ${avatar === i ? 'on' : ''}`} style={{ fontSize: 22 }} onClick={() => setAvatar(i)}>{a}</button>)}</div>
-            </div>
-            <div className="field"><label>Cor de fundo</label>
-              <div className="row wrap">{SKINS.map((c, i) => <button key={c} aria-label={`cor ${i + 1}`} onClick={() => setSkin(i)} style={{ width: 34, height: 34, borderRadius: 99, background: c, border: skin === i ? '3px solid var(--accent)' : '2px solid var(--line2)' }} />)}</div>
-            </div>
+            <AvatarEditor value={{ skin, look }} gender={gender} clubId={clubId || 'corinthians'} onChange={(v) => { setSkin(v.skin); setLookState(v.look); }} />
+            <p className="tiny dim" style={{ margin: 0 }}>Você pode mudar tudo depois em Perfil › Personagem. A roupa muda sozinha: social no trabalho, camisa do clube em dia de jogo.</p>
           </div>
         )}
 

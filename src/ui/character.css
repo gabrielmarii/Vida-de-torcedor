@@ -1,0 +1,94 @@
+/* Tela de personagem e animações do boneco (importado depois de identity.css). */
+.char-av { display: block; overflow: visible; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.char-av .av-bob { animation: av-breathe 3.6s ease-in-out infinite; transform-origin: 100px 240px; }
+.char-av .av-head { animation: av-headtilt 7s ease-in-out infinite; transform-origin: 100px 150px; }
+.char-av .av-eyes { animation: av-blink 4.6s infinite; transform-origin: 100px 100px; }
+.char-av .av-sweat { animation: av-drop 1.8s ease-in infinite; }
+.char-av .av-zzz { animation: av-float 2.8s ease-in-out infinite; }
+.char-av .av-zzz text:nth-child(2) { animation: av-float 2.8s .5s ease-in-out infinite; }
+.char-av .av-spark { animation: av-twinkle 2.2s ease-in-out infinite; transform-origin: 100px 60px; }
+.char-av.pose-cheer .av-all, .char-av.mood-torcendo .av-all { animation: av-cheer .5s ease-in-out infinite alternate; transform-origin: 100px 240px; }
+.char-av.pose-cheer .av-bob, .char-av.mood-torcendo .av-bob { animation: none; }
+.char-av .av-arm-l { animation: av-wave-l .42s ease-in-out infinite alternate; transform-origin: 54px 214px; }
+.char-av .av-arm-r { animation: av-wave-r .42s ease-in-out infinite alternate; transform-origin: 146px 214px; }
+.char-av.pose-sad .av-head, .char-av.mood-triste .av-head { animation: av-droop 5s ease-in-out infinite; }
+.char-av.mood-dormindo .av-head { animation: av-nod 4s ease-in-out infinite; }
+.char-av .av-all.poked { animation: av-poke .6s var(--ease, ease-out); transform-origin: 100px 240px; }
+.char-av:not(.anim) * { animation: none !important; }
+@keyframes av-breathe { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-1.8px) scale(1.012, 1.018); } }
+@keyframes av-headtilt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.6deg); } 70% { transform: rotate(1.4deg); } }
+@keyframes av-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes av-drop { 0% { transform: translateY(-4px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+@keyframes av-float { 0%, 100% { transform: translate(0, 2px); opacity: .55; } 50% { transform: translate(4px, -7px); opacity: 1; } }
+@keyframes av-twinkle { 0%, 100% { opacity: .2; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes av-cheer { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+@keyframes av-wave-l { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+@keyframes av-wave-r { from { transform: rotate(9deg); } to { transform: rotate(-7deg); } }
+@keyframes av-droop { 0%, 100% { transform: translateY(4px) rotate(-1deg); } 50% { transform: translateY(6px) rotate(1deg); } }
+@keyframes av-nod { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(6deg); } }
+@keyframes av-poke { 0% { transform: scale(1); } 30% { transform: scale(1.07, .94) translateY(2px); } 60% { transform: scale(.97, 1.05) translateY(-8px); } 100% { transform: scale(1); } }
+
+/* palco do personagem */
+.char-stage { position: relative; border-radius: 22px; overflow: hidden; min-height: 270px; display: grid; place-items: end center; border: 1px solid var(--line2); isolation: isolate; }
+.char-stage .stage-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.char-stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(0deg, rgba(8, 2, 4, .62), transparent); pointer-events: none; z-index: 0; }
+.stage-fig { position: relative; z-index: 1; margin-bottom: -6px; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); }
+.stage-fig::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 62%; height: 14px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(0, 0, 0, .45), transparent); z-index: -1; }
+.stage-top { position: absolute; inset: 12px 12px auto 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; z-index: 2; }
+.stage-bubble { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: 12px; padding: 9px 13px; border-radius: 16px; background: rgba(16, 5, 9, .78); border: 1px solid var(--line2); backdrop-filter: blur(6px); font-size: 13.5px; animation: rise .5s var(--ease) both; }
+.stg-star { animation: av-twinkle 3s ease-in-out infinite; }
+.stg-sun { animation: av-twinkle 6s ease-in-out infinite; transform-origin: 330px 54px; }
+.stg-fan { animation: av-cheer .9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center bottom; }
+.stg-rain { animation: stg-rain .9s linear infinite; }
+@keyframes stg-rain { from { transform: translate(0, 0); } to { transform: translate(-30px, 290px); } }
+.stg-road { animation: stg-road 1s linear infinite; }
+@keyframes stg-road { to { stroke-dashoffset: -50; } }
+
+.stage-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage-chips .chip { background: rgba(16, 5, 9, .62); backdrop-filter: blur(6px); }
+.char-name { text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+
+/* editor */
+.avatar-editor { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; }
+.ae-preview { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 10px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .08), rgba(0, 0, 0, .25)); border: 1px solid var(--line); }
+.ae-tabs { display: flex; flex-wrap: wrap; }
+.ae-tabs button { flex: 1 1 auto; }
+.ae-body { margin-top: 12px; }
+.ae-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.opt-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 6px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--text); font-size: 11px; transition: border-color .15s, background .15s, transform .12s var(--ease); }
+.opt-tile:active { transform: scale(.96); }
+.opt-tile.on { border-color: var(--accent); background: rgba(255, 255, 255, .09); box-shadow: 0 0 0 1px var(--accent) inset; }
+.swatch { width: 34px; height: 34px; border-radius: 99px; border: 2px solid var(--line2); transition: transform .12s var(--ease), border-color .15s; }
+.swatch.on { border: 3px solid var(--accent); transform: scale(1.1); }
+@media (max-width: 560px) { .avatar-editor { grid-template-columns: 1fr; } .ae-preview { flex-direction: row; justify-content: center; } }
+
+/* radar de atributos */
+.radar { width: 100%; max-width: 300px; margin: 0 auto; display: block; }
+.radar .r-shape { fill: color-mix(in srgb, var(--accent) 38%, transparent); stroke: var(--accent2); stroke-width: 2; transform-origin: 100px 100px; animation: radar-in .9s var(--ease) both; }
+@keyframes radar-in { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.attr-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; }
+.attr-row .bar { margin-top: 4px; }
+
+/* guarda-roupa */
+.wardrobe { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.wardrobe .opt-tile { padding: 8px 4px; }
+.wardrobe .opt-tile.locked { opacity: .45; }
+
+/* linha do tempo */
+.timeline { position: relative; display: grid; gap: 10px; padding-left: 20px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: linear-gradient(var(--accent), var(--line)); border-radius: 2px; }
+.timeline > div { position: relative; }
+.timeline > div::before { content: ''; position: absolute; left: -19px; top: 5px; width: 10px; height: 10px; border-radius: 99px; background: var(--accent); box-shadow: 0 0 0 3px var(--bg2); }
+
+/* avatar pequeno (cabeçalhos) */
+.av-chip { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; overflow: hidden; background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .16), rgba(0, 0, 0, .3)); border: 2px solid var(--line2); flex-shrink: 0; }
+.char-live { position: absolute; right: 10px; bottom: 6px; pointer-events: none; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .char-av *, .char-stage * { animation: none !important; }
+}
+
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; left: 50%; top: 40%; width: 7px; height: 11px; border-radius: 2px; background: hsl(calc(var(--i) * 41), 90%, 62%); animation: confetti 1.4s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i) * 18ms); }
+@keyframes confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(calc((var(--i) - 9) * 17px), calc(60px + (var(--i) % 5) * 22px)) rotate(calc(var(--i) * 80deg)); opacity: 0; } }
+.ae-tabs button { padding-inline: 8px; font-size: 13px; }

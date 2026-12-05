@@ -3,17 +3,16 @@ import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-r
 import { useGame, exportSave, importSave, saveNow } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { CITIES, STATES, cityById } from '../../data/cities';
-import { EDU_NAMES } from '../../data/jobs';
 import { ACHIEVEMENTS, FAN_LEVELS, fanLevel } from '../../data/progression';
 import { HOUSING, housingById } from '../../data/lifestyle';
-import { PERSONALITIES } from '../../engine/newGame';
-import { ageAt, fmtDate } from '../../engine/time';
+import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { LEISURE, MOVE_CITY_COST, conflictsWithWork, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
+import { Attributes, CharacterHero, Trajectory, Wardrobe } from './CharacterScreen';
 import { FoodScreen } from './FoodScreen';
 import { useNav } from '../nav';
-import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
+import { Bar, Card, Meter, Modal, Stat, Tabs } from '../components/ui';
 
 type Sub = 'perfil' | 'memorias' | 'vida' | 'comida' | 'conquistas' | 'config';
 
@@ -22,7 +21,7 @@ export function ProfileScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Personagem' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'memorias' && <Memories />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} />}
@@ -35,29 +34,12 @@ export function ProfileScreen() {
 
 function Profile() {
   const g = useGame((s) => s.game)!;
-  const c = g.character;
   const lvl = fanLevel(g.fan.xp);
-  const SK = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c'];
   return (
     <div className="stack">
-      <section className="profile-hero">
-        <div className="row" style={{ gap: 16, alignItems: 'center' }}>
-          <div className="avatar lg" style={{ background: SK[c.avatar.skin] }}>{c.avatar.emoji}</div>
-          <div className="grow">
-            <div className="upper tiny banner-kicker">Torcedor</div>
-            <h2 className="page-title">{c.firstName} {c.lastName}</h2>
-            <div className="small banner-meta">{ageAt(c.birth, g.now)} anos • nasceu em {fmtDate(c.birth)}</div>
-          </div>
-          <div className="profile-crest"><Crest clubId={c.clubId} size={50} /></div>
-        </div>
-        <div className="profile-facts">
-          <span className="chip">📍 {cityById(c.homeCityId).name} – {cityById(c.homeCityId).state}, {c.country}</span>
-          <span className="chip">🧠 {PERSONALITIES[c.personality].label}</span>
-          <span className="chip">🎓 {EDU_NAMES[g.education.level]}</span>
-          <span className="chip">🏠 {housingById(g.housingId).name}</span>
-          <span className="chip">💼 {g.job ? g.job.title : 'Desempregado'}</span>
-        </div>
-      </section>
+      <CharacterHero />
+      <Wardrobe />
+      <Attributes />
       <Card title="Indicadores" icon={<Heart size={20} />}>
         <div className="grid g2 collapse">
           <Meter label="Saúde" value={g.needs.health} />
@@ -86,6 +68,7 @@ function Profile() {
         </div>
         {g.fan.stadiums.length > 0 && <p className="tiny muted">Estádios visitados: {g.fan.stadiums.join(', ')}</p>}
       </Card>
+      <Trajectory />
     </div>
   );
 }

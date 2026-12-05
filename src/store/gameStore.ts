@@ -14,6 +14,7 @@ import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
 import { ensureTorcida } from '../engine/torcida';
+import { ensureAvatar } from '../engine/character';
 import { ensureVoyage } from '../engine/voyage';
 import { ensureFood } from '../engine/food';
 import { ensureMoney } from '../engine/finance';
@@ -184,6 +185,7 @@ export function loadGame(): GameState | null {
     ensureDocs(g);
     ensureSocio(g);
     ensureTorcida(g);
+    ensureAvatar(g);
     ensureMemories(g);
     ensureVoyage(g);
     ensureFood(g);
@@ -223,6 +225,7 @@ export function importSave(json: string): boolean {
     ensureDocs(g);
     ensureSocio(g);
     ensureTorcida(g);
+    ensureAvatar(g);
     ensureMemories(g);
     ensureVoyage(g);
     useGame.getState().setGame(g);

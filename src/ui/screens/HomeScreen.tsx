@@ -14,6 +14,7 @@ import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { Bar, BrandMark, Card, CompMark, Crest, Meter, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
 import { left } from '../components/TimeControls';
+import { SelfAvatar } from '../components/CharacterKit';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
@@ -43,6 +44,7 @@ export function HomeScreen() {
               <span className="chip">⭐ {lvl.name}</span>
             </div>
           </div>
+          <button className="av-chip" style={{ width: 58, height: 58 }} onClick={() => go('perfil')} aria-label="Abrir tela de personagem"><SelfAvatar size={56} /></button>
         </div>
         <div className="grid g3" style={{ marginTop: 16 }}>
           <div className="tile">

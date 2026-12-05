@@ -2,6 +2,7 @@ import { venueOf } from '../../engine/world';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Battery, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
+import { SelfAvatar } from '../components/CharacterKit';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -350,7 +351,7 @@ function MyProfile({ onPost }: { onPost: () => void }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="row">
-        <span className="avatar lg">{g.character.avatar.emoji}</span>
+        <span className="av-chip" style={{ width: 64, height: 64 }}><SelfAvatar size={62} /></span>
         <div className="grid g3 grow" style={{ gap: 6 }}>
           <div className="center"><b>{ph.posts.length}</b><div className="tiny muted">posts</div></div>
           <div className="center"><b>{ph.followers.toLocaleString('pt-BR')}</b><div className="tiny muted">seguidores</div></div>

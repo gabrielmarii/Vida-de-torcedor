@@ -11,6 +11,7 @@ import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
 import { CompMark, Crest, useSheetOpen } from './ui';
+import { SelfAvatar } from './CharacterKit';
 
 const ICON: Record<LiveItem['kind'], string> = {
   apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
@@ -93,10 +94,11 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
           </div>
         </div>
 
-        {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
+        {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span>{flash.mine && <div className="confetti" aria-hidden>{Array.from({ length: 18 }).map((_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</div>}</div>}
 
-        <div className="live-how">
-          <div className="small bold">{HOW_TEXT[how](f)}{ticket ? ` • ${ticketPlace(ticket)}` : ''}</div>
+        <div className="live-how" style={{ position: 'relative' }}>
+          <div className="char-live"><SelfAvatar size={64} crop="head" pose={flash ? (flash.mine ? 'cheer' : 'sad') : 'idle'} animate /></div>
+          <div className="small bold" style={{ paddingRight: 70 }}>{HOW_TEXT[how](f)}{ticket ? ` • ${ticketPlace(ticket)}` : ''}</div>
           <div key={ambient} className="small muted now-line">“{ambient}”</div>
         </div>
 
