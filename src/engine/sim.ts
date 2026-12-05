@@ -27,6 +27,7 @@ import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
+import { tripPlansDaily } from './tripPlanner';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -493,6 +494,7 @@ function daily(s: GameState) {
   socioDaily(s);
   docsDaily(s);
   voyageDaily(s);
+  tripPlansDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
