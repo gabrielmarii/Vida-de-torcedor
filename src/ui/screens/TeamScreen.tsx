@@ -23,8 +23,10 @@ import type { Fixture, UrbanMode } from '../../engine/types';
 import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
+import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
+import { LAST_REAL_FINAL } from '../../data/finals';
 
-type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
+type Sub = 'jogos' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -41,12 +43,13 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'decisoes', label: 'Decisões' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
       {sub === 'socio' && <SocioScreen />}
+      {sub === 'decisoes' && <Decisions />}
       {sub === 'tabela' && <Table />}
       {sub === 'estadual' && <Estadual />}
       {sub === 'copa' && <Cup />}
@@ -224,6 +227,74 @@ function Continental() {
           </Card>
         );
       })}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+const PHASE_CHIP: Record<PhaseRow['status'], [string, string]> = { jogado: ['', 'jogado'], definido: ['good', 'definido'], previsto: ['warn', 'previsto'] };
+const FINAL_NAME = { copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana' } as const;
+const dateSpan = (p: PhaseRow) => (startOfDayUTC(p.from) === startOfDayUTC(p.to) ? fmtWeekdayDate(p.from) : `${fmtDate(p.from)} a ${fmtDate(p.to)}`);
+const startOfDayUTC = (t: number) => Math.floor(t / DAY);
+
+/** Calendário de decisões: sedes das finais únicas e datas de todos os mata-matas. */
+function Decisions() {
+  const g = useGame((s) => s.game)!;
+  const nav = useNav();
+  const [detail, setDetail] = useState<string | null>(null);
+  const finals = useMemo(() => finalsAhead(g), [g]);
+  const comps = useMemo(() => decisionCalendar(g).sort((a, b) => Number(b.mine) - Number(a.mine)), [g]);
+  const my = g.character.clubId;
+  const home = g.character.homeCityId;
+  return (
+    <div className="stack">
+      {finals.map((list, i) => (
+        <Card key={i} title={`🏟️ Finais únicas ${list[0].season}`} aside={i === 0 ? 'esta temporada' : 'próxima'}>
+          <div className="list">
+            {list.map((f) => {
+              const city = cityById(f.venue.cityId);
+              const abroad = city.country !== 'Brasil';
+              return (
+                <div key={f.comp} className="list-item">
+                  <div className="grow">
+                    <div className="bold small">{FINAL_NAME[f.comp]}</div>
+                    <div className="small">{f.venue.stadium}</div>
+                    <div className="tiny muted">{city.name}{abroad ? ` (${city.country})` : ''} • {fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)} • {f.venue.capacity.toLocaleString('pt-BR')} lugares</div>
+                    {f.note && <div className="tiny dim">{f.note}</div>}
+                  </div>
+                  <div className="stack" style={{ gap: 4, alignItems: 'flex-end' }}>
+                    <span className={`chip ${f.real ? 'good' : 'warn'}`}>{f.real ? 'oficial' : 'sorteada'}</span>
+                    {i === 0 && f.venue.cityId !== home && <button className="btn sm" onClick={() => nav.go('viagens')}>Viagem</button>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {i === 0 && <p className="tiny dim">Sedes oficiais vêm da CBF e da Conmebol; as outras o jogo sorteia entre estádios candidatos na abertura do ano e não mudam mais. Últimas finais reais: {(Object.keys(LAST_REAL_FINAL) as (keyof typeof LAST_REAL_FINAL)[]).map((c) => `${FINAL_NAME[c]} ${LAST_REAL_FINAL[c].when} (${VENUES[LAST_REAL_FINAL[c].venue].stadium})`).join(' • ')}.</p>}
+        </Card>
+      ))}
+      {comps.map((c) => (
+        <Card key={c.id} title={`${c.emoji} ${c.name}`} aside={c.mine ? <span className="chip on">seu time</span> : undefined}>
+          {c.note && <p className="tiny dim">{c.note}</p>}
+          <div className="list">
+            {c.phases.map((p) => {
+              const mineGame = p.games.find((f) => f.home === my || f.away === my);
+              const [tone, label] = PHASE_CHIP[p.status];
+              return (
+                <div key={p.stage} className={`list-item${mineGame ? ' clickable' : ''}`} onClick={mineGame ? () => setDetail(mineGame.id) : undefined} style={mineGame ? { outline: '1px solid var(--accent)' } : undefined}>
+                  <div className="grow">
+                    <div className="small bold">{p.stage}{p.legs ? ' (ida e volta)' : ''}</div>
+                    <div className="tiny muted">{dateSpan(p)}{p.venue ? ` • ${p.venue.stadium}, ${cityById(p.venue.cityId).name}` : ''}</div>
+                    {mineGame && <div className="tiny">Seu jogo: {clubById(mineGame.home).short} x {clubById(mineGame.away).short} • {fmtDateTime(mineGame.kickoff)}</div>}
+                  </div>
+                  <span className={`chip ${tone}`}>{label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      ))}
+      <p className="tiny dim">Datas "previstas" seguem o calendário do jogo e podem mudar alguns dias no sorteio (para nenhum clube jogar duas vezes em menos de 40h).</p>
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>
   );

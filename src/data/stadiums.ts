@@ -390,4 +390,6 @@ export const FALLBACK_STADIUM: StadiumDef = {
   aprox: true,
 };
 
-export const stadiumDefFor = (clubId: string): StadiumDef => STADIUMS[clubId] ?? FALLBACK_STADIUM;
+/** Sedes neutras que já têm mapa (estádio de clube). */
+const VENUE_ALIAS: Record<string, string> = { maracana: 'flamengo', mineirao: 'cruzeiro', 'fonte-nova': 'bahia' };
+export const stadiumDefFor = (clubId: string): StadiumDef => STADIUMS[clubId] ?? STADIUMS[VENUE_ALIAS[clubId]] ?? FALLBACK_STADIUM;

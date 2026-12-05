@@ -82,6 +82,7 @@ export const CITIES: City[] = [
   { id: 'lima', name: 'Lima', state: 'PER', country: 'Peru', lat: -12.05, lon: -77.04, airports: [{ code: 'LIM', name: 'Jorge Chávez', transferMin: 45 }], busStation: 'Terminal Plaza Norte', metro: true },
   { id: 'quito', name: 'Quito', state: 'EQU', country: 'Equador', lat: -0.18, lon: -78.47, airports: [{ code: 'UIO', name: 'Mariscal Sucre', transferMin: 60 }], busStation: 'Terminal Quitumbe', metro: true, altitude: 2850 },
   { id: 'guayaquil', name: 'Guayaquil', state: 'EQU', country: 'Equador', lat: -2.19, lon: -79.89, airports: [{ code: 'GYE', name: 'José Joaquín de Olmedo', transferMin: 20 }], busStation: 'Terminal Terrestre de Guayaquil', metro: false },
+  { id: 'santa-cruz-bol', name: 'Santa Cruz de la Sierra', state: 'BOL', country: 'Bolívia', lat: -17.78, lon: -63.18, airports: [{ code: 'VVI', name: 'Viru Viru', transferMin: 35 }], busStation: 'Terminal Bimodal de Santa Cruz', metro: false },
   { id: 'la-paz', name: 'La Paz', state: 'BOL', country: 'Bolívia', lat: -16.5, lon: -68.15, airports: [{ code: 'LPB', name: 'El Alto', transferMin: 35 }], busStation: 'Terminal de Buses de La Paz', metro: true, altitude: 3640 },
   // Sedes dos torneios da FIFA (Intercontinental no Catar; Mundial de Clubes nos EUA)
   { id: 'doha', name: 'Doha', state: 'QAT', country: 'Catar', lat: 25.29, lon: 51.53, airports: [{ code: 'DOH', name: 'Hamad International', transferMin: 25 }], busStation: 'Estação Al Ghanim (ônibus Karwa)', metro: true },
@@ -99,7 +100,7 @@ export const WORLD_HOMES: City[] = ([
   ['monterrey', 'Monterrey', 'México', 25.69, -100.32], ['seattle', 'Seattle', 'Estados Unidos', 47.61, -122.33], ['cairo', 'Cairo', 'Egito', 30.04, 31.24],
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
-  ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76],
+  ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
 ] as const).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
 
 const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));

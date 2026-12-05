@@ -69,6 +69,20 @@ export const VENUES: Record<string, Venue> = {
   'hard-rock': { id: 'hard-rock', stadium: 'Hard Rock Stadium', cityId: 'miami', capacity: 64767 },
   'camping-world': { id: 'camping-world', stadium: 'Camping World Stadium', cityId: 'orlando', capacity: 60219 },
   'inter-co': { id: 'inter-co', stadium: 'Inter&Co Stadium', cityId: 'orlando', capacity: 25500 },
+  // sedes de finais únicas (Copa do Brasil, Libertadores e Sul-Americana)
+  maracana: { id: 'maracana', stadium: 'Maracanã', cityId: 'rio', capacity: 78838 },
+  'mane-garrincha': { id: 'mane-garrincha', stadium: 'Arena BRB Mané Garrincha', cityId: 'brasilia', capacity: 72788 },
+  mineirao: { id: 'mineirao', stadium: 'Mineirão', cityId: 'belo-horizonte', capacity: 61846 },
+  'fonte-nova': { id: 'fonte-nova', stadium: 'Arena Fonte Nova', cityId: 'salvador', capacity: 47907 },
+  castelao: { id: 'castelao', stadium: 'Arena Castelão', cityId: 'fortaleza', capacity: 57876 },
+  'arena-amazonia': { id: 'arena-amazonia', stadium: 'Arena da Amazônia', cityId: 'manaus', capacity: 44000 },
+  centenario: { id: 'centenario', stadium: 'Estadio Centenario', cityId: 'montevideu', capacity: 60235 },
+  'mas-monumental': { id: 'mas-monumental', stadium: 'Estadio Más Monumental', cityId: 'buenos-aires', capacity: 85018 },
+  'monumental-lima': { id: 'monumental-lima', stadium: 'Estadio Monumental (Lima)', cityId: 'lima', capacity: 80093 },
+  'defensores-del-chaco': { id: 'defensores-del-chaco', stadium: 'Estadio Defensores del Chaco', cityId: 'assuncao', capacity: 42354 },
+  'nacional-santiago': { id: 'nacional-santiago', stadium: 'Estadio Nacional (Santiago)', cityId: 'santiago', capacity: 48665 },
+  tahuichi: { id: 'tahuichi', stadium: 'Estadio Ramón Tahuichi Aguilera', cityId: 'santa-cruz-bol', capacity: 38500 },
+  'metropolitano-barranquilla': { id: 'metropolitano-barranquilla', stadium: 'Estadio Metropolitano Roberto Meléndez', cityId: 'barranquilla', capacity: 46692 },
 };
 
 // ---------- Copa Intercontinental ----------

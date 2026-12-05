@@ -55,6 +55,7 @@ const AIR: Omit<TerminalInfo, 'key' | 'kind'>[] = [
   { code: 'BOG', name: 'Aeropuerto Internacional El Dorado', cityId: 'bogota', kmFromCenter: 15, size: 3, publicAccess: [bus('TransMilenio (alimentador do aeroporto)', 4, 60)], services: ['Free shop', 'Casa de câmbio', 'Salas VIP'], tip: 'Bogotá está a 2.600 m: vá com calma no primeiro dia.', foodMult: 2 },
   { code: 'LIM', name: 'Aeropuerto Internacional Jorge Chávez', cityId: 'lima', kmFromCenter: 17, size: 3, publicAccess: [bus('Ônibus Airport Express (Miraflores)', 30, 70)], services: ['Free shop', 'Casa de câmbio', 'Salas VIP'], tip: 'Fica em Callao; o trânsito até Miraflores pode passar de 1h no horário de pico.', foodMult: 2.1 },
   { code: 'LPB', name: 'Aeropuerto Internacional El Alto', cityId: 'la-paz', kmFromCenter: 14, size: 1, publicAccess: [bus('Minibus para o centro', 2, 50)], services: ['Café', 'Casa de câmbio'], tip: 'Um dos aeroportos mais altos do mundo (4.061 m). Ande devagar e beba água.', foodMult: 1.7 },
+  { code: 'VVI', name: 'Aeropuerto Internacional Viru Viru', cityId: 'santa-cruz-bol', kmFromCenter: 16, size: 2, publicAccess: [bus('Micro para o centro', 3, 50)], services: ['Café', 'Casa de câmbio', 'Free shop'], tip: 'Santa Cruz fica na planície: calor úmido, nada de altitude.', foodMult: 1.6 },
 ];
 
 const ROD: Omit<TerminalInfo, 'key' | 'kind'>[] = [
