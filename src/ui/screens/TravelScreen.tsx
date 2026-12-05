@@ -10,6 +10,7 @@ import { DAY, HOUR, MIN, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtDateTime
 import { brl } from '../../engine/util';
 import { IDEAL_REST_HOURS, STADIUM_BASE_MIN, WORKFIT_TONE, caravansFor, carTrip, checkArrival, recommendModes, returnSuggestions, searchBuses, searchFlights, urbanCost, workFit, type WorkFit } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
+import { travelOff } from '../../engine/socio';
 import { bookRentalTrip, bookStay, bookTransport, buyCar, cancelBooking, cancelStay, checkIn, maintainCar, rebook, refuel, sellCar, transportTotal } from '../../engine/actions';
 import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
@@ -479,7 +480,9 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
   const [cls, setCls] = useState('Econômica');
   const [bag, setBag] = useState('mochila');
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
-  const total = transportTotal(o, pax, cls, bag, seats);
+  const full = transportTotal(o, pax, cls, bag, seats);
+  const socioOff = travelOff(g, fixture?.id);
+  const total = socioOff ? Math.round(full * (1 - socioOff)) : full;
   const relevant = fixture && o.toCity === clubById(fixture.home).cityId && o.depart < fixture.kickoff ? checkArrival(o.arrive, o.transferMin, fixture) : null;
   const affected = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)!).filter((f) => f && clubById(f.home).cityId === o.toCity && o.depart < f.kickoff && f.kickoff - o.arrive < 3 * DAY);
   const base = transportTotal(o, pax, cls, 'mochila', []);
@@ -538,7 +541,8 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
       </div>
       <div className="price-box">
         <div className="row between small"><span className="muted">Tarifa ({pax}x {o.mode === 'aviao' ? cls.toLowerCase() : o.category.toLowerCase()})</span><span>{brl(base)}</span></div>
-        {total - base > 0 && <div className="row between small"><span className="muted">Bagagem e assentos</span><span>{brl(total - base)}</span></div>}
+        {full - base > 0 && <div className="row between small"><span className="muted">Bagagem e assentos</span><span>{brl(full - base)}</span></div>}
+        {socioOff > 0 && <div className="row between small"><span className="muted">💳 Desconto de sócio ({Math.round(socioOff * 100)}%)</span><span className="good">-{brl(full - total)}</span></div>}
         <PayPicker value={pay} onChange={setPay} amount={total} />
       </div>
       <div className="buy-bar">
@@ -1002,7 +1006,7 @@ function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: 
               <div className="tiny muted">{free.length} vagas • ida e volta {g.fan.torcidaMember ? '• membros da torcida têm prioridade' : ''}</div>
               <ArrivalBadge o={o} fixture={fixture} />
             </div>
-            <div className="right"><div className="gold bold">{brl(o.price)}</div><button className="btn sm primary" disabled={free.length < pax} onClick={() => run((s) => bookTransport(s, o, { passengers: pax, companions, seats: free.slice(0, pax), travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture.id }))}>Reservar {pax} vaga(s)</button></div>
+            <div className="right"><div className="gold bold">{brl(travelOff(g, fixture.id) ? Math.round(o.price * (1 - travelOff(g, fixture.id))) : o.price)}</div>{travelOff(g, fixture.id) > 0 && <div className="tiny muted">💳 sócio -{Math.round(travelOff(g, fixture.id) * 100)}%</div>}<button className="btn sm primary" disabled={free.length < pax} onClick={() => run((s) => bookTransport(s, o, { passengers: pax, companions, seats: free.slice(0, pax), travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture.id }))}>Reservar {pax} vaga(s)</button></div>
           </div>
         );
       })}

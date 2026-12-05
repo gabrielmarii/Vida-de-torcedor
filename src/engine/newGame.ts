@@ -123,6 +123,8 @@ export function createGame(input: NewGameInput): GameState {
     phone: undefined as unknown as PhoneState,
     tourism: { visits: [] },
     rentals: [],
+    socio: null,
+    memories: [],
   };
   initFamily(s);
   ensurePhone(s);

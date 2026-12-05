@@ -20,14 +20,17 @@ import type { Chat, GameState, HangoutKind, MomentKind } from '../../engine/type
 import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
+import { SocioCard } from '../components/SocioCard';
+import { activePlan } from '../../engine/socio';
 
-type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'agenda' | 'rango' | 'noticias' | 'notas';
+type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'rango' | 'noticias' | 'notas';
 
 const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string }[] = [
   { id: 'resenha', name: 'Resenha', icon: '💬', bg: 'linear-gradient(135deg,#1fae6b,#0d6b40)', desc: 'Conversas com amigos, família e grupos' },
   { id: 'fotorcida', name: 'Fotorcida', icon: '📸', bg: 'linear-gradient(135deg,#ff7a59,#c2185b 55%,#6a1b9a)', desc: 'Rede de fotos: poste e ganhe seguidores' },
   { id: 'banco', name: 'Meu Banco', icon: '🏦', bg: 'linear-gradient(135deg,#7b5cff,#3b1f9e)', desc: 'Saldo, Pix e poupança' },
   { id: 'carteira', name: 'Carteira', icon: '🎟️', bg: 'linear-gradient(135deg,#2b2b2b,#000)', desc: 'Ingressos e cartões de embarque' },
+  { id: 'socio', name: 'Sócio', icon: '💳', bg: 'linear-gradient(135deg,var(--club),#111)', desc: 'Carteirinha digital de sócio-torcedor' },
   { id: 'agenda', name: 'Agenda', icon: '📅', bg: 'linear-gradient(135deg,#ff5d6c,#b3122a)', desc: 'Próximos 7 dias' },
   { id: 'rango', name: 'Rango', icon: '🛵', bg: 'linear-gradient(135deg,#ffb547,#e25b00)', desc: 'Pedir comida' },
   { id: 'noticias', name: 'Notícias', icon: '📰', bg: 'linear-gradient(135deg,#4a6178,#1d2b3a)', desc: 'O que rola no futebol' },
@@ -89,6 +92,7 @@ export function PhoneScreen() {
               {app === 'fotorcida' && <FotorcidaApp />}
               {app === 'banco' && <BankApp />}
               {app === 'carteira' && <WalletApp />}
+              {app === 'socio' && <SocioApp />}
               {app === 'agenda' && <AgendaApp />}
               {app === 'rango' && <RangoApp />}
               {app === 'noticias' && <NewsApp />}
@@ -98,6 +102,33 @@ export function PhoneScreen() {
         )}
         <div className="phone-home-bar" onClick={() => setApp(null)} />
       </div>
+    </div>
+  );
+}
+
+// ---------- Sócio (carteirinha digital) ----------
+
+function SocioApp() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const club = clubById(g.character.clubId);
+  const plan = activePlan(g);
+  const next = g.league.fixtures.filter((f) => !f.played && f.home === club.id && f.kickoff > g.now).sort((a, b) => a.kickoff - b.kickoff)[0];
+  const tk = next ? g.tickets.find((t) => t.fixtureId === next.id && t.status === 'valido') : undefined;
+  if (!g.socio) return (
+    <div className="stack center">
+      <div style={{ fontSize: 48 }}>💳</div>
+      <div className="small">Você ainda não é sócio do {club.name}.</div>
+      <button className="btn primary" onClick={() => go('time', 'socio')}>Conhecer os planos</button>
+    </div>
+  );
+  return (
+    <div className="stack">
+      <SocioCard g={g} />
+      <div className="tiny muted">Mostre o código na catraca. Check-in automático nos jogos em casa.</div>
+      {next && <div className="small">🏟️ Próximo em casa: {clubById(next.home).short} x {clubById(next.away).short} • {fmtWeekdayDate(next.kickoff)} {fmtTime(next.kickoff)} • {tk ? `ingresso ${ticketPlace(tk)}` : 'sem ingresso'}</div>}
+      {plan ? <div className="tiny">Benefícios: {plan.ticketOff >= 1 ? 'ingresso grátis' : `${Math.round(plan.ticketOff * 100)}% no ingresso`} • pré-venda {plan.presaleDays} dias • {Math.round(plan.shopOff * 100)}% na loja{plan.travelOff ? ` • ${Math.round(plan.travelOff * 100)}% em viagens de jogo` : ''}</div> : <div className="tiny bad">Benefícios suspensos por atraso.</div>}
+      <button className="btn sm" onClick={() => go('time', 'socio')}>Pontos e plano</button>
     </div>
   );
 }

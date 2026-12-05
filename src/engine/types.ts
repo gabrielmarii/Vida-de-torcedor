@@ -64,7 +64,7 @@ export interface Transaction {
 
 export interface Bill {
   id: string;
-  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'carro' | 'outros';
+  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'socio' | 'carro' | 'outros';
   name: string;
   amount: number;
   due: number;
@@ -512,6 +512,45 @@ export interface GameState {
   tourism: TourismState;
   /** Carros alugados (locadoras). Saves antigos ganham a lista em ensureRentals. */
   rentals: CarRental[];
+  /** Programa de sócio-torcedor do clube (null = não é sócio). */
+  socio: SocioMembership | null;
+  /** Memórias de Arquibancada: marcos da trajetória do torcedor. */
+  memories: StandMemory[];
+}
+
+// ---------- Sócio-torcedor ----------
+
+export type SocioPlanId = 'raiz' | 'paixao' | 'elite';
+
+export interface SocioMembership {
+  clubId: string;
+  plan: SocioPlanId;
+  number: string;
+  since: number;
+  points: number;
+  checkins: number;
+  /** recompensas já resgatadas (ids) com a data */
+  redeemed: { id: string; t: number }[];
+}
+
+// ---------- Memórias de Arquibancada ----------
+
+export type MemoryCategory = 'estadio' | 'viagem' | 'titulo' | 'colecao' | 'clube' | 'temporada' | 'conquista';
+
+export interface StandMemory {
+  id: string;
+  /** chave única (ex.: 'primeiro-jogo', 'estadio:Maracanã') para não repetir */
+  key: string;
+  t: number;
+  category: MemoryCategory;
+  title: string;
+  desc: string;
+  place: string;
+  art: string;
+  hue: number;
+  details: { label: string; value: string }[];
+  /** foto correspondente na galeria do celular */
+  momentId?: string;
 }
 
 // ---------- Aluguel de carro ----------
