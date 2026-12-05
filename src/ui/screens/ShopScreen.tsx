@@ -20,7 +20,7 @@ export function ShopScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'loja');
   return (
     <div className="stack">
-      <h2 style={{ fontSize: 24 }}>Compras e coleção</h2>
+      <h2 className="page-title">Compras e coleção</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'loja', label: 'Loja' }, { id: 'colecao', label: 'Coleção' }, { id: 'quarto', label: 'Quarto temático' }]} />
       {sub === 'loja' && <Store />}
       {sub === 'colecao' && <Collection />}

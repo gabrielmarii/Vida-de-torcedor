@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, CalendarDays, Home, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
+import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
+import { Brand } from './brand';
+import { Modal } from './components/ui';
 import { PhoneScreen } from './screens/PhoneScreen';
 import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
@@ -20,18 +22,20 @@ import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { LiveMatchHost } from './components/LiveMatch';
 
-const NAV: { id: TabId; label: string; icon: typeof Home }[] = [
-  { id: 'inicio', label: 'Início', icon: Home },
-  { id: 'calendario', label: 'Calendário', icon: CalendarDays },
-  { id: 'time', label: 'Meu Time', icon: Trophy },
-  { id: 'trabalho', label: 'Trabalho', icon: Briefcase },
-  { id: 'social', label: 'Social', icon: Users },
-  { id: 'telefone', label: 'Telefone', icon: Smartphone },
-  { id: 'viagens', label: 'Viagens', icon: Plane },
-  { id: 'financas', label: 'Finanças', icon: Wallet },
-  { id: 'compras', label: 'Compras', icon: ShoppingBag },
-  { id: 'perfil', label: 'Perfil', icon: User },
+const NAV: { id: TabId; label: string; icon: typeof Home; hint: string }[] = [
+  { id: 'inicio', label: 'Início', icon: Home, hint: 'Resumo do dia' },
+  { id: 'calendario', label: 'Calendário', icon: CalendarDays, hint: 'Jogos e compromissos' },
+  { id: 'time', label: 'Meu Time', icon: Trophy, hint: 'Jogos, tabela e ingressos' },
+  { id: 'trabalho', label: 'Trabalho', icon: Briefcase, hint: 'Emprego e carreira' },
+  { id: 'social', label: 'Social', icon: Users, hint: 'Amigos, família e namoro' },
+  { id: 'telefone', label: 'Telefone', icon: Smartphone, hint: 'Mensagens e apps' },
+  { id: 'viagens', label: 'Viagens', icon: Plane, hint: 'Passagens e passeios' },
+  { id: 'financas', label: 'Finanças', icon: Wallet, hint: 'Saldo, contas e renda' },
+  { id: 'compras', label: 'Compras', icon: ShoppingBag, hint: 'Camisas, casa e mais' },
+  { id: 'perfil', label: 'Perfil', icon: User, hint: 'Você, saúde e memórias' },
 ];
+// atalhos fixos do menu inferior no celular; o resto fica em "Mais"
+const PRIMARY: TabId[] = ['inicio', 'time', 'viagens', 'telefone', 'perfil'];
 
 export function App() {
   const game = useGame((s) => s.game);
@@ -62,6 +66,9 @@ function GameShell() {
   const toasts = useGame((s) => s.toasts);
   const dismiss = useGame((s) => s.dismissToast);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const inMore = !PRIMARY.includes(tab);
+  const moreTab = NAV.find((n) => n.id === tab && inMore);
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
@@ -70,7 +77,7 @@ function GameShell() {
   return (
     <div className="app">
       <nav className="side-nav">
-        <div className="brand"><span style={{ fontSize: 28 }}>⚽</span><b>Minha Vida,<br />Meu Futebol</b></div>
+        <div className="brand"><Brand size="md" logo={40} /></div>
         {NAV.map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
             <span className="nav-ico"><n.icon size={20} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span> {n.label}
@@ -83,13 +90,31 @@ function GameShell() {
           <Screen />
         </main>
       </div>
-      <nav className="bottom-nav">
-        {NAV.map((n) => (
-          <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
-            <span className="nav-ico"><n.icon size={21} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span> {n.label}
+      <nav className="bottom-nav" aria-label="Menu principal">
+        {NAV.filter((n) => PRIMARY.includes(n.id)).map((n) => (
+          <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} aria-current={tab === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
+            <span className="nav-ico"><n.icon size={21} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
+            <span className="lbl">{n.label}</span>
           </button>
         ))}
+        <button className={`nav-item ${inMore ? 'on' : ''}`} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+          <span className="nav-ico">{moreTab ? <moreTab.icon size={21} /> : <LayoutGrid size={21} />}</span>
+          <span className="lbl">{moreTab ? moreTab.label : 'Mais'}</span>
+        </button>
       </nav>
+      {moreOpen && (
+        <Modal title="Menu" onClose={() => setMoreOpen(false)}>
+          <div className="more-grid">
+            {NAV.map((n) => (
+              <button key={n.id} className={`more-item ${tab === n.id ? 'on' : ''}`} onClick={() => { setMoreOpen(false); go(n.id); }}>
+                <span className="mi-ico"><n.icon size={22} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
+                {n.label}
+                <small>{n.hint}</small>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       <NowWidget />
       <LiveMatchHost />
       <EventModal />

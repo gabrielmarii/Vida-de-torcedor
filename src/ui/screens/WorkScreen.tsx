@@ -17,7 +17,7 @@ export function WorkScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'emprego');
   return (
     <div className="stack">
-      <h2 style={{ fontSize: 24 }}>Trabalho e carreira</h2>
+      <h2 className="page-title">Trabalho e carreira</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'emprego', label: 'Meu emprego' }, { id: 'vagas', label: 'Vagas' }, { id: 'estudos', label: 'Estudos' }, { id: 'negocio', label: 'Negócio próprio' }, { id: 'renda', label: 'Renda extra' }]} />
       {sub === 'emprego' && <MyJob onSearch={() => setSub('vagas')} />}
       {sub === 'vagas' && <Offers />}

@@ -37,11 +37,12 @@ export function TeamScreen() {
   const club = clubById(g.character.clubId);
   return (
     <div className="stack">
-      <div className="row">
-        <Crest clubId={club.id} size={52} />
+      <div className="club-banner" style={{ ['--c1' as string]: club.colors[0], ['--c2' as string]: club.colors[1] }}>
+        <Crest clubId={club.id} size={58} />
         <div className="grow">
-          <h2 style={{ fontSize: 26, color: 'var(--accent2)' }}>{club.name}</h2>
-          <div className="small muted">{club.stadium} • Técnico: {g.league.coaches[club.id]} <SimTag /></div>
+          <div className="upper tiny banner-kicker">Meu time</div>
+          <h2 className="page-title">{club.name}</h2>
+          <div className="small banner-meta">{club.stadium} • Técnico: {g.league.coaches[club.id]} <SimTag /></div>
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[

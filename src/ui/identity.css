@@ -1,0 +1,230 @@
+/* =====================================================================
+   Identidade visual — "Arquibancada à noite"
+   Camada aplicada por cima de styles.css. Define a marca (logo, palavra),
+   tipografia esportiva condensada, cards, navegação, movimento e acessibilidade.
+   ===================================================================== */
+
+/* ---------- Fundo: refletores do estádio (sem background-attachment: fixed, que pesa no celular) ---------- */
+body { background: var(--bg); }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 8% -12%, color-mix(in srgb, var(--club) 48%, transparent), transparent 62%),
+    radial-gradient(700px 460px at 105% 0%, rgba(255, 95, 87, 0.12), transparent 60%),
+    radial-gradient(900px 600px at 50% 120%, rgba(125, 21, 52, 0.35), transparent 60%),
+    var(--bg);
+}
+::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ---------- Tipografia ---------- */
+h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
+.display, .score, .tile .value, .clock .time, .now-score, .phone-clock, .time-hero .display { font-variant-numeric: tabular-nums; }
+.upper { letter-spacing: 1.6px; }
+.travel-head h2, .page-title { font-size: 34px; line-height: 1; text-transform: uppercase; font-style: italic; font-weight: 800; letter-spacing: .4px; }
+.tile .value { font-size: 26px; }
+.score { font-size: 40px; }
+
+/* ---------- Marca ---------- */
+.logo-mark { display: block; flex-shrink: 0; filter: drop-shadow(0 6px 14px rgba(226, 51, 74, .35)); }
+.brand-lockup { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark { display: inline-flex; flex-direction: column; line-height: .92; font-family: var(--font-display); text-transform: uppercase; }
+.wm-top { font-weight: 600; letter-spacing: 2.4px; color: var(--muted); font-size: 11.5px; }
+.wm-bottom { font-weight: 800; font-style: italic; letter-spacing: .3px; color: var(--text); font-size: 21px; }
+.wm-bottom::after { content: ''; display: block; height: 3px; width: 34px; margin-top: 4px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+.wm-lg .wm-top { font-size: 15px; letter-spacing: 3.6px; }
+.wm-lg .wm-bottom { font-size: 40px; }
+.wm-lg .wm-bottom::after { width: 64px; height: 4px; margin-top: 8px; }
+.wm-sm .wm-top { font-size: 9.5px; letter-spacing: 1.8px; }
+.wm-sm .wm-bottom { font-size: 16px; }
+.wm-sm .wm-bottom::after { display: none; }
+
+/* ---------- Cards ---------- */
+.card {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 40%),
+    linear-gradient(180deg, color-mix(in srgb, var(--card) 90%, var(--club) 10%), var(--card));
+  border-color: var(--line);
+  animation: rise .38s var(--ease) both;
+}
+.card.flat { background: rgba(255, 255, 255, .025); }
+.card.clickable { transition: transform .18s var(--ease), border-color .18s, box-shadow .18s; }
+.card.clickable:hover { transform: translateY(-2px); border-color: var(--line2); box-shadow: var(--shadow-lg); }
+.card.clickable:active { transform: translateY(0) scale(.99); }
+.card-title { gap: 10px; }
+.card-title h3 { font-size: 21px; color: var(--text); text-transform: uppercase; letter-spacing: .5px; line-height: 1.05; }
+.card-title svg { color: var(--accent2); }
+.card-ico {
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--wine) 40%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.card-ico svg { width: 17px; height: 17px; }
+.tile { background: rgba(0, 0, 0, .22); border-color: var(--line); transition: border-color .15s, background .15s; }
+.tile.clickable:hover { border-color: var(--line2); background: rgba(0, 0, 0, .3); }
+.tile .label { font-size: 11px; }
+
+/* entrada em cascata dos blocos de cada tela */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.content > * { animation: rise .4s var(--ease) both; }
+.content > *:nth-child(2), .stack > .card:nth-child(2), .grid > .card:nth-child(2) { animation-delay: .04s; }
+.content > *:nth-child(3), .stack > .card:nth-child(3), .grid > .card:nth-child(3) { animation-delay: .08s; }
+.content > *:nth-child(4), .stack > .card:nth-child(4), .grid > .card:nth-child(4) { animation-delay: .12s; }
+.content > *:nth-child(n+5), .stack > .card:nth-child(n+5), .grid > .card:nth-child(n+5) { animation-delay: .16s; }
+.content { animation: none; }
+
+/* ---------- Barras ---------- */
+.bar { background: rgba(255, 255, 255, .07); }
+.bar > span { background: linear-gradient(90deg, var(--wine), var(--accent) 60%, var(--accent2)); transition: width .6s var(--ease); }
+
+/* ---------- Botões e campos ---------- */
+.btn { min-height: 40px; border-radius: 13px; transition: background .15s, transform .12s var(--ease), box-shadow .15s, border-color .15s; }
+.btn.sm { min-height: 32px; border-radius: 10px; }
+.btn.primary {
+  background: linear-gradient(180deg, #ff8068, var(--accent) 55%, #e8424b); color: #fff; text-shadow: 0 1px 0 rgba(90, 10, 20, .35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 8px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.primary:disabled { box-shadow: none; filter: saturate(.5); }
+.btn.active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.icon-btn { transition: background .15s, transform .12s var(--ease); }
+.icon-btn:active { transform: scale(.94); }
+.icon-btn.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+.input { border-radius: 13px; transition: border-color .15s, box-shadow .15s; }
+.input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.seg button { transition: background .15s, color .15s; }
+.seg button.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+.pill-tabs button { transition: background .15s, color .15s, border-color .15s; }
+.pill-tabs button.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+
+/* abas com indicador e borda esmaecida quando rolam */
+.tabs { position: relative; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+.tab { position: relative; border-bottom: 0; transition: color .15s; }
+.tab::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transform: scaleX(0); transition: transform .25s var(--ease); }
+.tab.on::after { transform: scaleX(1); }
+.tab:hover { color: var(--text); }
+
+/* ---------- Acessibilidade ---------- */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.muted { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* ---------- Topo ---------- */
+.topbar { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); }
+.clock .time { font-size: 24px; letter-spacing: .5px; }
+.topbar-brand { display: none; }
+
+/* ---------- Navegação lateral (computador) ---------- */
+.brand { padding: 4px 8px 22px; }
+.side-nav .nav-item { position: relative; transition: background .15s, color .15s; }
+.side-nav .nav-item:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
+.side-nav .nav-item.on { color: var(--text); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), rgba(255, 255, 255, .02)); }
+.side-nav .nav-item.on::before { content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--accent2), var(--accent)); }
+.side-nav .nav-item.on svg { color: var(--accent2); }
+.side-foot { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); }
+
+/* ---------- Navegação inferior (celular): 5 atalhos + "Mais" ---------- */
+.bottom-nav { overflow: visible; padding: 6px 8px calc(6px + var(--safe-bottom)); gap: 2px; background: color-mix(in srgb, #12050a 90%, transparent); -webkit-backdrop-filter: blur(16px); }
+.bottom-nav .nav-item { flex: 1 1 0; min-width: 0; position: relative; font-size: 10.5px; gap: 3px; transition: color .15s; }
+.bottom-nav .nav-item .nav-ico { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 99px; transition: background .2s var(--ease), transform .2s var(--ease); }
+.bottom-nav .nav-item.on { background: none; color: var(--text); }
+.bottom-nav .nav-item.on .nav-ico { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 38%, transparent), color-mix(in srgb, var(--wine) 55%, transparent)); color: #fff; }
+.bottom-nav .nav-item:active .nav-ico { transform: scale(.92); }
+.bottom-nav .nav-item span.lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.more-overlay { z-index: 85; }
+.more-sheet { width: min(560px, 100%); }
+.more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.more-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--text); font-weight: 600; font-size: 13px; transition: background .15s, border-color .15s; }
+.more-item:hover { border-color: var(--line2); }
+.more-item .mi-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--wine) 45%, transparent)); color: var(--accent2); }
+.more-item.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.more-item small { color: var(--muted); font-weight: 500; font-size: 11px; text-align: center; line-height: 1.2; }
+
+/* ---------- Hero (início) ---------- */
+.hero {
+  border-radius: 26px; padding: 20px; border-color: color-mix(in srgb, var(--club) 50%, var(--line2));
+  background:
+    var(--scarf),
+    radial-gradient(420px 260px at 100% 0%, rgba(255, 201, 77, .12), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--club) 78%, #4a0d1f), #210b12 72%);
+  box-shadow: var(--shadow-lg);
+  animation: rise .45s var(--ease) both;
+}
+.hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--club), var(--club2) 50%, var(--club)); opacity: .8; }
+.hero h1 { color: #fff; text-transform: uppercase; font-style: italic; font-weight: 800; font-size: clamp(34px, 8vw, 54px); letter-spacing: .3px; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
+.hero .sub { color: color-mix(in srgb, var(--text) 75%, transparent); letter-spacing: 1.6px; font-size: 12px; }
+.hero .tile { background: rgba(0, 0, 0, .28); border-color: rgba(255, 255, 255, .08); backdrop-filter: blur(6px); }
+
+/* ---------- Estados vazios ---------- */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 12px; line-height: 1.45; }
+.empty::before {
+  content: ''; width: 52px; height: 52px; border-radius: 50%; opacity: .9;
+  background: center / 30px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M3 37 H17 L21.5 30 L27 47 L34 17 L40 41 L43.5 35 H61' fill='none' stroke='%23ff9277' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--scarf), color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---------- Modal / folha inferior ---------- */
+.overlay { background: rgba(10, 2, 5, .68); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal { background: linear-gradient(180deg, #220c14, var(--bg2) 120px); box-shadow: var(--shadow-lg); animation: sheetup .3s var(--ease); }
+@keyframes sheetup { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 639px) {
+  .modal { position: relative; padding-top: 24px; }
+  .modal::before { content: ''; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255, 255, 255, .22); }
+}
+.modal-head h2 { font-size: 24px; text-transform: uppercase; letter-spacing: .4px; }
+
+/* ---------- Avisos ---------- */
+.toast { background: color-mix(in srgb, #3a131c 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; font-weight: 500; }
+.notice { border-radius: 14px; }
+
+/* ---------- Escudos e avatares ---------- */
+.avatar { box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+
+/* ---------- Criação de personagem ---------- */
+.creation-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 8px 0 4px; }
+.creation-head .logo-mark { animation: beat 2.4s var(--ease) infinite; }
+@keyframes beat { 0%, 70%, 100% { transform: scale(1); } 76% { transform: scale(1.08); } 84% { transform: scale(.98); } 90% { transform: scale(1.04); } }
+.steps span { transition: background .3s; }
+.steps span.on { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+
+/* ---------- Telas largas ---------- */
+@media (min-width: 1000px) {
+  .side-nav { background: linear-gradient(180deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, .12)); }
+}
+@media (min-width: 1000px) and (hover: hover) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .1); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, .18); }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.creation-head .wordmark { align-items: center; }
+.creation-head .wm-bottom::after { margin-left: auto; margin-right: auto; }
+.more-item .mi-ico { position: relative; }
+.bottom-nav .nav-badge { top: -3px; right: 4px; }
+.more-item .nav-badge { top: -5px; right: -5px; }
+
+/* ---------- Faixa do clube (Meu Time) e cartão do torcedor (Perfil) ---------- */
+.club-banner, .profile-hero {
+  position: relative; overflow: hidden; border-radius: 24px; padding: 16px 18px 18px; border: 1px solid var(--line2);
+  background:
+    var(--scarf),
+    radial-gradient(360px 200px at 0% 0%, color-mix(in srgb, var(--club) 60%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--club) 45%, #2a0b14), #1c0910 75%);
+  box-shadow: var(--shadow);
+}
+.club-banner { display: flex; align-items: center; gap: 14px; }
+.club-banner::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--c1), var(--c2), var(--c1)); opacity: .85; }
+.club-banner .page-title, .profile-hero .page-title { font-size: clamp(28px, 7vw, 38px); color: #fff; }
+.banner-kicker { color: var(--accent2); margin-bottom: 2px; }
+.banner-meta { color: color-mix(in srgb, var(--text) 72%, transparent); margin-top: 4px; }
+.profile-crest { align-self: flex-start; }
+.profile-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.profile-facts .chip { background: rgba(0, 0, 0, .25); border-color: rgba(255, 255, 255, .1); }
+.profile-hero .avatar.lg { width: 76px; height: 76px; font-size: 40px; border: 3px solid color-mix(in srgb, var(--accent) 55%, #fff 10%); box-shadow: 0 0 0 4px rgba(0, 0, 0, .25), 0 10px 24px rgba(0, 0, 0, .4); }
+.bottom-nav { padding-left: 4px; padding-right: 4px; gap: 0; }
+.bottom-nav .nav-item { font-size: 10px; letter-spacing: -.1px; }
+.bottom-nav .nav-item .nav-ico { width: 48px; }

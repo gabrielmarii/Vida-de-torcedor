@@ -25,7 +25,7 @@ export function SocialScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'pessoas');
   return (
     <div className="stack">
-      <h2 style={{ fontSize: 24 }}>Vida social</h2>
+      <h2 className="page-title">Vida social</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'pessoas', label: 'Pessoas' }, { id: 'programas', label: 'Programas' }, { id: 'conhecer', label: 'Conhecer gente' }, { id: 'amor', label: 'Relacionamento' }, { id: 'grupos', label: 'Grupos' }, { id: 'torcida', label: 'Torcida' }]} />
       {sub === 'pessoas' && <People />}
       {sub === 'programas' && <Programs />}

@@ -21,7 +21,7 @@ export function FinanceScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'resumo');
   return (
     <div className="stack">
-      <h2 style={{ fontSize: 24 }}>Finanças</h2>
+      <h2 className="page-title">Finanças</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'extrato', label: 'Extrato' }]} />
       {sub === 'resumo' && <Summary />}
       {sub === 'orcamento' && <BudgetGoals />}

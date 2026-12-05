@@ -1,6 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+// fontes empacotadas no app (funcionam offline no APK)
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import '@fontsource/barlow-condensed/latin-700-italic.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './ui/styles.css';
+import './ui/identity.css';
 import { App } from './ui/App';
 
 createRoot(document.getElementById('root')!).render(
@@ -8,3 +17,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// abertura: some depois que o jogo montou
+const splash = document.getElementById('splash');
+if (splash) {
+  setTimeout(() => {
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 600);
+  }, 650);
+}

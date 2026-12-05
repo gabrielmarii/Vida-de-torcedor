@@ -3,7 +3,7 @@
 .pkg-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; border: 1px solid var(--line2); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.2)); }
 .pkg-top { display: flex; align-items: center; gap: 10px; }
 .pkg-emoji { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--accent) 22%, transparent); flex-shrink: 0; }
-.pkg-city { font-family: 'Rubik'; font-size: 18px; font-weight: 700; }
+.pkg-city { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
 .pkg-price { padding-top: 6px; border-top: 1px dashed var(--line2); }
 .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .opt { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--text); }

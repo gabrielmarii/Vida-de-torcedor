@@ -40,19 +40,24 @@ function Profile() {
   const SK = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c'];
   return (
     <div className="stack">
-      <Card>
-        <div className="row" style={{ gap: 16 }}>
+      <section className="profile-hero">
+        <div className="row" style={{ gap: 16, alignItems: 'center' }}>
           <div className="avatar lg" style={{ background: SK[c.avatar.skin] }}>{c.avatar.emoji}</div>
           <div className="grow">
-            <h2 style={{ fontSize: 24 }}>{c.firstName} {c.lastName}</h2>
-            <div className="small muted">{ageAt(c.birth, g.now)} anos • nasceu em {fmtDate(c.birth)}</div>
-            <div className="small muted">📍 {cityById(c.homeCityId).name} – {cityById(c.homeCityId).state}, {c.country}</div>
-            <div className="small muted">🧠 {PERSONALITIES[c.personality].label} • 🎓 {EDU_NAMES[g.education.level]}</div>
-            <div className="small muted">🏠 {housingById(g.housingId).name} • {g.job ? `💼 ${g.job.title}` : '💼 Desempregado'}</div>
+            <div className="upper tiny banner-kicker">Torcedor</div>
+            <h2 className="page-title">{c.firstName} {c.lastName}</h2>
+            <div className="small banner-meta">{ageAt(c.birth, g.now)} anos • nasceu em {fmtDate(c.birth)}</div>
           </div>
-          <Crest clubId={c.clubId} size={56} />
+          <div className="profile-crest"><Crest clubId={c.clubId} size={50} /></div>
         </div>
-      </Card>
+        <div className="profile-facts">
+          <span className="chip">📍 {cityById(c.homeCityId).name} – {cityById(c.homeCityId).state}, {c.country}</span>
+          <span className="chip">🧠 {PERSONALITIES[c.personality].label}</span>
+          <span className="chip">🎓 {EDU_NAMES[g.education.level]}</span>
+          <span className="chip">🏠 {housingById(g.housingId).name}</span>
+          <span className="chip">💼 {g.job ? g.job.title : 'Desempregado'}</span>
+        </div>
+      </section>
       <Card title="Indicadores" icon={<Heart size={20} />}>
         <div className="grid g2 collapse">
           <Meter label="Saúde" value={g.needs.health} />

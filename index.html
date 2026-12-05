@@ -3,13 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a0709" />
+    <meta name="theme-color" content="#100509" />
+    <meta name="description" content="Minha Vida, Meu Futebol — simulador de vida de um torcedor de futebol." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>Minha Vida, Meu Futebol</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      /* abertura mostrada antes do JavaScript carregar */
+      html, body { background: #100509; margin: 0; }
+      #splash { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; background: repeating-linear-gradient(-55deg, rgba(255,255,255,.045) 0 10px, transparent 10px 22px), radial-gradient(600px 400px at 50% 40%, rgba(226,51,74,.35), transparent 70%), #100509; transition: opacity .45s ease, visibility .45s; }
+      #splash.out { opacity: 0; visibility: hidden; }
+      #splash .sp { display: flex; flex-direction: column; align-items: center; gap: 18px; animation: spin .6s cubic-bezier(.2,.8,.2,1) both; }
+      #splash img { width: 96px; height: 96px; filter: drop-shadow(0 10px 30px rgba(226,51,74,.5)); }
+      #splash .sp-bar { width: 120px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+      #splash .sp-bar i { display: block; height: 100%; width: 40%; border-radius: 3px; background: linear-gradient(90deg, #ff5f57, #ffc94d); animation: load 1s ease-in-out infinite; }
+      @keyframes spin { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+      @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><div class="sp"><img src="./favicon.svg" alt="" /><div class="sp-bar"><i></i></div></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
