@@ -49,7 +49,7 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
     for (let i = 0; i < count; i++) {
       const o = rng.pick(origins);
       const d = rng.pick(dests.filter((x) => x.code !== o.code).length ? dests.filter((x) => x.code !== o.code) : dests);
-      const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU'].includes(c);
+      const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU', 'CXJ', 'JJG'].includes(c);
       const needsConnection = dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
       const hub = al.hubs.find((h) => h !== o.code && h !== d.code) ?? null;
       const depMin = r5(rng.int(5 * 60 + 30, 22 * 60));

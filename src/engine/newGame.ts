@@ -1,5 +1,5 @@
 import { jobDef } from '../data/jobs';
-import { addNews, newLeague, progressCup } from './league';
+import { addNews, newLeague, progressCompetitions } from './league';
 import { hashSeed } from './rng';
 import { initFamily } from './social';
 import { ensurePhone } from './phone';
@@ -9,6 +9,7 @@ import type { Avatar, EducationLevel, FinancialStart, GameState, Personality } f
 import { hire, refreshJobOffers } from './work';
 import { COMPANIES } from '../data/jobs';
 import { clubById } from '../data/clubs';
+import { estadualOf } from '../data/competitions';
 import { notify } from './util';
 import { generateMonthBills } from './finance';
 
@@ -134,9 +135,9 @@ export function createGame(input: NewGameInput): GameState {
   refreshJobOffers(s);
   generateMonthBills(s); // contas de janeiro (vencem dia 10/01 -> já vencidas não: ajusta para dia 20)
   for (const b of s.finance.bills) b.due = mk(2027, 1, 20, 12);
-  progressCup(s);
+  progressCompetitions(s);
   const club = clubById(input.clubId);
-  addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. A estreia no Brasileirão é no fim de janeiro.`, 'geral');
+  addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. ${estadualOf(input.clubId) ? `O ${estadualOf(input.clubId)!.name} começa no meio de janeiro e o` : 'O'} ${s.league.divisions!.a.includes(input.clubId) ? 'Brasileirão' : 'Série B'} estreia no fim de janeiro.`, 'geral');
   notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
   return s;
 }

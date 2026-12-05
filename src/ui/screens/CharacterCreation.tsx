@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { CITIES, STATES, cityById } from '../../data/cities';
-import { CLUBS, clubById } from '../../data/clubs';
+import { CLUBS, SERIE_B_CLUBS, ALL_CLUBS, clubById } from '../../data/clubs';
 import { EDU_NAMES, EDU_ORDER, JOBS } from '../../data/jobs';
 import { FINANCIAL_STARTS, PERSONALITIES, START_DATE, createGame } from '../../engine/newGame';
 import { ageAt, dateParts, fmtDate, mk } from '../../engine/time';
@@ -123,7 +123,7 @@ export function CharacterCreation() {
               <span>📍</span>
               <div className="small">
                 {cityById(cityId).name} — aeroporto(s): {cityById(cityId).airports.map((a) => a.code).join(', ')} • {cityById(cityId).busStation}.
-                <br />Clubes da cidade: {CLUBS.filter((c) => c.cityId === cityId).map((c) => c.name).join(', ') || 'nenhum da Série A (você vai viajar bastante!)'}
+                <br />Clubes da cidade: {ALL_CLUBS.filter((c) => c.cityId === cityId).map((c) => c.name).join(', ') || 'nenhum clube profissional (você vai viajar bastante!)'}
               </div>
             </div>
           </div>
@@ -145,8 +145,18 @@ export function CharacterCreation() {
 
         {step === 3 && (
           <div className="stack">
+            <div className="tiny muted bold">Série A</div>
             <div className="club-pick">
               {CLUBS.map((c) => (
+                <button key={c.id} className={clubId === c.id ? 'on' : ''} onClick={() => setClub(c.id)}>
+                  <Crest clubId={c.id} size={44} />
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <div className="tiny muted bold">Série B</div>
+            <div className="club-pick">
+              {SERIE_B_CLUBS.map((c) => (
                 <button key={c.id} className={clubId === c.id ? 'on' : ''} onClick={() => setClub(c.id)}>
                   <Crest clubId={c.id} size={44} />
                   {c.name}
@@ -159,7 +169,7 @@ export function CharacterCreation() {
                 <div className="small">{clubById(clubId).name} manda seus jogos no {clubById(clubId).stadium} ({cityById(clubById(clubId).cityId).name}). Capacidade: {clubById(clubId).capacity.toLocaleString('pt-BR')}.</div>
               </div>
             )}
-            <p className="tiny dim" style={{ margin: 0 }}>Clubes, cidades e estádios reais (base Série A 2026). Escudos estilizados, elencos, treinadores, diretoria e resultados são simulados pelo jogo.</p>
+            <p className="tiny dim" style={{ margin: 0 }}>Clubes, cidades e estádios reais (base Séries A e B 2026). Escudos estilizados, elencos, treinadores, diretoria e resultados são simulados pelo jogo.</p>
           </div>
         )}
 

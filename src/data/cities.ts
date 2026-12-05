@@ -62,6 +62,13 @@ export const CITIES: City[] = [
   { id: 'porto-velho', name: 'Porto Velho', state: 'RO', country: 'Brasil', lat: -8.76, lon: -63.9, airports: [{ code: 'PVH', name: 'Gov. Jorge Teixeira', transferMin: 20 }], busStation: 'Rodoviária de Porto Velho', metro: false },
   { id: 'rio-branco', name: 'Rio Branco', state: 'AC', country: 'Brasil', lat: -9.97, lon: -67.81, airports: [{ code: 'RBR', name: 'Plácido de Castro', transferMin: 30 }], busStation: 'Rodoviária de Rio Branco', metro: false },
   { id: 'boa-vista', name: 'Boa Vista', state: 'RR', country: 'Brasil', lat: 2.82, lon: -60.67, airports: [{ code: 'BVB', name: 'Atlas Brasil Cantanhede', transferMin: 15 }], busStation: 'Rodoviária de Boa Vista', metro: false },
+  // cidades dos clubes da Série B e dos estaduais
+  { id: 'caxias-do-sul', name: 'Caxias do Sul', state: 'RS', country: 'Brasil', lat: -29.17, lon: -51.18, airports: [{ code: 'CXJ', name: 'Hugo Cantergiani', transferMin: 20 }, { code: 'POA', name: 'Salgado Filho (Porto Alegre)', transferMin: 120 }], busStation: 'Rodoviária de Caxias do Sul', metro: false },
+  { id: 'criciuma', name: 'Criciúma', state: 'SC', country: 'Brasil', lat: -28.68, lon: -49.37, airports: [{ code: 'JJG', name: 'Jaguaruna (Sul Catarinense)', transferMin: 50 }, { code: 'FLN', name: 'Hercílio Luz (Florianópolis)', transferMin: 160 }], busStation: 'Rodoviária de Criciúma', metro: false },
+  { id: 'novo-horizonte', name: 'Novo Horizonte', state: 'SP', country: 'Brasil', lat: -21.47, lon: -49.22, airports: [{ code: 'SJP', name: 'São José do Rio Preto', transferMin: 100 }], busStation: 'Rodoviária de Novo Horizonte', metro: false },
+  { id: 'ponta-grossa', name: 'Ponta Grossa', state: 'PR', country: 'Brasil', lat: -25.09, lon: -50.16, airports: [{ code: 'CWB', name: 'Afonso Pena (Curitiba)', transferMin: 120 }], busStation: 'Rodoviária de Ponta Grossa', metro: false },
+  { id: 'sao-joao-del-rei', name: 'São João del-Rei', state: 'MG', country: 'Brasil', lat: -21.14, lon: -44.26, airports: [{ code: 'CNF', name: 'Confins (Belo Horizonte)', transferMin: 200 }, { code: 'IZA', name: 'Zona da Mata', transferMin: 150 }], busStation: 'Rodoviária de São João del-Rei', metro: false },
+  { id: 'feira-de-santana', name: 'Feira de Santana', state: 'BA', country: 'Brasil', lat: -12.27, lon: -38.97, airports: [{ code: 'SSA', name: 'Dep. Luís Eduardo Magalhães (Salvador)', transferMin: 100 }], busStation: 'Rodoviária de Feira de Santana', metro: false },
 ];
 
 export const cityById = (id: string) => CITIES.find((c) => c.id === id)!;

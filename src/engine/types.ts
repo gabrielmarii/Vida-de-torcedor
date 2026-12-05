@@ -220,7 +220,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'copa';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual';
 
 export interface MatchEvent {
   minute: number;
@@ -234,6 +234,10 @@ export interface Fixture {
   comp: Competition;
   round: number;
   stage?: string;
+  /** Estadual: UF do campeonato. */
+  group?: string;
+  /** Mata-mata em ida e volta (playoff da Série B). */
+  leg?: 1 | 2;
   home: string;
   away: string;
   kickoff: number;
@@ -303,6 +307,13 @@ export interface SeasonRecord {
   myClubPos: number;
   myClubPts: number;
   attended: number;
+  /** Divisão do seu time na temporada. */
+  myDivision?: 'A' | 'B';
+  serieBChampion?: string;
+  relegated?: string[];
+  promoted?: string[];
+  /** Campeões estaduais por UF. */
+  estaduais?: Record<string, string>;
 }
 
 export interface LeagueState {
@@ -318,6 +329,8 @@ export interface LeagueState {
   titles: Record<string, string[]>;
   cupClubs: string[];
   seasonClosed: boolean;
+  /** Séries A e B da temporada (saves antigos ganham na migração). */
+  divisions?: { a: string[]; b: string[] };
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';

@@ -5,7 +5,7 @@ import { useNav } from '../nav';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { fanLevel } from '../../data/progression';
-import { BROADCAST_KIND, nextFixtureOf, standings } from '../../engine/league';
+import { BROADCAST_KIND, nextFixtureOf, standings, divisionsOf, compLabel, compName } from '../../engine/league';
 import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
 import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
@@ -22,7 +22,8 @@ export function HomeScreen() {
   const [tab, setTab] = useState<'jogo' | 'agenda' | 'indicadores' | 'noticias'>('jogo');
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
-  const table = standings(g.league);
+  const inA = divisionsOf(g.league).a.includes(club.id);
+  const table = standings(g.league, inA ? 'brasileirao' : 'serie-b');
   const pos = table.findIndex((r) => r.clubId === club.id) + 1;
   const lvl = fanLevel(g.fan.xp);
   const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
@@ -37,7 +38,7 @@ export function HomeScreen() {
             <h1 className="ellipsis">{club.name}</h1>
             <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
             <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
-              <span className="chip on">🏆 Brasileirão {g.league.season}</span>
+              <span className="chip on">🏆 {inA ? 'Série A' : 'Série B'} {g.league.season}</span>
               <span className="chip">⭐ {lvl.name}</span>
             </div>
           </div>
@@ -163,10 +164,10 @@ function NextMatchCard() {
   const conflicts = agenda(g, f.kickoff - 3 * 3600_000, f.kickoff + 2 * 3600_000).filter((i) => i.conflict && i.ref === f.id);
   const needTravel = stadiumCity !== g.location.cityId && plan.cityId !== stadiumCity;
   return (
-    <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={f.comp === 'copa' ? f.stage : `Rodada ${f.round}`}>
+    <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
       <div className="match">
         <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-        <div className="vs">{f.comp === 'copa' ? 'COPA' : 'BRASILEIRÃO'}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+        <div className="vs">{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
         <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
       </div>
       <hr className="sep" />

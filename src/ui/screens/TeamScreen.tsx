@@ -6,7 +6,8 @@ import { useNav } from '../nav';
 import { CLUBS, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { URBAN_MODES } from '../../data/companies';
-import { CUP_STAGES, clubFixtures, isClassic, matchWinner, standings } from '../../engine/league';
+import { CUP_STAGES, ESTADUAL_KO, clubFixtures, compLabel, divisionsOf, estadualKoSize, estadualName, isClassic, matchWinner, standings } from '../../engine/league';
+import { estadualOf } from '../../data/competitions';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { blockAllowed, blockPrice, buyTicket, salesOpen, sectorsFor, watchAtBar } from '../../engine/actions';
@@ -19,7 +20,7 @@ import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 
-type Sub = 'jogos' | 'tabela' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'historico';
+type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -36,12 +37,13 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'tabela', label: 'Classificação' }, { id: 'copa', label: 'Copa' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
       {sub === 'tabela' && <Table />}
+      {sub === 'estadual' && <Estadual />}
       {sub === 'copa' && <Cup />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
@@ -61,12 +63,12 @@ function resultChip(f: Fixture, my: string) {
 function Fixtures() {
   const g = useGame((s) => s.game)!;
   const my = g.character.clubId;
-  const [filter, setFilter] = useState<'todos' | 'brasileirao' | 'copa'>('todos');
+  const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter);
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
-    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'brasileirao', label: 'Liga' }, { id: 'copa', label: 'Copa' }]} />}>
+    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }]} />}>
       <div className="list">
         {list.map((f, i) => {
           const opp = f.home === my ? f.away : f.home;
@@ -77,7 +79,7 @@ function Fixtures() {
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
-                <div className="tiny muted">{f.comp === 'copa' ? f.stage : `Rodada ${f.round}`} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {clubById(f.home).stadium}</div>
+                <div className="tiny muted">{compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {clubById(f.home).stadium}</div>
               </div>
               {ticket && <span title="ingresso">🎟️</span>}
               {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
@@ -95,26 +97,87 @@ function Fixtures() {
 
 function Table() {
   const g = useGame((s) => s.game)!;
-  const rows = standings(g.league);
+  const my = g.character.clubId;
+  const inA = divisionsOf(g.league).a.includes(my);
+  const [div, setDiv] = useState<'brasileirao' | 'serie-b'>(inA ? 'brasileirao' : 'serie-b');
+  const rows = standings(g.league, div);
+  const n = rows.length;
+  const zone = (i: number) => div === 'brasileirao'
+    ? (i < 6 ? 'var(--good)' : i >= n - 4 ? 'var(--bad)' : undefined)
+    : (i < 2 ? 'var(--good)' : i < 6 ? 'var(--gold)' : i >= n - 4 ? 'var(--bad)' : undefined);
   return (
-    <Card title={`Brasileirão ${g.league.season}`} icon={<Trophy size={20} />} aside={<SimTag />}>
-      <div className="table-wrap">
-        <table className="t">
-          <thead><tr><th>#</th><th>Clube</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th><th className="hide-sm">Últimos</th></tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.clubId} className={r.clubId === g.character.clubId ? 'me' : ''}>
-                <td style={{ color: i < 4 ? 'var(--good)' : i >= 16 ? 'var(--bad)' : undefined }}>{i + 1}</td>
-                <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{clubById(r.clubId).name}</span></td>
-                <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
-                <td className="hide-sm">{r.form.map((x, k) => <span key={k} className={`form-dot ${x}`}>{x}</span>)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="tiny dim">Verde: zona de Libertadores • Vermelho: rebaixamento (ilustrativo, a liga mantém os mesmos 20 clubes nesta versão).</p>
+    <Card title={`${div === 'brasileirao' ? 'Série A' : 'Série B'} ${g.league.season}`} icon={<Trophy size={20} />} aside={<Seg value={div} onChange={setDiv} options={[{ id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }]} />}>
+      <StandingsTable rows={rows} me={my} zone={zone} />
+      <p className="tiny dim">{div === 'brasileirao'
+        ? 'Verde: briga por vaga continental • Vermelho: os 4 últimos caem para a Série B.'
+        : 'Verde: campeão e vice sobem direto • Amarelo: 3º a 6º jogam o playoff de acesso (3º x 6º, 4º x 5º, ida e volta) • Vermelho: caem para a Série C.'}</p>
     </Card>
+  );
+}
+
+function StandingsTable({ rows, me, zone }: { rows: ReturnType<typeof standings>; me: string; zone: (i: number) => string | undefined }) {
+  return (
+    <div className="table-wrap">
+      <table className="t">
+        <thead><tr><th>#</th><th>Clube</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th><th className="hide-sm">Últimos</th></tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.clubId} className={r.clubId === me ? 'me' : ''}>
+              <td style={{ color: zone(i), fontWeight: zone(i) ? 700 : undefined }}>{i + 1}</td>
+              <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{clubById(r.clubId).name}</span></td>
+              <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
+              <td className="hide-sm">{r.form.map((x, k) => <span key={k} className={`form-dot ${x}`}>{x}</span>)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function KoGame({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
+  return (
+    <div className="list-item clickable" onClick={onOpen}>
+      <Crest clubId={f.home} size={24} /><span className="grow small">{clubById(f.home).name}</span>
+      <b>{f.played ? `${f.hg} x ${f.ag}${f.pens ? ` (${f.pens[0]}x${f.pens[1]})` : ''}` : `${fmtDate(f.kickoff)} ${fmtTime(f.kickoff)}`}</b>
+      <span className="grow small right">{clubById(f.away).name}</span><Crest clubId={f.away} size={24} />
+    </div>
+  );
+}
+
+function Estadual() {
+  const g = useGame((s) => s.game)!;
+  const my = g.character.clubId;
+  const mine = estadualOf(my);
+  const ufs = Array.from(new Set(g.league.fixtures.filter((f) => f.comp === 'estadual').map((f) => f.group!)));
+  const [uf, setUf] = useState(mine?.uf ?? ufs[0] ?? 'SP');
+  const [detail, setDetail] = useState<string | null>(null);
+  const rows = standings(g.league, 'estadual', uf);
+  const ko = estadualKoSize(rows.length);
+  const games = g.league.fixtures.filter((f) => f.comp === 'estadual' && f.group === uf);
+  const champ = games.find((f) => f.stage === 'Final' && f.played);
+  return (
+    <div className="stack">
+      <Card title={`${estadualName(uf)} ${g.league.season}`} icon={<Trophy size={20} />} aside={
+        <select className="input" style={{ width: 'auto' }} value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estadual">
+          {ufs.map((u) => <option key={u} value={u}>{estadualName(u)} ({u})</option>)}
+        </select>}>
+        {!mine && <Notice tone="warn">Seu time não disputa estadual nesta versão. Acompanhe os outros campeonatos.</Notice>}
+        {champ && <Notice tone="good">🏆 Campeão: {clubById(matchWinner(champ)!).name}</Notice>}
+        <StandingsTable rows={rows} me={my} zone={(i) => (i < ko ? 'var(--good)' : undefined)} />
+        <p className="tiny dim">Fase única com até 8 rodadas; os {ko} primeiros vão ao mata-mata ({ESTADUAL_KO[ko].join(' → ')}), jogo único na casa do mais bem colocado. Empate vai para os pênaltis.</p>
+      </Card>
+      {ESTADUAL_KO[ko].map((st) => {
+        const list = games.filter((f) => f.stage === st);
+        return (
+          <Card key={st} title={st} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
+            {list.length === 0 && <span className="small muted">Definido ao fim da fase anterior.</span>}
+            <div className="list">{list.map((f) => <KoGame key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
+          </Card>
+        );
+      })}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
   );
 }
 
@@ -140,8 +203,21 @@ function Cup() {
           </Card>
         );
       })}
+      <PlayoffB onOpen={setDetail} />
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>
+  );
+}
+
+function PlayoffB({ onOpen }: { onOpen: (id: string) => void }) {
+  const g = useGame((s) => s.game)!;
+  const games = g.league.fixtures.filter((f) => f.comp === 'serie-b' && f.leg);
+  if (!games.length) return null;
+  return (
+    <Card title="Série B • Playoff de acesso" aside="ida e volta">
+      <div className="list">{games.map((f) => <KoGame key={f.id} f={f} onOpen={() => onOpen(f.id)} />)}</div>
+      <p className="tiny dim">3º x 6º e 4º x 5º. O mais bem colocado decide em casa; empate no agregado vai para os pênaltis. Os vencedores sobem.</p>
+    </Card>
   );
 }
 
