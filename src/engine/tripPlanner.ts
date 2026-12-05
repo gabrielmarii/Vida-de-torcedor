@@ -47,6 +47,12 @@ export interface TripDraft {
   rides: number;
   spots: string[];
   fixtureIds: string[];
+  /** trecho só de ida: o torcedor segue para outra cidade (sem passagem de volta) */
+  oneWay?: boolean;
+  /** já está na cidade (continua do trecho anterior): sem passagem de ida */
+  skipOut?: boolean;
+  /** para onde volta no fim (padrão: cidade de saída) */
+  returnTo?: string;
 }
 
 export interface TripPlan {
@@ -58,6 +64,8 @@ export interface TripPlan {
   estimate: number;
   packageId?: string;
   discount?: number;
+  /** viagens do mesmo pacote (ex.: Mundial de Clubes) */
+  groupId?: string;
   bookingIds: string[];
   stayId?: string;
   /** locomoção cobrada dia a dia durante a viagem */
@@ -187,8 +195,9 @@ function cheapest(list: TransportOption[], n: number, filter: (o: TransportOptio
 function pickTransport(s: GameState, d: TripDraft, end: number) {
   const n = travelersOf(d);
   const from = d.fromCityId;
+  const home = d.returnTo ?? d.fromCityId;
   const to = d.cityId;
-  const games = fixturesDuring(s, to, d.start, end).filter((f) => d.fixtureIds.includes(f.id));
+  const games = draftFixtures(s, d);
   const afterGame = Math.max(0, ...games.map((f) => f.kickoff + 3 * HOUR));
   if (d.go === 'carro') {
     const out = carTrip(s, from, to, startOfDay(d.start) + 7 * HOUR).option;
@@ -196,15 +205,16 @@ function pickTransport(s: GameState, d: TripDraft, end: number) {
     return { out, back: carTrip(s, to, from, backAt).option };
   }
   const search = d.go === 'aviao' ? searchFlights : searchBuses;
-  const outList = search(from, to, startOfDay(d.start), s.now);
+  const outList = d.skipOut ? [] : search(from, to, startOfDay(d.start), s.now);
   // ida: chegar até 16h (para dar tempo do check-in e de curtir o dia)
   const okDep = (o: TransportOption) => o.depart > s.now + HOUR && o.depart >= startOfDay(d.start) + 5 * HOUR;
   const out = cheapest(outList, n, (o) => okDep(o) && o.arrive <= startOfDay(d.start) + (d.nights === 0 ? 13 : 21) * HOUR)
     ?? cheapest(outList, n, (o) => o.depart > s.now + HOUR);
-  const backList = search(to, from, end, s.now);
+  if (d.oneWay) return { out, back: null };
+  const backList = search(to, home, end, s.now);
   // volta: depois do check-out (11h) ou, no bate-volta, 6h depois de chegar; nunca antes do fim do jogo
   const minBack = Math.max(d.nights === 0 ? (out ? out.arrive + 6 * HOUR : end + 17 * HOUR) : end + 11 * HOUR, afterGame);
-  const back = cheapest(backList, n, (o) => o.depart >= minBack) ?? cheapest(search(to, from, end + DAY, s.now), n, (o) => o.depart >= minBack && o.depart < end + DAY + 9 * HOUR);
+  const back = cheapest(backList, n, (o) => o.depart >= minBack) ?? cheapest(search(to, home, end + DAY, s.now), n, (o) => o.depart >= minBack && o.depart < end + DAY + 9 * HOUR);
   return { out, back };
 }
 
@@ -213,6 +223,16 @@ export function fixturesDuring(s: GameState, cityId: string, start: number, end:
   const my = s.character.clubId;
   return s.league.fixtures
     .filter((f) => !f.played && (f.home === my || f.away === my) && venueOf(f).cityId === cityId && f.kickoff >= startOfDay(start) && f.kickoff < end + DAY)
+    .sort((a, b) => a.kickoff - b.kickoff);
+}
+
+/** Jogos incluídos no roteiro (do seu time ou, no pacote de torcedor, de qualquer time) que ainda vão rolar na cidade. */
+export function draftFixtures(s: GameState, d: TripDraft) {
+  const start = startOfDay(d.start);
+  const end = tripEnd(d);
+  return d.fixtureIds
+    .map((id) => s.league.fixtures.find((f) => f.id === id))
+    .filter((f): f is Fixture => !!f && !f.played && venueOf(f).cityId === d.cityId && f.kickoff >= start && f.kickoff < end + DAY)
     .sort((a, b) => a.kickoff - b.kickoff);
 }
 
@@ -231,9 +251,9 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
   const blockers: string[] = [];
   const lines: PlanLine[] = [];
 
-  if (d.cityId === d.fromCityId) blockers.push('Escolha um destino diferente da sua cidade.');
+  if (d.cityId === d.fromCityId && !d.skipOut) blockers.push('Escolha um destino diferente da sua cidade.');
   if (start + 23 * HOUR < s.now) blockers.push('A data de ida já passou.');
-  if (d.go === 'aviao' && roadKm(d.fromCityId, d.cityId) < MIN_FLIGHT_KM) blockers.push('Distância curta demais para avião: vá de ônibus ou carro.');
+  if (d.go === 'aviao' && !d.skipOut && roadKm(d.fromCityId, d.cityId) < MIN_FLIGHT_KM) blockers.push('Distância curta demais para avião: vá de ônibus ou carro.');
   if (d.go === 'carro' && !s.car) warnings.push('Você não tem carro: alugue um em Viagens › Aluguel de carro ou escolha outro meio.');
 
   // transporte
@@ -245,15 +265,17 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
     const v = o.mode === 'carro' ? o.price : transportTotal(o, n, 'Econômica', 'mochila', []);
     return Math.round(o.mode === 'carro' ? v : v * (1 - off));
   };
-  if (!out) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de ida disponível nessa data.`);
-  if (!back) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de volta disponível na data de volta.`);
+  if (!out && !d.skipOut) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de ida disponível nessa data.`);
+  if (!back && !d.oneWay) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de volta disponível na data de volta.`);
   const goLabel = d.go === 'carro' ? 'Combustível e pedágios' : d.go === 'aviao' ? 'Voo' : 'Ônibus';
   if (out) lines.push({ id: 'ida', label: `Ida — ${goLabel}`, detail: `${out.company} • ${fmtDate(out.depart)}${d.go !== 'carro' ? ` • ${n} passageiro(s)` : ''}${off ? ` • sócio -${Math.round(off * 100)}%` : ''}`, amount: fare(out) });
   if (back) lines.push({ id: 'volta', label: `Volta — ${goLabel}`, detail: `${back.company} • ${fmtDate(back.depart)}`, amount: fare(back) });
-  if (d.go !== 'carro' && out && back) {
+  if (d.go !== 'carro' && ((out && back) || (d.oneWay && out))) {
     const cars = Math.ceil(n / 4);
-    const tr = urbanCost('uber', out.transferMin).price + urbanCost('uber', back.fromTransferMin ?? back.transferMin).price
-      + urbanCost('uber', Math.min(90, out.fromTransferMin ?? out.transferMin)).price + urbanCost('uber', Math.min(90, back.transferMin)).price;
+    const outTr = urbanCost('uber', out!.transferMin).price + urbanCost('uber', Math.min(90, out!.fromTransferMin ?? out!.transferMin)).price;
+    const tr = back
+      ? outTr + urbanCost('uber', back.fromTransferMin ?? back.transferMin).price + urbanCost('uber', Math.min(90, back.transferMin)).price
+      : outTr;
     lines.push({ id: 'translado', label: 'Translados', detail: 'Casa ↔ terminal e terminal ↔ hospedagem (app)', amount: Math.round(tr * cars) });
   }
 
@@ -289,7 +311,7 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
 
   // dias
   const perDay: PlanDay[] = [];
-  const fixtures = fixturesDuring(s, d.cityId, start, end).filter((f) => d.fixtureIds.includes(f.id));
+  const fixtures = draftFixtures(s, d);
   const spots = d.spots.map(spotById).filter((x): x is Spot => !!x && x.cityId === d.cityId);
   const foodDay = mealDailyCost(d.cityId, d.food, n);
   for (let i = 0; i < days; i++) {
@@ -499,10 +521,10 @@ function freeSeats(o: TransportOption, n: number) {
  * Reserva tudo de uma vez: ida, volta, hospedagem, ingressos (se a venda já abriu)
  * e agenda os passeios. Com pacote, o desconto volta como crédito na conta.
  */
-export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { planId?: string; pkg?: PackageTemplate } = {}): Res {
+export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { planId?: string; pkg?: Pick<PackageTemplate, 'id' | 'name' | 'agency' | 'discount'>; groupId?: string; name?: string } = {}): Res {
   const est = estimatePlan(s, d);
   if (est.blockers.length) return fail(est.blockers[0]);
-  if (!est.out || !est.back) return fail('Transporte indisponível.');
+  if ((!est.out && !d.skipOut) || (!est.back && !d.oneWay)) return fail('Transporte indisponível.');
   if (d.go === 'carro' && !s.car) return fail('Você não tem carro. Alugue um em Aluguel de carro ou escolha ônibus/avião.');
   const upfront = est.lines.filter((l) => ['ida', 'volta', 'hospedagem'].includes(l.id)).reduce((a, l) => a + l.amount, 0);
   const check = canPay(s, upfront, pay);
@@ -513,6 +535,7 @@ export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { pla
   const before = s.bookings.length;
   const tag = d.fixtureIds[0];
   for (const o of [est.out, est.back]) {
+    if (!o) continue;
     const r = bookTransport(s, o, { passengers: n, companions: d.companions, seats: o.mode === 'carro' ? [] : freeSeats(o, n), travelClass: 'Econômica', baggage: 'mochila', pay, tripTag: tag });
     if (!r.ok) return fail(bookingIds.length ? `Ida reservada, mas a volta falhou: ${r.msg}` : r.msg);
     bookingIds.push(...s.bookings.slice(before + bookingIds.length).map((b) => b.id));
@@ -560,10 +583,10 @@ export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { pla
   const list = ensureTrips(s);
   let plan = opts.planId ? list.find((x) => x.id === opts.planId) : undefined;
   if (!plan) {
-    plan = { id: uid(s, 'tp'), name: opts.pkg ? `${opts.pkg.name} — ${cityById(d.cityId).name}` : `${cityById(d.cityId).name} • ${d.nights + 1} dia(s)`, draft: structuredClone(d), status: 'rascunho', createdAt: s.now, estimate: est.total, bookingIds: [], localSpent: 0, chargedDays: [] };
+    plan = { id: uid(s, 'tp'), name: opts.name ?? (opts.pkg ? `${opts.pkg.name} — ${cityById(d.cityId).name}` : `${cityById(d.cityId).name} • ${d.nights + 1} dia(s)`), draft: structuredClone(d), status: 'rascunho', createdAt: s.now, estimate: est.total, bookingIds: [], localSpent: 0, chargedDays: [] };
     list.unshift(plan);
   }
-  Object.assign(plan, { status: 'reservado', draft: structuredClone(d), estimate: est.total - discount, bookingIds, stayId, ...(opts.pkg ? { packageId: opts.pkg.id, discount } : {}) });
+  Object.assign(plan, { status: 'reservado', draft: structuredClone(d), estimate: est.total - discount, bookingIds, stayId, ...(opts.pkg ? { packageId: opts.pkg.id, discount } : {}), ...(opts.groupId ? { groupId: opts.groupId } : {}) });
   notify(s, 'Viagem planejada ✈️', `${plan.name}: ${fmtDate(d.start)} a ${fmtDate(est.end)}.`, 'viagem');
   return { ok: true, msg: `Viagem reservada para ${cityById(d.cityId).name}!${discount ? ` Desconto do pacote: R$ ${discount.toLocaleString('pt-BR')}.` : ''}${scheduled ? ` ${scheduled} passeio(s) agendado(s).` : ''}${msgs.length ? ' ' + msgs.join(' ') : ''}` };
 }

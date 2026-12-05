@@ -647,6 +647,8 @@ export interface GameState {
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */
   tripPlans?: import('./tripPlanner').TripPlan[];
+  /** pacotes do Mundial de Clubes (mundialTrip.ts) */
+  mundialPasses?: import('./mundialTrip').MundialPass[];
   commitments: Commitment[];
   location: { cityId: string; transit: string | null };
   inventory: OwnedItem[];
