@@ -106,6 +106,15 @@ export function travelOff(s: GameState, tripTag?: string) {
   return f && (f.home === my || f.away === my) ? p.travelOff : 0;
 }
 
+/** Desconto em hospedagem na cidade de um jogo do seu time (ida e volta) dentro da estadia. */
+export function stayOff(s: GameState, cityId: string, checkIn: number, checkOut: number) {
+  const p = activePlan(s);
+  if (!p || !p.travelOff) return 0;
+  const my = s.character.clubId;
+  const hit = s.league.fixtures.some((f) => !f.played && (f.home === my || f.away === my) && cityById(clubById(f.home).cityId).id === cityId && f.kickoff >= checkIn - DAY && f.kickoff <= checkOut + DAY);
+  return hit ? p.travelOff : 0;
+}
+
 // ---------- Ações ----------
 
 interface Res { ok: boolean; msg: string }

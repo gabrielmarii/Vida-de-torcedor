@@ -1,4 +1,5 @@
 import { ensureDocs } from './abroad';
+import { ensureVoyage } from './voyage';
 import { jobDef } from '../data/jobs';
 import { addNews, newLeague, progressCompetitions } from './league';
 import { hashSeed } from './rng';
@@ -131,6 +132,7 @@ export function createGame(input: NewGameInput): GameState {
   initFamily(s);
   ensurePhone(s);
   ensureDocs(s);
+  ensureVoyage(s);
   if (input.jobId) {
     const def = jobDef(input.jobId);
     hire(s, def, COMPANIES[seed % COMPANIES.length], def.salary);

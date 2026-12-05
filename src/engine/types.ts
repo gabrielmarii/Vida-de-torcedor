@@ -415,13 +415,22 @@ export interface TravelBooking {
   actualDepart: number;
   actualArrive: number;
   tripTag?: string; // fixtureId associado
+  /** passagem emitida com milhas/pontos (quantidade debitada do programa) */
+  paidMiles?: number;
+  /** milhas/pontos creditados no programa da companhia (no desembarque) */
+  milesEarned?: number;
+  /** como chegar ao terminal de embarque / sair do terminal de desembarque */
+  accessFrom?: AccessMode;
+  accessTo?: AccessMode;
+  /** voucher de fidelidade de ônibus usado nesta passagem */
+  voucher?: boolean;
 }
 
 export interface Stay {
   id: string;
   cityId: string;
   name: string;
-  kind: 'hotel' | 'pousada' | 'hostel' | 'apartamento';
+  kind: 'hotel' | 'pousada' | 'hostel' | 'apartamento' | 'casa';
   neighborhood: string;
   distanceKm: number;
   checkIn: number;
@@ -431,6 +440,11 @@ export interface Stay {
   total: number;
   rating: number;
   status: 'reservada' | 'ativa' | 'concluida' | 'cancelada';
+  /** casa de temporada: hóspedes que cabem e quartos */
+  capacity?: number;
+  bedrooms?: number;
+  /** desconto de sócio aplicado (fração) */
+  socioOff?: number;
 }
 
 export interface Car {
@@ -540,6 +554,107 @@ export interface GameState {
   memories: StandMemory[];
   /** RG e passaporte (saves antigos ganham em ensureDocs). */
   docs?: TravelDocs;
+  /** Milhas, programas de fidelidade e viagens em grupo (ensureVoyage migra). */
+  voyage?: VoyageState;
+}
+
+// ---------- Viagens: fidelidade, passaporte, grupo ----------
+
+export type AccessMode = 'app' | 'taxi' | 'onibus' | 'metro' | 'trem' | 'carona';
+
+export interface LoyaltyAccount {
+  programId: string;
+  number: string;
+  /** saldo de milhas/pontos */
+  miles: number;
+  /** trechos voados no ano (qualificam para a categoria) */
+  segments: number;
+  year: number;
+  /** categoria garantida pelo ano anterior (índice em tiers) */
+  keptTier: number;
+  joinedAt: number;
+  totalEarned: number;
+}
+
+export interface LoyaltyEntry { id: string; t: number; programId: string; delta: number; desc: string }
+
+export interface BagClaim {
+  id: string;
+  bookingId: string;
+  company: string;
+  cityId: string;
+  kind: 'extraviada' | 'danificada';
+  t: number;
+  /** quando a mala chega (extravio) ou a indenização sai (dano) */
+  readyAt: number;
+  status: 'aberta' | 'entregue' | 'indenizada' | 'perdida';
+  /** gasto com itens de emergência (a companhia reembolsa) */
+  spent: number;
+  compensation: number;
+}
+
+export interface CityVisit { first: number; last: number; visits: number; nights: number }
+
+export interface StadiumVisit {
+  stadium: string;
+  clubId: string;
+  cityId: string;
+  visits: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  first: number;
+  last: number;
+  /** nota do jogador (1-5) */
+  rating?: number;
+  best?: string;
+}
+
+/** Racha: parte de uma despesa que um amigo vai te pagar via Pix. */
+export interface SplitDebt {
+  id: string;
+  personId: string;
+  amount: number;
+  desc: string;
+  t: number;
+  dueAt: number;
+  status: 'pendente' | 'pago' | 'calote';
+  tries: number;
+}
+
+export interface TripMember { personId: string; status: 'convidado' | 'topou' | 'recusou'; answerAt: number; reason?: string }
+
+export interface TripPlan {
+  id: string;
+  title: string;
+  cityId: string;
+  fixtureId?: string;
+  start: number;
+  end: number;
+  createdAt: number;
+  members: TripMember[];
+  /** cada um paga a sua parte (gera rachas automáticos nas reservas) */
+  split: boolean;
+  status: 'aberto' | 'concluido' | 'cancelado';
+  stayId?: string;
+  /** ids de reservas já divididas no Pix */
+  splitDone?: string[];
+}
+
+export interface VoyageState {
+  accounts: LoyaltyAccount[];
+  log: LoyaltyEntry[];
+  /** programa que recebe os pontos do cartão de crédito */
+  cardProgram: string | null;
+  /** fidelidade das viações: viagens concluídas e vouchers por empresa */
+  bus: Record<string, { trips: number; vouchers: number }>;
+  cities: Record<string, CityVisit>;
+  stadiums: Record<string, StadiumVisit>;
+  bags: BagClaim[];
+  splits: SplitDebt[];
+  plans: TripPlan[];
 }
 
 export interface TravelDocs {
