@@ -8,7 +8,7 @@ import { brl } from '../../engine/util';
 import { cardAvailable, type PayMethod } from '../../engine/finance';
 import { bookRental, cancelRental, depositSource, placeKey, placeLabel, rentalPlaces, rentalPrice, searchRentals, type RentalQuote } from '../../engine/rental';
 import type { CarRental as Rental, RentalPlace } from '../../engine/types';
-import { Card, Empty, Modal, Notice, PayPicker, SimTag } from '../components/ui';
+import { BrandMark, Card, Empty, Modal, Notice, PayPicker, SimTag } from '../components/ui';
 
 export interface RentPrefill {
   cityId: string;
@@ -32,7 +32,8 @@ const toSlot = (t: number) => Math.min(47 * 30, Math.ceil(((t % DAY) / MIN) / 30
 
 export function RentalBadge({ companyId, size = 30 }: { companyId: string; size?: number }) {
   const co = rentalCompanyById(companyId);
-  return <span className="carrier" style={{ width: size, height: size, background: co.color }}>{co.short}</span>;
+  const badge = <span className="carrier" style={{ width: size, height: size, background: co.color }}>{co.short}</span>;
+  return <BrandMark kind="car" id={co.id} name={co.name} height={size} className="carrier-logo" fallback={badge} />;
 }
 
 function PlacePicker({ cityId, value, onChange, label }: { cityId: string; value: string; onChange: (k: string) => void; label: string }) {

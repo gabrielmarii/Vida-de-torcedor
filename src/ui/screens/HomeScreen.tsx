@@ -12,7 +12,7 @@ import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine
 import { brl } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
-import { Bar, Card, Crest, Meter, Notice, Stat, Tabs } from '../components/ui';
+import { Bar, BrandMark, Card, Crest, Meter, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
 import { left } from '../components/TimeControls';
 
 export function HomeScreen() {
@@ -176,7 +176,9 @@ function NextMatchCard() {
       <div className="info-line"><CalendarDays size={18} /> {fmtWeekdayDate(f.kickoff)} • {fmtTime(f.kickoff)}</div>
       <div className="info-line"><Landmark size={18} /> {venueOf(f).stadium}</div>
       <div className="info-line"><MapPin size={18} /> {cityById(stadiumCity).name} – {cityById(stadiumCity).state}{stadiumCity !== g.character.homeCityId ? ' (fora da sua cidade)' : ''}</div>
-      <div className="info-line"><Tv size={18} /> <span className="row wrap" style={{ gap: 6 }}>{f.broadcast.map((b) => <span key={b} className="chip">{b} <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>)}</span></div>
+      <div className="info-line"><Tv size={18} /> <span className="row wrap" style={{ gap: 6 }}>{f.broadcast.map((b) => hasBrandLogo('tv', b)
+        ? <span key={b} className="chip bc-chip"><BrandMark kind="tv" id={b} name={b} height={22} fallback={b} /> <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>
+        : <span key={b} className="chip">{b} <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>)}</span></div>
       {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Conflito na agenda: o horário do jogo bate com outro compromisso (trabalho ou viagem). Veja no Calendário.</Notice>}
       {ticket && needTravel && <Notice tone="bad" icon={<AlertTriangle size={18} />}>Você tem ingresso, mas ainda não tem viagem para {cityById(stadiumCity).name}! <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>Planejar</button></Notice>}
       <div className="row wrap mt">

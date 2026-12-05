@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { clubById } from '../../data/clubs';
 import { useGame } from '../../store/gameStore';
@@ -6,6 +6,7 @@ import { cardAvailable, type PayMethod } from '../../engine/finance';
 import { brl } from '../../engine/util';
 import type { Person } from '../../engine/types';
 import { isFamilyRole, shortName } from '../../engine/people';
+import { brandLogo, clubLogo, type BrandKind } from '../logos';
 
 export function Card({ title, icon, aside, children, className = '', onClick }: { title?: ReactNode; icon?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; onClick?: () => void }) {
   return (
@@ -89,7 +90,18 @@ export function Modal({ title, onClose, children, wide }: { title: ReactNode; on
   );
 }
 
+/** Escudo do clube: o real (src/assets/logos) e, se faltar ou falhar, o estilizado. */
 export function Crest({ clubId, size = 48 }: { clubId: string; size?: number }) {
+  const src = clubLogo(clubId);
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return <img className="crest-img" src={src} width={size} height={Math.round(size * 1.12)} alt={clubById(clubId).name} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />;
+  }
+  return <StylizedCrest clubId={clubId} size={size} />;
+}
+
+/** Escudo estilizado (sigla + cores do clube), usado como reserva. */
+export function StylizedCrest({ clubId, size = 48 }: { clubId: string; size?: number }) {
   const c = clubById(clubId);
   const [a, b] = c.colors;
   const id = `g-${clubId}`;
@@ -110,6 +122,24 @@ export function Crest({ clubId, size = 48 }: { clubId: string; size?: number }) 
     </svg>
   );
 }
+
+/**
+ * Logo real de emissora/empresa numa plaquinha clara (lê bem no tema escuro).
+ * Sem arquivo (ou se falhar), mostra `fallback`.
+ */
+export function BrandMark({ kind, id, name, height = 22, fallback, className = '' }: { kind: BrandKind; id: string; name: string; height?: number; fallback?: ReactNode; className?: string }) {
+  const src = brandLogo(kind, id);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <>{fallback ?? null}</>;
+  return (
+    <span className={`brand-plate ${className}`} style={{ height, ['--h' as string]: `${height}px` }} title={name}>
+      <img src={src} alt={name} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
+/** Há logo real para esta empresa/emissora? */
+export const hasBrandLogo = (kind: BrandKind, id: string) => !!brandLogo(kind, id);
 
 function isLight(hex: string) {
   const h = hex.replace('#', '');
