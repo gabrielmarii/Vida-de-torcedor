@@ -66,7 +66,9 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 
 /* entrada em cascata dos blocos de cada tela */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.content > * { animation: rise .4s var(--ease) both; }
+/* backwards (e não both): depois de entrar, o bloco fica sem transform. Com "both" a animação
+   segue "em efeito" para sempre e vira referência do position: fixed dos filhos. */
+.content > * { animation: rise .4s var(--ease) backwards; }
 .content > *:nth-child(2), .stack > .card:nth-child(2), .grid > .card:nth-child(2) { animation-delay: .04s; }
 .content > *:nth-child(3), .stack > .card:nth-child(3), .grid > .card:nth-child(3) { animation-delay: .08s; }
 .content > *:nth-child(4), .stack > .card:nth-child(4), .grid > .card:nth-child(4) { animation-delay: .12s; }
@@ -176,6 +178,14 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
   .modal::before { content: ''; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255, 255, 255, .22); }
 }
 .modal-head h2 { font-size: 24px; text-transform: uppercase; letter-spacing: .4px; }
+/* A folha nunca passa da tela (barra do sistema, recorte da câmera e teclado): rola por dentro
+   e o título com o X fica preso no topo. */
+.modal { max-height: calc(100vh - var(--safe-top) - 12px); max-height: calc(100dvh - var(--safe-top) - 12px); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-head { position: sticky; top: -18px; z-index: 3; margin: -10px -18px 12px; padding: 10px 18px; background: #220c14; }
+@media (max-width: 639px) { .modal-head { top: -24px; } }
+/* Com uma folha aberta: o fundo não rola e os avisos sobem para o topo, sem cobrir botões. */
+body.sheet-open { overflow: hidden; }
+body.sheet-open .toasts { top: calc(var(--safe-top) + 10px); bottom: auto; }
 
 /* ---------- Avisos ---------- */
 .toast { background: color-mix(in srgb, #3a131c 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; font-weight: 500; }

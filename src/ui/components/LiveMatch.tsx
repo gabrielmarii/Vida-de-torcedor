@@ -1,6 +1,7 @@
 import { venueOf } from '../../engine/world';
 import { compLabel } from '../../engine/league';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, FastForward } from 'lucide-react';
 import { useGame, type Speed } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -9,7 +10,7 @@ import { FIRST_HALF_END, FULL_TIME, MATCH_END, SECOND_HALF_START, ambientLine, l
 import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
-import { Crest } from './ui';
+import { Crest, useSheetOpen } from './ui';
 
 const ICON: Record<LiveItem['kind'], string> = {
   apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
@@ -46,6 +47,7 @@ export function LiveMatchHost() {
 }
 
 function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onClose: () => void; finished: boolean }) {
+  useSheetOpen();
   const g = useGame((s) => s.game)!;
   const speed = useGame((s) => s.speed);
   const setSpeed = useGame((s) => s.setSpeed);
@@ -63,7 +65,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const phaseSkip = v.clock.phase === '1T' ? { t: f.kickoff + FIRST_HALF_END * MIN, l: 'Intervalo' } : v.clock.phase === 'INT' ? { t: f.kickoff + SECOND_HALF_START * MIN, l: '2º tempo' } : v.clock.phase === '2T' ? { t: f.kickoff + MATCH_END * MIN, l: 'Fim de jogo' } : null;
   const result = finished ? (v.score[mySide] > v.score[1 - mySide] || (f.pens && f.pens[mySide] > f.pens[1 - mySide]) ? 'V' : v.score[mySide] === v.score[1 - mySide] && !f.pens ? 'E' : 'D') : null;
 
-  return (
+  return createPortal(
     <div className="overlay live-overlay" onClick={onClose}>
       <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
@@ -134,7 +136,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
