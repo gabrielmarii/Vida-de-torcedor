@@ -1,8 +1,10 @@
 // Torneios da FIFA: Copa Intercontinental (todo ano, em dezembro, no Catar) e
 // Copa do Mundo de Clubes (de 4 em 4 anos). Clubes, estádios e formato são
 // reais; força, resultados e campeões das outras confederações são SIMULADOS.
-// O Mundial de 2029 ainda não tem sede nem datas oficiais: o jogo usa os EUA
-// (sede de 2025) em junho e julho, no formato de 32 clubes.
+// O jogo tem uma edição extra em 2027 (primeira temporada, pedido do jogador,
+// com o Corinthians convidado) e depois segue de 4 em 4 anos (2029, 2033...).
+// Sede e datas ainda não são oficiais: o jogo usa os EUA (sede de 2025) em
+// junho e julho, no formato de 32 clubes.
 
 import type { ClubDef } from './clubs';
 
@@ -105,6 +107,10 @@ export const MUNDIAL = {
   code: 'CWC',
   firstEdition: 2025,
   every: 4,
+  /** edições fora do ciclo de 4 anos (só no jogo) */
+  extraEditions: [2027],
+  /** vaga de convite por edição (fora do ranking) */
+  invited: { 2027: 'corinthians' } as Record<number, string>,
   host: 'Estados Unidos',
   /** abertura (mês, dia) e quantos dias até a final */
   start: [6, 15] as [number, number],
@@ -114,12 +120,12 @@ export const MUNDIAL = {
   slots: { UEFA: 12, CONMEBOL: 6, CONCACAF: 4, CAF: 4, AFC: 4, OFC: 1 } as Record<Confed, number>,
   hostClub: 'inter-miami',
   /** campeões da Libertadores antes do jogo começar (reais) */
-  realLibChampions: { 2025: 'flamengo', 2026: 'palmeiras' } as Record<number, string>,
+  realLibChampions: { 2023: 'fluminense', 2024: 'botafogo', 2025: 'flamengo', 2026: 'palmeiras' } as Record<number, string>,
   /** pontos de ranking da Conmebol já somados nas edições reais (2025 e 2026) */
   seedRanking: { palmeiras: 52, flamengo: 46, estudiantes: 30, racing: 22, ldu: 22, river: 16, 'sao-paulo': 14, velez: 12, botafogo: 10, internacional: 10, 'atletico-mg': 8, 'cerro-porteno': 8 } as Record<string, number>,
 };
 
-export const isMundialYear = (season: number) => season >= MUNDIAL.firstEdition && (season - MUNDIAL.firstEdition) % MUNDIAL.every === 0;
+export const isMundialYear = (season: number) => MUNDIAL.extraEditions.includes(season) || (season >= MUNDIAL.firstEdition && (season - MUNDIAL.firstEdition) % MUNDIAL.every === 0);
 export const nextMundialYear = (season: number) => {
   let y = season;
   while (!isMundialYear(y)) y++;

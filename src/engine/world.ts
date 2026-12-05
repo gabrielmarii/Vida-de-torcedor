@@ -188,6 +188,8 @@ export function mundialEntries(L: LeagueState, year: number): MundialEntry[] {
     if (!c) pending++;
     else if (!has(c)) out.push({ clubId: c, reason: `Campeão da Libertadores ${season}`, confed: 'CONMEBOL' });
   }
+  const guest = MUNDIAL.invited[year];
+  if (guest && !has(guest)) out.push({ clubId: guest, reason: 'Vaga de convite', confed: 'CONMEBOL' });
   const country = (c: string) => cityById(clubById(c).cityId).country;
   for (const [c] of conmebolRanking(L, year)) {
     if (out.filter((e) => e.confed === 'CONMEBOL').length + pending >= MUNDIAL.slots.CONMEBOL) break;

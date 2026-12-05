@@ -262,6 +262,7 @@ function WorldCups() {
       </Card>
 
       <Card title={`${MUNDIAL.emoji} ${MUNDIAL.full} ${year}`} aside={<SimTag>sede e datas simuladas</SimTag>}>
+        {MUNDIAL.extraEditions.includes(year) && <Notice tone="good">Edição extra de {year}, só no jogo{MUNDIAL.invited[year] ? `, com o ${clubById(MUNDIAL.invited[year]).name} convidado` : ''}. Depois o Mundial volta ao ciclo de 4 em 4 anos ({nextMundialYear(year + 1)}).</Notice>}
         <p className="tiny dim">De 4 em 4 anos, 32 clubes: 12 da Europa, 6 da América do Sul, 4 da Concacaf, 4 da África, 4 da Ásia, 1 da Oceania e 1 do país-sede. Grupos de 4 e mata-mata em jogo único. A FIFA ainda não confirmou sede e datas de {year}: o jogo usa os {MUNDIAL.host} (Nova York, Miami e Orlando), de {fmtDate(mundialStart(year))} a {fmtDate(mundialStart(year) + 28 * DAY)}.</p>
         {mineIn ? <Notice tone={provisional ? 'warn' : 'good'}>🌐 {provisional ? `Por enquanto, seu ${clubById(my).name} entra pelo ranking. Cada jogo da Libertadores conta.` : `Seu ${clubById(my).name} está no Mundial${myRun && L.mundial ? ` • ${myRun}` : ''}!`}</Notice> : <Notice tone="warn">Vagas da América do Sul: os 4 campeões da Libertadores de {year - 4} a {year - 1} e os 2 melhores do ranking da Conmebol (no máximo 2 por país).</Notice>}
         {mineIn && docsTip('Estados Unidos')}
