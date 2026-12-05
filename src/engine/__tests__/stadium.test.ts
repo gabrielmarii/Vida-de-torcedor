@@ -3,6 +3,7 @@ import { createGame, type NewGameInput } from '../newGame';
 import { blockAllowed, blockPrice, buyTicket, salesOpen } from '../actions';
 import { bestSeats, blockAvailability, stadiumLayout, ticketPlace } from '../stadium';
 import { CLUBS } from '../../data/clubs';
+import { STADIUMS } from '../../data/stadiums';
 import { mk } from '../time';
 
 const input: NewGameInput = {
@@ -51,5 +52,23 @@ describe('mapa do estádio', () => {
     const b = layout.blocks.find((x) => blockAllowed(s, f, x) && blockAvailability(s, f, x).taken.size > 0)!;
     const sold = [...blockAvailability(s, f, b).taken][0];
     expect(buyTicket(s, f, b.type, 1, [], 'metro', { type: 'saldo' }, { blockId: b.id, seats: [sold] }).ok).toBe(false);
+  });
+});
+
+describe('estádio próprio de cada clube', () => {
+  it('todo clube tem ficha própria, com setor visitante e torcida da casa', () => {
+    for (const c of CLUBS) {
+      expect(STADIUMS[c.id], `${c.name} sem ficha de estádio`).toBeTruthy();
+      const l = stadiumLayout(c.id);
+      expect(l.blocks.some((b) => b.type === 'visitante')).toBe(true);
+      expect(l.blocks.every((b) => b.points.every(([x, y]) => x >= 0 && y >= 0 && x <= l.view.w && y <= l.view.h))).toBe(true);
+    }
+  });
+
+  it('usa os nomes reais dos setores e muda o visitante no Maracanã conforme o mandante', () => {
+    expect(stadiumLayout('santos').blocks.some((b) => b.sector === 'Arquibancada Visitante')).toBe(true);
+    expect(stadiumLayout('cruzeiro').blocks.find((b) => b.type === 'visitante')!.sector).toContain('Roxo Superior');
+    expect(stadiumLayout('flamengo').blocks.find((b) => b.type === 'visitante')!.side).toBe('S');
+    expect(stadiumLayout('fluminense').blocks.find((b) => b.type === 'visitante')!.side).toBe('N');
   });
 });

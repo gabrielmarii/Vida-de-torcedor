@@ -1,39 +1,54 @@
-// Mapa de estádio (layout ORIGINAL e genérico, gerado por estádio) e
-// disponibilidade SIMULADA de lugares por partida. Nada aqui reproduz o mapa
-// oficial de nenhuma arena: o desenho é montado a partir da capacidade e de
-// uma semente derivada do nome do estádio.
+// Mapa de estádio desenhado a partir da ficha de cada arena (src/data/stadiums.ts):
+// formato (oval, arena, ferradura), anéis, setores com os nomes usados na venda
+// de ingressos, lado da torcida visitante e nível de preço. O desenho é uma
+// representação ORIGINAL e aproximada, não o mapa oficial da arena.
+// A disponibilidade de lugares por partida continua SIMULADA.
 import { clubById } from '../data/clubs';
+import { stadiumDefFor, type Level, type Side, type StadiumDef } from '../data/stadiums';
 import { createRng } from './rng';
 import { isClassic, isFinal } from './league';
 import type { Fixture, GameState, SeatSector, Ticket } from './types';
 
-export type Stand = 'norte' | 'sul' | 'leste' | 'oeste';
-export const STAND_NAMES: Record<Stand, string> = { norte: 'Norte', sul: 'Sul', leste: 'Leste', oeste: 'Oeste' };
+export type { Side } from '../data/stadiums';
 
 export interface StadiumBlock {
-  id: string; // ex.: "O104"
-  num: number; // número do setor (104, 312…)
-  name: string; // ex.: "Oeste 104"
-  stand: Stand;
-  ring: 1 | 2; // 1 = anel inferior, 2 = anel superior
+  id: string; // ex.: "B104"
+  num: number; // número do setor no mapa (104, 201, 312…)
+  name: string; // ex.: "Arquibancada Norte 104"
+  sector: string; // nome do setor real, ex.: "Arquibancada Norte"
+  side: Side;
+  ring: 1 | 2; // 1 = anel inferior/único (e camarotes), 2 = anel superior
+  level: string; // "anel inferior", "camarotes", "anel superior", "anel único"
   type: SeatSector;
-  priceMult: number; // setores centrais custam um pouco mais
+  priceMult: number;
   rows: number;
   perRow: number;
-  /** polígono SVG (viewBox 0 0 VIEW_W VIEW_H) */
+  /** polígono SVG (viewBox do layout) */
   points: [number, number][];
   label: [number, number];
+  small: boolean; // setor estreito (rótulo menor)
+}
+
+export interface StandLabel {
+  text: string;
+  x: number;
+  y: number;
+  rotate: number;
 }
 
 export interface StadiumLayout {
   stadium: string;
+  def: StadiumDef;
   rings: 1 | 2;
+  view: { w: number; h: number };
   pitch: { x: number; y: number; w: number; h: number };
+  /** pista de atletismo (contorno externo e interno) */
+  track?: { outer: string; inner: string };
+  /** contorno do lado aberto (ferradura), desenhado como área livre */
+  open?: { points: [number, number][]; label: [number, number]; text: string };
+  standLabels: StandLabel[];
   blocks: StadiumBlock[];
 }
-
-export const VIEW_W = 360;
-export const VIEW_H = 370;
 
 export function hashStr(str: string) {
   let h = 2166136261;
@@ -44,127 +59,212 @@ export function hashStr(str: string) {
   return h >>> 0;
 }
 
+// ---------- Geometria ----------
+
+const PITCH_W = 110;
+const PITCH_H = 160;
+const SIDE_CENTER: Record<Side, number> = { L: 0, S: 90, O: 180, N: 270 };
+const THICK = { one: 44, low: 32, cam: 10, up: 28 };
+const GAP_PX = 3;
+
+/** Ponto na superelipse de semi-eixos a,b e expoente n, no parâmetro t (graus; 0 = direita, 90 = baixo). */
+function se(cx: number, cy: number, a: number, b: number, n: number, tDeg: number): [number, number] {
+  const t = (tDeg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const x = cx + a * Math.sign(c) * Math.abs(c) ** (2 / n);
+  const y = cy + b * Math.sign(s) * Math.abs(s) ** (2 / n);
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+}
+
+function arcPoly(cx: number, cy: number, ai: number, bi: number, ao: number, bo: number, n: number, t0: number, t1: number) {
+  const steps = Math.max(3, Math.ceil(Math.abs(t1 - t0) / 1.5));
+  const outer: [number, number][] = [];
+  const inner: [number, number][] = [];
+  for (let k = 0; k <= steps; k++) {
+    const t = t0 + ((t1 - t0) * k) / steps;
+    outer.push(se(cx, cy, ao, bo, n, t));
+    inner.push(se(cx, cy, ai, bi, n, t));
+  }
+  return [...outer, ...inner.reverse()];
+}
+
+function ringPath(cx: number, cy: number, a: number, b: number, n: number) {
+  const pts: string[] = [];
+  for (let t = 0; t < 360; t += 4) pts.push(se(cx, cy, a, b, n, t).join(','));
+  return pts.join(' ');
+}
+
+const ROWS: Record<SeatSector, [number, number]> = {
+  arquibancada: [14, 16],
+  cadeira: [12, 14],
+  'cadeira-especial': [10, 12],
+  camarote: [4, 8],
+  visitante: [12, 14],
+};
+
 const cache = new Map<string, StadiumLayout>();
 
-/** Layout do estádio do mandante. Determinístico: mesmo estádio, mesmo mapa. */
+/** Layout do estádio do mandante. Determinístico: mesmo clube, mesmo mapa. */
 export function stadiumLayout(homeClubId: string): StadiumLayout {
-  const club = clubById(homeClubId);
-  const key = `${club.stadium}|${club.capacity}`;
-  const hit = cache.get(key);
+  const hit = cache.get(homeClubId);
   if (hit) return hit;
+  const club = clubById(homeClubId);
+  const def = stadiumDefFor(homeClubId);
+  const n = def.n ?? (def.shape === 'oval' ? 2.6 : def.shape === 'arena' ? 6 : 4.5);
+  const hasUpper = def.stands.some((s) => s.level === 2);
+  const hasCam = def.stands.some((s) => s.level === 'cam');
+  const rings: 1 | 2 = hasUpper ? 2 : 1;
 
-  const rng = createRng(hashStr(club.stadium));
-  const rings: 1 | 2 = club.capacity >= 40000 ? 2 : 1;
-  const big = club.capacity >= 60000;
-  // Torcida visitante fica num dos cantos de uma das cabeceiras (varia por estádio).
-  const awayStand: Stand = rng.chance(0.5) ? 'sul' : 'norte';
-  const awaySide: 'leste' | 'oeste' = rng.chance(0.5) ? 'leste' : 'oeste';
+  // Quanto a superelipse precisa "inflar" para não cortar os cantos do gramado.
+  const k = 2 ** (1 / n);
+  const gap = def.track ? 20 : def.gap ?? 7;
+  const a0 = (PITCH_W / 2 + 4) * k + gap;
+  const b0 = (PITCH_H / 2 + 4) * k + gap;
+  const bands: Record<string, [number, number]> = {};
+  let r = 0;
+  const t1 = rings === 2 ? THICK.low : THICK.one;
+  bands['1'] = [r, r + t1];
+  r += t1 + 2;
+  if (hasCam) {
+    bands.cam = [r, r + THICK.cam];
+    r += THICK.cam + 2;
+  }
+  if (hasUpper) {
+    bands['2'] = [r + 2, r + 2 + THICK.up];
+    r += THICK.up + 4;
+  }
+  const outerA = a0 + r;
+  const outerB = b0 + r;
+  const margin = 20;
+  const view = { w: Math.ceil((outerA + margin) * 2), h: Math.ceil((outerB + margin) * 2) };
+  const cx = view.w / 2;
+  const cy = view.h / 2;
+  const pitch = { x: cx - PITCH_W / 2, y: cy - PITCH_H / 2, w: PITCH_W, h: PITCH_H };
 
-  const pitch = { x: 125, y: 105, w: 110, h: 160 };
-  const gap = 8;
-  const t1 = rings === 2 ? 34 : 46;
-  const t2 = 30;
-  const blocks: StadiumBlock[] = [];
-  const chamfer = 14;
+  // Converte posição ao longo do lado (0 a 1, pelo comprimento real do contorno) no parâmetro da superelipse,
+  // para que setores do mesmo tamanho fiquem do mesmo tamanho também no meio das retas.
+  const refA = a0 + r / 2;
+  const refB = b0 + r / 2;
+  const sideLut = new Map<Side, { t: number[]; len: number[] }>();
+  const lut = (side: Side) => {
+    let hitL = sideLut.get(side);
+    if (!hitL) {
+      const c = SIDE_CENTER[side];
+      const t: number[] = [];
+      const len: number[] = [0];
+      const STEPS = 360;
+      let prev = se(cx, cy, refA, refB, n, c - 45);
+      for (let i = 0; i <= STEPS; i++) {
+        const tt = c - 45 + (90 * i) / STEPS;
+        t.push(tt);
+        if (i > 0) {
+          const pt = se(cx, cy, refA, refB, n, tt);
+          len.push(len[i - 1] + Math.hypot(pt[0] - prev[0], pt[1] - prev[1]));
+          prev = pt;
+        }
+      }
+      hitL = { t, len };
+      sideLut.set(side, hitL);
+    }
+    return hitL;
+  };
+  const tAt = (side: Side, u: number) => {
+    const { t, len } = lut(side);
+    const target = Math.max(0, Math.min(1, u)) * len[len.length - 1];
+    let i = 1;
+    while (i < len.length - 1 && len[i] < target) i++;
+    const f = (target - len[i - 1]) / (len[i] - len[i - 1] || 1);
+    return t[i - 1] + (t[i] - t[i - 1]) * f;
+  };
+  const sideLen = (side: Side) => lut(side).len.at(-1)!;
 
-  const ringDefs: { ring: 1 | 2; inset: number; t: number }[] = [{ ring: 1, inset: gap, t: t1 }];
-  if (rings === 2) ringDefs.push({ ring: 2, inset: gap + t1 + 5, t: t2 });
-
-  for (const { ring, inset, t } of ringDefs) {
-    const x0 = pitch.x - inset;
-    const y0 = pitch.y - inset;
-    const x1 = pitch.x + pitch.w + inset;
-    const y1 = pitch.y + pitch.h + inset;
-    let num = ring === 1 ? 101 : 301;
-    const sideN = ring === 1 ? (big ? 6 : 5) : 5;
-    const endN = ring === 1 ? (big ? 4 : 3) : 3;
-    const rows = ring === 1 ? (rings === 1 ? 14 : 12) : 10;
-
-    const push = (stand: Stand, idx: number, n: number, pts: [number, number][], corner = false) => {
-      const type = blockType(stand, idx, n, ring, rings, corner);
-      const center = Math.abs(idx - (n - 1) / 2) <= 0.6;
-      const lx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
-      const ly = pts.reduce((a, p) => a + p[1], 0) / pts.length;
-      const camarote = type === 'camarote';
-      blocks.push({
-        id: `${STAND_NAMES[stand][0]}${num}`,
-        num,
-        name: `${STAND_NAMES[stand]} ${num}`,
-        stand,
+  type Raw = Omit<StadiumBlock, 'id' | 'num' | 'name'> & { t: number; lvl: Level };
+  const raw: Raw[] = [];
+  for (const st of def.stands) {
+    const lvl: Level = st.level ?? 1;
+    const [ri, ro] = bands[String(lvl)];
+    const span = st.span ?? def.span ?? (def.shape === 'arena' || def.shape === 'oval' ? [0, 1] : [0.1, 0.9]);
+    const pieces = st.secs.flatMap((sec) => Array.from({ length: sec.n ?? 1 }, () => sec));
+    const weights = pieces.map((p) => p.w ?? 1);
+    const total = weights.reduce((x, y) => x + y, 0);
+    let acc = 0;
+    const rev = st.side === 'S' || st.side === 'O'; // autoria: N/S da esquerda p/ direita, L/O de cima p/ baixo
+    pieces.forEach((sec, i) => {
+      const u0 = span[0] + ((span[1] - span[0]) * acc) / total;
+      acc += weights[i];
+      const u1 = span[0] + ((span[1] - span[0]) * acc) / total;
+      const g = GAP_PX / 2 / sideLen(st.side);
+      let ta = tAt(st.side, rev ? 1 - u0 - g : u0 + g);
+      let tb = tAt(st.side, rev ? 1 - u1 + g : u1 - g);
+      if (ta > tb) [ta, tb] = [tb, ta];
+      const pts = arcPoly(cx, cy, a0 + ri, b0 + ri, a0 + ro, b0 + ro, n, ta, tb);
+      const tm = (ta + tb) / 2;
+      const label = se(cx, cy, a0 + (ri + ro) / 2, b0 + (ri + ro) / 2, n, tm);
+      const [rows, perRow] = ROWS[sec.type];
+      const ring: 1 | 2 = lvl === 2 ? 2 : 1;
+      const level = lvl === 'cam' ? 'camarotes' : lvl === 2 ? 'anel superior' : rings === 2 ? 'anel inferior' : 'anel único';
+      const p1 = se(cx, cy, a0 + ro, b0 + ro, n, ta);
+      const p2 = se(cx, cy, a0 + ro, b0 + ro, n, tb);
+      const width = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
+      raw.push({
+        sector: sec.name,
+        side: st.side,
         ring,
-        type,
-        priceMult: corner ? 0.9 : center && !camarote ? 1.1 : 1,
-        rows: camarote ? 4 : rows,
-        perRow: camarote ? 8 : corner ? 10 : 14,
+        level,
+        type: sec.type,
+        priceMult: Math.round((sec.mult ?? 1) * (def.priceLevel ?? 1) * 100) / 100,
+        rows: lvl === 2 ? rows - 2 : rows,
+        perRow,
         points: pts,
-        label: [lx, ly],
+        label,
+        small: lvl === 'cam' || width < 24,
+        t: ((tm % 360) + 360 - 225) % 360, // numeração começa no canto superior esquerdo
+        lvl,
       });
-      num++;
+    });
+  }
+
+  const base: Record<string, number> = { '1': 101, cam: 201, '2': 301 };
+  const blocks: StadiumBlock[] = [];
+  for (const lvl of ['1', 'cam', '2']) {
+    const list = raw.filter((b) => String(b.lvl) === lvl).sort((x, y) => x.t - y.t);
+    list.forEach((b, i) => {
+      const num = base[lvl] + i;
+      const { t: _t, lvl: _l, ...rest } = b;
+      blocks.push({ ...rest, id: `B${num}`, num, name: `${b.sector} ${num}` });
+    });
+  }
+
+  // Rótulos de cada lado, por fora do anel.
+  const outer = (t: number, extra: number) => se(cx, cy, outerA + extra, outerB + extra, n, t);
+  const standLabels: StandLabel[] = (['N', 'L', 'S', 'O'] as Side[])
+    .filter((sd) => def.labels[sd])
+    .map((sd) => {
+      const [x, y] = outer(SIDE_CENTER[sd], sd === 'N' || sd === 'S' ? 9 : 8);
+      return { text: def.labels[sd]!, x, y: sd === 'N' ? y + 3 : sd === 'S' ? y + 3 : y, rotate: sd === 'O' ? -90 : sd === 'L' ? 90 : 0 };
+    });
+
+  let open: StadiumLayout['open'];
+  if (def.open) {
+    const c = SIDE_CENTER[def.open.side];
+    const [ri, ro] = [bands['1'][0], r - 4];
+    const pts = arcPoly(cx, cy, a0 + ri, b0 + ri, a0 + ro, b0 + ro, n, c - 40, c + 40);
+    open = { points: pts, label: se(cx, cy, a0 + (ri + ro) / 2, b0 + (ri + ro) / 2, n, c), text: def.open.text };
+  }
+
+  let track: StadiumLayout['track'];
+  if (def.track) {
+    const kk = 2 ** (1 / 2.2);
+    track = {
+      outer: ringPath(cx, cy, a0 - 3, b0 - 3, n),
+      inner: ringPath(cx, cy, (PITCH_W / 2 + 3) * kk * 0.92, (PITCH_H / 2 + 3) * kk * 0.92, 2.2),
     };
-
-    // Oeste (esquerda), de cima para baixo
-    for (let i = 0; i < sideN; i++) {
-      const ya = y0 + ((y1 - y0) * i) / sideN;
-      const yb = y0 + ((y1 - y0) * (i + 1)) / sideN;
-      push('oeste', i, sideN, [[x0 - t, ya + 1], [x0, ya + 1], [x0, yb - 1], [x0 - t, yb - 1]]);
-    }
-    // canto SO
-    push(awayStand === 'sul' ? 'sul' : 'oeste', 0, 1, [[x0 - t, y1 + 1], [x0 - 1, y1 + 1], [x0 - 1, y1 + t], [x0 - t + chamfer, y1 + t], [x0 - t, y1 + t - chamfer]], true);
-    // Sul (baixo), da esquerda para a direita
-    for (let i = 0; i < endN; i++) {
-      const xa = x0 + ((x1 - x0) * i) / endN;
-      const xb = x0 + ((x1 - x0) * (i + 1)) / endN;
-      push('sul', i, endN, [[xa + 1, y1], [xb - 1, y1], [xb - 1, y1 + t], [xa + 1, y1 + t]]);
-    }
-    // canto SE
-    push(awayStand === 'sul' ? 'sul' : 'leste', 0, 1, [[x1 + 1, y1 + 1], [x1 + t, y1 + 1], [x1 + t, y1 + t - chamfer], [x1 + t - chamfer, y1 + t], [x1 + 1, y1 + t]], true);
-    // Leste (direita), de baixo para cima
-    for (let i = 0; i < sideN; i++) {
-      const yb = y1 - ((y1 - y0) * i) / sideN;
-      const ya = y1 - ((y1 - y0) * (i + 1)) / sideN;
-      push('leste', i, sideN, [[x1, ya + 1], [x1 + t, ya + 1], [x1 + t, yb - 1], [x1, yb - 1]]);
-    }
-    // canto NE
-    push(awayStand === 'norte' ? 'norte' : 'leste', 0, 1, [[x1 + 1, y0 - t + chamfer], [x1 + t - chamfer, y0 - t], [x1 + t, y0 - t], [x1 + t, y0 - 1], [x1 + 1, y0 - 1]], true);
-    // Norte (cima), da direita para a esquerda
-    for (let i = 0; i < endN; i++) {
-      const xb = x1 - ((x1 - x0) * i) / endN;
-      const xa = x1 - ((x1 - x0) * (i + 1)) / endN;
-      push('norte', i, endN, [[xa + 1, y0 - t], [xb - 1, y0 - t], [xb - 1, y0], [xa + 1, y0]]);
-    }
-    // canto NO
-    push(awayStand === 'norte' ? 'norte' : 'oeste', 0, 1, [[x0 - t, y0 - t + chamfer], [x0 - t + chamfer, y0 - t], [x0 - 1, y0 - t], [x0 - 1, y0 - 1], [x0 - t, y0 - 1]], true);
   }
 
-  // Marca os cantos da torcida visitante (só no anel inferior).
-  const awayCorner = blocks.find((b) => b.ring === 1 && b.priceMult === 0.9 && b.stand === awayStand && isCornerOn(b, awayStand, awaySide, pitch));
-  if (awayCorner) awayCorner.type = 'visitante';
-
-  const layout: StadiumLayout = { stadium: club.stadium, rings, pitch, blocks };
-  cache.set(key, layout);
+  const layout: StadiumLayout = { stadium: club.stadium, def, rings, view, pitch, track, open, standLabels, blocks };
+  cache.set(homeClubId, layout);
   return layout;
-}
-
-function isCornerOn(b: StadiumBlock, stand: Stand, side: 'leste' | 'oeste', pitch: { x: number; y: number; w: number; h: number }) {
-  const [lx, ly] = b.label;
-  const okY = stand === 'norte' ? ly < pitch.y : ly > pitch.y + pitch.h;
-  const okX = side === 'oeste' ? lx < pitch.x : lx > pitch.x + pitch.w;
-  return okY && okX;
-}
-
-function blockType(stand: Stand, idx: number, n: number, ring: 1 | 2, rings: 1 | 2, corner: boolean): SeatSector {
-  if (corner) return 'arquibancada';
-  const mid = (n - 1) / 2;
-  const dist = Math.abs(idx - mid);
-  if (stand === 'oeste') {
-    if (ring === 1) {
-      if (rings === 1 && dist < 0.6) return 'camarote';
-      return dist <= 1.1 ? 'cadeira-especial' : 'cadeira';
-    }
-    return dist < 0.6 ? 'camarote' : 'cadeira';
-  }
-  if (stand === 'leste') return ring === 1 ? 'cadeira' : 'arquibancada';
-  return 'arquibancada'; // cabeceiras
 }
 
 // ---------- Disponibilidade simulada ----------

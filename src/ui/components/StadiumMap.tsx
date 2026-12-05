@@ -1,6 +1,6 @@
 // Mapa do estádio visto de cima (SVG original) e grade de lugares do setor.
 import type { SeatSector } from '../../engine/types';
-import { VIEW_H, VIEW_W, seatId, seatLabel, type StadiumBlock, type StadiumLayout } from '../../engine/stadium';
+import { seatId, seatLabel, type StadiumBlock, type StadiumLayout } from '../../engine/stadium';
 
 export const SECTOR_COLORS: Record<SeatSector, string> = {
   arquibancada: '#e0475b',
@@ -23,16 +23,29 @@ export function StadiumMap({ layout, states, selected, onSelect }: {
   selected: string | null;
   onSelect: (b: StadiumBlock) => void;
 }) {
-  const { pitch: p } = layout;
+  const { pitch: p, view } = layout;
   const cx = p.x + p.w / 2;
   const cy = p.y + p.h / 2;
   const box = 32; // grande área
   return (
-    <svg className="stadium-map" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`Mapa do estádio ${layout.stadium}`}>
-      <text x={VIEW_W / 2} y={14} className="stand-label">NORTE</text>
-      <text x={VIEW_W / 2} y={VIEW_H - 4} className="stand-label">SUL</text>
-      <text x={10} y={VIEW_H / 2} className="stand-label" transform={`rotate(-90 10 ${VIEW_H / 2})`}>OESTE</text>
-      <text x={VIEW_W - 10} y={VIEW_H / 2} className="stand-label" transform={`rotate(90 ${VIEW_W - 10} ${VIEW_H / 2})`}>LESTE</text>
+    <svg className="stadium-map" viewBox={`0 0 ${view.w} ${view.h}`} role="img" aria-label={`Mapa do estádio ${layout.stadium}`}>
+      {layout.standLabels.map((l) => (
+        <text key={l.text} x={l.x} y={l.y} className="stand-label" transform={l.rotate ? `rotate(${l.rotate} ${l.x} ${l.y})` : undefined}
+          {...(l.text.length > 22 ? { textLength: (l.rotate ? view.h : view.w) * 0.72, lengthAdjust: 'spacingAndGlyphs' } : {})}>{l.text}</text>
+      ))}
+
+      {layout.track && (
+        <>
+          <polygon points={layout.track.outer} fill="#8a3b2f" />
+          <polygon points={layout.track.inner} fill="#1f5e35" />
+        </>
+      )}
+      {layout.open && (
+        <g className="stadium-open">
+          <polygon points={layout.open.points.map((pt) => pt.join(',')).join(' ')} />
+          <text x={layout.open.label[0]} y={layout.open.label[1] + 3}>{layout.open.text}</text>
+        </g>
+      )}
 
       {/* gramado */}
       <rect x={p.x - 4} y={p.y - 4} width={p.w + 8} height={p.h + 8} rx={4} fill="#1f5e35" />
@@ -64,8 +77,9 @@ export function StadiumMap({ layout, states, selected, onSelect }: {
             role="button"
             aria-label={`${b.name}${st?.soldOut ? ' esgotado' : ''}`}
           >
+            <title>{b.name}</title>
             <polygon points={b.points.map((pt) => pt.join(',')).join(' ')} fill={fill} opacity={!st?.allowed ? 0.22 : st.soldOut ? 0.9 : sel ? 1 : 0.85} />
-            <text x={b.label[0]} y={b.label[1] + 3} className="block-label">{st?.soldOut ? '✕' : b.num}</text>
+            <text x={b.label[0]} y={b.label[1] + (b.small ? 2 : 3)} className={`block-label ${b.small ? 'sm' : ''}`}>{st?.soldOut ? '✕' : b.num}</text>
           </g>
         );
       })}
