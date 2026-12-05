@@ -54,8 +54,8 @@ describe('Copa Intercontinental', () => {
 
 describe('Mundial de Clubes', () => {
   it('é de 4 em 4 anos e tem 32 clubes com as vagas reais da Conmebol', () => {
-    expect([2025, 2029, 2033].every(isMundialYear)).toBe(true);
-    expect(isMundialYear(2027)).toBe(false);
+    expect([2025, 2027, 2029, 2033].every(isMundialYear)).toBe(true);
+    expect([2026, 2028, 2030, 2031].some(isMundialYear)).toBe(false);
     const s = createGame(input);
     const e = mundialEntries(s.league, 2029);
     // Libertadores 2027 e 2028 ainda sem campeão: as duas vagas ficam reservadas
@@ -95,6 +95,20 @@ describe('Mundial de Clubes', () => {
     closeSeason(s, 0);
     expect(L.history[0].mundial).toBe(champ);
     expect(L.mundial).toBeUndefined();
+  });
+
+  it('edição extra em 2027, já na primeira temporada, com o Corinthians convidado', () => {
+    const s = createGame(input);
+    const L = s.league;
+    expect(L.mundial).toBeTruthy();
+    expect(L.mundial!.qualified.corinthians).toBe('Vaga de convite');
+    expect(L.mundial!.qualified.fluminense).toBe('Campeão da Libertadores 2023');
+    expect(Object.keys(L.mundial!.qualified)).toHaveLength(32);
+    expect(L.fixtures.filter((f) => f.comp === 'mundial' && (f.home === 'corinthians' || f.away === 'corinthians'))).toHaveLength(3);
+    const clash = L.fixtures.filter((f) => f.comp !== 'mundial' && (f.home === 'corinthians' || f.away === 'corinthians') && f.kickoff > mk(2027, 6, 12) && f.kickoff < mk(2027, 7, 14));
+    expect(clash).toHaveLength(0);
+    playAll(s);
+    expect(mundialChampion(L)).toBeTruthy();
   });
 
   it('save antigo ganha os clubes de fora', () => {
