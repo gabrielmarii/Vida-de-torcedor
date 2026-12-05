@@ -50,7 +50,7 @@ export function CalendarScreen() {
   return (
     <div className="stack">
       <div className="row between wrap">
-        <h2 style={{ fontSize: 24 }}>Calendário</h2>
+        <h2 className="page-title">Calendário</h2>
         <Seg value={view} onChange={setView} options={[{ id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
       </div>
       <div className="row between">

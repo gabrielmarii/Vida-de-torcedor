@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Logo, Wordmark } from '../brand';
 import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { CITIES, STATES, cityById } from '../../data/cities';
 import { CLUBS, SERIE_B_CLUBS, ALL_CLUBS, clubById } from '../../data/clubs';
@@ -60,11 +61,12 @@ export function CharacterCreation() {
 
   return (
     <div className="creation">
-      <div className="center">
-        <div style={{ fontSize: 46 }}>⚽</div>
-        <h1 className="display" style={{ fontSize: 34, color: 'var(--accent2)' }}>Minha Vida, Meu Futebol</h1>
-        <p className="muted" style={{ marginTop: 6 }}>Crie seu torcedor. Trabalhe, viva e acompanhe seu time por onde ele for.</p>
-      </div>
+      <header className="creation-head">
+        <Logo size={76} />
+        <h1 className="sr-only">Minha Vida, Meu Futebol</h1>
+        <Wordmark size="lg" />
+        <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Crie seu torcedor. Trabalhe, viva e acompanhe seu time por onde ele for.</p>
+      </header>
       <div className="steps">{steps.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
       <div className="card">
         <div className="card-title"><h3>{step + 1}. {steps[step]}</h3><span className="aside">{step + 1}/{steps.length}</span></div>

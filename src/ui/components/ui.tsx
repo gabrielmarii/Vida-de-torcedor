@@ -12,7 +12,7 @@ export function Card({ title, icon, aside, children, className = '', onClick }: 
     <div className={`card ${onClick ? 'clickable' : ''} ${className}`} onClick={onClick}>
       {title && (
         <div className="card-title">
-          {icon}
+          {icon && <span className="card-ico" aria-hidden>{icon}</span>}
           <h3>{title}</h3>
           {aside && <div className="aside">{aside}</div>}
         </div>
@@ -106,7 +106,7 @@ export function Crest({ clubId, size = 48 }: { clubId: string; size?: number }) 
       </defs>
       <path d="M50 4 L94 16 L94 52 C94 80 74 98 50 108 C26 98 6 80 6 52 L6 16 Z" fill={`url(#${id})`} stroke="#fff" strokeWidth="5" />
       <rect x="14" y="40" width="72" height="28" rx="6" fill={a} opacity="0.92" />
-      <text x="50" y="61" textAnchor="middle" fontFamily="Rubik, sans-serif" fontWeight="800" fontSize="22" fill={textColor}>{c.short}</text>
+      <text x="50" y="61" textAnchor="middle" fontFamily="'Barlow Condensed', sans-serif" fontWeight="800" fontSize="26" fill={textColor}>{c.short}</text>
     </svg>
   );
 }
