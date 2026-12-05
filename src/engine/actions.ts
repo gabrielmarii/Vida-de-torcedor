@@ -1,4 +1,5 @@
 // Ações do jogador. Todas mutam o estado e retornam { ok, msg }.
+import { cookMeal, eatOut, orderDelivery } from './food';
 import { venueOf } from './world';
 import { CARS, FUEL_PRICE, HOUSING, MEALS, SHOP, housingById } from '../data/lifestyle';
 import { BAGGAGE } from '../data/companies';
@@ -354,17 +355,15 @@ export function conflictsWithWork(s: GameState, minutes: number) {
   return workWarning(s, minutes);
 }
 
+/** Atalhos antigos de refeição (agora ligados ao sistema de alimentação). */
 export function eat(s: GameState, mealId: string): Res {
-  const m = MEALS.find((x) => x.id === mealId)!;
-  if (m.price) {
-    const res = charge(s, m.price, 'alimentacao', m.name);
-    if (!res.ok) return fail(res.error!);
-  }
-  s.needs.satiety = clamp(s.needs.satiety + m.satiety);
-  s.needs.health = clamp(s.needs.health + m.health);
-  s.needs.happiness = clamp(s.needs.happiness + m.happiness);
-  doTimedAction(s, 'refeicao', m.name, m.minutes);
-  return ok(`${m.name}: saciedade +${m.satiety}.`);
+  if (mealId === 'casa') return cookMeal(s);
+  if (mealId === 'delivery') return orderDelivery(s, 'marmitex');
+  if (mealId === 'restaurante') return eatOut(s, 'executivo');
+  if (mealId === 'lanche') return eatOut(s, 'lanchonete');
+  const m = MEALS.find((x) => x.id === mealId);
+  if (!m) return fail('Refeição desconhecida.');
+  return fail(`${m.name} indisponível.`);
 }
 
 export function sleep(s: GameState, hours?: number): Res {
