@@ -339,6 +339,30 @@ export const SPOTS: Spot[] = [
     { id: 'valle-luna', name: 'Valle de la Luna', kind: 'parque', emoji: '🪨', open: 9, close: 17, price: 15, minutes: 120, travelMin: 40, star: 2, desc: 'Formações de rocha moldadas pela erosão na periferia da cidade.', fact: 'Parece outro planeta, a mais de 3.500 m.' },
     { id: 'mercado-brujas', name: 'Mercado de las Brujas', kind: 'mercado', emoji: '🧿', open: 9, close: 19, price: 0, minutes: 60, travelMin: 15, star: 2, desc: 'Ervas, amuletos e fetos de lhama para rituais andinos.', fact: 'Os feitiços do mercado prometem boa sorte ao time.' },
   ]),
+
+  // Sedes dos torneios da FIFA (preços convertidos para reais, aproximados)
+  ...C('doha', [
+    { id: 'souq-waqif', name: 'Souq Waqif', kind: 'mercado', emoji: '🧺', open: 9, close: 24, price: 0, minutes: 120, travelMin: 15, star: 3, desc: 'O mercado tradicional de Doha: especiarias, falcões e cafés com narguilé.', fact: 'No Souq Waqif tem até hospital de falcões, a ave símbolo do Golfo.', souvenir: 'Lanterna árabe do Souq Waqif' },
+    { id: 'museu-arte-islamica', name: 'Museu de Arte Islâmica', kind: 'museu', emoji: '🕌', open: 9, close: 19, closed: [2], price: 0, minutes: 120, travelMin: 15, star: 3, desc: 'Prédio de I. M. Pei à beira-mar, com 1.400 anos de arte islâmica.', fact: 'Do parque do museu se vê o skyline de Doha inteiro.' },
+    { id: 'corniche', name: 'Corniche de Doha', kind: 'passeio', emoji: '🌊', open: 0, close: 24, price: 0, minutes: 90, travelMin: 10, star: 2, desc: 'Calçadão de 7 km na baía, com os arranha-céus de West Bay ao fundo.', fact: 'À noite, os dhows (barcos de madeira) acendem luzes coloridas na baía.' },
+    { id: 'estadio-974', name: 'Estádio 974', kind: 'futebol', emoji: '🏟️', open: 16, close: 22, price: 60, minutes: 60, travelMin: 20, star: 2, desc: 'O estádio de contêineres da Copa de 2022, à beira do Golfo.', fact: 'O 974 foi montado com contêineres de navio, número igual ao DDI do Catar.', souvenir: 'Miniatura de contêiner do 974' },
+  ]),
+  ...C('nova-york', [
+    { id: 'times-square', name: 'Times Square', kind: 'centro', emoji: '🗽', open: 0, close: 24, price: 0, minutes: 60, travelMin: 15, star: 3, desc: 'Os telões mais famosos do mundo, no meio da Broadway.', fact: 'Em Times Square é dia às 3 da manhã: os telões não apagam nunca.', souvenir: 'Chaveiro do táxi amarelo' },
+    { id: 'central-park', name: 'Central Park', kind: 'parque', emoji: '🌳', open: 6, close: 25, price: 0, minutes: 150, travelMin: 15, star: 3, desc: '341 hectares de verde entre os prédios de Manhattan.', fact: 'No verão, tem futebol amador e piquenique em todo gramado do Central Park.' },
+    { id: 'estatua-liberdade', name: 'Estátua da Liberdade', kind: 'passeio', emoji: '🗽', open: 9, close: 17, price: 135, minutes: 210, travelMin: 30, star: 3, desc: 'Barco a partir do Battery Park até a Liberty Island.', fact: 'Da balsa, Manhattan inteira aparece de uma vez.', souvenir: 'Miniatura da Estátua da Liberdade' },
+    { id: 'pizza-ny', name: 'Fatia de pizza de Nova York', kind: 'comida', emoji: '🍕', open: 10, close: 26, price: 25, minutes: 30, travelMin: 10, star: 2, desc: 'A fatia gigante dobrada ao meio, comida de pé no balcão.', fact: 'Nova-iorquino dobra a fatia ao meio para comer andando.' },
+  ]),
+  ...C('miami', [
+    { id: 'south-beach', name: 'South Beach e Ocean Drive', kind: 'praia', emoji: '🏖️', open: 0, close: 24, price: 0, minutes: 180, travelMin: 25, star: 3, desc: 'Areia branca, salva-vidas coloridos e os prédios art déco.', fact: 'As guaritas dos salva-vidas de South Beach são cada uma de uma cor.' },
+    { id: 'little-havana', name: 'Little Havana (Calle Ocho)', kind: 'centro', emoji: '☕', open: 9, close: 24, price: 30, minutes: 90, travelMin: 15, star: 2, desc: 'Café cubano, charutos e dominó no Máximo Gómez Park.', fact: 'Os senhores cubanos jogam dominó o dia inteiro no parque da Calle Ocho.', souvenir: 'Xícara de café cubano' },
+    { id: 'wynwood', name: 'Wynwood Walls', kind: 'cultura', emoji: '🎨', open: 10, close: 19, price: 65, minutes: 90, travelMin: 15, star: 2, desc: 'Galeria de grafite a céu aberto, com artistas do mundo todo.', fact: 'Tem brasileiro entre os grafiteiros dos muros de Wynwood.' },
+  ]),
+  ...C('orlando', [
+    { id: 'parques-tematicos', name: 'Parques temáticos', kind: 'passeio', emoji: '🎢', open: 9, close: 22, price: 780, minutes: 480, travelMin: 30, star: 3, desc: 'O dia inteiro entre montanhas-russas e personagens.', fact: 'Na fila da montanha-russa, metade das conversas é em português.', souvenir: 'Orelhinha de parque' },
+    { id: 'outlets', name: 'Outlets de Orlando', kind: 'mercado', emoji: '🛍️', open: 10, close: 21, price: 0, minutes: 180, travelMin: 20, star: 2, desc: 'A parada obrigatória do brasileiro para encher a mala.', fact: 'No outlet, brasileiro sai com mala nova só para levar as compras.' },
+    { id: 'lake-eola', name: 'Lake Eola Park', kind: 'parque', emoji: '🦢', open: 6, close: 24, price: 0, minutes: 60, travelMin: 10, star: 1, desc: 'Lago no centro de Orlando com cisnes e a fonte iluminada.', fact: 'Os pedalinhos de cisne do Lake Eola são a atração do fim de tarde.' },
+  ]),
 ];
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);

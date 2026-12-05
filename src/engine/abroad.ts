@@ -3,7 +3,7 @@
 // brasileiros na América do Sul; prazos e cotações são do jogo.
 
 import { cityById, crossesBorder } from '../data/cities';
-import { COUNTRIES, IOF_CARD, PASSPORT_DAYS, PASSPORT_FEE, PASSPORT_YEARS, RG_DAYS, RG_FEE, RG_TRAVEL_YEARS, countryOf } from '../data/international';
+import { COUNTRIES, IOF_CARD, PASSPORT_DAYS, PASSPORT_FEE, PASSPORT_YEARS, RG_DAYS, RG_FEE, RG_TRAVEL_YEARS, US_VISA_DAYS, US_VISA_FEE_USD, US_VISA_YEARS, countryOf } from '../data/international';
 import { charge } from './finance';
 import { createRng, hashSeed } from './rng';
 import { DAY, fmtDate, startOfDay } from './time';
@@ -29,13 +29,42 @@ export const passportValidAt = (d: TravelDocs, t: number) => (!!d.passport && d.
 
 export interface DocCheck { ok: boolean; doc: 'RG' | 'Passaporte' | null; msg: string }
 
-/** Que documento vale para entrar no país num instante. */
-export function docCheck(s: GameState, t: number): DocCheck {
+export const usVisaValidAt = (d: TravelDocs, t: number) => (!!d.usVisa && d.usVisa.expires > t) || (d.usVisaReadyAt != null && d.usVisaReadyAt <= t);
+
+/** Que documento vale para entrar no país num instante (sem país: América do Sul). */
+export function docCheck(s: GameState, t: number, country?: string): DocCheck {
   const d = ensureDocs(s);
+  const info = country ? countryOf(country) : null;
+  if (info?.passportOnly) {
+    if (!passportValidAt(d, t)) return { ok: false, doc: null, msg: `Para entrar ${info.name === 'Estados Unidos' ? 'nos Estados Unidos' : `no ${info.name}`} o RG não vale: só com passaporte. ${d.passportReadyAt ? `O seu fica pronto em ${fmtDate(d.passportReadyAt)}: tarde demais para essa data.` : 'Peça o seu em Viagens › Exterior.'}` };
+    if (info.visa === 'EUA' && !usVisaValidAt(d, t)) return { ok: false, doc: null, msg: `Brasileiro precisa de visto americano (B1/B2). ${d.usVisaReadyAt ? `O seu sai em ${fmtDate(d.usVisaReadyAt)}: tarde demais para essa data.` : 'Agende a entrevista em Viagens › Exterior.'}` };
+    return { ok: true, doc: 'Passaporte', msg: info.visa ? 'Passaporte e visto americano válidos.' : 'Passaporte válido.' };
+  }
   if (passportValidAt(d, t)) return { ok: true, doc: 'Passaporte', msg: 'Passaporte válido.' };
   if (rgValidAt(d, t)) return { ok: true, doc: 'RG', msg: 'RG emitido há menos de 10 anos: vale nos países da América do Sul.' };
   const pending = [d.rgReadyAt && `RG novo fica pronto em ${fmtDate(d.rgReadyAt)}`, d.passportReadyAt && `passaporte fica pronto em ${fmtDate(d.passportReadyAt)}`].filter(Boolean).join(' e ');
   return { ok: false, doc: null, msg: `Seu RG tem mais de 10 anos e não vale para sair do Brasil. ${pending ? `O ${pending}: tarde demais para essa data.` : 'Tire um RG novo (CIN) ou o passaporte em Viagens › Exterior.'}` };
+}
+
+/** País estrangeiro da viagem (destino, ou origem na volta para o Brasil). */
+export const tripCountry = (o: TransportOption) => {
+  const to = cityById(o.toCity).country;
+  return to !== 'Brasil' ? to : cityById(o.fromCity).country;
+};
+
+/** Visto americano: paga a taxa MRV (convertida do dólar) e espera a entrevista no consulado. */
+export function requestUsVisa(s: GameState): { ok: boolean; msg: string } {
+  const d = ensureDocs(s);
+  if (d.usVisaReadyAt) return { ok: false, msg: `Seu visto sai em ${fmtDate(d.usVisaReadyAt)}.` };
+  if (d.usVisa && d.usVisa.expires - s.now > YEAR) return { ok: false, msg: `Seu visto vale até ${fmtDate(d.usVisa.expires)}.` };
+  if (!d.passport && !d.passportReadyAt) return { ok: false, msg: 'Primeiro tire o passaporte: o visto é colado nele.' };
+  const fee = Math.round((US_VISA_FEE_USD / fxRate('USD', s.now)) * 100) / 100;
+  const r = charge(s, fee, 'outros', `Taxa do visto americano (MRV, US$ ${US_VISA_FEE_USD})`);
+  if (!r.ok) return { ok: false, msg: r.error! };
+  const rng = createRng(hashSeed('visa', s.createdAt, Math.floor(s.now / DAY)));
+  if (rng.chance(0.08)) return { ok: true, msg: `Taxa paga (${brl(fee, true)}), mas o consulado negou o visto (seção 214b). Dá para tentar de novo, pagando outra taxa.` };
+  d.usVisaReadyAt = Math.max(startOfDay(s.now) + US_VISA_DAYS * DAY, d.passportReadyAt ?? 0) + 10 * 3600_000;
+  return { ok: true, msg: `Taxa paga (${brl(fee, true)}). Entrevista no consulado agendada; o passaporte com o visto volta em ${fmtDate(d.usVisaReadyAt)}.` };
 }
 
 export const isIntlTrip = (o: TransportOption) => crossesBorder(o.fromCity, o.toCity);
@@ -72,6 +101,11 @@ export function docsDaily(s: GameState) {
     d.passport = { number: `G${String(Math.abs(hashSeed('pass', s.createdAt, at)) % 10_000_000).padStart(7, '0')}`, issued: at, expires: at + PASSPORT_YEARS * YEAR };
     delete d.passportReadyAt;
     notify(s, 'Passaporte pronto 🛂', `Passaporte nº ${d.passport.number} retirado, válido até ${fmtDate(d.passport.expires)}. A América do Sul te espera!`, 'sucesso');
+  }
+  if (d.usVisaReadyAt && d.usVisaReadyAt <= s.now + DAY) {
+    d.usVisa = { issued: d.usVisaReadyAt, expires: d.usVisaReadyAt + US_VISA_YEARS * YEAR };
+    delete d.usVisaReadyAt;
+    notify(s, 'Visto americano aprovado 🇺🇸', `O passaporte voltou do consulado com o visto B1/B2, válido até ${fmtDate(d.usVisa.expires)}.`, 'sucesso');
   }
   if (d.rgReadyAt && d.rgReadyAt <= s.now + DAY) {
     d.rgIssued = d.rgReadyAt;

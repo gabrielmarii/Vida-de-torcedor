@@ -4,6 +4,7 @@
 // representação ORIGINAL e aproximada, não o mapa oficial da arena.
 // A disponibilidade de lugares por partida continua SIMULADA.
 import { clubById } from '../data/clubs';
+import { VENUES } from '../data/world';
 import { stadiumDefFor, type Level, type Side, type StadiumDef } from '../data/stadiums';
 import { createRng } from './rng';
 import { isClassic, isFinal } from './league';
@@ -105,11 +106,11 @@ const ROWS: Record<SeatSector, [number, number]> = {
 
 const cache = new Map<string, StadiumLayout>();
 
-/** Layout do estádio do mandante. Determinístico: mesmo clube, mesmo mapa. */
+/** Layout do estádio do mandante (ou do campo neutro, pelo id em VENUES). Determinístico: mesmo clube, mesmo mapa. */
 export function stadiumLayout(homeClubId: string): StadiumLayout {
   const hit = cache.get(homeClubId);
   if (hit) return hit;
-  const club = clubById(homeClubId);
+  const club = VENUES[homeClubId] ?? clubById(homeClubId);
   const def = stadiumDefFor(homeClubId);
   const n = def.n ?? (def.shape === 'oval' ? 2.6 : def.shape === 'arena' ? 6 : 4.5);
   const hasUpper = def.stands.some((s) => s.level === 2);

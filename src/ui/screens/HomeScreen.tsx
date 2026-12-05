@@ -1,3 +1,4 @@
+import { venueOf } from '../../engine/world';
 import { useState } from 'react';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -158,7 +159,7 @@ function NextMatchCard() {
   const f = nextFixtureOf(g.league, club.id, g.now)!;
   const home = clubById(f.home);
   const away = clubById(f.away);
-  const stadiumCity = home.cityId;
+  const stadiumCity = venueOf(f).cityId;
   const ticket = g.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
   const plan = plannedCityAt(g, f.kickoff - 30 * MIN);
   const conflicts = agenda(g, f.kickoff - 3 * 3600_000, f.kickoff + 2 * 3600_000).filter((i) => i.conflict && i.ref === f.id);
@@ -172,7 +173,7 @@ function NextMatchCard() {
       </div>
       <hr className="sep" />
       <div className="info-line"><CalendarDays size={18} /> {fmtWeekdayDate(f.kickoff)} • {fmtTime(f.kickoff)}</div>
-      <div className="info-line"><Landmark size={18} /> {home.stadium}</div>
+      <div className="info-line"><Landmark size={18} /> {venueOf(f).stadium}</div>
       <div className="info-line"><MapPin size={18} /> {cityById(stadiumCity).name} – {cityById(stadiumCity).state}{stadiumCity !== g.character.homeCityId ? ' (fora da sua cidade)' : ''}</div>
       <div className="info-line"><Tv size={18} /> <span className="row wrap" style={{ gap: 6 }}>{f.broadcast.map((b) => <span key={b} className="chip">{b} <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>)}</span></div>
       {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Conflito na agenda: o horário do jogo bate com outro compromisso (trabalho ou viagem). Veja no Calendário.</Notice>}

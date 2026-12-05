@@ -83,9 +83,27 @@ export const CITIES: City[] = [
   { id: 'quito', name: 'Quito', state: 'EQU', country: 'Equador', lat: -0.18, lon: -78.47, airports: [{ code: 'UIO', name: 'Mariscal Sucre', transferMin: 60 }], busStation: 'Terminal Quitumbe', metro: true, altitude: 2850 },
   { id: 'guayaquil', name: 'Guayaquil', state: 'EQU', country: 'Equador', lat: -2.19, lon: -79.89, airports: [{ code: 'GYE', name: 'José Joaquín de Olmedo', transferMin: 20 }], busStation: 'Terminal Terrestre de Guayaquil', metro: false },
   { id: 'la-paz', name: 'La Paz', state: 'BOL', country: 'Bolívia', lat: -16.5, lon: -68.15, airports: [{ code: 'LPB', name: 'El Alto', transferMin: 35 }], busStation: 'Terminal de Buses de La Paz', metro: true, altitude: 3640 },
+  // Sedes dos torneios da FIFA (Intercontinental no Catar; Mundial de Clubes nos EUA)
+  { id: 'doha', name: 'Doha', state: 'QAT', country: 'Catar', lat: 25.29, lon: 51.53, airports: [{ code: 'DOH', name: 'Hamad International', transferMin: 25 }], busStation: 'Estação Al Ghanim (ônibus Karwa)', metro: true },
+  { id: 'nova-york', name: 'Nova York', state: 'EUA', country: 'Estados Unidos', lat: 40.71, lon: -74.0, airports: [{ code: 'JFK', name: 'John F. Kennedy', transferMin: 60 }, { code: 'EWR', name: 'Newark Liberty', transferMin: 45 }], busStation: 'Port Authority Bus Terminal', metro: true },
+  { id: 'miami', name: 'Miami', state: 'EUA', country: 'Estados Unidos', lat: 25.76, lon: -80.19, airports: [{ code: 'MIA', name: 'Miami International', transferMin: 25 }], busStation: 'Miami Intermodal Center', metro: true },
+  { id: 'orlando', name: 'Orlando', state: 'EUA', country: 'Estados Unidos', lat: 28.54, lon: -81.38, airports: [{ code: 'MCO', name: 'Orlando International', transferMin: 25 }], busStation: 'Lynx Central Station', metro: false },
 ];
 
-export const cityById = (id: string) => CITIES.find((c) => c.id === id)!;
+/** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
+export const WORLD_HOMES: City[] = ([
+  ['madri', 'Madri', 'Espanha', 40.42, -3.7], ['barcelona-esp', 'Barcelona', 'Espanha', 41.39, 2.17], ['munique', 'Munique', 'Alemanha', 48.14, 11.58],
+  ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47], ['paris', 'Paris', 'França', 48.86, 2.35], ['manchester', 'Manchester', 'Inglaterra', 53.48, -2.24],
+  ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98], ['londres', 'Londres', 'Inglaterra', 51.51, -0.13], ['milao', 'Milão', 'Itália', 45.46, 9.19],
+  ['turim', 'Turim', 'Itália', 45.07, 7.69], ['toluca', 'Toluca', 'México', 19.29, -99.66], ['cidade-do-mexico', 'Cidade do México', 'México', 19.43, -99.13],
+  ['monterrey', 'Monterrey', 'México', 25.69, -100.32], ['seattle', 'Seattle', 'Estados Unidos', 47.61, -122.33], ['cairo', 'Cairo', 'Egito', 30.04, 31.24],
+  ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
+  ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
+  ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76],
+] as const).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
+
+const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));
+export const cityById = (id: string) => CITY_MAP.get(id)!;
 /** Cidades do Brasil (onde o personagem pode morar). */
 export const BR_CITIES = CITIES.filter((c) => c.country === 'Brasil');
 export const STATES = Array.from(new Set(BR_CITIES.map((c) => c.state))).sort();

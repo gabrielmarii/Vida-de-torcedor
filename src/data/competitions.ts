@@ -35,6 +35,8 @@ export const COMP_NAMES = {
   estadual: 'Estadual',
   libertadores: 'Libertadores',
   sulamericana: 'Sul-Americana',
+  intercontinental: 'Intercontinental',
+  mundial: 'Mundial de Clubes',
 } as const;
 
 // ---------- Copas continentais (Conmebol) ----------

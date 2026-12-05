@@ -3,6 +3,7 @@
 // relógio do jogo avança. Ao fim (115 min após o início) o resultado é
 // aplicado normalmente pelo motor.
 
+import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { hashSeed, createRng } from './rng';
 import { rollOutcome } from './league';
@@ -88,7 +89,7 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
   const items: LiveItem[] = [];
   const push = (minute: number, kind: LiveItem['kind'], text: string, side?: 'home' | 'away', at = offsetOf(minute)) => items.push({ minute, at, kind, side, text });
 
-  push(0, 'apito', `Rola a bola no ${home.stadium}! Começa ${home.name} x ${away.name}.`, undefined, 0);
+  push(0, 'apito', `Rola a bola no ${venueOf(f).stadium}! Começa ${home.name} x ${away.name}.`, undefined, 0);
 
   // Gols e cartões do resultado sorteado
   for (const e of outcome.events) {

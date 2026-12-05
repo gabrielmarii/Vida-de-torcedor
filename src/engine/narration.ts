@@ -1,6 +1,7 @@
 // "O que estou fazendo agora": descreve a situação atual do personagem
 // com progresso e uma narração que muda conforme o tempo passa.
 
+import { venueOf } from './world';
 import { cityById } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { housingById } from '../data/lifestyle';
@@ -89,7 +90,7 @@ export function describeNow(s: GameState): NowInfo {
     const entry = s.matchLog.find((e) => e.fixtureId === live.id);
     const how = entry?.how ?? 'tv';
     const vs = `${clubById(live.home).short} x ${clubById(live.away).short}`;
-    const title = how === 'estadio' ? `No ${clubById(live.home).stadium}: ${vs}` : how === 'bar' ? `Vendo ${vs} no bar` : how === 'tv' ? `Assistindo ${vs} na TV` : `Acompanhando ${vs} pelo celular`;
+    const title = how === 'estadio' ? `No ${venueOf(live).stadium}: ${vs}` : how === 'bar' ? `Vendo ${vs} no bar` : how === 'tv' ? `Assistindo ${vs} na TV` : `Acompanhando ${vs} pelo celular`;
     return { kind: 'jogo', emoji: how === 'estadio' ? '🏟️' : how === 'bar' ? '🍻' : how === 'tv' ? '📺' : '📱', title, place: where, start: live.kickoff, end: live.kickoff + 112 * MIN, line: 'Jogo ao vivo! Toque para ver os lances.', tone: 'match', skippable: false };
   }
   if (s.location.transit) {

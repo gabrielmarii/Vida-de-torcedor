@@ -2,6 +2,7 @@
 // compromissos de verdade, rede social de fotos ("Fotorcida") e reações ao que
 // acontece no jogo (partidas, viagens, aniversários).
 
+import { venueOf } from './world';
 import { cityById } from '../data/cities';
 import { clubById, isRival } from '../data/clubs';
 import { earn, charge } from './finance';
@@ -431,7 +432,7 @@ function tripProposal(s: GameState) {
   const my = s.character.clubId;
   const home = s.character.homeCityId;
   const f = s.league.fixtures
-    .filter((x) => !x.played && x.away === my && clubById(x.home).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id])
+    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id])
     .sort((a, b) => a.kickoff - b.kickoff)[0];
   if (!f) return;
   const r = R(s);
@@ -439,7 +440,7 @@ function tripProposal(s: GameState) {
   if (!pool.length || !r.chance(0.35)) return;
   const p = r.pick(pool);
   s.counters['trip-prop-' + f.id] = 1;
-  const city = cityById(clubById(f.home).cityId).name;
+  const city = cityById(venueOf(f).cityId).name;
   incomingInvite(s, p.id, 'viagem-jogo', f.kickoff, chatForPerson(s, p.id), `E aí, bora pra ${city} ver ${clubById(f.home).short} x ${clubById(f.away).short}? ${fmtWeekdayDate(f.kickoff)} às ${fmtTime(f.kickoff)} 🏟️ Rachamos tudo!`, { title: `Viagem para ${city}`, fixtureId: f.id, minutes: 0 });
 }
 
@@ -550,8 +551,8 @@ export function phoneOnMatch(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', 
   if (how === 'estadio') {
     const away = f.home !== my;
     const q = 1 + (classic ? 0.4 : 0) + (isFinal(f) ? 0.8 : 0) + (away ? 0.3 : 0) + (result === 'V' ? 0.2 : 0);
-    addMoment(s, 'estadio', `${score} no ${clubById(f.home).stadium}`, clubById(f.home).stadium, result === 'V' ? '🏟️🔥' : '🏟️', parseInt(club.colors[0].slice(1, 3), 16) % 360, q);
-    if (r.chance(0.5)) addMoment(s, 'selfie', `Selfie com a camisa do ${club.short}`, clubById(f.home).stadium, '🤳', 350, 0.9);
+    addMoment(s, 'estadio', `${score} no ${venueOf(f).stadium}`, venueOf(f).stadium, result === 'V' ? '🏟️🔥' : '🏟️', parseInt(club.colors[0].slice(1, 3), 16) % 360, q);
+    if (r.chance(0.5)) addMoment(s, 'selfie', `Selfie com a camisa do ${club.short}`, venueOf(f).stadium, '🤳', 350, 0.9);
   }
 }
 

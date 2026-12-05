@@ -1,3 +1,4 @@
+import { venueOf } from '../../engine/world';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { fmtDateTime } from '../../engine/time';
@@ -19,7 +20,7 @@ export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose
         <div className="score">{f.played ? `${f.hg} x ${f.ag}` : 'x'}{f.pens && <div className="small muted">pên. {f.pens[0]} x {f.pens[1]}</div>}</div>
         <div><Crest clubId={f.away} size={60} /><div className="team-name">{clubById(f.away).name}</div></div>
       </div>
-      <p className="center small muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium}{f.attendance ? ` • público ${f.attendance.toLocaleString('pt-BR')}` : ''}{isClassic(f) ? ' • CLÁSSICO' : ''}</p>
+      <p className="center small muted">{fmtDateTime(f.kickoff)} • {venueOf(f).stadium}{f.attendance ? ` • público ${f.attendance.toLocaleString('pt-BR')}` : ''}{isClassic(f) ? ' • CLÁSSICO' : ''}</p>
       {log && <p className="center small">{HOW[log.how]}{log.late ? ' (chegou atrasado)' : ''}</p>}
       {f.played ? (
         <div className="list">

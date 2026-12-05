@@ -1,3 +1,4 @@
+import { venueOf } from '../../engine/world';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -110,7 +111,7 @@ function Carrier({ o, size = 38 }: { o: TransportOption; size?: number }) {
 }
 
 function ArrivalBadge({ o, fixture }: { o: TransportOption; fixture: Fixture | null }) {
-  if (!fixture || o.toCity !== clubById(fixture.home).cityId || o.depart > fixture.kickoff) return null;
+  if (!fixture || o.toCity !== venueOf(fixture).cityId || o.depart > fixture.kickoff) return null;
   const c = checkArrival(o.arrive, o.transferMin, fixture);
   return <span className={`chip tiny ${c.level === 'ok' ? 'good' : c.level === 'apertado' ? 'warn' : 'bad'}`}>{c.level === 'ok' ? '✓ chega a tempo do jogo' : c.level === 'apertado' ? '⚠ chegada apertada' : '✕ chega após o início'}</span>;
 }
@@ -162,11 +163,11 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
   const [fixtureId, setFixtureId] = useState<string>(initialFixture ?? '');
   const fixture = g.league.fixtures.find((f) => f.id === fixtureId) ?? null;
   const [from, setFrom] = useState(g.location.cityId);
-  const [to, setTo] = useState(fixture ? clubById(fixture.home).cityId : CITIES.find((c) => c.id !== g.location.cityId)!.id);
-  const [goDate, setGoDate] = useState(dayKey(fixture ? fixture.kickoff - (roadKm(g.location.cityId, clubById(fixture.home).cityId) > 600 ? DAY : 0) : g.now + 2 * DAY));
+  const [to, setTo] = useState(fixture ? venueOf(fixture).cityId : CITIES.find((c) => c.id !== g.location.cityId)!.id);
+  const [goDate, setGoDate] = useState(dayKey(fixture ? fixture.kickoff - (roadKm(g.location.cityId, venueOf(fixture).cityId) > 600 ? DAY : 0) : g.now + 2 * DAY));
   const [backDate, setBackDate] = useState(fixture ? dayKey(fixture.kickoff + DAY) : '');
   const [mode, setMode] = useState<Mode>(() => {
-    const rec = recommendModes(g.location.cityId, fixture ? clubById(fixture.home).cityId : to);
+    const rec = recommendModes(g.location.cityId, fixture ? venueOf(fixture).cityId : to);
     return rec.primary === 'onibus' ? 'onibus' : rec.primary === 'carro' ? (g.car ? 'carro' : 'onibus') : 'aviao';
   });
   const [pax, setPax] = useState(initialCompanion ? 2 : 1);
@@ -176,7 +177,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
     setFixtureId(id);
     const f = g.league.fixtures.find((x) => x.id === id);
     if (!f) return;
-    const dest = clubById(f.home).cityId;
+    const dest = venueOf(f).cityId;
     setTo(dest);
     const km = roadKm(from, dest);
     setGoDate(dayKey(f.kickoff - (km > 600 ? DAY : 0)));
@@ -233,7 +234,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
           <label>⚽ Seguir um jogo do {clubById(my).short}</label>
           <select className="input" value={fixtureId} onChange={(e) => pickFixture(e.target.value)}>
             <option value="">Viagem livre (sem jogo)</option>
-            {fixtures.map((f) => <option key={f.id} value={f.id}>{clubById(f.home).short} x {clubById(f.away).short} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</option>)}
+            {fixtures.map((f) => <option key={f.id} value={f.id}>{clubById(f.home).short} x {clubById(f.away).short} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(venueOf(f).cityId).name}</option>)}
           </select>
         </div>
         <div className="route-box">
@@ -284,7 +285,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
             <span className="reco-ico">🧠</span>
             <div className="grow">
               <div className="small bold">{rec.text}</div>
-              <div className="tiny muted">{km} km de estrada{fixture ? ` • jogo ${fmtWeekdayDate(fixture.kickoff)} às ${fmtTime(fixture.kickoff)} no ${clubById(fixture.home).stadium}` : ''}</div>
+              <div className="tiny muted">{km} km de estrada{fixture ? ` • jogo ${fmtWeekdayDate(fixture.kickoff)} às ${fmtTime(fixture.kickoff)} no ${venueOf(fixture).stadium}` : ''}</div>
             </div>
           </div>
           {!backDate && g.job && from === g.character.homeCityId && (
@@ -516,8 +517,8 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
   const vouchers = o.mode === 'onibus' ? busVouchers(g, o.company) : 0;
   const voucherOff = useVoucher && vouchers > 0 ? Math.min(cashAll, BUS_VOUCHER_CAP) : 0;
   const total = useMiles && award ? milesCash : cashAll - voucherOff;
-  const relevant = fixture && o.toCity === clubById(fixture.home).cityId && o.depart < fixture.kickoff ? checkArrival(o.arrive, o.transferMin, fixture) : null;
-  const affected = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)!).filter((f) => f && clubById(f.home).cityId === o.toCity && o.depart < f.kickoff && f.kickoff - o.arrive < 3 * DAY);
+  const relevant = fixture && o.toCity === venueOf(fixture).cityId && o.depart < fixture.kickoff ? checkArrival(o.arrive, o.transferMin, fixture) : null;
+  const affected = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)!).filter((f) => f && venueOf(f).cityId === o.toCity && o.depart < f.kickoff && f.kickoff - o.arrive < 3 * DAY);
   const base = transportTotal(o, pax, cls, 'mochila', []);
   return (
     <Modal title={o.mode === 'aviao' ? 'Sua passagem aérea' : 'Sua passagem de ônibus'} onClose={onClose} wide>
@@ -776,7 +777,7 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
   const results = (outTs > inTs ? searchStays(city, inTs, outTs, guests, kind) : []).sort((a, b) => (sort === 'preco' ? a.total - b.total : sort === 'nota' ? b.rating - a.rating : a.distanceKm - b.distanceKm));
   const mine = g.stays.filter((s) => s.status !== 'concluida' && s.status !== 'cancelada');
   const nights = Math.max(1, Math.round((outTs - inTs) / DAY));
-  const club = g.league.fixtures.find((f) => !f.played && clubById(f.home).cityId === city && (f.home === g.character.clubId || f.away === g.character.clubId) && f.kickoff >= inTs && f.kickoff <= outTs + DAY);
+  const club = g.league.fixtures.find((f) => !f.played && venueOf(f).cityId === city && (f.home === g.character.clubId || f.away === g.character.clubId) && f.kickoff >= inTs && f.kickoff <= outTs + DAY);
   const socioStay = stayOff(g, city, inTs, outTs);
   return (
     <div className="stack">
@@ -821,7 +822,7 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
             </div>
           </div>
         </div>
-        {club && <div className="tiny" style={{ color: 'var(--gold)' }}>⚽ Seu time joga aqui em {fmtWeekdayDate(club.kickoff)} às {fmtTime(club.kickoff)} ({clubById(club.home).stadium}).</div>}
+        {club && <div className="tiny" style={{ color: 'var(--gold)' }}>⚽ Seu time joga aqui em {fmtWeekdayDate(club.kickoff)} às {fmtTime(club.kickoff)} ({venueOf(club).stadium}).</div>}
       </div>
       <div className="filter-row">
         {(['todos', 'hotel', 'pousada', 'hostel', 'apartamento', 'casa'] as const).map((k) => (
@@ -960,7 +961,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
   const quote = bestOf(groupId);
   const rentPrice = quote && pickup ? rentalPrice(quote, pickup, { protection, extraDriver: false }) : null;
 
-  const check = fixture && to === clubById(fixture.home).cityId ? checkArrival(trip.option.arrive, trip.option.transferMin, fixture, 'carro') : null;
+  const check = fixture && to === venueOf(fixture).cityId ? checkArrival(trip.option.arrive, trip.option.transferMin, fixture, 'carro') : null;
   const fuelTotal = trip.fuel + trip.tolls + (tripBack ? tripBack.fuel + tripBack.tolls : 0);
   const passengers = 1 + companions.length;
   const rentalWindowBad = mode === 'alugado' && rental && ((tripBack ?? trip).option.arrive > rental.returnAt);
