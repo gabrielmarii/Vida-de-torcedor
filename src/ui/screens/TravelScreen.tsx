@@ -1,6 +1,6 @@
 import { venueOf } from '../../engine/world';
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -19,6 +19,7 @@ import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import { Sightseeing } from './Sightseeing';
+import { TripPlanner } from './TripPlanner';
 import { Abroad, IntlNotice } from './Abroad';
 import { AccessPicker, GroupScreen, MilesScreen, PassportScreen, TerminalsScreen } from './Voyage';
 import { awardQuote, busVouchers, connectionInfo, ensureVoyage, perksFor } from '../../engine/voyage';
@@ -30,7 +31,7 @@ import { CarRental, GROUP_EMOJI, RentalBadge, type RentPrefill } from './CarRent
 import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rentalPrice, rentalsFor, searchRentals, type RentalQuote } from '../../engine/rental';
 import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 
-type Sub = 'planejar' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
+type Sub = 'planejar' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -49,6 +50,7 @@ export function TravelScreen() {
   const rentals = (g.rentals ?? []).filter((r) => r.status === 'reservada' || r.status === 'ativa').length;
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
+    { id: 'roteiro', label: 'Planejar viagem', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
     { id: 'hospedagem', label: 'Hospedagem', icon: Hotel, badge: activeStays },
@@ -77,6 +79,7 @@ export function TravelScreen() {
         ))}
       </div>
       {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} />}
+      {sub === 'roteiro' && <TripPlanner onRent={openRent} onTours={openTours} />}
       {sub === 'minhas' && <MyTrips onTours={openTours} onRent={openRent} />}
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging key={nav.params.plan ?? 'livre'} prefill={nav.params.stayCity ? { city: nav.params.stayCity, inDate: nav.params.stayIn, outDate: nav.params.stayOut, guests: Number(nav.params.stayGuests) || 1, plan: nav.params.plan } : undefined} />}
