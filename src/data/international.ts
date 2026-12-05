@@ -15,6 +15,10 @@ export interface CountryInfo {
   costLevel: number;
   /** dica curta para o torcedor */
   tip: string;
+  /** fora da América do Sul: o RG não vale, só passaporte */
+  passportOnly?: boolean;
+  /** exige visto (hoje só os EUA) */
+  visa?: 'EUA';
 }
 
 export const COUNTRIES: Record<string, CountryInfo> = {
@@ -27,6 +31,9 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   Peru: { name: 'Peru', flag: '🇵🇪', currency: 'PEN', currencyName: 'sol', symbol: 'S/', perBrl: 0.63, costLevel: 0.9, tip: 'Lima é ao nível do mar; o ceviche é obrigatório.' },
   Equador: { name: 'Equador', flag: '🇪🇨', currency: 'USD', currencyName: 'dólar americano', symbol: 'US$', perBrl: 0.19, costLevel: 0.95, tip: 'Usa o dólar. Quito fica a 2.850 m de altitude.' },
   Bolívia: { name: 'Bolívia', flag: '🇧🇴', currency: 'BOB', currencyName: 'boliviano', symbol: 'Bs', perBrl: 1.3, costLevel: 0.6, tip: 'La Paz fica a 3.640 m: o soroche (mal da altitude) cansa até quem só assiste.' },
+  // sedes dos torneios da FIFA: só com passaporte (e visto, nos EUA)
+  Catar: { name: 'Catar', flag: '🇶🇦', currency: 'QAR', currencyName: 'rial catariano', symbol: 'QR', perBrl: 0.67, costLevel: 1.6, tip: 'Só com passaporte (brasileiro não precisa de visto). Fuso de +6h; álcool só em hotéis e áreas liberadas.', passportOnly: true },
+  'Estados Unidos': { name: 'Estados Unidos', flag: '🇺🇸', currency: 'USD', currencyName: 'dólar americano', symbol: 'US$', perBrl: 0.185, costLevel: 2.1, tip: 'Exige passaporte e visto americano (B1/B2). Gorjeta de 18% a 20% é praxe em restaurantes.', passportOnly: true, visa: 'EUA' },
 };
 
 export const countryOf = (name: string): CountryInfo => COUNTRIES[name] ?? COUNTRIES.Brasil;
@@ -41,3 +48,8 @@ export const PASSPORT_YEARS = 10;
 export const RG_FEE = 0; // 1ª via da Carteira de Identidade Nacional (CIN) é gratuita
 export const RG_DAYS = 7;
 export const RG_TRAVEL_YEARS = 10;
+
+/** Visto americano (B1/B2): taxa MRV real (US$ 185); espera de entrevista e validade são do jogo. */
+export const US_VISA_FEE_USD = 185;
+export const US_VISA_DAYS = 45;
+export const US_VISA_YEARS = 10;

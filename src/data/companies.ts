@@ -12,16 +12,21 @@ export interface Airline {
   priceMult: number;
   /** rotas internacionais: aeroportos do Brasil com voo direto para fora e destinos no exterior */
   intl?: { gateways: string[]; dest: string[] };
+  /** voos domésticos fora do Brasil (ex.: dentro dos EUA) */
+  local?: string[];
 }
 
 export const AIRLINES: Airline[] = [
-  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.08, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN', 'SSA', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'BOG', 'MDE', 'UIO', 'GYE', 'LPB'] } },
-  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM'] } },
-  { id: 'azul', name: 'Azul Linhas Aéreas', code: 'AD', color: '#1b5fbf', hubs: ['VCP', 'CNF', 'REC'], serves: 'all', priceMult: 1.04, intl: { gateways: ['VCP', 'POA', 'CNF'], dest: ['AEP', 'EZE', 'MVD', 'ASU'] } },
+  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.08, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN', 'SSA', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'BOG', 'MDE', 'UIO', 'GYE', 'LPB', 'MIA', 'JFK', 'MCO'] } },
+  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'MIA', 'MCO'] } },
+  { id: 'azul', name: 'Azul Linhas Aéreas', code: 'AD', color: '#1b5fbf', hubs: ['VCP', 'CNF', 'REC'], serves: 'all', priceMult: 1.04, intl: { gateways: ['VCP', 'POA', 'CNF', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'ASU', 'MCO'] } },
   // estrangeiras: só voos internacionais (não fazem rotas dentro do Brasil)
   { id: 'aerolineas', name: 'Aerolíneas Argentinas', code: 'AR', color: '#2b6cb0', hubs: ['AEP', 'EZE'], serves: [], priceMult: 0.97, intl: { gateways: ['GRU', 'GIG', 'POA', 'FLN', 'SSA'], dest: ['AEP', 'EZE'] } },
   { id: 'avianca', name: 'Avianca', code: 'AV', color: '#d81f26', hubs: ['BOG'], serves: [], priceMult: 1.02, intl: { gateways: ['GRU', 'GIG'], dest: ['BOG', 'MDE', 'LIM', 'UIO', 'GYE', 'LPB'] } },
   { id: 'sky', name: 'SKY Airline', code: 'H2', color: '#5b2d8e', hubs: ['SCL'], serves: [], priceMult: 0.9, intl: { gateways: ['GRU', 'GIG', 'FLN'], dest: ['SCL', 'LIM'] } },
+  // longa distância (torneios da FIFA): Catar e Estados Unidos
+  { id: 'qatar', name: 'Qatar Airways', code: 'QR', color: '#5c0632', hubs: ['DOH'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU'], dest: ['DOH'] } },
+  { id: 'american', name: 'American Airlines', code: 'AA', color: '#0078d2', hubs: ['MIA', 'JFK'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['MIA', 'JFK'] }, local: ['JFK', 'EWR', 'MIA', 'MCO'] },
 ];
 
 export const BUS_CATEGORIES = [
@@ -54,6 +59,8 @@ export const BUS_COMPANIES: BusCompany[] = [
   { id: 'crucero', name: 'Crucero del Norte', color: '#c8102e', states: ['SP', 'PR', 'SC', 'RS', 'ARG', 'PAR'], categories: ['semi-leito', 'leito'], intl: true },
   { id: 'pluma', name: 'Pluma', color: '#1f8a4c', states: ['SP', 'PR', 'SC', 'RS', 'PAR', 'ARG', 'CHI'], categories: ['executivo', 'semi-leito', 'leito'], intl: true },
   { id: 'ega', name: 'EGA', color: '#0f4c81', states: ['SP', 'PR', 'SC', 'RS', 'URU'], categories: ['semi-leito', 'leito'], intl: true },
+  // Estados Unidos (deslocamento entre as sedes do Mundial de Clubes)
+  { id: 'greyhound', name: 'Greyhound', color: '#0a3d91', states: ['EUA'], categories: ['convencional', 'executivo'] },
   { id: 'catarinense', name: 'Catarinense', color: '#0074c8', states: ['SC', 'PR', 'RS', 'SP'], categories: ['convencional', 'executivo', 'semi-leito', 'leito-cama'] },
 ];
 

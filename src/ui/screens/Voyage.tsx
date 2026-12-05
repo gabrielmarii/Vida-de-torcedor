@@ -1,3 +1,4 @@
+import { venueOf } from '../../engine/world';
 import { useState } from 'react';
 import { Briefcase, Luggage, Plane, Plus, Users } from 'lucide-react';
 import '../voyage.css';
@@ -363,7 +364,7 @@ function NewPlanModal({ onClose }: { onClose: () => void }) {
     setFixtureId(id);
     const f = g.league.fixtures.find((x) => x.id === id);
     if (!f) return;
-    const dest = clubById(f.home).cityId;
+    const dest = venueOf(f).cityId;
     setCity(dest);
     const far = roadKm(g.character.homeCityId, dest) > 600;
     setStart(dayKey(f.kickoff - (far ? DAY : 0)));

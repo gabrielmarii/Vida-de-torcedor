@@ -2,6 +2,8 @@
 // ranking de estádios, rachas entre amigos e planos de viagem em grupo.
 // Tudo é SIMULADO (nomes de programas e companhias são reais, regras não).
 
+import { VENUES } from '../data/world';
+import { venueOf } from './world';
 import { AIRLINES, BUS_COMPANIES } from '../data/companies';
 import { cityById } from '../data/cities';
 import { clubById, ALL_CLUBS } from '../data/clubs';
@@ -380,9 +382,12 @@ export function passportStats(s: GameState): PassportStats {
 
 // ---------- Ranking de estádios ----------
 
-function addStadiumVisit(s: GameState, f: { home: string; hg: number | null; ag: number | null }, result: 'V' | 'E' | 'D', t: number) {
+/** Capacidade pelo id guardado na visita (clube mandante ou campo neutro da FIFA). */
+const capacityOf = (id: string) => VENUES[id]?.capacity ?? clubById(id).capacity;
+
+function addStadiumVisit(s: GameState, f: { home: string; venue?: string; hg: number | null; ag: number | null }, result: 'V' | 'E' | 'D', t: number) {
   const v = s.voyage!;
-  const club = clubById(f.home);
+  const club = venueOf(f);
   const e = (v.stadiums[club.stadium] ??= { stadium: club.stadium, clubId: club.id, cityId: club.cityId, visits: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, first: t, last: t });
   e.visits += 1;
   e.last = t;
@@ -394,16 +399,15 @@ function addStadiumVisit(s: GameState, f: { home: string; hg: number | null; ag:
   e.ga += other ?? 0;
 }
 
-export function voyageOnStadium(s: GameState, f: { home: string; hg: number | null; ag: number | null }, result: 'V' | 'E' | 'D') {
+export function voyageOnStadium(s: GameState, f: { home: string; venue?: string; hg: number | null; ag: number | null }, result: 'V' | 'E' | 'D') {
   ensureVoyage(s);
   addStadiumVisit(s, f, result, s.now);
 }
 
 /** Nota automática (1 a 5) quando o jogador ainda não avaliou: clima, resultado e tamanho da casa. */
 export function autoRating(e: StadiumVisit): number {
-  const club = clubById(e.clubId);
   const rec = e.visits ? (e.w - e.l) / e.visits : 0;
-  const size = Math.min(1, club.capacity / 60000);
+  const size = Math.min(1, capacityOf(e.clubId) / 60000);
   return Math.round(clamp(3 + rec * 1.1 + size * 0.7 + Math.min(e.visits - 1, 3) * 0.1, 1, 5) * 10) / 10;
 }
 
@@ -416,7 +420,7 @@ export function stadiumRanking(s: GameState, sort: StadiumSort = 'nota'): (Stadi
     ...e,
     rating5: effectiveRating(e),
     pct: e.visits ? Math.round(((e.w * 3 + e.d) / (e.visits * 3)) * 100) : 0,
-    capacity: clubById(e.clubId).capacity,
+    capacity: capacityOf(e.clubId),
     rated: e.rating != null,
   }));
   const by: Record<StadiumSort, (a: (typeof list)[number], b: (typeof list)[number]) => number> = {

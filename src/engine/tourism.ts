@@ -1,9 +1,9 @@
 // Turismo nas viagens: pontos turísticos, comida típica e bares.
 // Lugares reais; horários, preços, duração e deslocamento SIMULADOS.
 
+import { venueOf } from './world';
 import { KIND_META, SPOTS, isFood, spotById, spotsIn, type Spot } from '../data/attractions';
 import { cityById } from '../data/cities';
-import { clubById } from '../data/clubs';
 import { addXp, unlock } from './achievements';
 import { agenda } from './calendar';
 import { charge } from './finance';
@@ -148,7 +148,7 @@ export function tripWindows(s: GameState): TripWindow[] {
   const out: TripWindow[] = [];
   const decorate = (w: TripWindow) => {
     const my = s.character.clubId;
-    w.fixture = s.league.fixtures.find((f) => !f.played && (f.home === my || f.away === my) && clubById(f.home).cityId === w.cityId && f.kickoff >= w.from - 3 * HOUR && f.kickoff <= w.to + 3 * HOUR);
+    w.fixture = s.league.fixtures.find((f) => !f.played && (f.home === my || f.away === my) && venueOf(f).cityId === w.cityId && f.kickoff >= w.from - 3 * HOUR && f.kickoff <= w.to + 3 * HOUR);
     w.stay = s.stays.find((st) => st.status !== 'cancelada' && st.status !== 'concluida' && st.cityId === w.cityId && st.checkOut > w.from && st.checkIn < w.to);
     return w;
   };

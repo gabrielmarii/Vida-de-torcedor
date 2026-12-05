@@ -1,6 +1,7 @@
 // Agenda unificada: junta jogos, trabalho, viagens, hospedagens,
 // compromissos, feriados e aniversários, e detecta conflitos.
 
+import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { birthdaysOn } from './social';
@@ -53,7 +54,7 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
       id: 'f-' + f.id,
       kind: hasTicket ? 'jogo-ingresso' : 'jogo',
       title: `${clubById(f.home).short} x ${clubById(f.away).short}${f.played ? ` (${f.hg}x${f.ag})` : ''}`,
-      subtitle: `${compLabel(f, true)} • ${clubById(f.home).stadium}${hasTicket ? ' • 🎟️ ingresso' : ''}`,
+      subtitle: `${compLabel(f, true)} • ${venueOf(f).stadium}${hasTicket ? ' • 🎟️ ingresso' : ''}`,
       start: f.kickoff,
       end: f.kickoff + 2 * HOUR,
       blocking: hasTicket,

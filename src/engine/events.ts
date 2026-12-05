@@ -1,6 +1,7 @@
 // Acontecimentos aleatórios com consequências. Eventos com escolha ficam em
 // s.pendingEvents e são resolvidos por resolveEvent(action).
 
+import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { JOBS } from '../data/jobs';
 import { charge, earn } from './finance';
@@ -88,10 +89,10 @@ const EVENTS: RandomEvent[] = [
       const r = R(s);
       const fr = r.pick(friends(s));
       const f = nextFixtureOf(s.league, s.character.clubId, s.now + 2 * DAY);
-      if (!f || clubById(f.home).cityId === s.character.homeCityId) return;
+      if (!f || venueOf(f).cityId === s.character.homeCityId) return;
       pushEvent(s, {
         title: `${fr.name} chamou para viajar ✈️`, emoji: '🧳',
-        body: `"Bora ver o jogo em ${clubById(f.home).name === clubById(s.character.clubId).name ? clubById(f.home).stadium : clubById(f.home).stadium}? ${fmtDate(f.kickoff)}!" Ele vai junto se você comprar passagem e ingresso.`,
+        body: `"Bora ver o jogo em ${clubById(f.home).name === clubById(s.character.clubId).name ? venueOf(f).stadium : venueOf(f).stadium}? ${fmtDate(f.kickoff)}!" Ele vai junto se você comprar passagem e ingresso.`,
         options: [{ label: 'Topar (planejar na aba Viagens)', action: 'amigo:topar' }, { label: 'Agora não dá', action: 'amigo:recusar' }],
         data: { personId: fr.id },
       });

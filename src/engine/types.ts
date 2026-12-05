@@ -227,7 +227,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual' | 'libertadores' | 'sulamericana';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -242,8 +242,10 @@ export interface Fixture {
   comp: Competition;
   round: number;
   stage?: string;
-  /** Estadual: UF do campeonato. Libertadores/Sul-Americana: letra do grupo. */
+  /** Estadual: UF do campeonato. Libertadores/Sul-Americana/Mundial: letra do grupo. */
   group?: string;
+  /** Campo neutro (torneios da FIFA): id em VENUES de data/world.ts. */
+  venue?: string;
   /** Mata-mata em ida e volta (playoff da Série B). */
   leg?: 1 | 2;
   home: string;
@@ -326,6 +328,10 @@ export interface SeasonRecord {
   sulamericana?: string | null;
   /** até onde o seu time foi no torneio continental (ex.: "Libertadores • Semifinal") */
   myContinental?: string;
+  intercontinental?: string | null;
+  mundial?: string | null;
+  /** pontos de cada clube na Libertadores (ranking da Conmebol para o Mundial) */
+  libPoints?: Record<string, number>;
 }
 
 export interface LeagueState {
@@ -345,6 +351,10 @@ export interface LeagueState {
   divisions?: { a: string[]; b: string[] };
   /** Grupos da Libertadores e da Sul-Americana da temporada (saves antigos ganham em ensureContinental). */
   continental?: Record<ContinentalComp, { groups: Record<string, string[]> }>;
+  /** Copa do Mundo de Clubes da temporada (só nos anos de Mundial). */
+  mundial?: { groups: Record<string, string[]>; qualified: Record<string, string> };
+  /** Copa Intercontinental: adversários já definidos nas outras confederações. */
+  intercontinental?: { concacaf: string; challenger: string; uefa: string };
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';
@@ -668,6 +678,9 @@ export interface TravelDocs {
   rgReadyAt?: number;
   passport: { number: string; issued: number; expires: number } | null;
   passportReadyAt?: number;
+  /** visto americano B1/B2 (Mundial de Clubes nos EUA) */
+  usVisa?: { issued: number; expires: number } | null;
+  usVisaReadyAt?: number;
 }
 
 // ---------- Sócio-torcedor ----------

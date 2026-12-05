@@ -1,11 +1,13 @@
+import { venueOf } from '../../engine/world';
 import { ArrowDownRight, ArrowUpRight, BadgeCheck, Globe2, IdCard, Plane } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { cityById } from '../../data/cities';
 import { FOREIGN_CLUBS, clubById } from '../../data/clubs';
-import { COUNTRIES, PASSPORT_DAYS, PASSPORT_FEE, countryOf } from '../../data/international';
+import { COUNTRIES, PASSPORT_DAYS, PASSPORT_FEE, US_VISA_DAYS, US_VISA_FEE_USD, countryOf } from '../../data/international';
+import { VENUES } from '../../data/world';
 import { CONTINENTAL } from '../../data/competitions';
-import { docCheck, ensureDocs, fmtLocal, fxRate, fxTrend, requestPassport, requestRg, rgValidAt } from '../../engine/abroad';
+import { docCheck, ensureDocs, fmtLocal, fxRate, fxTrend, requestPassport, requestRg, requestUsVisa, rgValidAt, usVisaValidAt } from '../../engine/abroad';
 import { clubFixtures, compLabel } from '../../engine/league';
 import { salesOpen } from '../../engine/actions';
 import { fmtDate, fmtWeekdayDate, fmtTime } from '../../engine/time';
@@ -19,8 +21,8 @@ export function IntlNotice({ from, to, when }: { from: string; to: string; when:
   const a = cityById(from);
   const b = cityById(to);
   if (a.country === b.country) return null;
-  const dc = docCheck(g, when);
   const c = countryOf(b.country === 'Brasil' ? a.country : b.country);
+  const dc = docCheck(g, when, c.name);
   return (
     <div className="stack" style={{ gap: 8 }}>
       <Notice tone={dc.ok ? 'good' : 'bad'} icon={<IdCard size={16} />}>
@@ -28,7 +30,7 @@ export function IntlNotice({ from, to, when }: { from: string; to: string; when:
         {!dc.ok && <button className="btn sm" onClick={() => nav.go('viagens', 'exterior')}>Resolver documentos</button>}
       </Notice>
       <div className="tiny muted">
-        Imigração e aduana somam tempo na chegada (voo ~40 min; ônibus e carro ~1h30 na fronteira). Moeda: {c.currencyName} ({c.currency}). Compras no exterior pagam IOF de 3,5% no cartão.
+        Imigração e aduana somam tempo na chegada (voo ~40 min; ônibus e carro ~1h30 na fronteira). Moeda: {c.currencyName} ({c.currency}). Compras no exterior pagam IOF de 3,5% no cartão.{c.passportOnly ? ` ${c.tip}` : ''}
         {(a.altitude ?? b.altitude ?? 0) >= 2500 || (b.altitude ?? 0) >= 2500 ? ` Destino alto: ${(b.altitude ?? 0).toLocaleString('pt-BR')} m — chegue um dia antes para aclimatar.` : ''}
       </div>
     </div>
@@ -45,7 +47,7 @@ export function Abroad() {
   const rgOk = rgValidAt(d, g.now);
   const visited = new Set(g.fan.countries ?? []);
   const foreign = Object.values(COUNTRIES).filter((c) => c.name !== home.country);
-  const games = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now && cityById(clubById(f.home).cityId).country !== home.country).slice(0, 6);
+  const games = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now && cityById(venueOf(f).cityId).country !== home.country).slice(0, 6);
 
   return (
     <div className="stack">
@@ -65,24 +67,31 @@ export function Abroad() {
             {d.passportReadyAt && <div className="small gold">Passaporte pronto em {fmtDate(d.passportReadyAt)}</div>}
             <button className="btn sm" disabled={!!d.passportReadyAt || !!(d.passport && d.passport.expires - g.now > 365 * 86400_000)} onClick={() => run((s) => requestPassport(s))}>Tirar passaporte ({brl(PASSPORT_FEE, true)}, ~{PASSPORT_DAYS} dias)</button>
           </div>
+          <div className="list-item" style={{ display: 'block' }}>
+            <div className="bold">🇺🇸 Visto americano (B1/B2)</div>
+            {d.usVisa ? <div className="small muted">Vale até {fmtDate(d.usVisa.expires)}</div> : <div className="small muted">Você não tem visto americano.</div>}
+            <div className="small" style={{ margin: '4px 0' }}>{usVisaValidAt(d, g.now) ? '✅ Pode entrar nos EUA (Mundial de Clubes).' : 'Exigido para brasileiros nos EUA. Precisa de passaporte; o consulado pode negar.'}</div>
+            {d.usVisaReadyAt && <div className="small gold">Visto sai em {fmtDate(d.usVisaReadyAt)}</div>}
+            <button className="btn sm" disabled={!!d.usVisaReadyAt || !!(d.usVisa && d.usVisa.expires - g.now > 365 * 86400_000)} onClick={() => run((s) => requestUsVisa(s))}>Pedir visto (US$ {US_VISA_FEE_USD}, ~{US_VISA_DAYS} dias)</button>
+          </div>
         </div>
         <p className="tiny dim">Dica: peça os documentos com antecedência. A venda de ingressos abre 20 dias antes do jogo e a Libertadores não espera ninguém.</p>
       </Card>
 
       <Card title="Jogos no exterior" icon={<Plane size={20} />} aside={games.length ? `${games.length} próximos` : undefined}>
-        {games.length === 0 && <Empty>Nenhum jogo do seu time fora do país nos próximos meses. Quando o time estiver na Libertadores ou na Sul-Americana, eles aparecem aqui.</Empty>}
+        {games.length === 0 && <Empty>Nenhum jogo do seu time fora do país nos próximos meses. Quando o time estiver na Libertadores, na Sul-Americana ou num torneio da FIFA, eles aparecem aqui.</Empty>}
         <div className="list">
           {games.map((f) => {
-            const city = cityById(clubById(f.home).cityId);
-            const dc = docCheck(g, f.kickoff - 86400_000);
+            const city = cityById(venueOf(f).cityId);
             const c = countryOf(city.country);
+            const dc = docCheck(g, f.kickoff - 86400_000, c.name);
             const ticket = g.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
             return (
               <div key={f.id} className="list-item">
                 <Crest clubId={f.home} size={26} />
                 <div className="grow">
                   <div className="small bold">{clubById(f.home).short} x {clubById(f.away).short} • {city.name} {c.flag}</div>
-                  <div className="tiny muted">{compLabel(f)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {clubById(f.home).stadium}{city.altitude ? ` • ⛰️ ${city.altitude.toLocaleString('pt-BR')} m` : ''}</div>
+                  <div className="tiny muted">{compLabel(f)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}{city.altitude ? ` • ⛰️ ${city.altitude.toLocaleString('pt-BR')} m` : ''}</div>
                   <div className="tiny" style={{ color: dc.ok ? 'var(--good)' : 'var(--bad)' }}>{dc.ok ? `✓ ${dc.doc} válido` : '✕ documento não vale'}{ticket ? ' • 🎟️ ingresso comprado' : salesOpen(g, f) ? ' • vendas abertas' : ''}</div>
                 </div>
                 <button className="btn sm primary" onClick={() => nav.go('viagens', 'planejar', { fixture: f.id })}>Viajar</button>
@@ -125,10 +134,10 @@ export function Abroad() {
         <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
           {foreign.map((c) => <span key={c.name} className="chip" style={{ opacity: visited.has(c.name) ? 1 : 0.4 }}>{c.flag} {c.name}</span>)}
         </div>
-        <p className="tiny dim">{CONTINENTAL.libertadores.emoji} Libertadores e {CONTINENTAL.sulamericana.emoji} Sul-Americana: veja grupos e mata-mata em Meu Time › Copas.</p>
+        <p className="tiny dim">{CONTINENTAL.libertadores.emoji} Libertadores e {CONTINENTAL.sulamericana.emoji} Sul-Americana em Meu Time › Libertadores; 🌍 Intercontinental (Catar) e 🌐 Mundial de Clubes (EUA) em Meu Time › Mundial.</p>
       </Card>
     </div>
   );
 }
 
-const foreignStadiums = new Set(FOREIGN_CLUBS.map((c) => c.stadium));
+const foreignStadiums = new Set([...FOREIGN_CLUBS.map((c) => c.stadium), ...Object.values(VENUES).map((v) => v.stadium)]);

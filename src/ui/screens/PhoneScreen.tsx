@@ -1,3 +1,4 @@
+import { venueOf } from '../../engine/world';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Battery, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -450,7 +451,7 @@ function WalletApp() {
       {tickets.length === 0 && <div className="tiny muted">Nenhum ingresso válido.</div>}
       {tickets.map(({ t, f }) => (
         <button key={t.id} className="wallet-pass" style={{ ['--c' as string]: clubById(f.home).colors[0] }} onClick={() => go('time')}>
-          <span className="tiny upper">🎟️ {clubById(f.home).stadium}</span>
+          <span className="tiny upper">🎟️ {venueOf(f).stadium}</span>
           <b>{clubById(f.home).short} x {clubById(f.away).short}</b>
           <span className="tiny">{fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)} • {ticketPlace(t)}</span>
         </button>

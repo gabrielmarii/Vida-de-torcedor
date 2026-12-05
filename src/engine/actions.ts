@@ -1,4 +1,5 @@
 // Ações do jogador. Todas mutam o estado e retornam { ok, msg }.
+import { venueOf } from './world';
 import { CARS, FUEL_PRICE, HOUSING, MEALS, SHOP, housingById } from '../data/lifestyle';
 import { BAGGAGE } from '../data/companies';
 import { clubById, isRival } from '../data/clubs';
@@ -13,7 +14,7 @@ import { applyHangout, hangoutById } from './hangouts';
 import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
 import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
 import { carTrip } from './travel';
-import { docCheck, isIntlTrip, localPrice } from './abroad';
+import { docCheck, isIntlTrip, localPrice, tripCountry } from './abroad';
 import { presaleDays, shopPrice, socioTicketDiscount, stayOff, travelOff } from './socio';
 import { addSplit, awardQuote, cardPoints, freeBagPerk, refundMiles, spendMiles, useBusVoucher } from './voyage';
 import { memoryOnShirt } from './memories';
@@ -41,8 +42,9 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 ];
 
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
-  const base = 55 + (clubById(f.home).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
-  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
+  // torneios da FIFA: preço de evento internacional, sem setor de visitante
+  const base = f.venue ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
+  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.venue ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
   const discount = s.fan.torcidaMember && sector === 'arquibancada' ? 0.8 : 1;
   return Math.round(base * mult * sec.mult * discount);
@@ -50,12 +52,12 @@ export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
 
 export function sectorsFor(s: GameState, f: Fixture) {
   const my = s.character.clubId;
-  const away = f.away === my;
+  const away = f.away === my && !f.venue;
   return SECTORS.filter((x) => (away ? x.id === 'visitante' || x.id === 'cadeira' : x.id !== 'visitante')).map((x) => ({ ...x, price: ticketPrice(s, f, x.id) }));
 }
 
 /** Abertura das vendas: 20 dias antes, ou antes disso na pré-venda de sócio. */
-export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - (20 + presaleDays(s, f)) * DAY;
+export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - ((f.venue ? 60 : 20) + presaleDays(s, f)) * DAY;
 export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && s.now >= salesOpenAt(s, f);
 
 /** Preço de um lugar num setor específico do mapa do estádio. */
@@ -72,7 +74,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
   let block: StadiumBlock | undefined;
   let unit = ticketPrice(s, f, sector);
   if (place) {
-    block = stadiumLayout(f.home).blocks.find((b) => b.id === place.blockId);
+    block = stadiumLayout(f.venue ?? f.home).blocks.find((b) => b.id === place.blockId);
     if (!block) return fail('Setor não encontrado.');
     if (!blockAllowed(s, f, block)) return fail('Este setor não está liberado para a sua torcida.');
     const seats = Array.from(new Set(place.seats));
@@ -84,7 +86,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
   }
   if (qty < 1 || qty > 6) return fail('Quantidade inválida (1 a 6).');
   const socioOff = socioTicketDiscount(s, f, unit);
-  const stadiumCity = clubById(f.home).cityId;
+  const stadiumCity = venueOf(f).cityId;
   const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
   const net = unit * qty - socioOff;
   // compra no site do clube estrangeiro: cartão internacional paga IOF
@@ -131,7 +133,7 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     if (err) return fail(err);
   }
   if (isIntlTrip(o)) {
-    const dc = docCheck(s, o.depart);
+    const dc = docCheck(s, o.depart, tripCountry(o));
     if (!dc.ok) return fail(dc.msg);
     if (o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.fromCity).country) || o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.toCity).country)) return fail('Não há estrada ligando essas cidades: vá de avião.');
     if (s.car && o.mode === 'carro' && !o.rentalId && s.car.condition < 40) return fail('Carro em estado ruim para cruzar a fronteira: faça a revisão antes.');

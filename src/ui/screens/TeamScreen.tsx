@@ -1,3 +1,5 @@
+import { MUNDIAL_GROUPS, conmebolRanking, intercontinentalDay, mundialEntries, mundialRun, mundialStart, venueOf } from '../../engine/world';
+import { INTERCONTINENTAL, MUNDIAL, VENUES, nextMundialYear } from '../../data/world';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Landmark, Ticket, Trophy } from 'lucide-react';
 import { rentalAvailableIn } from '../../engine/rental';
@@ -22,7 +24,7 @@ import { Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 
-type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
+type Sub = 'jogos' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -39,7 +41,7 @@ export function TeamScreen() {
         </div>
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' },
+        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
         { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
@@ -49,6 +51,7 @@ export function TeamScreen() {
       {sub === 'estadual' && <Estadual />}
       {sub === 'copa' && <Cup />}
       {sub === 'copas' && <Continental />}
+      {sub === 'mundial' && <WorldCups />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
       {sub === 'noticias' && <News />}
@@ -69,10 +72,10 @@ function Fixtures() {
   const my = g.character.clubId;
   const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana')));
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
-    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Conmebol' }]} />}>
+    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
       <div className="list">
         {list.map((f, i) => {
           const opp = f.home === my ? f.away : f.home;
@@ -83,7 +86,7 @@ function Fixtures() {
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
-                <div className="tiny muted">{compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {clubById(f.home).stadium}</div>
+                <div className="tiny muted">{compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
               </div>
               {ticket && <span title="ingresso">🎟️</span>}
               {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
@@ -226,6 +229,75 @@ function Continental() {
   );
 }
 
+/** Torneios da FIFA: Copa Intercontinental (todo dezembro) e Mundial de Clubes (de 4 em 4 anos). */
+function WorldCups() {
+  const g = useGame((s) => s.game)!;
+  const nav = useNav();
+  const my = g.character.clubId;
+  const L = g.league;
+  const [detail, setDetail] = useState<string | null>(null);
+  const itc = L.fixtures.filter((f) => f.comp === 'intercontinental');
+  const libFinal = L.fixtures.find((f) => f.comp === 'libertadores' && f.stage === 'Final');
+  const sides = L.intercontinental;
+  const cwc = L.fixtures.filter((f) => f.comp === 'mundial');
+  const year = L.mundial ? L.season : nextMundialYear(L.season + (L.seasonClosed ? 1 : 0));
+  const entries = L.mundial ? Object.entries(L.mundial.qualified).map(([clubId, reason]) => ({ clubId, reason })) : mundialEntries(L, year).filter((e) => e.confed === 'CONMEBOL');
+  const ranking = conmebolRanking(L, year).slice(0, 10);
+  const myRun = mundialRun(L, my);
+  const myEntry = entries.find((e) => e.clubId === my);
+  const mineIn = !!myEntry;
+  const provisional = !L.mundial && myEntry?.reason === 'Ranking da Conmebol';
+  const pendingLib = L.mundial ? [] : [year - 4, year - 3, year - 2, year - 1].filter((y) => !entries.some((e) => e.reason.endsWith(String(y))) && !L.history.some((h) => h.season === y) && y >= L.season);
+  const docsTip = (country: string) => (
+    <Notice tone="warn">🛂 {country === 'Catar' ? 'Para ir ao Catar, só com passaporte (brasileiro não precisa de visto).' : 'Para os EUA: passaporte e visto americano (B1/B2). O visto leva semanas: peça cedo.'} <button className="btn sm" onClick={() => nav.go('viagens', 'exterior')}>Documentos</button></Notice>
+  );
+  return (
+    <div className="stack">
+      <Card title={`${INTERCONTINENTAL.emoji} ${INTERCONTINENTAL.full} ${L.season}`} aside={<SimTag>formato real • resultados simulados</SimTag>}>
+        <p className="tiny dim">Dérbi das Américas (campeão da Libertadores x campeão da Concacaf), Copa Challenger (contra o campeão do playoff África-Ásia-Pacífico) e final contra o campeão europeu. Jogo único em Doha, no Catar, em dezembro. Horários de Brasília.</p>
+        {!itc.length && <Notice tone="warn">Aguardando o campeão da Libertadores{libFinal && !libFinal.played ? ` (final em ${fmtDate(libFinal.kickoff)})` : ' (final em novembro)'}. O Dérbi das Américas é em {fmtDate(intercontinentalDay(L.season))}.</Notice>}
+        {sides && <div className="small muted">Já no Catar: {clubById(sides.concacaf).name} (Concacaf), {clubById(sides.challenger).name} (Challenger) e {clubById(sides.uefa).name} (Europa).</div>}
+        <div className="list">{itc.map((f) => <div key={f.id}><div className="tiny muted">{f.stage} • {VENUES[f.venue!].stadium}</div><KoGame f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
+        {itc.some((f) => !f.played && (f.home === my || f.away === my)) && docsTip('Catar')}
+      </Card>
+
+      <Card title={`${MUNDIAL.emoji} ${MUNDIAL.full} ${year}`} aside={<SimTag>sede e datas simuladas</SimTag>}>
+        <p className="tiny dim">De 4 em 4 anos, 32 clubes: 12 da Europa, 6 da América do Sul, 4 da Concacaf, 4 da África, 4 da Ásia, 1 da Oceania e 1 do país-sede. Grupos de 4 e mata-mata em jogo único. A FIFA ainda não confirmou sede e datas de {year}: o jogo usa os {MUNDIAL.host} (Nova York, Miami e Orlando), de {fmtDate(mundialStart(year))} a {fmtDate(mundialStart(year) + 28 * DAY)}.</p>
+        {mineIn ? <Notice tone={provisional ? 'warn' : 'good'}>🌐 {provisional ? `Por enquanto, seu ${clubById(my).name} entra pelo ranking. Cada jogo da Libertadores conta.` : `Seu ${clubById(my).name} está no Mundial${myRun && L.mundial ? ` • ${myRun}` : ''}!`}</Notice> : <Notice tone="warn">Vagas da América do Sul: os 4 campeões da Libertadores de {year - 4} a {year - 1} e os 2 melhores do ranking da Conmebol (no máximo 2 por país).</Notice>}
+        {mineIn && docsTip('Estados Unidos')}
+        {!L.mundial && (
+          <>
+            <div className="bold small" style={{ marginTop: 8 }}>Classificados até agora (Conmebol)</div>
+            <div className="list">
+              {entries.map((e) => <div key={e.clubId} className="list-item small"><Crest clubId={e.clubId} size={22} /><span className="grow">{clubById(e.clubId).name}</span><span className="tiny muted">{e.reason}{e.reason.startsWith('Ranking') ? ' (por enquanto)' : ''}</span></div>)}
+              {pendingLib.map((y) => <div key={y} className="list-item small muted"><span className="grow">❔ Campeão da Libertadores {y}</span><span className="tiny">a definir</span></div>)}
+            </div>
+            <div className="bold small" style={{ marginTop: 8 }}>Ranking da Conmebol ({year - 4}–{year - 1})</div>
+            <div className="list">{ranking.map(([c, p], i) => <div key={c} className="list-item small" style={c === my ? { outline: '1px solid var(--accent)' } : undefined}><span className="muted">{i + 1}º</span><Crest clubId={c} size={20} /><span className="grow">{clubById(c).name}</span><b>{p} pts</b></div>)}</div>
+          </>
+        )}
+      </Card>
+
+      {L.mundial && [...MUNDIAL_GROUPS].sort((a, b) => Number(L.mundial!.groups[b].includes(my)) - Number(L.mundial!.groups[a].includes(my))).map((gl) => (
+        <Card key={gl} title={`Mundial • Grupo ${gl}`}>
+          <StandingsTable rows={standings(L, 'mundial', gl)} me={my} zone={(i) => (i < 2 ? 'var(--good)' : undefined)} />
+          <div className="list">{cwc.filter((f) => f.group === gl && !f.stage).map((f) => <div key={f.id}><div className="tiny muted">{venueOf(f).stadium}</div><KoGame f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
+        </Card>
+      ))}
+      {L.mundial && ['Oitavas', 'Quartas de final', 'Semifinal', 'Final'].map((st) => {
+        const list = cwc.filter((f) => f.stage === st);
+        return (
+          <Card key={st} title={`Mundial • ${st}`} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
+            {list.length === 0 && <span className="small muted">Definido ao fim da fase anterior.</span>}
+            <div className="list">{list.map((f) => <KoGame key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
+          </Card>
+        );
+      })}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
 function Cup() {
   const g = useGame((s) => s.game)!;
   const [detail, setDetail] = useState<string | null>(null);
@@ -344,7 +416,7 @@ function History() {
           {L.history.map((h) => (
             <div key={h.season} className="list-item">
               <b>{h.season}</b>
-              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}{h.libertadores ? ` • Libertadores: ${clubById(h.libertadores).name}` : ''}{h.sulamericana ? ` • Sul-Americana: ${clubById(h.sulamericana).name}` : ''}{h.myContinental ? <><br /><span className="tiny muted">Seu time: {h.myContinental}</span></> : null}</div>
+              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}{h.libertadores ? ` • Libertadores: ${clubById(h.libertadores).name}` : ''}{h.sulamericana ? ` • Sul-Americana: ${clubById(h.sulamericana).name}` : ''}{h.intercontinental ? ` • Intercontinental: ${clubById(h.intercontinental).name}` : ''}{h.mundial ? ` • Mundial: ${clubById(h.mundial).name}` : ''}{h.myContinental ? <><br /><span className="tiny muted">Seu time: {h.myContinental}</span></> : null}</div>
               <div className="right small">Seu time: <b>{h.myClubPos}º</b> ({h.myClubPts} pts)<br /><span className="tiny muted">{h.attended} jogo(s) no estádio</span></div>
             </div>
           ))}
@@ -392,7 +464,7 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
               <span style={{ fontSize: 24 }}>🎟️</span>
               <div className="grow">
                 <div className="bold small">{clubById(f.home).name} x {clubById(f.away).name}</div>
-                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {clubById(f.home).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
+                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {venueOf(f).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
               </div>
               <span className="small gold">{brl(t.price)}</span>
             </div>
@@ -409,8 +481,8 @@ function Tickets({ initialFixture }: { initialFixture?: string }) {
               <div key={f.id} className="list-item">
                 <Crest clubId={f.home === my ? f.away : f.home} size={30} />
                 <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="small bold ellipsis">{clubById(f.home).short} x {clubById(f.away).short} • {clubById(f.home).stadium}</div>
-                  <div className="tiny muted">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(clubById(f.home).cityId).name}</div>
+                  <div className="small bold ellipsis">{clubById(f.home).short} x {clubById(f.away).short} • {venueOf(f).stadium}</div>
+                  <div className="tiny muted">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {cityById(venueOf(f).cityId).name}</div>
                 </div>
                 {soon && <button className="btn sm" onClick={() => setBarFor(f.id)}>🍻 Bar</button>}
                 {has ? <span className="chip good">comprado</span> : <button className="btn sm primary" disabled={!open} onClick={() => setBuying(f.id)}>{open ? (presaleDays(g, f) && g.now < f.kickoff - 20 * DAY ? 'Pré-venda' : 'Comprar') : `abre ${fmtDate(salesOpenAt(g, f))}`}</button>}
@@ -451,7 +523,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
   const { go } = useNav();
   const f = g.league.fixtures.find((x) => x.id === fixtureId)!;
   const sectors = sectorsFor(g, f);
-  const layout = useMemo(() => stadiumLayout(f.home), [f.home]);
+  const layout = useMemo(() => stadiumLayout(f.venue ?? f.home), [f.home, f.venue]);
   const avail = useMemo(() => Object.fromEntries(layout.blocks.map((b) => [b.id, blockAvailability(g, f, b)])), [layout, g.tickets, f]);
   const states = useMemo(() => Object.fromEntries(layout.blocks.map((b) => [b.id, { allowed: blockAllowed(g, f, b), soldOut: avail[b.id].soldOut, free: avail[b.id].free, total: avail[b.id].total }])), [layout, avail]);
   const [blockId, setBlockId] = useState<string | null>(null);
@@ -459,7 +531,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
   const [qty, setQty] = useState(1);
   const [seats, setSeats] = useState<string[]>([]);
   const [companions, setCompanions] = useState<string[]>([]);
-  const city = cityById(clubById(f.home).cityId);
+  const city = cityById(venueOf(f).cityId);
   const [urban, setUrban] = useState<UrbanMode>(city.metro ? 'metro' : 'uber');
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
   const price = block ? blockPrice(g, f, block) : 0;
@@ -491,7 +563,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
         <div className="small muted">{fmtWeekdayDate(f.kickoff)}<br />{fmtTime(f.kickoff)}</div>
         <div><Crest clubId={f.away} size={44} /><div className="small bold">{clubById(f.away).short}</div></div>
       </div>
-      <p className="center small muted" style={{ marginTop: 0 }}>{clubById(f.home).stadium} • {city.name}</p>
+      <p className="center small muted" style={{ marginTop: 0 }}>{venueOf(f).stadium} • {city.name}</p>
       <div className="stack">
         <div className="field"><label>1. Escolha o setor no mapa</label>
           <div className="tiny muted" style={{ marginBottom: 6 }}>{away ? 'Jogo fora de casa: só o setor visitante (verde) e as cadeiras estão liberados para você.' : 'Toque num setor colorido. Setores escuros com ✕ estão esgotados.'}</div>
@@ -505,7 +577,7 @@ function BuyTicketModal({ fixtureId, onClose }: { fixtureId: string; onClose: ()
             <span><i style={{ background: '#3a2a2e' }} />Esgotado</span>
             <span><i style={{ background: SECTOR_COLORS[away ? 'arquibancada' : 'visitante'], opacity: 0.25 }} />{away ? 'Torcida da casa' : 'Torcida visitante'}</span>
           </div>
-          <div className="tiny muted stadium-note">🏟️ {clubById(f.home).stadium} • capacidade {clubById(f.home).capacity.toLocaleString('pt-BR')}{layout.def.note ? ` • ${layout.def.note}` : ''}{layout.def.aprox ? ' • Desenho aproximado.' : ''}</div>
+          <div className="tiny muted stadium-note">🏟️ {venueOf(f).stadium} • capacidade {venueOf(f).capacity.toLocaleString('pt-BR')}{layout.def.note ? ` • ${layout.def.note}` : ''}{layout.def.aprox ? ' • Desenho aproximado.' : ''}</div>
           {!anyOpen && <Notice tone="bad">Ingressos esgotados para esta partida. 😢</Notice>}
         </div>
 

@@ -2,6 +2,7 @@
 // desconto no ingresso dos jogos em casa, pré-venda, desconto na loja e nas
 // viagens para jogos do time, pontos por mensalidade e check-in no estádio,
 // e recompensas resgatáveis no clube. Planos e valores são simulados.
+import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { charge, type PayMethod } from './finance';
@@ -111,7 +112,7 @@ export function stayOff(s: GameState, cityId: string, checkIn: number, checkOut:
   const p = activePlan(s);
   if (!p || !p.travelOff) return 0;
   const my = s.character.clubId;
-  const hit = s.league.fixtures.some((f) => !f.played && (f.home === my || f.away === my) && cityById(clubById(f.home).cityId).id === cityId && f.kickoff >= checkIn - DAY && f.kickoff <= checkOut + DAY);
+  const hit = s.league.fixtures.some((f) => !f.played && (f.home === my || f.away === my) && cityById(venueOf(f).cityId).id === cityId && f.kickoff >= checkIn - DAY && f.kickoff <= checkOut + DAY);
   return hit ? p.travelOff : 0;
 }
 

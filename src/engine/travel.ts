@@ -1,6 +1,7 @@
 // Motor de viagens. As COMPANHIAS são reais, mas horários, preços, rotas,
 // assentos e incidentes são GERADOS PELO SIMULADOR de forma determinística.
 
+import { venueOf } from './world';
 import { AIRLINES, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../data/companies';
 import { cityById, crossesBorder, roadKm, haversineKm } from '../data/cities';
 import { clubById } from '../data/clubs';
@@ -51,7 +52,7 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
     // um aeroporto doméstico da mesma companhia (com conexão); fora, só destinos da rota
     const serves = (code: string, c: typeof from) => intl
       ? (c.country === 'Brasil' ? domestic(code) || !!al.intl?.gateways.includes(code) : !!al.intl?.dest.includes(code))
-      : c.country === 'Brasil' && domestic(code);
+      : c.country === 'Brasil' ? domestic(code) : !!al.local?.includes(code);
     const origins = from.airports.filter((a) => serves(a.code, from));
     const dests = to.airports.filter((a) => serves(a.code, to) && !origins.every((o) => o.code === a.code));
     if (!origins.length || !dests.length) continue;
@@ -71,7 +72,8 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
       const depMin = r5(rng.int(5 * 60 + 30, 22 * 60));
       const depart = day + depMin * MIN;
       const legs: Leg[] = [];
-      let price = (170 + dist * 0.42) * al.priceMult * (0.85 + rng.next() * 0.4);
+      // longa distância: o preço por km cai depois de 4.000 km
+      let price = (170 + Math.min(dist, 4000) * 0.42 + Math.max(0, dist - 4000) * 0.16) * al.priceMult * (0.85 + rng.next() * 0.4);
       if (needsConnection && hub) {
         const hubCity = hub;
         const leg1 = r5(dist * 0.55 / 12.5 + 45);
@@ -227,7 +229,7 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
 export function caravansFor(s: GameState, f: Fixture): TransportOption[] {
   const myClub = s.character.clubId;
   const home = s.character.homeCityId;
-  const stadiumCity = clubById(f.home).cityId;
+  const stadiumCity = venueOf(f).cityId;
   if (f.home === myClub && stadiumCity === home) return [];
   if (f.home !== myClub && f.away !== myClub) return [];
   const km = roadKm(home, stadiumCity);
@@ -247,7 +249,7 @@ export function caravansFor(s: GameState, f: Fixture): TransportOption[] {
     fromCity: home,
     toCity: stadiumCity,
     fromTerminal: i === 0 ? 'Ponto de encontro: sede da torcida' : 'Ponto de encontro: praça central',
-    toTerminal: `${club.stadium === clubById(f.home).stadium ? club.stadium : clubById(f.home).stadium}`,
+    toTerminal: `${club.stadium === venueOf(f).stadium ? club.stadium : venueOf(f).stadium}`,
     depart: depart - i * HOUR,
     arrive: depart - i * HOUR + dur * MIN,
     legs: [
@@ -311,7 +313,7 @@ export function matchesAffectedBy(s: GameState, opt: TransportOption) {
     if (t.status !== 'valido') continue;
     const f = s.league.fixtures.find((x) => x.id === t.fixtureId);
     if (!f) continue;
-    if (clubById(f.home).cityId !== opt.toCity) continue;
+    if (venueOf(f).cityId !== opt.toCity) continue;
     if (opt.depart > f.kickoff || f.kickoff - opt.arrive > 3 * DAY) continue;
     res.push({ fixture: f, check: checkArrival(opt.arrive, opt.transferMin, f, t.urbanMode) });
   }

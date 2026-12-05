@@ -1,6 +1,7 @@
 // Núcleo da simulação: avança o relógio em passos de 15 minutos e
 // interliga vida pessoal, trabalho, viagens, partidas e finanças.
 
+import { venueOf } from './world';
 import { cityById } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { housingById } from '../data/lifestyle';
@@ -244,8 +245,8 @@ function abroadOnArrive(s: GameState, b: TravelBooking) {
   s.counters['viagens-intl'] = (s.counters['viagens-intl'] ?? 0) + 1;
   unlock(s, 'primeira-internacional');
   if (countries.size >= 3) unlock(s, 'tres-paises');
-  if (countries.size >= 6) unlock(s, 'sul-americano');
-  const doc = o.mode === 'aviao' || o.mode === 'onibus' || o.mode === 'carro' ? docCheck(s, s.now) : null;
+  if ([...countries].filter((c) => !countryOf(c).passportOnly).length >= 6) unlock(s, 'sul-americano');
+  const doc = o.mode === 'aviao' || o.mode === 'onibus' || o.mode === 'carro' ? docCheck(s, s.now, to.country) : null;
   notify(s, `Imigração: bem-vindo a ${to.country} ${countryOf(to.country).flag}`, `${doc?.doc ?? 'Documento'} conferido${wasNew ? ' e carimbo novo no passaporte mental' : ''}. ${countryOf(to.country).tip}`, 'viagem');
   altitudeOnArrive(s, to.id);
 }
@@ -312,7 +313,7 @@ function lastArrivalInto(s: GameState, cityId: string, before: number) {
 function onKickoff(s: GameState, f: Fixture) {
   const my = s.character.clubId;
   f.live = buildLive(s, f);
-  const stadiumCity = clubById(f.home).cityId;
+  const stadiumCity = venueOf(f).cityId;
   const ticket = s.tickets.find((t) => t.fixtureId === f.id && t.status === 'valido');
   const entry: MatchLogEntry = { fixtureId: f.id, how: 'perdeu', t: s.now };
   const st = statusAt(s, s.now - 1);
@@ -328,14 +329,14 @@ function onKickoff(s: GameState, f: Fixture) {
         entry.how = st.status === 'trabalho' ? 'radio' : 'perdeu';
         notify(s, 'Não deu tempo! 😭', `Você chegaria ao estádio ${lateMin} min depois do início. Ingresso perdido.`, 'perigo');
       } else {
-        if (ticket.urbanMode !== 'a-pe' && !chargeAny(s, urban.price, 'transporte', `${ticket.urbanMode === 'uber' ? 'Uber' : ticket.urbanMode === 'taxi' ? 'Táxi' : 'Transporte'} até o ${clubById(f.home).stadium}`)) {
+        if (ticket.urbanMode !== 'a-pe' && !chargeAny(s, urban.price, 'transporte', `${ticket.urbanMode === 'uber' ? 'Uber' : ticket.urbanMode === 'taxi' ? 'Táxi' : 'Transporte'} até o ${venueOf(f).stadium}`)) {
           ticket.urbanMode = 'a-pe';
         }
         ticket.status = 'usado';
         entry.how = 'estadio';
         entry.late = lateMin > 0;
-        s.activity = { kind: 'estadio', label: `No ${clubById(f.home).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
-        notify(s, lateMin > 0 ? `Chegou atrasado (${lateMin} min) 🏃` : 'Bola rolando! 🏟️', `Você está no ${clubById(f.home).stadium} para ${clubById(f.home).name} x ${clubById(f.away).name}.`, 'jogo');
+        s.activity = { kind: 'estadio', label: `No ${venueOf(f).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
+        notify(s, lateMin > 0 ? `Chegou atrasado (${lateMin} min) 🏃` : 'Bola rolando! 🏟️', `Você está no ${venueOf(f).stadium} para ${clubById(f.home).name} x ${clubById(f.away).name}.`, 'jogo');
       }
     } else {
       ticket.status = 'perdido';
@@ -377,18 +378,19 @@ function onFullTime(s: GameState, f: Fixture) {
   fan.passion = clamp(fan.passion);
   if (how === 'estadio') {
     const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
-    const away = f.home !== my;
+    const away = f.home !== my && !f.venue;
     fan.gamesAttended += 1;
     if (away) fan.awayGames += 1;
     if (classic) fan.classicsAttended += 1;
     if (final) fan.finalsAttended += 1;
-    const stadium = clubById(f.home).stadium;
+    const stadium = venueOf(f).stadium;
     const newStadium = !fan.stadiums.includes(stadium);
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
     voyageOnStadium(s, f, result);
-    if (cityById(clubById(f.home).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
+    if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
+    if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'jogo-fifa');
     memoriesOnStadiumGame(s, f, result, newStadium);
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
@@ -425,12 +427,13 @@ function onFullTime(s: GameState, f: Fixture) {
     : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
-  addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${clubById(f.home).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
+  addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título do ${compName(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
     if (f.comp === 'estadual') unlock(s, 'campeao-estadual');
     if (f.comp === 'libertadores') unlock(s, 'campeao-libertadores');
     if (f.comp === 'sulamericana') unlock(s, 'campeao-sulamericana');
+    if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'campeao-mundial');
     n.happiness = clamp(n.happiness + 10);
   }
   if (L.boardApproval[my] < 30 && maybeCoachChange(s, my)) {
@@ -530,7 +533,7 @@ function daily(s: GameState) {
   }
   // lembrete do próximo jogo
   const next = L.fixtures.find((f) => !f.played && (f.home === s.character.clubId || f.away === s.character.clubId) && f.kickoff >= today + DAY && f.kickoff < today + 2 * DAY);
-  if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${clubById(next.home).stadium}.`, 'jogo');
+  if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${venueOf(next).stadium}.`, 'jogo');
   checkMatchConflicts(s);
   rollDailyEvent(s);
   if (s.needs.health < 20 && !s.counters['saude-' + dayKey(s.now)]) {

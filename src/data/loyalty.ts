@@ -40,6 +40,8 @@ export const LOYALTY_PROGRAMS: LoyaltyProgram[] = [
   { id: 'aerolineas-plus', name: 'Aerolíneas Plus', airlines: ['aerolineas'], unit: 'milhas', color: '#2b6cb0', earnPerReal: 1.5, value: 0.025, tiers: [T('Plus', 0, 0), T('Oro', 8, 0.25, false, true), T('Platino', 16, 0.5, true, true, false, 0.1), T('Diamante', 30, 1, true, true, true, 0.25)] },
   { id: 'lifemiles', name: 'LifeMiles', airlines: ['avianca'], unit: 'milhas', color: '#d81f26', earnPerReal: 1.5, value: 0.025, tiers: [T('Red', 0, 0), T('Silver', 8, 0.25, false, true), T('Gold', 16, 0.5, true, true, false, 0.1), T('Diamond', 30, 1, true, true, true, 0.25)] },
   { id: 'sky-club', name: 'SKY Club', airlines: ['sky'], unit: 'pontos', color: '#5b2d8e', earnPerReal: 1.5, value: 0.024, tiers: [T('Club', 0, 0), T('Plata', 8, 0.25, false, true), T('Oro', 16, 0.5, true, true, false, 0.1), T('Black', 30, 1, true, true, true, 0.25)] },
+  { id: 'privilege-club', name: 'Privilege Club', airlines: ['qatar'], unit: 'pontos', color: '#5c0632', earnPerReal: 1.2, value: 0.03, tiers: [T('Burgundy', 0, 0), T('Silver', 8, 0.25, false, true), T('Gold', 16, 0.5, true, true, false, 0.1), T('Platinum', 30, 1, true, true, true, 0.25)] },
+  { id: 'aadvantage', name: 'AAdvantage', airlines: ['american'], unit: 'milhas', color: '#0078d2', earnPerReal: 1.2, value: 0.028, tiers: [T('Member', 0, 0), T('Gold', 8, 0.25, false, true), T('Platinum', 16, 0.5, true, true, false, 0.1), T('Executive Platinum', 30, 1, true, true, true, 0.25)] },
 ];
 
 export const programById = (id: string) => LOYALTY_PROGRAMS.find((p) => p.id === id);
