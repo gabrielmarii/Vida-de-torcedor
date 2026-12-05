@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Briefcase, GraduationCap, Store } from 'lucide-react';
+import { Briefcase, GraduationCap, Store, TrendingUp, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { BUSINESSES, COURSES, EDU_NAMES, jobDef } from '../../data/jobs';
 import { WEEKDAYS_SHORT, DAY, dayKey, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { INTERVIEW, askRaise, eduOk, finishInterview, hourlyRate, openBusiness, quitJob, requestDayOff, requestVacation, scheduleOvertime, sellBusiness, shiftHours } from '../../engine/work';
+import { INTERVIEW, askPromotion, askRaise, careerInfo, eduOk, finishInterview, fmtHours, hourlyRate, matchClashes, openBusiness, quitJob, requestDayOff, requestVacation, scheduleOvertime, sellBusiness, severance, shiftHours, vacationLeft } from '../../engine/work';
 import { dropCourse, enroll, study, workOnBusiness } from '../../engine/actions';
 import { Bar, Card, Empty, Meter, Modal, Stat, Tabs } from '../components/ui';
 
@@ -33,6 +33,7 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
   const j = g.job;
   const [day, setDay] = useState(dayKey(g.now + DAY));
   const [hours, setHours] = useState(2);
+  const [bank, setBank] = useState(false);
   const [vacDays, setVacDays] = useState(10);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const dayTs = Date.parse(day + 'T12:00:00Z');
@@ -49,10 +50,11 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
   return (
     <div className="stack">
       <Card title={j.title} icon={<Briefcase size={20} />} aside={j.company}>
-        <div className="grid g3">
+        <div className="grid g4">
           <Stat label="Salário" value={brl(j.salary)} tone="gold" sub={`${brl(hourlyRate(j), true)}/h`} />
           <Stat label="Horário" value={`${j.start}h–${j.end}h`} sub={j.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} />
           <Stat label="A receber" value={brl(g.finance.pendingSalary)} sub="pago todo dia 5" />
+          <Stat label="Banco de horas" value={fmtHours(j.hourBank ?? 0)} sub={`folga paga a cada ${shiftHours(j)}h`} />
         </div>
         <div className="grid g2 collapse mt">
           <Meter label="Desempenho" value={j.performance} />
@@ -61,8 +63,12 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
             <Bar value={j.absences.length} max={3} tone="inverse" thin />
           </div>
         </div>
-        <p className="tiny dim">Setor: {def.sector} • {shiftHours(j)}h por dia • desde {fmtDate(j.hiredAt)}{def.remote ? ' • permite trabalho remoto' : ''}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. 3 faltas em 30 dias = demissão.</p>
+        <p className="tiny dim">Setor: {def.sector} • {shiftHours(j)}h por dia • desde {fmtDate(j.hiredAt)}{def.remote ? ' • permite trabalho remoto' : ''}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. </p>
+        <p className="tiny dim">Regras: falta sem atestado desconta o dia e o DSR; 2 faltas em 30 dias = advertência, 3 = justa causa. Consulta marcada no horário vira atestado. Feriados, férias e folgas do banco de horas são pagos. 13º em 30/11 e 20/12. Rescisão se demitido sem justa causa hoje: {brl(severance(j, g.now).total)}.</p>
       </Card>
+
+      <Career />
+      <Clashes />
 
       <Card title="Ações">
         <div className="stack">
@@ -70,15 +76,21 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
             <div className="field"><label>Dia</label><input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>
             <div className="field"><label>Horas extras</label><select className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{h}h</option>)}</select></div>
           </div>
+          <div className="row wrap small">
+            <span className="muted">Hora extra vira:</span>
+            <button className={`btn sm ${!bank ? 'primary' : ''}`} onClick={() => setBank(false)}>💵 Dinheiro (+50%)</button>
+            <button className={`btn sm ${bank ? 'primary' : ''}`} onClick={() => setBank(true)}>🏦 Banco de horas</button>
+          </div>
           <div className="row wrap">
             <button className="btn" onClick={() => run((s) => requestDayOff(s, dayTs))}>🙏 Pedir folga no dia</button>
-            <button className="btn" onClick={() => run((s) => scheduleOvertime(s, dayTs, hours))}>⏱️ Agendar hora extra</button>
+            <button className="btn" onClick={() => run((s) => scheduleOvertime(s, dayTs, hours, bank))}>⏱️ Agendar hora extra</button>
             <button className="btn" onClick={() => run((s) => askRaise(s))}>💸 Pedir aumento</button>
           </div>
           <hr className="sep" />
           <div className="row wrap">
             <select className="input" style={{ width: 'auto' }} value={vacDays} onChange={(e) => setVacDays(Number(e.target.value))}>{[5, 10, 15, 20, 30].map((d) => <option key={d} value={d}>{d} dias</option>)}</select>
             <button className="btn" onClick={() => run((s) => requestVacation(s, dayTs, vacDays))}>🏖️ Pedir férias a partir do dia</button>
+            <span className="tiny muted">{vacationLeft(g)} dias disponíveis • 1/3 extra pago na aprovação</span>
             {j.vacation && <span className="chip good">Férias: {j.vacation.from.split('-').reverse().join('/')} a {j.vacation.to.split('-').reverse().join('/')}</span>}
           </div>
           {j.dayOffs.length > 0 && <div className="small muted">Folgas aprovadas: {j.dayOffs.slice(-6).map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}</div>}
@@ -91,6 +103,59 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
       </Card>
       {g.jobHistory.length > 0 && <Card title="Histórico profissional"><JobHistory /></Card>}
     </div>
+  );
+}
+
+function Career() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const c = careerInfo(g);
+  if (!c) {
+    return (
+      <Card title="Plano de carreira" icon={<TrendingUp size={20} />}>
+        <p className="small muted">Seu cargo é o topo desta trilha. Para crescer, estude e procure vagas melhores na aba Vagas.</p>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Plano de carreira" icon={<TrendingUp size={20} />} aside={c.ready ? 'pronto para promoção' : 'em evolução'}>
+      <div className="small">Próximo cargo: <b>{c.next.title}</b> <span className="muted">• a partir de {brl(Math.max(Math.round(g.job!.salary * 1.2 / 10) * 10, c.next.salary))}</span></div>
+      <div className="list mt">
+        {c.checks.map((x) => (
+          <div key={x.label} className="list-item small"><span>{x.ok ? '✅' : '⬜'}</span><span className="grow">{x.label}</span><span className={x.ok ? 'good' : 'muted'}>{x.detail}</span></div>
+        ))}
+      </div>
+      {c.ladder.length > 1 && <div className="tiny muted mt">Trilha: {[g.job!.title, ...c.ladder.map((l) => l.title)].join(' → ')}</div>}
+      <div className="row wrap mt">
+        <button className="btn primary" disabled={!c.canAsk} onClick={() => run((s) => askPromotion(s))}>🎯 Pedir promoção</button>
+        <span className="tiny muted">{!c.canAsk ? `Nova conversa em ${c.askIn} dia(s).` : c.ready ? `Chance estimada: ${Math.round(c.chance * 100)}%. Também pode vir sozinha.` : 'Cumpra todos os requisitos para pedir.'}</span>
+      </div>
+    </Card>
+  );
+}
+
+function Clashes() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const list = matchClashes(g, 21).slice(0, 6);
+  return (
+    <Card title="Jogos x expediente" icon={<Trophy size={20} />} aside="próximas 3 semanas">
+      {list.length === 0 && <Empty>Nenhum jogo do seu time bate com o expediente nas próximas 3 semanas.</Empty>}
+      <div className="list">
+        {list.map((c) => (
+          <div key={c.fixture.id} className="list-item">
+            <div className="grow">
+              <div className="bold small">{c.label}</div>
+              <div className="tiny muted">Expediente de {WEEKDAYS_SHORT[new Date(c.shiftDay).getUTCDay()]} {fmtDate(c.shiftDay)} {c.hasTicket ? '• 🎟️ você tem ingresso' : ''}</div>
+            </div>
+            {c.off ? <span className="chip good">{c.off === 'ferias' ? 'De férias' : 'Folga aprovada'}</span> : (
+              <button className="btn sm primary" onClick={() => run((s) => requestDayOff(s, c.shiftDay + 12 * 3600_000))}>{c.bankEnough ? '🏦 Folga (banco)' : '🙏 Pedir folga'}</button>
+            )}
+          </div>
+        ))}
+      </div>
+      {list.length > 0 && <p className="tiny dim">Com horas no banco a folga é garantida e paga. Sem banco, depende do desempenho e o dia é descontado.</p>}
+    </Card>
   );
 }
 
@@ -119,7 +184,7 @@ function Offers() {
           return (
             <div key={o.id} className="list-item">
               <div className="grow">
-                <div className="bold small">{def.title} <span className="muted">• {o.company}</span></div>
+                <div className="bold small">{def.title} <span className="muted">• {o.company}</span>{g.job && <span className={`chip tiny ${o.salary > g.job.salary ? 'good' : 'bad'}`} style={{ marginLeft: 6 }}>{o.salary >= g.job.salary ? '+' : ''}{Math.round((o.salary / g.job.salary - 1) * 100)}% vs atual</span>}</div>
                 <div className="tiny muted">{brl(o.salary)}/mês • {def.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} • {def.start}h–{def.end}h • exige {EDU_NAMES[def.education]} • expira {fmtDate(o.expires)}</div>
                 {def.days.includes(0) || def.days.includes(6) ? <div className="tiny warn">Trabalha no fim de semana: pode conflitar com jogos.</div> : null}
               </div>

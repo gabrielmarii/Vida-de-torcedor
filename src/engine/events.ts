@@ -290,7 +290,7 @@ export function checkMatchConflicts(s: GameState) {
       body: `${label} em ${fmtDateTime(f.kickoff)} coincide com seu expediente. O que você vai fazer?`,
       options: [
         { label: 'Trabalhar normalmente', action: 'conflito:trabalhar', hint: 'Revende o ingresso por 50%' },
-        { label: 'Negociar folga com o chefe', action: 'conflito:folga', hint: 'Depende do seu desempenho' },
+        { label: 'Negociar folga com o chefe', action: 'conflito:folga', hint: 'Banco de horas garante; sem ele, depende do desempenho' },
         { label: 'Faltar ao trabalho', action: 'conflito:faltar', hint: 'Falta e queda de desempenho' },
       ],
       data: { fixtureId: f.id, day: f.kickoff },

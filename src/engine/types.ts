@@ -148,9 +148,14 @@ export interface Job {
   lastRaiseAsk: number;
   dayOffs: string[]; // dayKeys de folgas aprovadas
   vacation?: { from: string; to: string };
-  overtime: { day: string; hours: number }[];
+  overtime: { day: string; hours: number; bank?: boolean }[];
   workedToday: number;
   absentToday: number;
+  /** Horas acumuladas no banco de horas (saves antigos: ausente = 0). */
+  hourBank?: number;
+  /** Folgas compensadas pelo banco de horas (pagas). */
+  paidOffs?: string[];
+  lastPromoAsk?: number;
 }
 
 export interface JobOffer {

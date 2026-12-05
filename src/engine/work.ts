@@ -1,11 +1,14 @@
-import { BUSINESSES, COMPANIES, EDU_ORDER, JOBS, jobDef } from '../data/jobs';
+import { BUSINESSES, COMPANIES, EDU_NAMES, EDU_ORDER, JOBS, jobDef } from '../data/jobs';
 import { charge, earn } from './finance';
-import { DAY, HOUR, dayKey, fmtDate, holidayOn, startOfDay, weekday } from './time';
-import type { GameState, Job, JobDef } from './types';
+import { clubById } from '../data/clubs';
+import { DAY, HOUR, dateParts, dayKey, fmtDate, fmtDateTime, holidayOn, startOfDay, weekday } from './time';
+import type { Fixture, GameState, Job, JobDef } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 
 export const shiftHours = (j: Pick<Job, 'start' | 'end'>) => (j.end > j.start ? j.end - j.start : j.end + 24 - j.start);
 export const hourlyRate = (j: Job) => j.salary / (j.days.length * shiftHours(j) * 4.33);
+/** Valor de um dia de trabalho (usado em feriado, férias, folga compensada e descontos). */
+export const dayPay = (j: Job) => hourlyRate(j) * shiftHours(j);
 
 export function isOffDay(job: Job, day: number) {
   const k = dayKey(day);
@@ -44,13 +47,13 @@ export function overtimeWindow(s: GameState, day: number): [number, number] | nu
 }
 
 /** O expediente cobre o instante t? (inclui turno que vira a noite e hora extra) */
-export function workWindowAt(s: GameState, t: number): { window: [number, number]; overtime: boolean } | null {
+export function workWindowAt(s: GameState, t: number): { window: [number, number]; overtime: boolean; bank: boolean } | null {
   if (!s.job) return null;
   for (const d of [startOfDay(t) - DAY, startOfDay(t)]) {
     const w = shiftOn(s.job, d);
-    if (w && t >= w[0] && t < w[1]) return { window: w, overtime: false };
+    if (w && t >= w[0] && t < w[1]) return { window: w, overtime: false, bank: false };
     const o = overtimeWindow(s, d);
-    if (o && t >= o[0] && t < o[1]) return { window: o, overtime: true };
+    if (o && t >= o[0] && t < o[1]) return { window: o, overtime: true, bank: !!s.job.overtime.find((x) => x.day === dayKey(d))?.bank };
   }
   return null;
 }
@@ -139,6 +142,8 @@ export function hire(s: GameState, def: JobDef, company: string, salary: number)
 
 export function leaveJob(s: GameState, reason: string) {
   if (!s.job) return;
+  const bank = s.job.hourBank ?? 0;
+  if (bank >= 0.25) earn(s, Math.round(bank * hourlyRate(s.job) * 1.5 * 100) / 100, 'salario', `Banco de horas pago na saída (${fmtHours(bank)})`);
   s.jobHistory.unshift({ title: s.job.title, company: s.job.company, from: s.job.hiredAt, to: s.now, reason });
   s.job = null;
 }
@@ -149,13 +154,23 @@ export function quitJob(s: GameState) {
   notify(s, 'Você pediu demissão', 'Agora está desempregado. Procure vagas na aba Trabalho.', 'trabalho');
 }
 
-export function fire(s: GameState, reason: string) {
+/** Rescisão sem justa causa: aviso prévio (1 salário) + FGTS do período com multa de 40% (valores simplificados). */
+export function severance(j: Job, now: number) {
+  const months = Math.max(0, (now - j.hiredAt) / (30 * DAY));
+  const fgts = j.salary * 0.08 * months;
+  return { notice: j.salary, fgts: Math.round(fgts), fine: Math.round(fgts * 0.4), total: Math.round(j.salary + fgts * 1.4) };
+}
+
+export function fire(s: GameState, reason: string, justCause = true) {
   if (!s.job) return;
   const company = s.job.company;
+  const sev = justCause ? null : severance(s.job, s.now);
   leaveJob(s, reason);
+  if (sev && sev.total > 0) earn(s, sev.total, 'salario', `Rescisão — ${company}`);
   s.needs.happiness = clamp(s.needs.happiness - 20);
   s.needs.stress = clamp(s.needs.stress + 20);
-  notify(s, 'Você foi demitido 😞', `${company}: ${reason}. Sem salário, viagens e ingressos podem ficar comprometidos.`, 'perigo');
+  const extra = sev ? ` Rescisão sem justa causa: ${brl(sev.total)} (aviso prévio + FGTS e multa de 40%).` : ' Demissão por justa causa: sem aviso prévio nem multa do FGTS.';
+  notify(s, 'Você foi demitido 😞', `${company}: ${reason}.${extra}`, 'perigo');
 }
 
 export function askRaise(s: GameState) {
@@ -183,18 +198,25 @@ export function requestDayOff(s: GameState, day: number) {
   if (!shiftOn(j, day)) return { ok: true, msg: 'Você não trabalha nesse dia.' };
   const advance = Math.round((startOfDay(day) - startOfDay(s.now)) / DAY);
   if (advance < 0) return { ok: false, msg: 'Data no passado.' };
+  const need = shiftHours(j);
+  if ((j.hourBank ?? 0) >= need) {
+    j.hourBank = (j.hourBank ?? 0) - need;
+    j.dayOffs.push(k);
+    j.paidOffs = [...(j.paidOffs ?? []), k];
+    return { ok: true, msg: `Folga de ${fmtDate(day)} aprovada usando ${need}h do banco de horas (dia pago). Saldo: ${fmtHours(j.hourBank)}.` };
+  }
   const recent = j.dayOffs.filter((d) => d >= dayKey(s.now - 30 * DAY)).length;
   const r = R(s);
   const p = 0.3 + j.performance / 220 + Math.min(advance, 14) * 0.025 - recent * 0.12;
   if (r.chance(clamp(p, 0.05, 0.92))) {
     j.dayOffs.push(k);
-    return { ok: true, msg: `Folga aprovada para ${fmtDate(day)}!` };
+    return { ok: true, msg: `Folga aprovada para ${fmtDate(day)}! Sem banco de horas, o dia não é pago.` };
   }
   j.performance = clamp(j.performance - 1);
   return { ok: false, msg: `Seu chefe negou a folga de ${fmtDate(day)}.` };
 }
 
-export function scheduleOvertime(s: GameState, day: number, hours: number) {
+export function scheduleOvertime(s: GameState, day: number, hours: number, bank = false) {
   const j = s.job;
   if (!j) return { ok: false, msg: 'Você está desempregado.' };
   if (!jobDef(j.defId).overtime) return { ok: false, msg: 'Seu cargo não permite hora extra.' };
@@ -203,54 +225,215 @@ export function scheduleOvertime(s: GameState, day: number, hours: number) {
   if (shift[1] + hours * HOUR <= s.now) return { ok: false, msg: 'Horário já passou.' };
   const k = dayKey(day);
   j.overtime = j.overtime.filter((o) => o.day !== k);
-  j.overtime.push({ day: k, hours });
-  return { ok: true, msg: `Hora extra agendada: ${hours}h após o expediente de ${fmtDate(day)} (pagamento 50% maior).` };
+  j.overtime.push(bank ? { day: k, hours, bank } : { day: k, hours });
+  return { ok: true, msg: bank ? `Hora extra agendada: ${hours}h após o expediente de ${fmtDate(day)}, indo para o banco de horas.` : `Hora extra agendada: ${hours}h após o expediente de ${fmtDate(day)} (pagamento 50% maior).` };
 }
+
+/** Período aquisitivo: 30 dias por ano de empresa (o 1º período mantém a chave antiga dos saves). */
+export function vacationKey(j: Job, now: number) {
+  const period = Math.max(0, Math.floor((now - j.hiredAt) / (365 * DAY)));
+  return 'ferias-' + j.hiredAt + (period ? '-' + period : '');
+}
+export const vacationLeft = (s: GameState) => (s.job ? Math.max(0, 30 - (s.counters[vacationKey(s.job, s.now)] ?? 0)) : 0);
 
 export function requestVacation(s: GameState, from: number, days: number) {
   const j = s.job;
   if (!j) return { ok: false, msg: 'Você está desempregado.' };
   if (s.now - j.hiredAt < 180 * DAY) return { ok: false, msg: 'Férias liberadas após 6 meses de empresa.' };
-  if ((s.counters['ferias-' + j.hiredAt] ?? 0) >= 30) return { ok: false, msg: 'Você já usou os 30 dias de férias deste período.' };
+  const key = vacationKey(j, s.now);
+  const used = s.counters[key] ?? 0;
+  if (used + days > 30) return { ok: false, msg: used >= 30 ? 'Você já usou os 30 dias de férias deste período.' : `Restam só ${30 - used} dias de férias neste período.` };
   if (startOfDay(from) - startOfDay(s.now) < 7 * DAY) return { ok: false, msg: 'Peça férias com pelo menos 7 dias de antecedência.' };
+  if (j.vacation && j.vacation.to >= dayKey(s.now)) return { ok: false, msg: 'Você já tem férias marcadas. Aproveite essas primeiro.' };
   j.vacation = { from: dayKey(from), to: dayKey(from + (days - 1) * DAY) };
-  s.counters['ferias-' + j.hiredAt] = (s.counters['ferias-' + j.hiredAt] ?? 0) + days;
-  return { ok: true, msg: `Férias aprovadas de ${fmtDate(from)} a ${fmtDate(from + (days - 1) * DAY)}.` };
+  s.counters[key] = used + days;
+  const third = Math.round((j.salary / 30) * days / 3);
+  earn(s, third, 'salario', `1/3 de férias (${days} dias)`);
+  return { ok: true, msg: `Férias aprovadas de ${fmtDate(from)} a ${fmtDate(from + (days - 1) * DAY)}. Os dias são pagos e o 1/3 de férias (${brl(third)}) já caiu na conta.` };
 }
 
-/** Avaliação diária: faltas, demissão e promoção. */
+export const fmtHours = (h: number) => {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+};
+
+/** Falta justificada: consulta marcada no horário do expediente ou saúde muito baixa (atestado). */
+function justified(s: GameState, shift: [number, number]) {
+  if (s.needs.health < 35) return 'atestado médico (saúde debilitada)';
+  const c = s.commitments.find((x) => x.kind === 'consulta' && x.start < shift[1] && x.end > shift[0]);
+  return c ? `atestado da consulta (${c.title})` : null;
+}
+
+/** Avaliação diária: faltas, atrasos, dias pagos sem trabalho, 13º, demissão e promoção. */
 export function workDaily(s: GameState, yesterday: number) {
   const j = s.job;
   if (!j) return;
   const shift = shiftOn(j, yesterday);
+  const pay = dayPay(j);
   if (shift) {
-    if (j.absentToday >= 2) {
-      j.absences.push(yesterday);
-      j.performance = clamp(j.performance - 14);
-      notify(s, 'Falta no trabalho', `Você faltou ao expediente de ${fmtDate(yesterday)}. Desempenho caiu.`, 'trabalho');
+    const half = shiftHours(j) / 2;
+    if (j.absentToday >= 2 && j.workedToday < half) {
+      const why = justified(s, shift);
+      if (why) {
+        s.finance.pendingSalary += Math.max(0, pay - hourlyRate(j) * j.workedToday);
+        notify(s, 'Falta justificada', `Você não foi trabalhar em ${fmtDate(yesterday)}, mas apresentou ${why}. Dia abonado.`, 'trabalho');
+      } else {
+        j.absences.push(yesterday);
+        j.absences = j.absences.filter((t) => s.now - t < 30 * DAY);
+        j.performance = clamp(j.performance - 14);
+        // falta injustificada também desconta o descanso semanal remunerado (DSR)
+        const dsr = Math.min(s.finance.pendingSalary, pay);
+        s.finance.pendingSalary -= dsr;
+        const warn = j.absences.length === 2 ? ' ⚠️ Advertência: mais uma falta em 30 dias e você é demitido por justa causa.' : '';
+        notify(s, 'Falta no trabalho', `Você faltou ao expediente de ${fmtDate(yesterday)}. Desempenho caiu e ${brl(dsr)} de DSR será descontado.${warn}`, j.absences.length >= 2 ? 'perigo' : 'trabalho');
+      }
+    } else if (j.absentToday >= 0.5 && j.workedToday > 0) {
+      j.performance = clamp(j.performance - 3);
+      notify(s, 'Atraso no trabalho', `Você perdeu ${fmtHours(j.absentToday)} do expediente de ${fmtDate(yesterday)}. O chefe notou (desempenho −3).`, 'trabalho');
     } else if (j.workedToday > 0) {
       j.performance = clamp(j.performance + (s.needs.energy > 40 ? 0.6 : 0.2));
     }
+  } else if (j.days.includes(weekday(startOfDay(yesterday)))) {
+    // dia de escala sem expediente: feriado, férias e folga compensada são pagos
+    const off = isOffDay(j, yesterday);
+    const k = dayKey(yesterday);
+    if (off === 'feriado' || off === 'ferias' || (off === 'folga' && (j.paidOffs ?? []).includes(k))) s.finance.pendingSalary += pay;
   }
+  j.overtime = j.overtime.filter((o) => o.day >= dayKey(s.now - 7 * DAY));
   j.workedToday = 0;
   j.absentToday = 0;
   j.absences = j.absences.filter((t) => s.now - t < 30 * DAY);
+  thirteenth(s);
   if (j.absences.length >= 3) return fire(s, 'Excesso de faltas (3 em 30 dias)');
-  if (j.performance < 15) return fire(s, 'Desempenho abaixo do esperado');
-  const def = jobDef(j.defId);
-  const months = (s.now - j.hiredAt) / (30 * DAY);
-  if (def.promotesTo && months >= 6 && j.performance >= 85 && R(s).chance(0.02)) {
-    const next = jobDef(def.promotesTo);
-    j.defId = next.id;
-    j.title = next.title;
-    j.salary = Math.max(Math.round(j.salary * 1.2), next.salary);
-    j.days = next.days;
-    j.start = next.start;
-    j.end = next.end;
-    j.performance = 65;
-    s.needs.happiness = clamp(s.needs.happiness + 15);
-    notify(s, 'Promoção! 🎉', `Você foi promovido a ${next.title}. Novo salário: ${brl(j.salary)}. Atenção: o horário mudou.`, 'trabalho');
+  if (j.performance < 15) return fire(s, 'Desempenho abaixo do esperado', false);
+  const c = careerInfo(s);
+  if (c?.ready && R(s).chance(0.02)) promote(s);
+}
+
+/** 13º salário: 1ª parcela em 30/11, 2ª em 20/12, proporcional aos meses trabalhados no ano. */
+export function thirteenth(s: GameState) {
+  const j = s.job;
+  if (!j) return;
+  const { y, m, d } = dateParts(s.now);
+  if (!((m === 11 && d === 30) || (m === 12 && d === 20))) return;
+  const start = Math.max(j.hiredAt, Date.UTC(y, 0, 1));
+  const months = clamp(Math.round((s.now - start) / (30.4 * DAY)), 0, 12);
+  if (months < 1) return;
+  const total = Math.round((j.salary * months) / 12);
+  const k1 = `decimo-${y}-1`;
+  const k2 = `decimo-${y}-2`;
+  if (m === 11 && !s.counters[k1]) {
+    const v = Math.round(total / 2);
+    s.counters[k1] = v;
+    earn(s, v, 'salario', `13º salário — 1ª parcela (${months}/12)`);
+    notify(s, '13º salário! 🎁', `1ª parcela de ${brl(v)} na conta. A 2ª sai em 20/12.`, 'dinheiro');
+  } else if (m === 12 && !s.counters[k2]) {
+    const v = Math.max(0, total - (s.counters[k1] ?? 0));
+    s.counters[k2] = v || 1;
+    if (v > 0) {
+      earn(s, v, 'salario', `13º salário — ${s.counters[k1] ? '2ª parcela' : 'parcela única'} (${months}/12)`);
+      notify(s, '13º salário! 🎄', `${brl(v)} caiu na conta. Bom para as viagens de fim de ano.`, 'dinheiro');
+    }
   }
+}
+
+// ---------- Carreira ----------
+
+export interface CareerCheck { label: string; ok: boolean; detail: string }
+export interface CareerInfo { next: JobDef; checks: CareerCheck[]; ready: boolean; chance: number; ladder: JobDef[]; canAsk: boolean; askIn: number }
+
+const PROMO_MONTHS = 6;
+const PROMO_PERF = 80;
+const PROMO_COOLDOWN = 60 * DAY;
+
+/** Próximo degrau da carreira e o que falta para chegar lá. */
+export function careerInfo(s: GameState): CareerInfo | null {
+  const j = s.job;
+  if (!j) return null;
+  const def = jobDef(j.defId);
+  if (!def.promotesTo) return null;
+  const next = jobDef(def.promotesTo);
+  const ladder: JobDef[] = [];
+  for (let x: JobDef | undefined = next; x && ladder.length < 5; x = x.promotesTo ? jobDef(x.promotesTo) : undefined) ladder.push(x);
+  const months = (s.now - j.hiredAt) / (30 * DAY);
+  const checks: CareerCheck[] = [
+    { label: 'Tempo de casa', ok: months >= PROMO_MONTHS, detail: `${Math.floor(months)}/${PROMO_MONTHS} meses` },
+    { label: 'Desempenho', ok: j.performance >= PROMO_PERF, detail: `${Math.round(j.performance)}/${PROMO_PERF}` },
+    { label: 'Escolaridade', ok: eduOk(s, next), detail: `exige ${EDU_NAMES[next.education]}` },
+    { label: 'Faltas no mês', ok: j.absences.length === 0, detail: `${j.absences.length} falta(s) nos últimos 30 dias` },
+  ];
+  const ready = checks.every((c) => c.ok);
+  const askIn = Math.max(0, Math.ceil(((j.lastPromoAsk ?? 0) + PROMO_COOLDOWN - s.now) / DAY));
+  return { next, checks, ready, chance: ready ? clamp((j.performance - 50) / 50, 0.2, 0.9) : 0, ladder, canAsk: askIn === 0, askIn };
+}
+
+export function promote(s: GameState) {
+  const j = s.job;
+  if (!j) return;
+  const def = jobDef(j.defId);
+  if (!def.promotesTo) return;
+  const next = jobDef(def.promotesTo);
+  const oldHours = `${j.start}h–${j.end}h`;
+  s.jobHistory.unshift({ title: j.title, company: j.company, from: j.hiredAt, to: s.now, reason: `Promovido a ${next.title}` });
+  j.defId = next.id;
+  j.title = next.title;
+  j.salary = Math.max(Math.round((j.salary * 1.2) / 10) * 10, next.salary);
+  j.days = next.days;
+  j.start = next.start;
+  j.end = next.end;
+  j.performance = 65;
+  s.needs.happiness = clamp(s.needs.happiness + 15);
+  const changed = oldHours !== `${j.start}h–${j.end}h` ? ' Atenção: o horário mudou.' : '';
+  notify(s, 'Promoção! 🎉', `Você foi promovido a ${next.title}. Novo salário: ${brl(j.salary)}.${changed}`, 'trabalho');
+}
+
+export function askPromotion(s: GameState) {
+  const j = s.job;
+  const c = careerInfo(s);
+  if (!j || !c) return { ok: false, msg: 'Seu cargo atual não tem promoção prevista. Procure vagas melhores.' };
+  if (!c.canAsk) return { ok: false, msg: `Espere ${c.askIn} dia(s) para conversar de novo sobre promoção.` };
+  const miss = c.checks.filter((x) => !x.ok);
+  if (miss.length) return { ok: false, msg: `Ainda falta: ${miss.map((x) => `${x.label.toLowerCase()} (${x.detail})`).join(', ')}.` };
+  j.lastPromoAsk = s.now;
+  if (R(s).chance(c.chance)) {
+    promote(s);
+    return { ok: true, msg: `Promoção aprovada! Agora você é ${j.title}, com salário de ${brl(j.salary)}.` };
+  }
+  s.needs.stress = clamp(s.needs.stress + 5);
+  return { ok: false, msg: 'O chefe gostou da conversa, mas pediu para esperar a próxima avaliação (60 dias).' };
+}
+
+// ---------- Jogos x expediente ----------
+
+export interface MatchClash { fixture: Fixture; label: string; shiftDay: number; hasTicket: boolean; off: 'folga' | 'ferias' | null; bankEnough: boolean }
+
+/** Jogos do seu time nos próximos dias que batem com o expediente (inclui deslocamento). */
+export function matchClashes(s: GameState, days = 21): MatchClash[] {
+  const j = s.job;
+  if (!j) return [];
+  const my = s.character.clubId;
+  const res: MatchClash[] = [];
+  for (const f of s.league.fixtures) {
+    if (f.played || (f.home !== my && f.away !== my) || f.kickoff < s.now || f.kickoff - s.now > days * DAY) continue;
+    for (const d of [startOfDay(f.kickoff), startOfDay(f.kickoff) - DAY]) {
+      if (!j.days.includes(weekday(d))) continue;
+      const s0 = d + j.start * HOUR;
+      const s1 = s0 + shiftHours(j) * HOUR;
+      if (!(s0 < f.kickoff + 3 * HOUR && f.kickoff - 4 * HOUR < s1)) continue;
+      const off = isOffDay(j, d);
+      if (off === 'feriado') continue;
+      res.push({
+        fixture: f,
+        label: `${clubById(f.home).name} x ${clubById(f.away).name} • ${fmtDateTime(f.kickoff)}`,
+        shiftDay: d,
+        hasTicket: s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido'),
+        off: off === 'folga' || off === 'ferias' ? off : null,
+        bankEnough: (j.hourBank ?? 0) >= shiftHours(j),
+      });
+      break;
+    }
+  }
+  return res.sort((a, b) => a.fixture.kickoff - b.fixture.kickoff);
 }
 
 // ---------- Negócio próprio ----------
