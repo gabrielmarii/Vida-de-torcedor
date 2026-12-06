@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { ensureGarage } from '../engine/car';
 import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from '../engine/types';
 import { advance, finishActivity } from '../engine/sim';
@@ -197,6 +198,7 @@ export function loadGame(): GameState | null {
     ensureMoney(g);
     ensureIncome(g);
     ensureConversa(g);
+    ensureGarage(g);
     return g;
   } catch {
     return null;
