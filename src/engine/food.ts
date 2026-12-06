@@ -9,6 +9,7 @@ import {
   type FoodGroup, type FoodPlace, type FoodProduct, type FoodStore, type MealSlot,
 } from '../data/food';
 import { abroadCost } from './abroad';
+import { fridgeFactor } from './housing';
 import { chargeAny, doTimedAction, stayAt } from './sim';
 import { DAY, HOUR, MIN, dayKey, hourOf, weekday } from './time';
 import type { FoodState, GameState, Needs, PantryLot } from './types';
@@ -34,7 +35,7 @@ export function ensureFood(s: GameState): FoodState {
 function addLot(s: GameState, p: FoodProduct, qty: number, arrives?: number) {
   const f = s.food!;
   const from = arrives ?? s.now;
-  f.pantry.push({ id: uid(s, 'f'), productId: p.id, portions: p.portions * qty, expires: from + p.shelfDays * DAY, ...(arrives ? { arrives } : {}) });
+  f.pantry.push({ id: uid(s, 'f'), productId: p.id, portions: p.portions * qty, expires: from + p.shelfDays * DAY * fridgeFactor(s), ...(arrives ? { arrives } : {}) });
 }
 
 export const livesWithParents = (s: GameState) => s.housingId === 'pais';
