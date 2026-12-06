@@ -35,6 +35,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
+import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
@@ -641,6 +642,7 @@ export function step(s: GameState, dt: number) {
   phoneStep(s, t0, t1);
   lotteryStep(s, t0, t1);
   processPlans(s);
+  crewStep(s);
   meals(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;

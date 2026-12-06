@@ -238,6 +238,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
       const [, tab, fixture, companion] = action.split(':');
       act((s) => { const m = s.phone.chats.find((c) => c.id === chatId)?.messages.find((x) => x.id === msgId); if (m) m.answered = true; });
       if (tab === 'viagens') go('viagens', 'planejar', { fixture, companion });
+      if (tab === 'mundial') go('viagens', 'roteiro', { mundial: '1' });
       return;
     }
     run((s) => chooseReply(s, chatId, msgId, action));

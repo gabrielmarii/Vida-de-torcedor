@@ -740,6 +740,8 @@ export interface GameState {
   tripPlans?: import('./tripPlanner').TripPlan[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
+  /** galera chamada para o pacote do Mundial (engine/mundialCrew.ts) */
+  mundialCrew?: import('./mundialCrew').MundialCrew;
   /** Mega-Sena: apostas, sorteios, prêmios e pedidos de dinheiro (engine/lottery.ts; ensureLottery cria). */
   lottery?: import('./lottery').LotteryState;
   /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
