@@ -25,6 +25,7 @@ import { askPromotion, askRaise, fire, requestDayOff, shiftOn } from './work';
 import type { Boss, Chat, ChatPending, Fixture, GameState, HangoutKind, Invite, Person, TalkState } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { addIOwe, closeLines, friendLevel, isFriendly, loanLimit, payDebt, peekBond, tryCollect } from './friends';
+import { awayOn } from './mundialCrew';
 
 export interface Res { ok: boolean; msg: string }
 
@@ -1006,7 +1007,7 @@ function football(c: Ctx, askNext: boolean): boolean {
     say(c, `${clubById(nm.home).short} x ${clubById(nm.away).short} ${when}, pelo ${compLabel(nm)}${nm.broadcast?.length ? ` (passa na ${nm.broadcast[0]})` : ''} 📺`);
     c.facts.push(`Próximo jogo do seu time: ${myClub.name} x ${opp.name}, ${when}.`);
     // amigo do mesmo time chama pra ver junto
-    if (same && p && !isFamily(p) && p.affinity >= 40 && nm.kickoff > s.now + 2 * HOUR && !s.tickets.some((t) => t.fixtureId === nm.id && t.status === 'valido') && r.chance(0.55)
+    if (same && p && !isFamily(p) && p.affinity >= 40 && nm.kickoff > s.now + 2 * HOUR && !s.tickets.some((t) => t.fixtureId === nm.id && t.status === 'valido') && !awayOn(s, nm.kickoff) && r.chance(0.55)
       && !s.phone.invites.some((i) => i.status === 'pendente' && i.hostId === who)) {
       const chat = c.chat.kind === 'pessoa' ? c.chat : chatForPerson(s, who);
       incomingInvite(s, who, 'jogo-casa', nm.kickoff - 30 * MIN, chat, `Bora ver junto aqui em casa? Chega meia hora antes 📺🍕`, { title: `${myClub.short} x ${opp.short} na casa de ${shortName(p)}`, fixtureId: nm.id });

@@ -152,7 +152,9 @@ export function TripCrew() {
             </div>
             <div className="row wrap mt">
               <button className="btn primary" disabled={!who.length || !fid} onClick={() => { if (run((s) => callCrew(s, fid, who))) setWho([]); }}>📱 Chamar a galera</button>
-              {crew.length > 0 && f && <button className="btn" onClick={() => nav.go('viagens', 'planejar', { fixture: fid, companion: crew.join(',') })}>✈️ Planejar viagem com {crew.length} amigo(s)</button>}
+              {crew.length > 0 && f && (f.comp === 'mundial'
+                ? <button className="btn" onClick={() => nav.go('viagens', 'roteiro', { mundial: '1' })}>🌐 Pacote do Mundial com {crew.length} amigo(s)</button>
+                : <button className="btn" onClick={() => nav.go('viagens', 'planejar', { fixture: fid, companion: crew.join(',') })}>✈️ Planejar viagem com {crew.length} amigo(s)</button>)}
             </div>
             <p className="tiny dim">Cada amigo decide sozinho: quanto mais próximo, mais fácil topar. Quem for com você vira história (e amizade mais funda). Perrengues e rachas de conta aparecem na estrada.</p>
           </>

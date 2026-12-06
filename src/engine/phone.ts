@@ -17,6 +17,7 @@ import { isFamily, shortName } from './people';
 import { conversaStep, syncBossChat } from './conversa';
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
+import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
 
 export interface Res { ok: boolean; msg: string }
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -147,6 +148,24 @@ export function incomingInvite(s: GameState, hostId: string, kind: HangoutKind, 
   return inv;
 }
 
+/**
+ * Convite que respeita a sua agenda: se você vai estar viajando na data, a
+ * pessoa sabe disso e não chama (às vezes manda um recado para a volta).
+ */
+export function inviteUnlessAway(s: GameState, hostId: string, kind: HangoutKind, start: number, chat: Chat, text: string, extra: Partial<Invite> = {}): Invite | Away {
+  const away = awayOn(s, start);
+  if (!away) return incomingInvite(s, hostId, kind, start, chat, text, extra);
+  const key = `away-msg-${hostId}-${startOfDay(start)}`;
+  if (!s.counters[key]) {
+    s.counters[key] = 1;
+    const r = R(s);
+    if (kind === 'aniversario') pushMsg(s, chat, hostId, `Sei que você vai estar ${awayText(away)} no meu aniversário 🎂 Manda um vídeo pelo menos, hein!`);
+    else if (kind === 'almoco-familia') pushMsg(s, chat, hostId, `Domingo tem almoço, mas sei que você tá ${awayText(away)}. Guardo um prato pra quando voltar ❤️`);
+    else if (r.chance(0.35)) pushMsg(s, chat, hostId, r.pick([`Ia te chamar pra ${hangoutById(kind).name.toLowerCase()}, mas você vai estar ${awayText(away)} 😅 Na volta a gente marca!`, `Aproveita aí ${awayText(away)}! Quando voltar tem ${hangoutById(kind).name.toLowerCase()} 👊`]));
+  }
+  return away;
+}
+
 export function scheduleInvite(s: GameState, inv: Invite) {
   const c: Commitment = {
     id: uid(s, 'c'), kind: 'social', title: `${hangoutById(inv.kind).emoji} ${inv.title}${inv.personIds.length ? ` (${nameList(s, inv.personIds)})` : ''}`,
@@ -173,6 +192,13 @@ export function answerInvite(s: GameState, inviteId: string, yes: boolean, typed
   }
   inv.status = 'aceito';
   if (host) { host.affinity = clamp(host.affinity + 3); host.lastContact = s.now; }
+  const mf = inv.kind === 'viagem-jogo' && inv.fixtureId ? s.league.fixtures.find((f) => f.id === inv.fixtureId && f.comp === 'mundial') : undefined;
+  if (mf) {
+    crewJoin(s, dateParts(mf.kickoff).y, inv.personIds);
+    if (!typed) pushMsg(s, chat, 'me', 'Fechado! Vou montar o pacote do Mundial com você junto 🌎');
+    pushMsg(s, chat, inv.hostId!, 'AEEE! Me põe no pacote que eu te passo minha parte no Pix 💸', { replies: [{ label: '🌐 Montar pacote do Mundial', action: 'nav:mundial' }] });
+    return ok('Combinado! Quem topou já está na galera do pacote do Mundial (Viagens › Planejar viagem › Pacotes).');
+  }
   if (inv.kind === 'viagem-jogo') {
     if (!typed) pushMsg(s, chat, 'me', 'Fechado! Vou ver as passagens 🚌✈️');
     pushMsg(s, chat, inv.hostId!, 'Show! Me inclui como acompanhante quando for comprar 😎', {
@@ -388,7 +414,7 @@ function randomInvite(s: GameState, hourStart: number) {
     jantar: `Jantar ${when} às ${fmtTime(start)}? Escolhi um lugar lindo ❤️`,
     'happy-hour': `Happy hour ${when} depois do expediente? 🍺`,
   };
-  incomingInvite(s, p.id, kind, start, chat, lines[kind] ?? `${h.name} ${when}?`);
+  inviteUnlessAway(s, p.id, kind, start, chat, lines[kind] ?? `${h.name} ${when}?`);
 }
 
 const CHATTER_FRIEND = ['Viu a última do mercado da bola? 👀', 'Hoje o trampo tá osso 😩', 'Saudade de uma resenha, bora marcar algo', 'Olha esse gol que achei 😂 [vídeo]', 'Comprei a camisa nova! 😍', 'Você viu a tabela? Tá apertada demais'];
@@ -427,7 +453,7 @@ function matchDayMessage(s: GameState, f: Fixture) {
   if (resenha && friends.length) {
     const p = r.pick(friends);
     pushMsg(s, resenha, p, `HOJE TEM ${clubById(my).short.toUpperCase()}! ${fmtTime(f.kickoff)} contra o ${opp.name}. ${isClassic(f) ? 'É CLÁSSICO!! 🔥🔥' : 'Vai ver onde?'}`, {
-      replies: ticket ? [{ label: '🏟️ Tô indo no estádio!', action: 'say:Tô indo no estádio! 🏟️🔥:2' }] : [{ label: '📺 Bora ver aqui em casa', action: 'say:Bora ver aqui em casa! Traz a cerveja 🍺:3' }, { label: '😬 Vou ver no trampo', action: 'say:Vou acompanhar pelo celular no trampo 😬:1' }],
+      replies: ticket ? [{ label: '🏟️ Tô indo no estádio!', action: 'say:Tô indo no estádio! 🏟️🔥:2' }] : s.location.transit || s.location.cityId !== s.character.homeCityId ? [{ label: '✈️ Tô viajando, vejo daqui', action: `say:Tô ${s.location.transit ? 'viajando' : 'em ' + cityById(s.location.cityId).name}, vou ver daqui! 📱🔥:2` }] : [{ label: '📺 Bora ver aqui em casa', action: 'say:Bora ver aqui em casa! Traz a cerveja 🍺:3' }, { label: '😬 Vou ver no trampo', action: 'say:Vou acompanhar pelo celular no trampo 😬:1' }],
     });
   }
   // rival provoca antes do clássico e propõe aposta
@@ -445,15 +471,23 @@ function birthdayInvites(s: GameState) {
     if (b.self) continue;
     const p = s.people.find((x) => x.name === b.name && x.role !== 'filho');
     if (!p || p.affinity < 30) continue;
-    incomingInvite(s, p.id, 'aniversario', day + 20 * HOUR, chatForPerson(s, p.id), 'Depois de amanhã é meu aniversário! 🎂 Festa às 20h, conto com você!', { title: `Aniversário de ${first(p)}` });
+    inviteUnlessAway(s, p.id, 'aniversario', day + 20 * HOUR, chatForPerson(s, p.id), 'Depois de amanhã é meu aniversário! 🎂 Festa às 20h, conto com você!', { title: `Aniversário de ${first(p)}` });
   }
+}
+
+/** Você já vai a esse jogo (ingresso, viagem reservada ou pacote do Mundial): ninguém precisa chamar. */
+function alreadyGoing(s: GameState, f: Fixture) {
+  if (s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido')) return true;
+  if (s.mundialPasses?.some((p) => p.status === 'ativo' && (p.fixtureIds.includes(f.id) || (f.comp === 'mundial' && p.year === dateParts(f.kickoff).y)))) return true;
+  if (s.tripPlans?.some((p) => (p.status === 'reservado' || p.status === 'em-viagem') && p.draft.fixtureIds.includes(f.id))) return true;
+  return !!awayOn(s, f.kickoff);
 }
 
 function tripProposal(s: GameState) {
   const my = s.character.clubId;
   const home = s.character.homeCityId;
   const f = s.league.fixtures
-    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id])
+    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id] && !alreadyGoing(s, x))
     .sort((a, b) => a.kickoff - b.kickoff)[0];
   if (!f) return;
   const r = R(s);
@@ -463,6 +497,10 @@ function tripProposal(s: GameState) {
   const others = pool.filter((x) => x.id !== p.id && friendLevel(s, x) >= 3).sort(() => r.next() - 0.5).slice(0, r.int(0, 2));
   s.counters['trip-prop-' + f.id] = 1;
   const city = cityById(venueOf(f).cityId).name;
+  if (f.comp === 'mundial') {
+    incomingInvite(s, p.id, 'viagem-jogo', f.kickoff, chatForPerson(s, p.id), `Mano, o ${clubById(my).short} no Mundial!! Bora pros EUA ver ${clubById(f.home).short} x ${clubById(f.away).short} em ${city} (${fmtWeekdayDate(f.kickoff)})? Fecha o pacote do Mundial e me põe junto, eu racho tudo 🌎💸${others.length ? ` ${others.map((o) => first(o)).join(' e ')} também quer ir!` : ''}`, { title: `Mundial em ${city}`, fixtureId: f.id, minutes: 0, personIds: [p.id, ...others.map((o) => o.id)] });
+    return;
+  }
   incomingInvite(s, p.id, 'viagem-jogo', f.kickoff, chatForPerson(s, p.id), `E aí, bora pra ${city} ver ${clubById(f.home).short} x ${clubById(f.away).short}? ${fmtWeekdayDate(f.kickoff)} às ${fmtTime(f.kickoff)} 🏟️${others.length ? ` Já chamei ${others.map((o) => first(o)).join(' e ')} também, vai ser a galera toda!` : ' Rachamos tudo!'}`, { title: `Viagem para ${city}`, fixtureId: f.id, minutes: 0, personIds: [p.id, ...others.map((o) => o.id)] });
 }
 
@@ -472,7 +510,7 @@ function familyLunch(s: GameState) {
   const sunday = startOfDay(s.now) + ((7 - weekday(s.now)) % 7 || 7) * DAY;
   if (s.phone.invites.some((i) => i.kind === 'almoco-familia' && startOfDay(i.start) === sunday)) return;
   const chat = s.phone.chats.find((c) => c.id === 'familia') ?? chatForPerson(s, mom.id);
-  incomingInvite(s, mom.id, 'almoco-familia', sunday + 12 * HOUR, chat, 'Domingo tem almoço aqui em casa, 12h. Vem todo mundo! 🍝❤️', { personIds: s.people.filter(isFamily).map((p) => p.id) });
+  inviteUnlessAway(s, mom.id, 'almoco-familia', sunday + 12 * HOUR, chat, 'Domingo tem almoço aqui em casa, 12h. Vem todo mundo! 🍝❤️', { personIds: s.people.filter(isFamily).map((p) => p.id) });
 }
 
 /** Avança o celular junto com o relógio (chamado a cada passo da simulação). */

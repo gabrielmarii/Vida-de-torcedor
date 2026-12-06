@@ -8,7 +8,7 @@ import { clubById } from '../data/clubs';
 import { charge, earn } from './finance';
 import { ensureTalk } from './conversa';
 import { clubHue, recordMemory } from './memories';
-import { addMoment, chatForPerson, ensurePhone, incomingInvite, pushMsg } from './phone';
+import { addMoment, chatForPerson, ensurePhone, inviteUnlessAway, pushMsg } from './phone';
 import { isFamily, shortName } from './people';
 import { isClassic } from './league';
 import { birthdaysOn } from './social';
@@ -593,7 +593,7 @@ export function friendsDaily(s: GameState) {
       s.counters['fr-vent'] = s.now;
       ensurePhone(s);
       const kind = r.pick(['bar', 'parque', 'pelada'] as const);
-      incomingInvite(s, p.id, kind, today + DAY + 19 * HOUR, chatForPerson(s, p.id), 'Tô vendo que você tá no limite... bora espairecer amanhã? Eu pago a primeira 🍻', { title: 'Espairecer com ' + shortName(p) });
+      inviteUnlessAway(s, p.id, kind, today + DAY + 19 * HOUR, chatForPerson(s, p.id), 'Tô vendo que você tá no limite... bora espairecer amanhã? Eu pago a primeira 🍻', { title: 'Espairecer com ' + shortName(p) });
     }
   }
   // visita quando você está doente
