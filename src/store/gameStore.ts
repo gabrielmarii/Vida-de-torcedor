@@ -55,6 +55,8 @@ interface Store {
   lastSaved: number | null;
   skip: Skip | null;
   liveOpen: boolean;
+  /** 'pre': escalações no apito inicial (relógio parado); 'play': jogo rolando. */
+  liveStage: 'pre' | 'play';
   setGame: (g: GameState | null) => void;
   /** Executa uma mutação no estado do jogo (via immer) e retorna o resultado. */
   act: <T>(fn: (s: GameState) => T) => T;
@@ -66,6 +68,7 @@ interface Store {
   skipMinutes: (minutes: number, label: string) => void;
   cancelSkip: () => void;
   setLiveOpen: (open: boolean) => void;
+  setLiveStage: (stage: 'pre' | 'play') => void;
   toast: (text: string, ok?: boolean) => void;
   dismissToast: (id: number) => void;
   tick: () => void;
@@ -88,7 +91,8 @@ export const useGame = create<Store>((set, get) => ({
   lastSaved: null,
   skip: null,
   liveOpen: false,
-  setGame: (g) => set({ game: g, speed: 0, skip: null, liveOpen: false }),
+  liveStage: 'play',
+  setGame: (g) => set({ game: g, speed: 0, skip: null, liveOpen: false, liveStage: 'play' }),
   act: (fn) => {
     const g = get().game;
     if (!g) throw new Error('Sem jogo ativo');
@@ -127,6 +131,7 @@ export const useGame = create<Store>((set, get) => ({
   },
   cancelSkip: () => set({ skip: null }),
   setLiveOpen: (liveOpen) => set({ liveOpen }),
+  setLiveStage: (liveStage) => set({ liveStage }),
   toast: (text, ok = true) => {
     const id = toastId++;
     set((st) => ({ toasts: [...st.toasts.slice(-3), { id, text, ok }] }));
@@ -161,7 +166,8 @@ export const useGame = create<Store>((set, get) => ({
     const g2 = get().game!;
     if (kickoffHit && liveFixture(g2)) {
       liveAcc = 0;
-      set({ skip: null, liveOpen: true, speed: get().speed === 0 ? 1 : get().speed });
+      // para no apito: mostra as escalações e só roda quando o jogador escolher (Jogar / Simular)
+      set({ skip: null, liveOpen: true, liveStage: 'pre', speed: 0 });
       return;
     }
     if (get().skip && g2.now >= get().skip!.target) set({ skip: null });
