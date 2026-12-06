@@ -1,0 +1,73 @@
+import { useMemo, useState } from 'react';
+import { useGame } from '../../store/gameStore';
+import { CLUBS, clubById } from '../../data/clubs';
+import { clubTitles, totalTitles, type TitleGroup } from '../../engine/titles';
+import { Crest, Modal } from '../components/ui';
+import { Trophy } from '../components/Trophy';
+import '../estante.css';
+
+const PER_SHELF = 3;
+
+/** Meu time › Estante: troféus do clube, com ano em plaquinha; títulos do jogo entram sozinhos. */
+export function Estante() {
+  const g = useGame((s) => s.game)!;
+  const mine = g.character.clubId;
+  const [clubId, setClubId] = useState(mine);
+  const [open, setOpen] = useState<TitleGroup | null>(null);
+  const club = clubById(clubId);
+  const groups = useMemo(() => clubTitles(g, clubId), [g, clubId, g.league.titles]);
+  const total = totalTitles(groups);
+  const last = groups.reduce<TitleGroup | null>((a, t) => (!a || t.latest > a.latest ? t : a), null);
+  const shelves: TitleGroup[][] = [];
+  for (let i = 0; i < groups.length; i += PER_SHELF) shelves.push(groups.slice(i, i + PER_SHELF));
+  if (shelves.length === 0) shelves.push([]);
+  const gameCount = groups.reduce((a, t) => a + t.game.length, 0);
+  return (
+    <div className="stack">
+      <div className="estante" style={{ ['--c1' as string]: club.colors[0], ['--c2' as string]: club.colors[1] }}>
+        <div className="estante-top">
+          <select className="input estante-pick" value={clubId} onChange={(e) => setClubId(e.target.value)} aria-label="Clube da estante">
+            {CLUBS.map((c) => <option key={c.id} value={c.id}>{c.id === mine ? `★ ${c.name}` : c.name}</option>)}
+          </select>
+          <div className="estante-count"><b>{total}</b> títulos{gameCount > 0 && <span> • {gameCount} no jogo</span>}</div>
+        </div>
+        <div className="estante-case">
+          {shelves.map((row, i) => (
+            <div key={i} className="estante-shelf">
+              {row.map((t) => (
+                <button key={t.key} className={`estante-item ${t.game.length ? 'new' : ''}`} onClick={() => setOpen(t)} aria-label={`${t.label}: ${t.total} título(s)`}>
+                  <span className="estante-glow" />
+                  <Trophy kind={t.key} />
+                  {t.total > 1 && <span className="estante-n">×{t.total}</span>}
+                  <span className="estante-plate">{t.latest || '—'}</span>
+                  <span className="estante-name">{t.label}</span>
+                </button>
+              ))}
+              {row.length === 0 && <div className="estante-empty">Ainda sem troféus.<br />O primeiro título do jogo entra aqui sozinho.</div>}
+              <div className="estante-board" />
+            </div>
+          ))}
+          <div className="estante-base">
+            <Crest clubId={clubId} size={54} />
+            <span className="estante-credit">{club.name}</span>
+          </div>
+        </div>
+        <div className="estante-motto">
+          {last ? <>ÚLTIMA CONQUISTA: <b>{last.label} {last.latest}</b></> : 'A HISTÓRIA COMEÇA AQUI.'}
+        </div>
+        <div className="tiny dim center" style={{ padding: '0 6px 6px' }}>Títulos até 2026 são reais. Os conquistados nas temporadas do jogo (2027 em diante) aparecem sozinhos, em destaque.</div>
+      </div>
+      {open && (
+        <Modal title={`${open.label} • ${open.total}×`} onClose={() => setOpen(null)}>
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="center"><Trophy kind={open.key} size={96} /></div>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {open.years.map((yr, i) => <span key={`${yr}-${i}`} className={`chip ${open.game.includes(yr) ? 'on' : ''}`}>{yr}{open.game.includes(yr) ? ' ⭐' : ''}</span>)}
+            </div>
+            {open.total > open.years.length && <div className="tiny dim">Mostrando só os anos mais recentes: {open.total} títulos no total.</div>}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

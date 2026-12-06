@@ -17,6 +17,7 @@ import { torcidaTicketOff } from '../../engine/torcida';
 import { presaleDays, socioTicketDiscount } from '../../engine/socio';
 import { SocioScreen } from './SocioScreen';
 import { TorcidaScreen } from './TorcidaScreen';
+import { Estante } from './Estante';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
@@ -28,7 +29,7 @@ import { shortName } from '../../engine/people';
 import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
 import { LAST_REAL_FINAL } from '../../data/finals';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico' | 'estante';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -47,7 +48,7 @@ export function TeamScreen() {
       </div>
       <Tabs value={sub} onChange={setSub} tabs={[
         { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'torcida', label: 'Torcida' }, { id: 'decisoes', label: 'Decisões' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
-        { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'historico', label: 'Histórico' },
+        { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'estante', label: '🏆 Estante' }, { id: 'historico', label: 'Histórico' },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets initialFixture={nav.params.fixture} />}
@@ -62,6 +63,7 @@ export function TeamScreen() {
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
       {sub === 'noticias' && <News />}
+      {sub === 'estante' && <Estante />}
       {sub === 'historico' && <History />}
     </div>
   );

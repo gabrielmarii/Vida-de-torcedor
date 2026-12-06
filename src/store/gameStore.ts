@@ -18,7 +18,6 @@ import { ensureVoyage } from '../engine/voyage';
 import { ensureFood } from '../engine/food';
 import { ensureMoney } from '../engine/finance';
 import { ensureIncome } from '../engine/income';
-import { ensureBoost } from '../engine/followers';
 import { ensureConversa } from '../engine/conversa';
 
 setAutoFreeze(false);
@@ -191,7 +190,6 @@ export function loadGame(): GameState | null {
     ensureFood(g);
     ensureMoney(g);
     ensureIncome(g);
-    ensureBoost(g);
     ensureConversa(g);
     return g;
   } catch {

@@ -1088,46 +1088,8 @@ export interface PhoneState {
   followers: number;
   liked: string[];
   notes: { id: string; t: number; text: string }[];
-  /** Seguidores comprados e riscos (engine/followers.ts; ensureBoost migra saves antigos). */
-  boost?: BoostState;
-}
-
-// ---------- Seguidores comprados ----------
-
-export type BoostTier = 'robo' | 'nacional' | 'premium';
-
-export interface BoostOrder {
-  id: string;
-  t: number;
-  tier: BoostTier;
-  seller: string;
-  amount: number;
-  price: number;
-  /** quanto já caiu no perfil (entrega gradual) */
-  delivered: number;
-  /** fim da entrega gradual */
-  until: number;
-  status: 'entregando' | 'entregue' | 'golpe' | 'parcial';
-}
-
-export interface BoostState {
-  /** seguidores comprados que ainda estão no perfil, por tipo */
-  fake: Record<BoostTier, number>;
-  orders: BoostOrder[];
-  /** suspeita da plataforma e do público (0-100) */
-  heat: number;
-  strikes: number;
-  spent: number;
-  bought: number;
-  /** alcance limitado (posts quase não aparecem) */
-  shadowbanUntil?: number;
-  /** conta suspensa: não dá para postar */
-  suspendedUntil?: number;
-  /** marcas não fazem publi com você */
-  sponsorBanUntil?: number;
-  /** última vez que foi desmascarado em público */
-  exposedAt?: number;
-  exposures: number;
+  /** legado (compra de seguidores removida): ensurePhone limpa */
+  boost?: { fake?: Record<string, number> };
 }
 
 export interface Activity {
