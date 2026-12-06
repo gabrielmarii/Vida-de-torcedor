@@ -14,6 +14,7 @@ import { DAY, HOUR, MIN, WEEKDAYS, dateParts, fmtTime, fmtWeekdayDate, hourOf, s
 import type { Chat, ChatMsg, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { isFamily, shortName } from './people';
+import { audience, boostOnPost, ensureBoost, followersDaily, isShadowbanned, isSuspended } from './followers';
 
 export interface Res { ok: boolean; msg: string }
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -496,6 +497,7 @@ export function phoneDaily(s: GameState) {
   const ph = s.phone;
   ph.followers = Math.max(0, ph.followers + Math.round(s.fan.reputation / 25 + r.int(-1, 2)));
   if (ph.liked.length > 300) ph.liked.splice(0, ph.liked.length - 300);
+  followersDaily(s);
 }
 
 // ---------- Reações a partidas e viagens ----------
@@ -575,12 +577,13 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   const m: Moment | undefined = momentId ? ph.gallery.find((x) => x.id === momentId) : undefined;
   if (momentId && !m) return fail('Foto não encontrada.');
   if (m?.posted) return fail('Você já postou essa foto.');
+  if (isSuspended(s)) return fail(`Sua conta na Fotorcida está suspensa até ${fmtWeekdayDate(ensureBoost(s).suspendedUntil!)}.`);
   const k = m?.kind ?? kind;
   const q = m?.quality ?? (k === 'zoeira' ? 1 : 0.6);
   const recent = ph.posts.filter((p) => s.now - p.t < DAY).length;
   const fatigue = recent >= 2 ? 0.55 : 1;
   const known = s.people.filter((p) => p.role !== 'conhecido').length;
-  let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * fatigue * (0.75 + r.next() * 0.6));
+  let likes = Math.round((audience(s) * (0.05 + 0.04 * q) + known * 1.5) * fatigue * (0.75 + r.next() * 0.6));
   let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100)) - (fatigue < 1 ? r.int(0, 3) : 0);
   let rep = k === 'estadio' ? 1 + q * 0.5 : k === 'viagem' || k === 'turismo' ? 1 : k === 'zoeira' ? 1 : 0.3;
   const comments: Post['comments'] = [];
@@ -606,13 +609,16 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
     id: uid(s, 'po'), t: s.now, kind: k, caption: caption.trim() || m?.title || 'Resenha do dia', place: m?.place ?? cityById(s.location.cityId).name,
     art: m?.art ?? (k === 'zoeira' ? '😈' : '💬'), hue: m?.hue ?? 260, likes: Math.max(1, likes), followersGained: gained, comments,
   };
+  boostOnPost(s, post);
+  gained = post.followersGained;
+  likes = post.likes;
   ph.posts.unshift(post);
   if (ph.posts.length > 60) ph.posts.length = 60;
   if (m) m.posted = true;
   ph.followers = Math.max(0, ph.followers + gained);
   s.fan.reputation = clamp(s.fan.reputation + rep);
   s.needs.happiness = clamp(s.needs.happiness + 2 + Math.min(5, likes / 100));
-  return ok(`Postado! ${fatigue < 1 ? 'Muitos posts seguidos: engajamento menor. ' : ''}${gained >= 0 ? `+${gained}` : gained} seguidores.`);
+  return ok(`Postado! ${isShadowbanned(s) ? 'Alcance limitado pela Fotorcida. ' : ''}${fatigue < 1 ? 'Muitos posts seguidos: engajamento menor. ' : ''}${gained >= 0 ? `+${gained}` : gained} seguidores.`);
 }
 
 /** Curtidas exibidas: crescem nas primeiras 6 horas depois do post. */

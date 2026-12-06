@@ -8,12 +8,15 @@ import { clubById } from '../../data/clubs';
 import { fmtDate, fmtShortDate, fmtTime } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { Card, Empty, Seg, Stat, Tabs } from '../components/ui';
+import { FollowerShop } from './FollowerShop';
+import { audienceQuality, sponsorBanned } from '../../engine/followers';
 
 type Sub = 'bicos' | 'desapego' | 'imovel' | 'redes';
 
 export function IncomeScreen() {
   const g = useGame((s) => s.game)!;
-  const [sub, setSub] = useState<Sub>('bicos');
+  const params = useNav((s) => s.params);
+  const [sub, setSub] = useState<Sub>((params.income as Sub) ?? 'bicos');
   const inc = g.income ?? { stats: {}, offers: [], listings: [], monetized: false, deals: [], log: [] };
   const total = Object.values(inc.stats).reduce((a, x) => a + x.earned, 0);
   const month = Object.values(incomeBySource(structuredClone(g))).reduce((a, v) => a + v, 0);
@@ -217,7 +220,8 @@ function Social() {
         <button className="btn" onClick={() => nav.go('telefone', 'fotorcida')}>Postar na Fotorcida</button>
       </Card>
       <Card title="Propostas de publi">
-        {deals.length === 0 && <Empty>{fol < 400 ? 'Chegue a 400 seguidores para receber propostas de marcas.' : 'Sem propostas agora. Elas chegam duas vezes por mês.'}</Empty>}
+        {deals.length === 0 && <Empty>{sponsorBanned(g) ? 'Marcas suspenderam as publis com você depois da história dos seguidores comprados.' : fol < 400 ? 'Chegue a 400 seguidores para receber propostas de marcas.' : 'Sem propostas agora. Elas chegam duas vezes por mês.'}</Empty>}
+        {deals.length > 0 && audienceQuality(g) < 0.6 && <div className="tiny bad">⚠️ Seu engajamento está baixo: a marca pode conferir e pagar só metade.</div>}
         {deals.map((d) => (
           <div key={d.id} className="list-item">
             <div className="grow small"><b>{d.brand}</b><div className="tiny muted">vale até {fmtShortDate(d.expires)} • 15% de chance de a torcida estranhar</div></div>
@@ -227,6 +231,7 @@ function Social() {
           </div>
         ))}
       </Card>
+      <FollowerShop />
     </div>
   );
 }
