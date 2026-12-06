@@ -12,7 +12,8 @@ import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine
 import { brl } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
-import { Bar, BrandMark, Card, CompMark, Crest, Meter, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
+import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
+import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 
 export function HomeScreen() {
@@ -155,6 +156,7 @@ function NextMatchCard() {
   const g = useGame((s) => s.game)!;
   const skipTo = useGame((s) => s.skipTo);
   const setLiveOpen = useGame((s) => s.setLiveOpen);
+  const [lineup, setLineup] = useState(false);
   const { go } = useNav();
   const club = clubById(g.character.clubId);
   const f = nextFixtureOf(g.league, club.id, g.now)!;
@@ -189,8 +191,14 @@ function NextMatchCard() {
         ) : null}
         {ticket ? <span className="chip good">🎟️ Ingresso garantido ({ticket.sector})</span> : <button className="btn primary" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Comprar ingresso</button>}
         {stadiumCity !== g.character.homeCityId && <button className="btn" onClick={() => go('viagens', 'planejar', { fixture: f.id })}><Plane size={16} /> Planejar viagem</button>}
+        <button className="btn" onClick={() => setLineup(true)}>👕 Escalações</button>
         <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
       </div>
+      {lineup && (
+        <Modal title="Escalações" onClose={() => setLineup(false)} wide>
+          <LineupPreview f={f} now={g.now} actions={<button className="btn block" style={{ gridColumn: '1 / -1' }} onClick={() => setLineup(false)}>Fechar</button>} />
+        </Modal>
+      )}
     </Card>
   );
 }

@@ -10,6 +10,7 @@ import { rollOutcome } from './league';
 import { MIN } from './time';
 import type { Fixture, GameState, LiveItem, LiveMatch, MatchLogEntry, SquadPlayer } from './types';
 import { R, clamp } from './util';
+import { buildSheet, type TeamSheet } from './lineup';
 
 /** Duração (em minutos reais) de cada fase. */
 export const FIRST_HALF_END = 47; // 45 + 2 de acréscimo
@@ -68,9 +69,9 @@ const IMPEDIMENTO = ['{p} manda para a rede, mas a bandeira sobe: impedimento!',
 const AMARELO = ['Cartão amarelo para {p} ({c}) depois de uma entrada atrasada.', 'O árbitro mostra o amarelo para {p}, que reclamou demais.', '{p} para o contra-ataque com falta: amarelo.'];
 const VERMELHO = ['EXPULSO! {p} recebe o vermelho e o {c} fica com um a menos!', 'Vermelho direto para {p}! Entrada violenta e o {c} perde um jogador.'];
 
-function attacker(r: () => number, squad: SquadPlayer[]) {
-  const pool = squad.filter((p) => p.pos === 'ATA' || p.pos === 'MEI');
-  const list = pool.length ? pool : squad;
+function attacker(r: () => number, sheet: TeamSheet) {
+  const pool = sheet.starters.filter((p) => p.pos === 'ATA' || p.pos === 'MEI');
+  const list = pool.length ? pool : sheet.starters;
   return list[Math.floor(r() * list.length)];
 }
 
@@ -84,6 +85,7 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
   const clubOf = (side: 'home' | 'away') => (side === 'home' ? home : away);
   const other = (side: 'home' | 'away') => (side === 'home' ? away : home);
   const squad = (side: 'home' | 'away') => L.squads[side === 'home' ? f.home : f.away];
+  const sheets = { home: buildSheet(f.home, squad('home'), f.id), away: buildSheet(f.away, squad('away'), f.id) };
   const fill = (tpl: string, side: 'home' | 'away', p: string) => tpl.replaceAll('{p}', p).replaceAll('{c}', clubOf(side).name).replaceAll('{o}', other(side).name);
   const rnd = () => r.next();
   const items: LiveItem[] = [];
@@ -97,6 +99,7 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
     else if (e.type === 'penalti') push(e.minute, 'penalti', `PÊNALTI para o ${clubOf(e.side).name}! ${e.player} bate firme… GOOOL!`, e.side);
     else if (e.type === 'amarelo') push(e.minute, 'amarelo', fill(pick(AMARELO, r.int(0, 99)), e.side, e.player), e.side);
     else push(e.minute, 'vermelho', fill(pick(VERMELHO, r.int(0, 99)), e.side, e.player), e.side);
+    items[items.length - 1].player = e.player;
     if ((e.type === 'gol' || e.type === 'penalti') && r.chance(0.12)) {
       const it = items[items.length - 1];
       push(e.minute, 'var', 'O VAR revisa o lance… gol confirmado!', e.side, it.at + 1);
@@ -115,7 +118,7 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
     const side: 'home' | 'away' = r.chance(pHome) ? 'home' : 'away';
     const idx = side === 'home' ? 0 : 1;
     const minute = r.int(2, 93);
-    const p = attacker(rnd, squad(side)).name;
+    const p = attacker(rnd, sheets[side]).name;
     const roll = r.next();
     if (roll < 0.34) { push(minute, 'chance', fill(pick(CHANCE, r.int(0, 99)), side, p), side); shots[idx]++; }
     else if (roll < 0.44) { push(minute, 'trave', fill(pick(TRAVE, r.int(0, 99)), side, p), side); shots[idx]++; }
@@ -123,19 +126,47 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
     else if (roll < 0.82) { push(minute, 'escanteio', fill(pick(ESCANTEIO, r.int(0, 99)), side, p), side); corners[idx]++; }
     else if (roll < 0.93) { push(minute, 'falta', fill(pick(FALTA, r.int(0, 99)), side, p), side); }
     else push(minute, 'impedimento', fill(pick(IMPEDIMENTO, r.int(0, 99)), side, p), side);
+    items[items.length - 1].player = p;
   }
   for (const e of outcome.events) if (e.type === 'gol' || e.type === 'penalti') { const idx = e.side === 'home' ? 0 : 1; shots[idx]++; onTarget[idx]++; }
   shots[0] += r.int(2, 6); shots[1] += r.int(1, 5);
   corners[0] += r.int(1, 4); corners[1] += r.int(0, 3);
 
-  // Substituições
+  // Substituições: quem faz gol ou leva cartão sem ser titular entra antes (lesão de um companheiro)
+  // e as trocas normais só tiram quem não tem lance depois.
   for (const side of ['home', 'away'] as const) {
+    const sheet = sheets[side];
     const sq = squad(side);
-    for (let i = 0; i < r.int(2, 4); i++) {
-      const out = sq[r.int(1, Math.min(10, sq.length - 1))];
-      const inn = sq[r.int(Math.min(11, sq.length - 1), sq.length - 1)];
-      if (!out || !inn || out.id === inn.id) continue;
-      push(r.int(56, 86), 'substituicao', `Substituição no ${clubOf(side).name}: sai ${out.name}, entra ${inn.name}.`, side);
+    const withEvents = new Set<string>();
+    for (const it of items) if (it.side === side && it.player) withEvents.add(it.player);
+    const onPitch = new Set(sheet.starters.map((p) => p.name));
+    const subbedOut = new Set<string>();
+    const subbedIn = new Set<string>();
+    const sub = (outP: SquadPlayer, inP: SquadPlayer, minute: number, injury: boolean, at?: number) => {
+      subbedOut.add(outP.id);
+      subbedIn.add(inP.id);
+      onPitch.add(inP.name);
+      push(minute, 'substituicao', `${injury ? 'Lesão no ' : 'Substituição no '}${clubOf(side).name}: sai ${outP.name}, entra ${inP.name}.`, side, at);
+      Object.assign(items[items.length - 1], { out: outP.name, inn: inP.name });
+    };
+    // 1) bancos com lance
+    const forced = items.filter((it) => it.side === side && it.player && !onPitch.has(it.player)).sort((a, b) => a.at - b.at);
+    for (const it of forced) {
+      if (onPitch.has(it.player!)) continue;
+      const inP = sq.find((p) => p.name === it.player);
+      if (!inP) continue;
+      const group = inP.pos === 'GOL' ? ['GOL'] : inP.pos === 'ATA' ? ['ATA', 'MEI'] : inP.pos === 'MEI' || inP.pos === 'VOL' ? ['MEI', 'VOL', 'ATA'] : ['ZAG', 'LAT', 'VOL'];
+      const cand = sheet.starters.find((p) => group.includes(p.pos) && !subbedOut.has(p.id) && !withEvents.has(p.name)) ?? sheet.starters.find((p) => p.pos !== 'GOL' && !subbedOut.has(p.id) && !withEvents.has(p.name));
+      if (!cand) continue;
+      sub(cand, inP, Math.max(1, it.minute - 2), true, Math.max(0.2, Math.min(offsetOf(Math.max(1, it.minute - 2)), it.at - 0.6)));
+    }
+    // 2) trocas normais
+    const n = r.int(2, 4);
+    for (let i = 0; i < n; i++) {
+      const outP = sheet.starters.filter((p) => p.pos !== 'GOL' && !subbedOut.has(p.id) && !withEvents.has(p.name))[r.int(0, 5)];
+      const inP = sheet.bench.find((p) => p.pos !== 'GOL' && !subbedIn.has(p.id) && !withEvents.has(p.name));
+      if (!outP || !inP) continue;
+      sub(outP, inP, r.int(56, 86), false);
     }
   }
 

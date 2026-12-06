@@ -381,6 +381,11 @@ export interface LiveItem {
   side?: 'home' | 'away';
   text: string;
   score?: [number, number]; // placar depois do lance (gols)
+  /** Jogador do lance (gol, cartão, chance). Saves antigos não têm. */
+  player?: string;
+  /** Substituição: quem saiu e quem entrou. */
+  out?: string;
+  inn?: string;
 }
 
 export interface LiveMatch {
