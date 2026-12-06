@@ -21,6 +21,8 @@ import { NotificationsPanel } from './components/NotificationsPanel';
 import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { LiveMatchHost } from './components/LiveMatch';
+import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
+import { aiReply, chatAIActive } from '../services/chatAI';
 
 const NAV: { id: TabId; label: string; icon: typeof Home; hint: string }[] = [
   { id: 'inicio', label: 'Início', icon: Home, hint: 'Resumo do dia' },
@@ -46,6 +48,24 @@ export function App() {
     const id = setInterval(tick, TICK_MS);
     return () => clearInterval(id);
   }, [tick]);
+
+  // chat livre: entrega as respostas em tempo real ("digitando…", visto, resposta)
+  useEffect(() => {
+    const id = setInterval(() => {
+      const st = useGame.getState();
+      const g = st.game;
+      const now = Date.now();
+      if (!g || !needsChatUpdate(g, now)) return;
+      const out = st.act((s) => deliverDue(s, now, chatAIActive()));
+      for (const t of out.toasts) st.toast(t, true);
+      for (const job of out.ai) {
+        aiReply(job.ctx).then((text) => {
+          if (useGame.getState().game) useGame.getState().act((s) => applyAIText(s, job.chatId, job.msgId, text));
+        });
+      }
+    }, 300);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!clubId) return;
