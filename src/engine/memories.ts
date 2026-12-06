@@ -23,7 +23,7 @@ const CAT_FOR: Record<string, MemoryCategory> = {
   'campeao-estadual': 'titulo', 'campeao-brasileiro': 'titulo', acesso: 'titulo', rebaixado: 'temporada',
 };
 
-const MOMENT_KIND: Record<MemoryCategory, MomentKind> = { estadio: 'estadio', viagem: 'viagem', titulo: 'estadio', colecao: 'colecao', clube: 'selfie', temporada: 'resenha', conquista: 'resenha' };
+const MOMENT_KIND: Record<MemoryCategory, MomentKind> = { estadio: 'estadio', viagem: 'viagem', titulo: 'estadio', colecao: 'colecao', clube: 'selfie', temporada: 'resenha', conquista: 'resenha', redes: 'selfie' };
 
 export function ensureMemories(s: GameState): StandMemory[] {
   if (!Array.isArray(s.memories)) {

@@ -7,7 +7,7 @@ import type { MemoryCategory, StandMemory } from '../../engine/types';
 import { Card, Empty, Modal, Seg, Stat } from '../components/ui';
 import '../socio.css';
 
-const CAT: Record<MemoryCategory, string> = { estadio: 'Estádio', viagem: 'Viagem', titulo: 'Título', colecao: 'Coleção', clube: 'Clube', temporada: 'Temporada', conquista: 'Conquista' };
+const CAT: Record<MemoryCategory, string> = { estadio: 'Estádio', viagem: 'Viagem', titulo: 'Título', colecao: 'Coleção', clube: 'Clube', temporada: 'Temporada', conquista: 'Conquista', redes: 'Redes' };
 const bg = (hue: number) => `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${(hue + 50) % 360} 60% 14%))`;
 
 /** Perfil › Memórias de Arquibancada: a trajetória do torcedor em linha do tempo. */

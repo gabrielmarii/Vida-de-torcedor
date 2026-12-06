@@ -24,6 +24,7 @@ import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
 import { SocioCard } from '../components/SocioCard';
 import { activePlan } from '../../engine/socio';
+import { engagementRate, fakeTotal, heatLabel, isShadowbanned, isSuspended } from '../../engine/followers';
 
 type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'rango' | 'noticias' | 'notas';
 
@@ -345,7 +346,9 @@ function FotorcidaApp() {
 
 function MyProfile({ onPost }: { onPost: () => void }) {
   const g = useGame((s) => s.game)!;
+  const nav = useNav();
   const ph = g.phone;
+  const eng = engagementRate(g);
   const likes = ph.posts.reduce((a, p) => a + p.likes, 0);
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -358,6 +361,12 @@ function MyProfile({ onPost }: { onPost: () => void }) {
         </div>
       </div>
       <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <span className={`chip ${eng < 2 ? 'bad' : eng >= 5 ? 'good' : ''}`}>📊 Engajamento {eng.toFixed(1).replace('.', ',')}%</span>
+        {fakeTotal(g) > 0 && <span className={`chip ${heatLabel(ph.boost?.heat ?? 0).tone === 'bad' ? 'bad' : 'warn'}`}>🤖 {fakeTotal(g).toLocaleString('pt-BR')} comprados</span>}
+        {isSuspended(g) ? <span className="chip bad">🚫 Suspensa até {fmtDate(ph.boost!.suspendedUntil!)}</span> : isShadowbanned(g) && <span className="chip warn">🔇 Alcance limitado</span>}
+        <button className="chip" onClick={() => nav.go('trabalho', 'renda', { income: 'redes' })}>🚀 Turbinar perfil</button>
+      </div>
       <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Postar demais no mesmo dia cansa o público. Zoar rival dá engajamento, mas pode virar polêmica.</p>
       {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
       <div className="photo-grid">
@@ -534,7 +543,7 @@ function NewsApp() {
   const g = useGame((s) => s.game)!;
   const my = g.character.clubId;
   const [mine, setMine] = useState(true);
-  const list = g.league.news.filter((n) => !mine || n.clubId === my).slice(0, 25);
+  const list = g.league.news.filter((n) => !mine || n.clubId === my || n.personal).slice(0, 25);
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row" style={{ gap: 6 }}>
