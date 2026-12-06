@@ -1,6 +1,6 @@
 // Crises de amigos: eles pedem ajuda (dinheiro, carona, mudança, desabafo) e o
 // que você faz muda a amizade. Chegam como mensagem no Resenha com respostas
-// rápidas e também aparecem na aba Social › Amizades. Sem resposta em 48h,
+// rápidas e também aparecem na aba Social › Hoje. Sem resposta em 48h,
 // vira "você sumiu".
 
 import { charge } from './finance';
@@ -130,7 +130,7 @@ export function openCrisis(s: GameState, p: Person, kind: CrisisKind): Crisis {
   c.msgId = msg.id;
   f.crises.push(c);
   f.lastCrisis = s.now;
-  notify(s, `${def.emoji} ${shortName(p)}: ${def.title}`, 'Responda no Resenha ou em Social › Amizades. Some em 48h.', 'social');
+  notify(s, `${def.emoji} ${shortName(p)}: ${def.title}`, 'Responda no Resenha ou em Social › Hoje. Some em 48h.', 'social');
   return c;
 }
 

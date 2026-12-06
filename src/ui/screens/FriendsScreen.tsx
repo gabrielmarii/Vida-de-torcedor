@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Users } from 'lucide-react';
 import './friends.css';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -8,30 +7,12 @@ import { clubById } from '../../data/clubs';
 import { venueOf } from '../../engine/world';
 import { DAY, fmtDate, fmtWeekdayDate, fmtTime } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { talk } from '../../engine/actions';
 import { shortName } from '../../engine/people';
 import {
-  LEVELS, TAUNTS, betNext, callCrew, collectDebt, daysSince, friendDebts, friendLevel, friendsSummary, isFriendly, levelDef, levelProgress, makeUp, payDebt, peekBond, taunt,
+  TAUNTS, betNext, callCrew, collectDebt, friendDebts, friendLevel, isFriendly, levelDef, payDebt, peekBond, taunt,
 } from '../../engine/friends';
 import { CRISIS, answerCrisis } from '../../engine/friendsCrises';
-import type { Person } from '../../engine/types';
-import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PersonAvatar, Seg } from '../components/ui';
-
-type Part = 'galera' | 'rivalidade' | 'viagem' | 'historia';
-
-export function FriendsScreen() {
-  const nav = useNav();
-  const [part, setPart] = useState<Part>((nav.params.part as Part) ?? 'galera');
-  return (
-    <div className="stack friends">
-      <Seg value={part} onChange={setPart} options={[{ id: 'galera', label: '🤝 Galera' }, { id: 'rivalidade', label: '😈 Rivalidade' }, { id: 'viagem', label: '🚌 Viagem' }, { id: 'historia', label: '📖 Histórias' }]} />
-      {part === 'galera' && <Crew />}
-      {part === 'rivalidade' && <Rivalry />}
-      {part === 'viagem' && <TripCrew />}
-      {part === 'historia' && <Stories />}
-    </div>
-  );
-}
+import { Card, Empty, Meter, PersonAvatar } from '../components/ui';
 
 export function LevelChip({ lv }: { lv: number }) {
   const d = levelDef(lv);
@@ -97,114 +78,9 @@ export function FriendDebts() {
   );
 }
 
-// ---------- Galera ----------
-
-function Crew() {
-  const g = useGame((s) => s.game)!;
-  const nav = useNav();
-  const [open, setOpen] = useState<string | null>(null);
-  const sum = friendsSummary(g);
-  const list = [...sum.list].sort((a, b) => peekBond(g, b).depth - peekBond(g, a).depth);
-  const lastSocial = Math.min(...g.people.filter((p) => isFriendly(p)).map((p) => daysSince(g, Math.max(p.lastContact, peekBond(g, p).last))), 99);
-  return (
-    <>
-      <Card title="Sua galera" icon={<Users size={20} />} aside={<span className="tiny muted">{list.length} pessoas</span>}>
-        <div className="row wrap" style={{ gap: 6 }}>
-          {LEVELS.map((l, i) => <span key={l.id} className={`chip fr-lv fr-lv${l.id}`}>{l.emoji} {l.name}: {sum.byLevel[i]}</span>)}
-        </div>
-        {lastSocial > 8 && <Notice tone="warn">Faz {lastSocial} dias sem rolê ou resenha. Passou de 12 dias, o humor começa a cair. Chame a galera!</Notice>}
-        {sum.cooling.length > 0 && (
-          <div className="mt">
-            <div className="small bold">Esfriando ❄️</div>
-            <div className="row wrap" style={{ gap: 6 }}>
-              {sum.cooling.slice(0, 4).map((p) => (
-                <button key={p.id} className="chip" onClick={() => nav.go('social', 'programas', { who: p.id })}>{p.emoji} {shortName(p)} • {daysSince(g, peekBond(g, p).last)}d sem rolê</button>
-              ))}
-            </div>
-          </div>
-        )}
-        <p className="tiny dim">A amizade sobe com o que vocês vivem juntos: rolês, jogos, viagens, ajuda em hora ruim e papo em dia. Some por mais de 3 semanas e ela esfria. Quanto mais fundo, mais favores o amigo faz por você.</p>
-      </Card>
-      <CrisisCards />
-      <FriendDebts />
-      <Card title="Amizades" aside={<span className="tiny muted">toque para abrir</span>}>
-        {list.length === 0 && <Empty>Conheça pessoas em Social › Conhecer gente.</Empty>}
-        <div className="list">
-          {list.map((p) => <FriendRow key={p.id} p={p} onOpen={() => setOpen(p.id)} />)}
-        </div>
-      </Card>
-      {open && <FriendModal id={open} onClose={() => setOpen(null)} />}
-    </>
-  );
-}
-
-function FriendRow({ p, onOpen }: { p: Person; onOpen: () => void }) {
-  const g = useGame((s) => s.game)!;
-  const b = peekBond(g, p);
-  const pr = levelProgress(g, p);
-  return (
-    <div className="list-item clickable" onClick={onOpen}>
-      <PersonAvatar p={p} />
-      <div className="grow" style={{ minWidth: 0 }}>
-        <div className="row between" style={{ gap: 6 }}>
-          <span className="bold small ellipsis">{shortName(p)}</span>
-          <LevelChip lv={pr.lv} />
-        </div>
-        <div className="tiny muted ellipsis">🍻 {b.hangouts} • 🏟️ {b.games} • ✈️ {b.trips} • 🤝 {b.helped}{b.iOwe > 0 ? ' • você deve' : ''}{b.owesMe > 0 ? ' • te deve' : ''}{b.grudge >= 25 ? ' • 😤 magoado(a)' : ''}</div>
-        <Bar value={pr.pct} thin tone="gold" />
-        <div className="tiny dim">{pr.next ? `Próximo: ${pr.next.emoji} ${pr.next.name}${pr.capped ? ' (aguardando afinidade subir)' : ''}` : 'Nível máximo'}</div>
-      </div>
-    </div>
-  );
-}
-
-function FriendModal({ id, onClose }: { id: string; onClose: () => void }) {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const nav = useNav();
-  const p = g.people.find((x) => x.id === id);
-  if (!p) return null;
-  const b = peekBond(g, p);
-  const lv = friendLevel(g, p);
-  const mine = p.clubId === g.character.clubId;
-  return (
-    <Modal title={`${p.emoji} ${p.name}`} onClose={onClose}>
-      <div className="row">
-        <PersonAvatar p={p} size="lg" />
-        <div className="grow">
-          <LevelChip lv={lv} />
-          <div className="row small mt" style={{ gap: 6 }}><Crest clubId={p.clubId} size={20} /> {clubById(p.clubId).name}{mine ? '' : ' (outro time)'}</div>
-          <div className="tiny muted">{p.trait} • amigos desde {fmtDate(b.since)}</div>
-        </div>
-      </div>
-      <div className="grid g2 mt">
-        <Meter label="Profundidade" value={b.depth} tone="gold" />
-        <Meter label="Confiança" value={b.trust} />
-        <Meter label="Afinidade" value={p.affinity} />
-        <Meter label="Mágoa" value={b.grudge} tone="inverse" />
-      </div>
-      <div className="row wrap mt" style={{ gap: 6 }}>
-        <button className="btn primary" onClick={() => { onClose(); nav.go('social', 'programas', { who: p.id }); }}>🍻 Chamar para um rolê</button>
-        <button className="btn" onClick={() => run((s) => talk(s, p.id))}>💬 Bater papo</button>
-        <button className="btn" onClick={() => { onClose(); nav.go('social', 'amizades', { part: 'viagem', who: p.id }); }}>🚌 Chamar para viajar</button>
-        {b.grudge >= 8 && <button className="btn" onClick={() => run((s) => makeUp(s, p.id))}>🕊️ Fazer as pazes</button>}
-        {b.iOwe > 0 && <button className="btn" onClick={() => run((s) => payDebt(s, p.id))}>💸 Pagar {brl(b.iOwe)}</button>}
-        {b.owesMe > 0 && <button className="btn" onClick={() => run((s) => collectDebt(s, p.id))}>🧾 Cobrar {brl(b.owesMe)}</button>}
-      </div>
-      {b.jokes.length > 0 && (
-        <div className="mt"><div className="small bold">Piadas internas</div>{b.jokes.map((j) => <div key={j} className="tiny">😂 {j}</div>)}</div>
-      )}
-      <div className="mt">
-        <div className="small bold">O que cada nível libera</div>
-        {LEVELS.map((l) => <div key={l.id} className={`tiny fr-perk ${lv >= l.id ? 'on' : ''}`}>{lv >= l.id ? '✅' : '🔒'} {l.emoji} <b>{l.name}</b>: {l.perk}</div>)}
-      </div>
-    </Modal>
-  );
-}
-
 // ---------- Rivalidade ----------
 
-function Rivalry() {
+export function Rivalry() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const my = g.character.clubId;
@@ -246,7 +122,7 @@ function Rivalry() {
 
 // ---------- Viagem com a galera ----------
 
-function TripCrew() {
+export function TripCrew() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const nav = useNav();
@@ -288,7 +164,7 @@ function TripCrew() {
 
 // ---------- Histórias ----------
 
-function Stories() {
+export function Stories() {
   const g = useGame((s) => s.game)!;
   const log = g.friends?.log ?? [];
   const jokes = g.people.flatMap((p) => peekBond(g, p).jokes.map((j) => ({ p, j })));
