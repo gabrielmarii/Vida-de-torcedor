@@ -2,32 +2,34 @@ import { useState } from 'react';
 import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
 import { useGame, exportSave, importSave, saveNow } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
-import { CITIES, STATES, cityById } from '../../data/cities';
+import { cityById } from '../../data/cities';
 import { EDU_NAMES } from '../../data/jobs';
 import { ACHIEVEMENTS, FAN_LEVELS, fanLevel } from '../../data/progression';
-import { HOUSING, housingById } from '../../data/lifestyle';
+import { housingById } from '../../data/lifestyle';
 import { PERSONALITIES } from '../../engine/newGame';
 import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { LEISURE, MOVE_CITY_COST, conflictsWithWork, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
+import { LEISURE, conflictsWithWork, leisure, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
 import { LifeEvents } from './LifeEvents';
 import { FoodScreen } from './FoodScreen';
+import { HousingScreen } from './HousingScreen';
 import { useNav } from '../nav';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'perfil' | 'memorias' | 'eventos' | 'vida' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'memorias' | 'eventos' | 'vida' | 'moradia' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: 'Moradia' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'memorias' && <Memories />}
       {sub === 'eventos' && <LifeEvents />}
-      {sub === 'vida' && <Life onFood={() => setSub('comida')} />}
+      {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} />}
+      {sub === 'moradia' && <HousingScreen />}
       {sub === 'comida' && <FoodScreen />}
       {sub === 'conquistas' && <Achievements />}
       {sub === 'config' && <Config />}
@@ -92,7 +94,7 @@ function Profile() {
   );
 }
 
-function Life({ onFood }: { onFood: () => void }) {
+function Life({ onFood, onHome }: { onFood: () => void; onHome: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [confirm, setConfirm] = useState<{ label: string; minutes: number; fn: () => void } | null>(null);
@@ -122,17 +124,9 @@ function Life({ onFood }: { onFood: () => void }) {
           ))}
         </div>
       </Card>
-      <Card title="Moradia" icon={<Home size={20} />} aside={housingById(g.housingId).name}>
-        <div className="list">
-          {HOUSING.map((h) => (
-            <div key={h.id} className="list-item">
-              <div className="grow"><div className="small bold">{h.name}</div><div className="tiny muted">{h.rent ? `${brl(h.rent)}/mês` : 'sem aluguel'} • conforto {h.rest}/8 • felicidade {h.happiness > 0 ? '+' : ''}{h.happiness}</div></div>
-              {g.housingId === h.id ? <span className="chip good">atual</span> : <button className="btn sm" onClick={() => guard('Mudança', 360, () => run((s) => moveHouse(s, h.id)))}>Mudar{h.rent ? ` (${brl(h.rent + 800)})` : ''}</button>}
-            </div>
-          ))}
-        </div>
+      <Card title="Moradia" icon={<Home size={20} />} aside={<button className="btn sm primary" onClick={onHome}>Abrir</button>}>
+        <p className="small muted">Alugar, comprar e financiar, contas da casa, mobília, manutenção e mudança de cidade ficam na aba Moradia.</p>
       </Card>
-      <HomeCity guard={guard} />
       {confirm && (
         <Modal title="Conflito com o trabalho" onClose={() => setConfirm(null)}>
           <p>"{confirm.label}" ocupa o horário do seu expediente. Isso conta como falta. Continuar?</p>
@@ -202,26 +196,3 @@ function Config() {
   );
 }
 
-function HomeCity({ guard }: { guard: (label: string, minutes: number, fn: () => void) => void }) {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const home = cityById(g.character.homeCityId);
-  const [state, setState] = useState(home.state);
-  const [cityId, setCityId] = useState(home.id);
-  const target = cityById(cityId);
-  return (
-    <Card title="Cidade onde você mora" icon={<span>📍</span>} aside={`${home.name} – ${home.state}`}>
-      <p className="tiny muted">Suas viagens, a volta para casa antes do trabalho e os programas com os amigos partem daqui.</p>
-      <div className="row wrap" style={{ gap: 8 }}>
-        <select className="input" value={state} onChange={(e) => { setState(e.target.value); setCityId(CITIES.find((c) => c.state === e.target.value)!.id); }}>
-          {STATES.map((st) => <option key={st}>{st}</option>)}
-        </select>
-        <select className="input" value={cityId} onChange={(e) => setCityId(e.target.value)}>
-          {CITIES.filter((c) => c.state === state).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <button className="btn" disabled={cityId === home.id} onClick={() => guard('Mudança de cidade', 480, () => run((s) => moveCity(s, cityId)))}>Mudar para {target.name} ({brl(MOVE_CITY_COST)})</button>
-      </div>
-      <p className="tiny dim">Rodoviária: {target.busStation} • aeroporto(s): {target.airports.map((a) => `${a.code}${a.transferMin >= 90 ? ` (~${Math.floor(a.transferMin / 60)}h${a.transferMin % 60 ? String(a.transferMin % 60).padStart(2, '0') : ''} de estrada)` : ''}`).join(', ')}</p>
-    </Card>
-  );
-}

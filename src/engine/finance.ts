@@ -2,6 +2,7 @@ import { clubById } from '../data/clubs';
 import { planById, planPrice } from './socio';
 import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
+import { housingBills, housingEvicted, housingRepossessed, mortgagePaid } from './housing';
 import { COURSES } from '../data/jobs';
 import { lifeBills } from './life';
 import { DAY, dateParts, fmtDate, mk } from './time';
@@ -156,8 +157,9 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
   const r = R(s);
   const family = 1 + (s.relationship.status === 'casado' ? 1 : 0) + s.people.filter((p) => p.role === 'filho').length;
   const list: Omit<Bill, 'id' | 'due' | 'paid' | 'overdueDays' | 'fine'>[] = [];
-  if (h.rent > 0) list.push({ kind: 'aluguel', name: `Aluguel — ${h.name}`, amount: h.rent });
-  if (h.utilities > 0) {
+  const hb = housingBills(s);
+  if (hb) list.push(...hb);
+  else if (h.utilities > 0) {
     list.push({ kind: 'agua', name: 'Água e esgoto', amount: Math.round((45 + 20 * family) * h.utilities) });
     list.push({ kind: 'energia', name: 'Energia elétrica', amount: Math.round((110 + 35 * family) * h.utilities * (0.85 + r.next() * 0.35)) });
     list.push({ kind: 'internet', name: 'Internet fibra', amount: 109.9 });
@@ -192,9 +194,10 @@ export function payBill(s: GameState, billId: string, method: PayMethod = { type
   const b = s.finance.bills.find((x) => x.id === billId);
   if (!b || b.paid) return { ok: false, error: 'Conta não encontrada.' };
   const total = b.amount + b.fine;
-  const res = charge(s, total, b.kind === 'aluguel' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' || b.kind === 'torcida' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : 'contas', b.name, method);
+  const res = charge(s, total, b.kind === 'aluguel' || b.kind === 'condominio' || b.kind === 'iptu' || b.kind === 'financiamento' || b.kind === 'seguro' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' || b.kind === 'torcida' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : 'contas', b.name, method);
   if (res.ok) {
     b.paid = true;
+    if (b.kind === 'financiamento') mortgagePaid(s);
     if (b.overdueDays === 0) s.finance.creditScore = clamp(s.finance.creditScore + 2, 0, 1000);
   }
   return res;
@@ -223,8 +226,11 @@ function dailyBills(s: GameState) {
       b.paid = true; // dívida vai para o score
       s.finance.creditScore = clamp(s.finance.creditScore - 150, 0, 1000);
       s.housingId = 'pais';
+      housingEvicted(s);
       s.needs.happiness = clamp(s.needs.happiness - 25);
     }
+    if (b.kind === 'financiamento' && b.overdueDays === 60) notify(s, 'Banco cobrando ⚠️', 'Parcela do financiamento atrasada há 60 dias. Com 120 dias o banco retoma o imóvel.', 'perigo');
+    if (b.kind === 'financiamento' && b.overdueDays === 120) { b.paid = true; housingRepossessed(s); }
   }
 }
 

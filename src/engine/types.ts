@@ -66,7 +66,7 @@ export interface Transaction {
 
 export interface Bill {
   id: string;
-  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'socio' | 'carro' | 'imposto' | 'outros';
+  kind: 'aluguel' | 'agua' | 'energia' | 'internet' | 'alimentacao' | 'transporte' | 'celular' | 'curso' | 'filhos' | 'torcida' | 'socio' | 'carro' | 'imposto' | 'condominio' | 'iptu' | 'financiamento' | 'seguro' | 'outros';
   name: string;
   amount: number;
   due: number;
@@ -682,6 +682,8 @@ export interface GameState {
   tripPlans?: import('./tripPlanner').TripPlan[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
+  /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
+  matchDay?: import('./matchDay').MatchDayState;
   commitments: Commitment[];
   location: { cityId: string; transit: string | null };
   inventory: OwnedItem[];
@@ -711,6 +713,8 @@ export interface GameState {
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
   income?: IncomeState;
+  /** Moradia: imóvel alugado/próprio, financiamento, mobília e manutenção (engine/housing.ts; ensureHome migra). */
+  home?: import('./housing').HomeState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */
