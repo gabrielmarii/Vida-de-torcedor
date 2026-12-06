@@ -1,4 +1,6 @@
+import { bankById } from '../data/banks';
 import { clubById } from '../data/clubs';
+import { banksMonthly } from './banks';
 import { carEquity } from './car';
 import { planById, planPrice } from './socio';
 import { torcidaById } from '../data/torcidas';
@@ -7,10 +9,11 @@ import { housingBills, housingEvicted, housingRepossessed, mortgagePaid } from '
 import { COURSES } from '../data/jobs';
 import { lifeBills } from './life';
 import { DAY, dateParts, fmtDate, mk } from './time';
-import type { Bill, GameState, InvestKind, SavingsGoal, TaxReturn, TxCategory, YearTotals } from './types';
+import type { BankAccount, Bill, CardHolder, GameState, InvestKind, SavingsGoal, TaxReturn, TxCategory, YearTotals } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 
-export type PayMethod = { type: 'saldo' } | { type: 'credito'; installments: number };
+/** credito: bankId escolhe o cartão ('main' ou id da conta); sem bankId usa o cartão preferido e completa com os outros. */
+export type PayMethod = { type: 'saldo' } | { type: 'credito'; installments: number; bankId?: string };
 
 export interface PayResult {
   ok: boolean;
@@ -18,7 +21,7 @@ export interface PayResult {
 }
 
 const DEDUCTIBLE_EDU_CAP = 3561.5;
-const NO_BUDGET: TxCategory[] = ['investimento', 'cartao', 'emprestimo', 'salario', 'renda_extra', 'rendimentos', 'negocio'];
+const NO_BUDGET: TxCategory[] = ['investimento', 'cartao', 'emprestimo', 'salario', 'renda_extra', 'rendimentos', 'negocio', 'loteria'];
 
 /** Migra saves antigos: novos investimentos, orçamento, metas e totais do IR. */
 export function ensureMoney(s: GameState) {
@@ -31,6 +34,8 @@ export function ensureMoney(s: GameState) {
   f.goals ??= [];
   f.yearTotals ??= {};
   f.tax ??= {};
+  f.mainBank ??= 'caixa';
+  f.banks ??= [];
   return f;
 }
 
@@ -86,12 +91,13 @@ function budgetCheck(s: GameState, cat: TxCategory) {
 export const CAT_LABEL: Partial<Record<TxCategory, string>> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
   hospedagem: 'Hospedagem', compras: 'Compras', saude: 'Saúde', educacao: 'Educação', lazer: 'Lazer', cartao: 'Cartão', emprestimo: 'Empréstimo',
-  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos',
+  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria',
 };
 
 function tx(s: GameState, amount: number, category: TxCategory, desc: string, method: 'saldo' | 'credito' | 'poupanca') {
   s.finance.transactions.unshift({ id: uid(s, 't'), t: s.now, amount, category, desc, method });
   if (s.finance.transactions.length > 1200) s.finance.transactions.length = 1200;
+  normalizeAccounts(s);
   // totais do ano para o Imposto de Renda e alertas de orçamento
   const yt = yearTotals(s, dateParts(s.now).y);
   if (amount > 0) {
@@ -104,16 +110,44 @@ function tx(s: GameState, amount: number, category: TxCategory, desc: string, me
   }
 }
 
-export function cardUsed(s: GameState) {
-  const f = s.finance;
-  const inst = f.installments.reduce((a, i) => a + i.monthly * i.remaining, 0);
-  const unpaid = f.invoices.filter((i) => i.status !== 'paga').reduce((a, i) => a + (i.amount - i.paid), 0);
-  // cauções de aluguel de carro ficam bloqueadas no limite
-  const holds = (s.rentals ?? []).filter((r) => r.depositFrom === 'cartao' && (r.status === 'reservada' || r.status === 'ativa')).reduce((a, r) => a + r.deposit, 0);
-  return f.cardOpen + inst + unpaid + holds;
+/** Cartões: o da conta principal (o próprio finance) e o de cada conta em outro banco. */
+export const cardHolders = (s: GameState): CardHolder[] => [s.finance as CardHolder, ...(s.finance.banks ?? [])];
+
+/** Mantém a soma das contas extras dentro do saldo total: gasto sai primeiro da principal e depois das outras. */
+export function normalizeAccounts(s: GameState) {
+  const banks = s.finance.banks;
+  if (!banks?.length) return;
+  let over = banks.reduce((a, b) => a + b.balance, 0) - Math.max(0, s.finance.balance);
+  for (let i = banks.length - 1; i >= 0 && over > 0.004; i--) {
+    const cut = Math.min(banks[i].balance, over);
+    banks[i].balance = Math.round((banks[i].balance - cut) * 100) / 100;
+    over -= cut;
+  }
 }
 
-export const cardAvailable = (s: GameState) => Math.max(0, s.finance.cardLimit - cardUsed(s));
+/** Saldo da conta principal (o total menos o que está nas outras contas). */
+export const mainBalance = (s: GameState) => Math.max(0, Math.round((s.finance.balance - (s.finance.banks ?? []).reduce((a, b) => a + b.balance, 0)) * 100) / 100);
+
+/** Dívida de um cartão: fatura aberta + parcelas a vencer + faturas fechadas não pagas. */
+export function holderUsed(h: CardHolder) {
+  const inst = h.installments.reduce((a, i) => a + i.monthly * i.remaining, 0);
+  const unpaid = h.invoices.filter((i) => i.status !== 'paga').reduce((a, i) => a + (i.amount - i.paid), 0);
+  return h.cardOpen + inst + unpaid;
+}
+
+export function cardUsed(s: GameState) {
+  // cauções de aluguel de carro ficam bloqueadas no limite
+  const holds = (s.rentals ?? []).filter((r) => r.depositFrom === 'cartao' && (r.status === 'reservada' || r.status === 'ativa')).reduce((a, r) => a + r.deposit, 0);
+  return cardHolders(s).reduce((a, h) => a + holderUsed(h), 0) + holds;
+}
+
+/** Limite somado de todos os cartões. */
+export const totalCardLimit = (s: GameState) => cardHolders(s).reduce((a, h) => a + Math.max(0, h.cardLimit), 0);
+
+export const cardAvailable = (s: GameState) => Math.max(0, totalCardLimit(s) - cardUsed(s));
+
+/** Quanto ainda cabe em um cartão (a caução do aluguel é abatida do total, não de cada cartão). */
+export const holderAvailable = (h: CardHolder) => Math.max(0, h.cardLimit - holderUsed(h));
 
 export function canPay(s: GameState, amount: number, method: PayMethod): PayResult {
   if (amount <= 0) return { ok: true };
@@ -121,7 +155,7 @@ export function canPay(s: GameState, amount: number, method: PayMethod): PayResu
     if (s.finance.balance < amount) return { ok: false, error: `Saldo insuficiente. Você tem ${brl(s.finance.balance)} e precisa de ${brl(amount)}.` };
     return { ok: true };
   }
-  if (s.finance.cardLimit <= 0) return { ok: false, error: 'Você não possui cartão de crédito.' };
+  if (totalCardLimit(s) <= 0) return { ok: false, error: 'Você não possui cartão de crédito.' };
   if (cardAvailable(s) < amount) return { ok: false, error: `Limite insuficiente no cartão. Disponível: ${brl(cardAvailable(s))}.` };
   return { ok: true };
 }
@@ -135,15 +169,51 @@ export function charge(s: GameState, amount: number, category: TxCategory, desc:
   if (method.type === 'saldo') {
     s.finance.balance -= amount;
     tx(s, -amount, category, desc, 'saldo');
-  } else if (method.installments > 1) {
-    const n = method.installments;
-    s.finance.installments.push({ id: uid(s, 'p'), desc, total: amount, monthly: Math.round((amount / n) * 100) / 100, remaining: n, category });
-    tx(s, -amount, category, `${desc} (${n}x no cartão)`, 'credito');
   } else {
-    s.finance.cardOpen += amount;
-    tx(s, -amount, category, `${desc} (cartão)`, 'credito');
+    const n = Math.max(1, method.installments);
+    const parts = allocateCard(s, amount, method.bankId);
+    for (const [h, part] of parts) {
+      if (n > 1) h.installments.push({ id: uid(s, 'p'), desc, total: part, monthly: Math.round((part / n) * 100) / 100, remaining: n, category });
+      else h.cardOpen += part;
+    }
+    const where = parts.length === 1 && parts[0][0] !== (s.finance as CardHolder) ? ` ${cardName(s, parts[0][0])}` : '';
+    tx(s, -amount, category, n > 1 ? `${desc} (${n}x no cartão${where})` : `${desc} (cartão${where})`, 'credito');
   }
   return { ok: true };
+}
+
+/** Nome curto do cartão (banco). */
+export function cardName(s: GameState, h: CardHolder) {
+  const id = h === (s.finance as CardHolder) ? s.finance.mainBank ?? 'caixa' : (h as BankAccount).bankId;
+  return bankById(id).short;
+}
+
+/** Divide uma compra no crédito entre os cartões: o escolhido (ou preferido) primeiro, depois os de maior limite livre. */
+function allocateCard(s: GameState, amount: number, pref?: string): [CardHolder, number][] {
+  const f = s.finance;
+  const holds = cardUsed(s) - cardHolders(s).reduce((a, h) => a + holderUsed(h), 0);
+  const pick = (id?: string): CardHolder | undefined => (!id ? undefined : id === 'main' ? (f as CardHolder) : f.banks?.find((b) => b.id === id));
+  const first = pick(pref) ?? pick(f.defaultCard);
+  const order = [first, ...cardHolders(s).filter((h) => h !== first).sort((a, b) => holderAvailable(b) - holderAvailable(a))].filter((h): h is CardHolder => !!h && h.cardLimit > 0);
+  const out: [CardHolder, number][] = [];
+  let left = amount;
+  let holdLeft = holds;
+  for (const h of order) {
+    // a caução do aluguel sai do cartão com mais limite livre (o último da fila)
+    const room = holderAvailable(h) - (h === order[order.length - 1] ? holdLeft : 0);
+    if (h === order[order.length - 1]) holdLeft = 0;
+    const part = Math.min(left, Math.max(0, room));
+    if (part <= 0.004) continue;
+    out.push([h, Math.round(part * 100) / 100]);
+    left = Math.round((left - part) * 100) / 100;
+    if (left <= 0.004) break;
+  }
+  if (left > 0.004) {
+    // arredondamentos: o resto vai para o cartão principal
+    if (out.length) out[0][1] = Math.round((out[0][1] + left) * 100) / 100;
+    else out.push([f as CardHolder, amount]);
+  }
+  return out;
 }
 
 export function earn(s: GameState, amount: number, category: TxCategory, desc: string) {
@@ -240,8 +310,7 @@ export const energyCut = (s: GameState) => s.finance.bills.some((b) => b.kind ==
 
 // ---------- Cartão de crédito ----------
 
-function closeInvoice(s: GameState) {
-  const f = s.finance;
+function closeInvoice(s: GameState, f: CardHolder = s.finance as CardHolder) {
   let amount = f.cardOpen;
   for (const i of f.installments) {
     if (i.remaining > 0) {
@@ -255,25 +324,29 @@ function closeInvoice(s: GameState) {
   const { y, m } = dateParts(s.now);
   f.invoices.unshift({ id: uid(s, 'f'), closedAt: s.now, due: mk(y, m, 8, 12), amount: Math.round(amount * 100) / 100, paid: 0, status: 'fechada' });
   f.invoices = f.invoices.slice(0, 14);
-  notify(s, 'Fatura do cartão fechada', `Valor: ${brl(amount, true)}. Vencimento dia 08.`, 'dinheiro');
+  notify(s, 'Fatura do cartão fechada', `${cardName(s, f)}: ${brl(amount, true)}. Vencimento dia 08.`, 'dinheiro');
 }
 
 export function payInvoice(s: GameState, invoiceId: string, value: number): PayResult {
-  const inv = s.finance.invoices.find((i) => i.id === invoiceId);
-  if (!inv || inv.status === 'paga') return { ok: false, error: 'Fatura inválida.' };
+  const h = cardHolders(s).find((x) => x.invoices.some((i) => i.id === invoiceId));
+  const inv = h?.invoices.find((i) => i.id === invoiceId);
+  if (!h || !inv || inv.status === 'paga') return { ok: false, error: 'Fatura inválida.' };
   const remaining = inv.amount - inv.paid;
   value = Math.min(value, remaining);
   if (value <= 0) return { ok: false, error: 'Valor inválido.' };
   if (s.finance.balance < value) return { ok: false, error: 'Saldo insuficiente para pagar a fatura.' };
+  // a conta do próprio banco paga primeiro
+  const own = Math.min((h as BankAccount).balance ?? 0, value);
+  if (own > 0) (h as BankAccount).balance = Math.round(((h as BankAccount).balance - own) * 100) / 100;
   s.finance.balance -= value;
-  tx(s, -value, 'cartao', 'Pagamento de fatura do cartão', 'saldo');
+  tx(s, -value, 'cartao', `Pagamento de fatura do cartão ${cardName(s, h)}`, 'saldo');
   inv.paid += value;
   if (inv.paid >= inv.amount - 0.01) inv.status = 'paga';
   return { ok: true };
 }
 
-function invoiceDue(s: GameState) {
-  for (const inv of s.finance.invoices) {
+function invoiceDue(s: GameState, h: CardHolder = s.finance as CardHolder) {
+  for (const inv of h.invoices) {
     if (inv.status !== 'fechada' || s.now < inv.due) continue;
     if (s.finance.autopay && s.finance.balance >= inv.amount - inv.paid) {
       payInvoice(s, inv.id, inv.amount - inv.paid);
@@ -283,10 +356,11 @@ function invoiceDue(s: GameState) {
     inv.status = 'atrasada';
     // rotativo: saldo devedor + juros vão para a próxima fatura
     const interest = Math.round(remaining * 0.14 * 100) / 100;
-    s.finance.cardOpen += remaining + interest;
+    h.cardOpen += remaining + interest;
     inv.paid = inv.amount;
     s.finance.creditScore = clamp(s.finance.creditScore - 60, 0, 1000);
-    notify(s, 'Fatura não paga', `O saldo de ${brl(remaining, true)} entrou no rotativo com juros de ${brl(interest, true)} (14% a.m.).`, 'perigo');
+    if ('goodMonths' in h) (h as BankAccount).goodMonths = 0;
+    notify(s, 'Fatura não paga', `${cardName(s, h)}: o saldo de ${brl(remaining, true)} entrou no rotativo com juros de ${brl(interest, true)} (14% a.m.).`, 'perigo');
   }
 }
 
@@ -328,32 +402,48 @@ export function payOffLoan(s: GameState, loanId: string): PayResult {
 }
 
 export function payOffInstallment(s: GameState, id: string): PayResult {
-  const i = s.finance.installments.find((x) => x.id === id);
-  if (!i) return { ok: false, error: 'Parcelamento não encontrado.' };
+  const h = cardHolders(s).find((x) => x.installments.some((i) => i.id === id));
+  const i = h?.installments.find((x) => x.id === id);
+  if (!h || !i) return { ok: false, error: 'Parcelamento não encontrado.' };
   const cost = Math.round(i.monthly * i.remaining * 0.93 * 100) / 100;
   if (s.finance.balance < cost) return { ok: false, error: `Saldo insuficiente. Antecipação com 7% de desconto: ${brl(cost, true)}.` };
   s.finance.balance -= cost;
   tx(s, -cost, 'cartao', `Antecipação de parcelas — ${i.desc}`, 'saldo');
-  s.finance.installments = s.finance.installments.filter((x) => x.id !== id);
+  h.installments = h.installments.filter((x) => x.id !== id);
   return { ok: true };
 }
 
-/** Pede cartão (limite 0) ou aumento de limite; análise de renda, score e uso. */
-export function requestLimit(s: GameState): PayResult {
-  const f = ensureMoney(s);
-  if (f.lastLimitAsk && s.now - f.lastLimitAsk < 60 * DAY) return { ok: false, error: `Novo pedido liberado em ${fmtDate(f.lastLimitAsk + 60 * DAY)}.` };
-  f.lastLimitAsk = s.now;
+/** Teto de limite que um banco libera: renda, score e patrimônio, vezes o perfil do banco. */
+export function limitCap(s: GameState, bankId: string) {
+  const f = s.finance;
   const income = s.job?.salary ?? 0;
-  if (f.creditScore < 500) return { ok: false, error: 'Pedido negado: score de crédito abaixo de 500.' };
-  if (f.cardLimit <= 0) {
-    f.cardLimit = Math.max(800, Math.round((income * 1.2) / 100) * 100);
-    notify(s, 'Cartão aprovado 💳', `Seu cartão chegou com limite de ${brl(f.cardLimit)}.`, 'dinheiro');
+  const wealth = f.balance + f.savings + investTotal(s);
+  const base = Math.max(1500, income * 4 + (f.creditScore - 500) * 20 + Math.max(0, wealth) * 0.1);
+  return Math.round((base * bankById(bankId).limitMult) / 100) * 100;
+}
+
+/** Pede cartão (limite 0) ou aumento de limite; análise de renda, score e uso. Sem accountId, é a conta principal. */
+export function requestLimit(s: GameState, accountId?: string): PayResult {
+  const f = ensureMoney(s);
+  const acc = accountId && accountId !== 'main' ? f.banks!.find((b) => b.id === accountId) : undefined;
+  if (accountId && accountId !== 'main' && !acc) return { ok: false, error: 'Conta não encontrada.' };
+  const h: CardHolder = acc ?? (f as CardHolder);
+  const bankId = acc ? acc.bankId : f.mainBank ?? 'caixa';
+  const bank = bankById(bankId);
+  if (h.lastLimitAsk && s.now - h.lastLimitAsk < 60 * DAY) return { ok: false, error: `Novo pedido liberado em ${fmtDate(h.lastLimitAsk + 60 * DAY)}.` };
+  const income = s.job?.salary ?? 0;
+  if (f.creditScore < Math.max(500, bank.minScore)) return { ok: false, error: `Pedido negado: o ${bank.short} exige score de ${Math.max(500, bank.minScore)}.` };
+  if (acc && s.now - acc.openedAt < 90 * DAY) return { ok: false, error: `O ${bank.short} só analisa aumento com 3 meses de conta (liberado em ${fmtDate(acc.openedAt + 90 * DAY)}).` };
+  h.lastLimitAsk = s.now;
+  if (h.cardLimit <= 0) {
+    h.cardLimit = Math.max(800, Math.round((income * 1.2 * bank.firstLimit) / 100) * 100);
+    notify(s, 'Cartão aprovado 💳', `Seu cartão ${bank.short} chegou com limite de ${brl(h.cardLimit)}.`, 'dinheiro');
     return { ok: true };
   }
-  const cap = Math.max(1500, income * 4 + (f.creditScore - 500) * 20);
-  if (f.cardLimit >= cap) return { ok: false, error: `Pedido negado: limite atual já é compatível com sua renda (máx. ~${brl(cap)}).` };
-  const next = Math.min(cap, Math.round((f.cardLimit * (1.2 + (f.creditScore - 500) / 2000)) / 100) * 100);
-  f.cardLimit = Math.max(next, f.cardLimit + 200);
+  const cap = limitCap(s, bankId);
+  if (h.cardLimit >= cap) return { ok: false, error: `Pedido negado: o limite no ${bank.short} já é compatível com sua renda e patrimônio (máx. ~${brl(cap)}).` };
+  const next = Math.min(cap, Math.round((h.cardLimit * (1.2 + (f.creditScore - 500) / 2000)) / 100) * 100);
+  h.cardLimit = Math.max(next, h.cardLimit + 200);
   return { ok: true };
 }
 
@@ -594,8 +684,9 @@ export function financeDaily(s: GameState) {
   if (d === 1) {
     recordMonth(s);
     monthlyYield(s);
-    closeInvoice(s);
+    for (const h of cardHolders(s)) closeInvoice(s, h);
     generateMonthBills(s);
+    banksMonthly(s);
   }
   if (d === 5 && s.finance.pendingSalary > 0) {
     const v = Math.round(s.finance.pendingSalary * 100) / 100;
@@ -604,7 +695,7 @@ export function financeDaily(s: GameState) {
     notify(s, 'Salário recebido! 💰', `${brl(v, true)} caiu na sua conta.`, 'dinheiro');
   }
   dailyBills(s);
-  invoiceDue(s);
+  for (const h of cardHolders(s)) invoiceDue(s, h);
   loanDue(s);
   taxDaily(s);
 }

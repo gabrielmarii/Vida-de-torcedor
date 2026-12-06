@@ -15,9 +15,12 @@ import {
   bookPlan, ensureTrips, estimatePlan, topSpots,
   type FoodStyle, type LocalMode, type PlanEstimate, type StayChoice, type TripDraft,
 } from './tripPlanner';
+import { bondGain, ensureFriends, friendLevel, isFriendly } from './friends';
+import { chatForPerson, ensurePhone, pushMsg } from './phone';
+import { shortName } from './people';
 import { DAY, HOUR, fmtDate, startOfDay } from './time';
 import type { Fixture, GameState } from './types';
-import { notify, uid } from './util';
+import { R, brl, clamp, notify, uid } from './util';
 import { KO_DAYS, KO_ORDER, mundialChampion, mundialEntries, mundialStart, venueOf } from './world';
 import { requestDayOff, requestVacation, shiftOn, vacationLeft } from './work';
 import { clearConflicts, crewOnCity, crewOnEnd, ensureCrew, reactToPass } from './mundialCrew';
@@ -161,10 +164,10 @@ export interface PassOpts {
   auto: boolean;
   /** pedir férias/folgas no trabalho junto */
   leave: boolean;
-  /** quem vai no pacote e racha a parte por Pix (o resto você banca) */
-  split?: string[];
+  /** racha por Pix: true/undefined = todo mundo do pacote, false = você banca, lista = só esses */
+  split?: boolean | string[];
 }
-export const defaultOpts = (): PassOpts => ({ stay: 'hotel', food: 'medio', local: 'auto', companions: [], spots: 0, follow: true, auto: true, leave: true });
+export const defaultOpts = (): PassOpts => ({ stay: 'hotel', food: 'medio', local: 'auto', companions: [], split: true, spots: 0, follow: true, auto: true, leave: true });
 
 export interface Leg {
   draft: TripDraft;
@@ -343,6 +346,36 @@ const addLog = (p: MundialPass, s: GameState, text: string) => { p.log.unshift({
 const fail = (msg: string) => ({ ok: false, msg });
 interface Res { ok: boolean; msg: string }
 
+/** Convida os amigos: cada um decide pelo bolso, pela amizade e pelo trabalho. Devolve quem topou. */
+export function inviteCrew(s: GameState, ids: string[], perPerson: number, what: string, fixtureIds: string[] = []): { yes: string[]; no: string[] } {
+  ensurePhone(s);
+  const r = R(s);
+  const yes: string[] = [];
+  const no: string[] = [];
+  const crews = ensureFriends(s).crews;
+  for (const id of ids) {
+    const person = s.people.find((x) => x.id === id);
+    if (!person) continue;
+    const lv = isFriendly(person) ? friendLevel(s, person) : 3;
+    const money = perPerson > 6000 ? -0.2 : perPerson > 3500 ? -0.08 : 0.05;
+    const chance = clamp(0.3 + person.affinity / 170 + (lv - 1) * 0.06 + money + (person.clubId === s.character.clubId ? 0.1 : 0), 0.08, 0.95);
+    const chat = chatForPerson(s, id);
+    person.lastContact = s.now;
+    if (r.chance(chance)) {
+      yes.push(id);
+      pushMsg(s, chat, 'me', `Bora pro ${what}? Sai uns ${brl(perPerson)} pra cada um. 🌎⚽`);
+      pushMsg(s, chat, id, r.pick(['TÔ DENTRO!! Já separo o passaporte 🛂🔥', 'Bora!! Mundial é uma vez na vida 🙌', 'Fechado, manda a data que eu peço folga!']));
+      if (isFriendly(person)) bondGain(s, person, 1);
+      for (const fid of fixtureIds) { const c = (crews[fid] ??= []); if (!c.includes(id)) c.push(id); }
+    } else {
+      no.push(id);
+      pushMsg(s, chat, 'me', `Bora pro ${what}? Sai uns ${brl(perPerson)} pra cada um.`);
+      pushMsg(s, chat, id, r.pick(['Queria muito, mas tá pesado pro meu bolso agora 😕', 'Não consigo tirar folga nessa data, foi mal!', 'Passo dessa vez, mas me manda foto!']));
+    }
+  }
+  return { yes, no };
+}
+
 /** Reserva as etapas que já dá para reservar; devolve quantos trechos e mensagens. */
 function bookLegs(s: GameState, p: MundialPass, legs: Leg[], pay: PayMethod): { n: number; msgs: string[]; err?: string; spent: number } {
   const msgs: string[] = [];
@@ -374,7 +407,7 @@ function bookLegs(s: GameState, p: MundialPass, legs: Leg[], pay: PayMethod): { 
 const upfrontOf = (s: GameState, d: TripDraft) => estimatePlan(s, d).lines.filter((l) => ['ida', 'volta', 'hospedagem'].includes(l.id)).reduce((a, l) => a + l.amount, 0);
 
 /** Quem racha: só quem está no pacote. */
-export const splitters = (o: PassOpts) => (o.split ?? []).filter((id) => o.companions.includes(id));
+export const splitters = (o: PassOpts): string[] => (o.split === false ? [] : Array.isArray(o.split) ? o.split.filter((id) => o.companions.includes(id)) : o.companions);
 
 /** Manda a parte de cada um da galera que racha (o valor pago cobre todos os viajantes). */
 function splitPassCost(s: GameState, p: MundialPass, amount: number, desc: string) {
@@ -398,6 +431,23 @@ export function bookMundial(s: GameState, selected: string[], o: PassOpts, pay: 
   if (!now.length) return fail('Nenhum jogo reservável agora: aguarde a definição da fase.');
   const check = canPay(s, est.upfront, pay);
   if (!check.ok) return fail(check.error ?? 'Saldo/limite insuficiente.');
+  // amigos convidados decidem antes de a compra sair (quem não topa fica de fora e a conta é refeita)
+  let crewMsg = '';
+  const unconfirmed = o.companions.filter((id) => s.mundialCrew?.members.find((m) => m.personId === id)?.status !== 'topou');
+  if (unconfirmed.length) {
+    const per = Math.round((est.total - est.saving) / (o.split === false ? 1 : est.travelers));
+    const fx = j.matches.map((m) => m.fixtureId).filter((x): x is string => !!x);
+    const c0 = inviteCrew(s, unconfirmed, per, `Mundial de Clubes ${j.year}`, fx);
+    const c = { yes: [...o.companions.filter((id) => !unconfirmed.includes(id)), ...c0.yes], no: c0.no };
+    if (c.no.length) crewMsg = ` ${c.no.map((id) => shortName(s.people.find((x) => x.id === id))).join(', ')} não ${c.no.length > 1 ? 'toparam' : 'topou'}.`;
+    o = { ...o, companions: c.yes };
+    if (c.no.length) {
+      const again = estimateMundial(s, j, selected, o);
+      if (again.blockers.length) return fail(again.blockers[0]);
+      const ck = canPay(s, again.upfront, pay);
+      if (!ck.ok) return fail(ck.error ?? 'Saldo/limite insuficiente.');
+    }
+  }
   const p: MundialPass = {
     id: uid(s, 'mp'), year: j.year, mode: j.fan ? 'torcedor' : 'time', selected: [...selected], covered: [], opts: structuredClone(o), pay, planIds: [], fixtureIds: [],
     lastCity: null, lastEnd: 0, returnBooked: false, status: 'ativo', createdAt: s.now, discount: 0, warned: [], log: [],
@@ -418,7 +468,7 @@ export function bookMundial(s: GameState, selected: string[], o: PassOpts, pay: 
   notify(s, 'Pacote Mundial reservado 🌐', `${r.msgs.join(' • ')}${pending ? `. ${pending} fase(s) entram no pacote quando forem definidas.` : '.'}`, 'viagem');
   const split = splitters(p.opts).length ? ` Racha enviado: ${splitters(p.opts).length} pessoa(s) te pagam a parte por Pix.` : '';
   const conf = cleared ? ` ${cleared} convite(s) na mesma data foram desmarcados.` : '';
-  return { ok: true, msg: `Pacote reservado! Desconto de R$ ${p.discount.toLocaleString('pt-BR')}.${pending ? ` ${pending} fase(s) ainda previstas: entram sozinhas quando saírem.` : ''}${split}${conf}${r.err ? ` Atenção: ${r.err}` : ''}${leave}` };
+  return { ok: true, msg: `Pacote reservado! Desconto de R$ ${p.discount.toLocaleString('pt-BR')}.${pending ? ` ${pending} fase(s) ainda previstas: entram sozinhas quando saírem.` : ''}${crewMsg}${split}${conf}${r.err ? ` Atenção: ${r.err}` : ''}${leave}` };
 }
 
 /** Reserva as fases que foram definidas depois da compra (e a volta, quando acabar). */
@@ -496,7 +546,7 @@ export function endPass(s: GameState, id: string): Res {
   return { ok: true, msg: 'Pacote encerrado. Passagens e hotéis já reservados continuam em Minhas viagens (cancele lá se quiser).' };
 }
 
-export function setPassOpts(s: GameState, id: string, patch: Partial<Pick<PassOpts, 'follow' | 'auto'>>): Res {
+export function setPassOpts(s: GameState, id: string, patch: Partial<Pick<PassOpts, 'follow' | 'auto' | 'split'>>): Res {
   const p = ensurePasses(s).find((x) => x.id === id);
   if (!p) return fail('Pacote não encontrado.');
   Object.assign(p.opts, patch);
@@ -633,3 +683,30 @@ export function passGoalTarget(est: PassEstimate) {
 
 /** Documentos para entrar nos EUA na data de ida. */
 export const docsStatus = (s: GameState, t: number) => docCheck(s, t, 'Estados Unidos');
+
+/** Chama amigos para um pacote já comprado: valem para as próximas fases, ingressos e a volta. */
+export function addPassCrew(s: GameState, id: string, ids: string[]): Res {
+  const p = ensurePasses(s).find((x) => x.id === id);
+  if (!p || p.status !== 'ativo') return fail('Pacote não encontrado.');
+  const fresh = ids.filter((x) => !p.opts.companions.includes(x));
+  if (!fresh.length) return fail('Escolha amigos que ainda não estão no pacote.');
+  if (p.opts.companions.length + fresh.length > 5) return fail('No máximo 5 acompanhantes.');
+  const j = mundialJourney(s);
+  const fx = (j?.matches ?? []).map((m) => m.fixtureId).filter((x): x is string => !!x);
+  const per = Math.round(est0(s, p) / (p.opts.companions.length + fresh.length + 1));
+  const c = inviteCrew(s, fresh, per, `Mundial de Clubes ${p.year}`, fx);
+  if (!c.yes.length) return fail('Ninguém topou entrar agora.');
+  p.opts.companions.push(...c.yes);
+  addLog(p, s, `${c.yes.map((i) => shortName(s.people.find((x) => x.id === i))).join(', ')} entrou(aram) no pacote (vale para as próximas fases e ingressos).`);
+  return { ok: true, msg: `${c.yes.length} amigo(s) toparam! Entram nas próximas fases${p.opts.split ? ' e dividem os custos por Pix' : ''}. Reservas já feitas continuam como estavam.` };
+}
+
+/** Custo estimado das fases que ainda faltam reservar (para o convite mostrar o valor por pessoa). */
+function est0(s: GameState, p: MundialPass) {
+  const j = mundialJourney(s);
+  if (!j) return 0;
+  const keys = j.matches.filter((m) => p.selected.includes(m.key) && !p.covered.includes(m.key)).map((m) => m.key);
+  if (!keys.length) return 0;
+  const e = estimateMundial(s, j, keys, p.opts);
+  return e.total - e.saving;
+}

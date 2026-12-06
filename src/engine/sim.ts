@@ -21,6 +21,7 @@ import { incomeDaily, runGigCommitment } from './income';
 import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
+import { lotteryDaily, lotteryStep } from './lottery';
 import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
@@ -537,6 +538,7 @@ function daily(s: GameState) {
   socialDaily(s);
   lifeDaily(s);
   phoneDaily(s);
+  lotteryDaily(s);
   socioDaily(s);
   torcidaDaily(s);
   docsDaily(s);
@@ -638,6 +640,7 @@ export function step(s: GameState, dt: number) {
   matchDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
+  lotteryStep(s, t0, t1);
   processPlans(s);
   crewStep(s);
   meals(s, t0, t1);

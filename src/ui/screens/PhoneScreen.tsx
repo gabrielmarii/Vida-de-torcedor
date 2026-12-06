@@ -9,7 +9,8 @@ import { cityById } from '../../data/cities';
 import { PLACES } from '../../data/food';
 import { hungerLabel, isOpenAt, orderDelivery, placePrice } from '../../engine/food';
 import { AGENDA_COLORS, agenda } from '../../engine/calendar';
-import { CAT_LABEL, budgetStatus, goalsTotal, investTotal, moveSavings } from '../../engine/finance';
+import { bankById } from '../../data/banks';
+import { CAT_LABEL, budgetStatus, cardAvailable, cardHolders, mainBalance, goalsTotal, investTotal, moveSavings } from '../../engine/finance';
 import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
   addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
@@ -507,11 +508,19 @@ function BankApp() {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="bank-card">
-        <span className="tiny upper">Saldo em conta</span>
+        <span className="tiny upper">Saldo total em {1 + (f.banks?.length ?? 0)} conta(s)</span>
         <b className="bank-bal">{brl(f.balance, true)}</b>
-        <span className="tiny">Poupança {brl(f.savings)} • Fatura aberta {brl(f.cardOpen)}</span>
+        <span className="tiny">Poupança {brl(f.savings)} • Faturas abertas {brl(cardHolders(g).reduce((a, h) => a + h.cardOpen, 0))} • Limite livre {brl(cardAvailable(g))}</span>
         <span className="tiny">Investido {brl(investTotal(g))} • Metas {brl(goalsTotal(g))}</span>
       </div>
+      {(f.banks?.length ?? 0) > 0 && (
+        <div className="list">
+          <div className="list-item small"><span className="grow">{bankById(f.mainBank ?? 'caixa').short} (principal)</span><b>{brl(mainBalance(g), true)}</b></div>
+          {f.banks!.map((a) => <div key={a.id} className="list-item small"><span className="grow">{bankById(a.bankId).short}</span><span className="muted tiny">limite {brl(a.cardLimit)}</span><b>{brl(a.balance, true)}</b></div>)}
+        </div>
+      )}
+      <button className="btn sm" onClick={() => go('financas', 'bancos')}>Contas e limites</button>
+      <button className="btn sm" onClick={() => go('financas', 'loteria')}>🍀 Mega-Sena</button>
       {budgetStatus(g).filter((b) => b.spent >= b.limit * 0.8).map((b) => (
         <div key={b.cat} className="tiny warn">⚠️ Orçamento de {CAT_LABEL[b.cat] ?? b.cat}: {brl(b.spent)} de {brl(b.limit)}</div>
       ))}

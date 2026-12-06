@@ -3,11 +3,14 @@ import { createGame, type NewGameInput } from '../newGame';
 import { mk, DAY, HOUR } from '../time';
 import { ensureDocs } from '../abroad';
 import { applyOutcome, progressCompetitions, rollOutcome } from '../league';
-import { activePass, bookMundial, defaultOpts, defaultSelection, ensurePasses, estimateMundial, extendPass, mundialJourney, mundialPassDaily } from '../mundialTrip';
+import { activePass, addPassCrew, bookMundial, defaultOpts, defaultSelection, ensurePasses, estimateMundial, extendPass, mundialJourney, mundialPassDaily } from '../mundialTrip';
 import { advance } from '../sim';
 import { buyTicket, sectorsFor } from '../actions';
 import { ensureTrips } from '../tripPlanner';
 import type { GameState } from '../types';
+import { ensureVoyage } from '../voyage';
+import { fixtureCovered } from '../phone';
+import { ensureFriends } from '../friends';
 
 const input: NewGameInput = {
   firstName: 'Teste', lastName: 'Silva', birth: mk(1995, 5, 20), homeCityId: 'itapetininga', country: 'Brasil',
@@ -133,5 +136,55 @@ describe('pacote Mundial de Clubes', () => {
     advance(s, (fin.kickoff + 4 * HOUR - s.now) / 60000, false);
     expect(s.fan.gamesAttended).toBe(g0 + 1);
     expect(extendPass).toBeTruthy();
+  });
+
+  it('amigos: topam, entram no pacote e dividem os custos por Pix', () => {
+    const s = fresh();
+    s.people.forEach((p) => { p.affinity = 98; });
+    const ids = s.people.filter((p) => p.role !== 'rival').slice(0, 3).map((p) => p.id);
+    expect(ids.length).toBeGreaterThan(1);
+    const j = mundialJourney(s)!;
+    const o = { ...defaultOpts(), companions: ids, split: true };
+    const before = s.finance.balance;
+    const r = bookMundial(s, defaultSelection(j), o, { type: 'saldo' });
+    expect(r.ok, r.msg).toBe(true);
+    const p = activePass(s)!;
+    expect(p.opts.companions.length).toBeGreaterThan(0);
+    expect(p.opts.companions.every((id) => ids.includes(id))).toBe(true);
+    const splits = ensureVoyage(s).splits.filter((x) => x.desc.includes('Mundial'));
+    expect(splits.length).toBeGreaterThanOrEqual(p.opts.companions.length);
+    // cada amigo deve uma parte igual do total, que volta por Pix com o tempo
+    const per = splits[0].amount;
+    expect(per).toBeGreaterThan(0);
+    expect(s.finance.balance).toBeLessThan(before);
+    // os jogos viram "galera" para o convite de viagem
+    expect(Object.keys(ensureFriends(s).crews).length).toBeGreaterThan(0);
+    // chat avisa o convite
+    expect(s.phone.chats.some((c) => c.messages.some((m) => m.text.includes('Mundial')))).toBe(true);
+  });
+
+  it('sem dividir, a conta é toda sua; amigo sem afinidade pode recusar', () => {
+    const s = fresh();
+    s.people.forEach((p) => { p.affinity = 5; });
+    const ids = s.people.filter((p) => p.role !== 'rival').slice(0, 3).map((p) => p.id);
+    const j = mundialJourney(s)!;
+    const r = bookMundial(s, defaultSelection(j), { ...defaultOpts(), companions: ids, split: false }, { type: 'saldo' });
+    expect(r.ok, r.msg).toBe(true);
+    expect(ensureVoyage(s).splits.filter((x) => x.desc.includes('Mundial'))).toHaveLength(0);
+  });
+
+  it('chamar amigos depois da compra e convite repetido de jogo coberto', () => {
+    const s = fresh();
+    s.people.forEach((p) => { p.affinity = 98; });
+    const j = mundialJourney(s)!;
+    expect(bookMundial(s, defaultSelection(j), defaultOpts(), { type: 'saldo' }).ok).toBe(true);
+    const p = activePass(s)!;
+    const ids = s.people.filter((x) => x.role !== 'rival').slice(0, 2).map((x) => x.id);
+    const r = addPassCrew(s, p.id, ids);
+    expect(r.ok || /Ninguém/.test(r.msg)).toBe(true);
+    // os jogos já reservados no pacote contam como cobertos: amigos não convidam de novo
+    const fx = s.league.fixtures.find((f) => p.fixtureIds.includes(f.id))!;
+    expect(fx).toBeTruthy();
+    expect(fixtureCovered(s, fx)).toBe(true);
   });
 });
