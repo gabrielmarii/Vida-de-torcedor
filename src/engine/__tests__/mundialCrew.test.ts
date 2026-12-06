@@ -3,7 +3,7 @@ import { createGame, type NewGameInput } from '../newGame';
 import { mk, DAY, HOUR, MIN, startOfDay } from '../time';
 import { ensureDocs } from '../abroad';
 import { activePass, bookMundial, defaultOpts, defaultSelection, estimateMundial, mundialJourney, mundialPassDaily } from '../mundialTrip';
-import { awayOn, crewJoin, crewStep, ensureCrew, inviteCrew } from '../mundialCrew';
+import { awayOn, crewJoin, crewStep, ensureCrew, inviteCrew, type CrewMember } from '../mundialCrew';
 import { answerInvite, chatForPerson, incomingInvite, inviteUnlessAway, phoneStep, scheduleInvite } from '../phone';
 import { ensureVoyage } from '../voyage';
 import { makePerson } from '../social';
@@ -123,7 +123,7 @@ describe('galera do Mundial', () => {
     expect(inviteCrew(s, j.year, [a.id], { quote: 0, start: p.window![0], end: p.window![1], city: 'Miami' }).ok).toBe(true);
     const m = ensureCrew(s, j.year).members[0];
     expect(m.own).toBe(true);
-    m.answerAt = s.now; m.status = 'convidado';
+    m.answerAt = s.now; m.status = 'convidado' as CrewMember['status'];
     // força o sim
     a.affinity = 100;
     s.now += MIN;
