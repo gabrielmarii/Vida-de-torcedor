@@ -26,6 +26,7 @@ import { cityById } from '../data/cities';
 import { isContinental } from '../data/competitions';
 import { IOF_CARD } from '../data/international';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
+import { recordShared, taunt } from './friends';
 import { DAY, HOUR, fmtDate } from './time';
 import { carTripBlock, tripFuelEstimate } from './carUse';
 import type { AccessMode, Fixture, GameState, HangoutKind, SeatSector, Stay, TransportOption, TravelBooking, UrbanMode } from './types';
@@ -497,6 +498,7 @@ export function talk(s: GameState, id: string): Res {
   const today = s.counters['talk-' + id] === Math.floor(s.now / DAY);
   p.affinity = clamp(p.affinity + (today ? 0.5 : 3));
   p.lastContact = s.now;
+  if (!today) recordShared(s, [id], 'papo', 0.7);
   s.counters['talk-' + id] = Math.floor(s.now / DAY);
   const rival = isRival(p.clubId, s.character.clubId);
   doTimedAction(s, 'social', `Conversando com ${p.name}`, 20);
@@ -509,6 +511,7 @@ export function goOut(s: GameState, id: string): Res {
   if (!res.ok) return fail(res.error!);
   p.affinity = clamp(p.affinity + 9);
   p.lastContact = s.now;
+  recordShared(s, [id], 'role', 4);
   s.needs.happiness = clamp(s.needs.happiness + 7);
   s.needs.stress = clamp(s.needs.stress - 9);
   s.needs.health = clamp(s.needs.health - 1);
@@ -608,6 +611,7 @@ export function bbq(s: GameState, groupId: string): Res {
     const p = s.people.find((x) => x.id === id);
     if (p) { p.affinity = clamp(p.affinity + 8); p.lastContact = s.now; }
   }
+  recordShared(s, g.members, 'role', 5);
   s.needs.happiness = clamp(s.needs.happiness + 12);
   s.needs.stress = clamp(s.needs.stress - 12);
   s.needs.satiety = clamp(s.needs.satiety + 50);
@@ -623,6 +627,7 @@ export function watchAtBar(s: GameState, f: Fixture, friendIds: string[]): Res {
     const p = s.people.find((x) => x.id === id);
     if (p) { p.affinity = clamp(p.affinity + 7); p.lastContact = s.now; }
   }
+  recordShared(s, friendIds, 'jogo', 5);
   s.activity = { kind: 'bar-jogo', label: 'Vendo o jogo no bar', start: s.now, until: f.kickoff + 125 * 60000 };
   return ok('Mesa reservada no bar! Avance o tempo até o jogo.');
 }
@@ -683,28 +688,9 @@ export function call(s: GameState, id: string): Res {
   return ok(family ? `Ligou para ${shortName(p)}. Coração quentinho ❤️` : `Papo bom por telefone com ${shortName(p)}.`);
 }
 
-/** Zoar um rival pessoalmente/por mensagem. Pode render reputação ou estragar a relação. */
+/** Zoar alguém de outro time por mensagem (versão leve; a aba Amizades tem mais estilos). */
 export function provoke(s: GameState, id: string): Res {
-  const p = person(s, id);
-  if (!isRival(p.clubId, s.character.clubId)) return fail(`${shortName(p)} não torce para um rival.`);
-  const key = 'zoa-' + id;
-  if (s.counters[key] === Math.floor(s.now / DAY)) return fail('Já zoou hoje. Deixa o coitado respirar 😅');
-  s.counters[key] = Math.floor(s.now / DAY);
-  const r = R(s);
-  ensurePhone(s);
-  const chat = chatForPerson(s, id);
-  pushMsg(s, chat, 'me', r.pick(['Vocês vão cair esse ano 😂', 'Quantos títulos mesmo? 🤔', 'Time de série B 🤡', 'Cadê o estádio de vocês? 😂']));
-  if (r.chance(0.5 + s.fan.passion / 400)) {
-    s.fan.reputation = clamp(s.fan.reputation + 2);
-    s.needs.happiness = clamp(s.needs.happiness + 4);
-    p.affinity = clamp(p.affinity + (p.trait === 'Resenha boa' ? 3 : -1));
-    pushMsg(s, chat, id, r.pick(['Kkkkk essa doeu 😂', 'Tá bom, essa eu deixo passar', '🤐']));
-    return ok('Zoeira certeira! +reputação');
-  }
-  p.affinity = clamp(p.affinity - 5);
-  s.needs.stress = clamp(s.needs.stress + 4);
-  pushMsg(s, chat, id, r.pick(['Olha quem fala 🤡', 'Vem falar isso no clássico!', 'Bloqueado. 😤']));
-  return ok('Ele(a) não gostou nada... afinidade -5');
+  return taunt(s, id, 'leve');
 }
 
 /** Pedir dinheiro emprestado para a família. */

@@ -22,6 +22,7 @@ import { ensureMoney } from '../engine/finance';
 import { ensureIncome } from '../engine/income';
 import { ensureLife } from '../engine/life';
 import { ensureConversa } from '../engine/conversa';
+import { ensureFriends } from '../engine/friends';
 
 setAutoFreeze(false);
 
@@ -203,6 +204,7 @@ export function loadGame(): GameState | null {
     ensureConversa(g);
     ensureLife(g);
     ensureGarage(g);
+    ensureFriends(g);
     return g;
   } catch {
     return null;

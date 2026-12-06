@@ -9,6 +9,8 @@ import type { GameState, HangoutKind, MomentKind, Needs, Person } from './types'
 import { R, clamp } from './util';
 import { workWindowAt } from './work';
 import { shortName, isFamilyRole } from './people';
+import { acceptBonus, recordShared } from './friends';
+import { roleEvent } from './friendsEvents';
 
 export interface HangoutDef {
   id: HangoutKind;
@@ -43,6 +45,9 @@ export const HANGOUTS: HangoutDef[] = [
   { id: 'almoco-familia', name: 'Almoço em família', emoji: '🍝', cost: 0, minutes: 180, fx: { happiness: 6, satiety: 45 }, affinity: 8, desc: 'Comida de mãe e discussão sobre futebol.', who: 'familia', moment: 'selfie', art: '🍝', hue: 20 },
   { id: 'parque', name: 'Passeio no parque', emoji: '🌳', cost: 0, minutes: 120, fx: { happiness: 5, stress: -7, health: 2 }, affinity: 5, romance: 5, desc: 'De graça e tranquilo.', who: 'todos', art: '🌳', hue: 110 },
   { id: 'aniversario', name: 'Festa de aniversário', emoji: '🎂', cost: 70, minutes: 240, fx: { happiness: 9, stress: -6, satiety: 30 }, affinity: 12, meet: 0.3, desc: 'Leve um presente!', who: 'todos', moment: 'social', art: '🎂', hue: 330 },
+  { id: 'sitio', name: 'Dia no sítio', emoji: '🎣', cost: 120, minutes: 480, fx: { happiness: 14, stress: -16, satiety: 40, energy: -10 }, affinity: 12, meet: 0.12, desc: 'Pescaria, churrasco e violão o dia todo. O rolê que mais aproxima a galera.', who: 'amigos', moment: 'social', art: '🎣', hue: 140 },
+  { id: 'videogame', name: 'Torneio de videogame', emoji: '🎮', cost: 30, minutes: 180, fx: { happiness: 7, stress: -8, sleep: -4 }, affinity: 6, desc: 'Campeonato valendo a taça de papelão. Rivalidade garantida.', who: 'amigos', art: '🎮', hue: 250 },
+  { id: 'boliche', name: 'Boliche', emoji: '🎳', cost: 70, minutes: 150, fx: { happiness: 7, stress: -8 }, affinity: 6, romance: 4, desc: 'Strike, zoeira e pizza no intervalo.', who: 'todos', moment: 'social', art: '🎳', hue: 20 },
   { id: 'viagem-jogo', name: 'Viagem para o jogo', emoji: '🚌', cost: 0, minutes: 0, fx: {}, affinity: 10, desc: 'Combinar de seguir o time fora de casa.', who: 'amigos', art: '🏟️', hue: 0 },
 ];
 
@@ -80,6 +85,7 @@ export function acceptChance(s: GameState, p: Person, kind: HangoutKind) {
   if (isFamilyRole(p.role)) c += kind === 'almoco-familia' ? 0.35 : 0.05;
   if (p.role === 'rival') c -= 0.2;
   if ((kind === 'jogo-casa' || kind === 'pelada') && p.clubId === s.character.clubId) c += 0.1;
+  c += acceptBonus(s, p);
   return Math.max(0.05, Math.min(0.95, c));
 }
 
@@ -111,6 +117,8 @@ export function applyHangout(s: GameState, kind: HangoutKind, personIds: string[
     p.lastContact = s.now;
     if (h.romance && (p.id === partnerId || p.romance > 0)) p.romance = clamp(p.romance + h.romance + r.int(0, 4));
   }
+  recordShared(s, personIds, 'role', h.affinity * 0.55 * (personIds.length > 3 ? 0.8 : 1));
+  if (personIds.length) roleEvent(s, kind, personIds);
   let met: Person | null = null;
   if (h.meet && r.chance(h.meet)) met = meetPerson(s, h.id === 'show' ? 'app' : h.id === 'pelada' ? 'academia' : 'bar');
   return { ok: true, msg: `${h.emoji} ${h.name}${personIds.length ? ` com ${nameList(s, personIds)}` : ''}!${met ? ` Você conheceu ${met.name} (${clubById(met.clubId).short}).` : ''}`, met };

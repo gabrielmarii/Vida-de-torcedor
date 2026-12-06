@@ -1,5 +1,6 @@
 import { ensureFood } from './food';
 import { ensureHome } from './housing';
+import { ensureFriends } from './friends';
 import { ensureMoney } from './finance';
 import { ensureIncome } from './income';
 import { ensureLife } from './life';
@@ -154,6 +155,7 @@ export function createGame(input: NewGameInput): GameState {
   notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
   ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
   ensureHome(s);
+  ensureFriends(s);
   ensureFood(s); // geladeira com o básico da semana
   ensureMoney(s);
   ensureIncome(s);

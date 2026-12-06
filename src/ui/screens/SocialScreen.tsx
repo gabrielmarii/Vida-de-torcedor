@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Heart, Pencil, UserPlus, Users } from 'lucide-react';
 import { PersonEditor } from './PersonEditor';
 import { TorcidaScreen } from './TorcidaScreen';
+import { FriendsScreen, LevelChip } from './FriendsScreen';
+import { friendLevel, isFriendly } from '../../engine/friends';
 import { cityById } from '../../data/cities';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -19,16 +21,18 @@ import type { Person } from '../../engine/types';
 import { Bar, Card, Crest, Empty, Meter, Modal, Notice, PeoplePicker, PersonAvatar, Seg, Tabs } from '../components/ui';
 import { CLOSE_FAMILY, FAMILY_ROLES, isFamilyRole, personCity, roleLabel, shortName } from '../../engine/people';
 
-type Sub = 'pessoas' | 'programas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
+type Sub = 'pessoas' | 'amizades' | 'programas' | 'conhecer' | 'amor' | 'grupos' | 'torcida';
 
 export function SocialScreen() {
   const nav = useNav();
+  const g = useGame((s) => s.game)!;
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'pessoas');
   return (
     <div className="stack">
       <h2 className="page-title">Vida social</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'pessoas', label: 'Pessoas' }, { id: 'programas', label: 'Programas' }, { id: 'conhecer', label: 'Conhecer gente' }, { id: 'amor', label: 'Relacionamento' }, { id: 'grupos', label: 'Grupos' }, { id: 'torcida', label: 'Torcida' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'pessoas', label: 'Pessoas' }, { id: 'amizades', label: `Amizades${(g.friends?.crises ?? []).some((c) => c.status === 'aberta') ? ' •' : ''}` }, { id: 'programas', label: 'Programas' }, { id: 'conhecer', label: 'Conhecer gente' }, { id: 'amor', label: 'Relacionamento' }, { id: 'grupos', label: 'Grupos' }, { id: 'torcida', label: 'Torcida' }]} />
       {sub === 'pessoas' && <People />}
+      {sub === 'amizades' && <FriendsScreen />}
       {sub === 'programas' && <Programs />}
       {sub === 'conhecer' && <Meet />}
       {sub === 'amor' && <Love />}
@@ -115,6 +119,7 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
       </div>
       <div className="grid g2 mt">
         <Meter label="Afinidade" value={p.affinity} />
+        {isFriendly(p) && <div className="row small" style={{ gap: 6 }}>Amizade: <LevelChip lv={friendLevel(g, p)} /></div>}
         {romantic && <Meter label="Romance" value={p.romance} tone="gold" />}
       </div>
       <div className="row wrap mt">
@@ -126,7 +131,7 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
         {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'cinema', [id]))}>🎬 Cinema (R$ 50)</button>}
         {p.role !== 'filho' && !family && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'pelada', [id]))}>⚽ Pelada (R$ 25)</button>}
         {p.role !== 'filho' && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jogo-casa', [id]))}>📺 Ver futebol em casa</button>}
-        {isRival(p.clubId, g.character.clubId) && <button className="btn" onClick={() => run((s) => provoke(s, id))}>😈 Zoar o time dele(a)</button>}
+        {p.clubId !== g.character.clubId && p.role !== 'filho' && p.role !== 'parceiro' && <button className="btn" onClick={() => run((s) => provoke(s, id))}>😈 Zoar o time dele(a)</button>}
         {CLOSE_FAMILY.includes(p.role) && <button className="btn" onClick={() => run((s) => askFamilyMoney(s, id))}>💸 Pedir uma ajuda</button>}
         {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => movieNight(s))}>🍿 Noite de filme</button>}
         {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jantar', [id]))}>🍷 Jantar romântico (R$ 110)</button>}
@@ -260,8 +265,9 @@ function Torcida() {
 function Programs() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const [kind, setKind] = useState<HangoutKind>('bar');
-  const [who, setWho] = useState<string[]>([]);
+  const nav = useNav();
+  const [kind, setKind] = useState<HangoutKind>((nav.params.kind as HangoutKind) ?? 'bar');
+  const [who, setWho] = useState<string[]>(nav.params.who ? [nav.params.who] : []);
   const whens = whenOptions(g);
   const h = hangoutById(kind);
   const candidates = g.people.filter((p) => p.role !== 'filho' && (h.who === 'familia' ? isFamilyRole(p.role) || p.role === 'parceiro' : h.who === 'casal' ? p.role === 'parceiro' || p.romance > 0 : h.who === 'colegas' ? p.role === 'colega' : true));
