@@ -8,7 +8,7 @@ import { requestPassport, requestUsVisa } from '../../engine/abroad';
 import { addGoal, type PayMethod } from '../../engine/finance';
 import {
   MUNDIAL_PKG, activePass, bookMundial, defaultOpts, defaultSelection, docsStatus, endPass, estimateMundial, extendPass, mundialJourney,
-  passGoalTarget, pendingKeys, requestPassLeave, setPassOpts, type MundialMatch, type MundialPass, type PassOpts,
+  addPassCrew, passGoalTarget, pendingKeys, requestPassLeave, setPassOpts, type MundialMatch, type MundialPass, type PassOpts,
 } from '../../engine/mundialTrip';
 import { FOOD_STYLES, LOCAL_MODES, STAY_CHOICES } from '../../engine/tripPlanner';
 import { DAY, fmtDate, fmtTime, fmtWeekdayDate, startOfDay } from '../../engine/time';
@@ -111,6 +111,20 @@ function Buy({ onDone }: { onDone: () => void }) {
       <Seg<number> value={o.spots} onChange={(v) => set({ spots: v })} options={[0, 1, 2, 3].map((n) => ({ id: n, label: n ? `📸 ${n}` : 'Nenhum' }))} />
       <div className="upper tiny muted">Quem vai com você</div>
       <PeoplePicker value={o.companions} onChange={(v) => set({ companions: v })} max={5} />
+      {o.companions.length > 0 && (
+        <>
+          <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={o.split !== false} onChange={(e) => set({ split: e.target.checked })} /> Dividir os custos: cada amigo paga a parte dele por Pix</label>
+          <Notice tone="good">
+            {(() => {
+              const shared = est.lines.filter((l) => ['voos', 'hospedagem', 'jogos'].includes(l.id)).reduce((a, l) => a + l.amount, 0) - est.saving;
+              const each = Math.round(shared / est.travelers);
+              return o.split !== false
+                ? <>Cada amigo decide se topa (amizade e valor pesam). Voos, hotel e ingressos: {brl(each)} por pessoa. Você paga tudo agora e recebe {brl(each * o.companions.length)} de volta por Pix em até 2 dias (pode atrasar ou dar calote). Comida e locomoção do dia a dia ficam por sua conta.</>
+                : <>Cada amigo decide se topa. Sem dividir, você paga tudo sozinho e eles vão de convidados.</>;
+            })()}
+          </Notice>
+        </>
+      )}
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={o.follow} onChange={(e) => set({ follow: e.target.checked })} /> Se o time cair, seguir até a final como torcedor</label>
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={o.auto} onChange={(e) => set({ auto: e.target.checked })} /> Reservar sozinho as fases que forem definidas</label>
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={o.leave} onChange={(e) => set({ leave: e.target.checked })} /> Pedir férias/folgas no trabalho ao comprar</label>
@@ -187,6 +201,7 @@ function PassPanel({ pass }: { pass: MundialPass }) {
         {(ready || (!pass.returnBooked && !pend.length)) && <button className="btn primary" onClick={() => run((s) => extendPass(s, activePass(s)!))}>{ready ? 'Reservar próximas fases' : 'Reservar volta para casa'}</button>}
         <button className="btn" onClick={() => run((s) => requestPassLeave(s, pass.lastEnd ? startOfDay(pass.createdAt) + DAY : s.now, pass.lastEnd || s.now))}><Briefcase size={14} /> Pedir folgas</button>
       </div>
+      <Crew pass={pass} />
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={pass.opts.follow} onChange={(e) => run((s) => setPassOpts(s, pass.id, { follow: e.target.checked }))} /> Se o time cair, seguir até a final como torcedor</label>
       <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={pass.opts.auto} onChange={(e) => run((s) => setPassOpts(s, pass.id, { auto: e.target.checked }))} /> Reservar sozinho as fases definidas</label>
       {pass.log.length > 0 && (<><div className="upper tiny muted">Histórico</div>{pass.log.slice(0, 6).map((l) => <div key={l.t + l.text} className="tiny muted">{fmtDate(l.t)} — {l.text}</div>)}</>)}
@@ -194,6 +209,23 @@ function PassPanel({ pass }: { pass: MundialPass }) {
         <button className="btn sm" onClick={() => run((s) => endPass(s, pass.id))}>Encerrar pacote</button>
       </div>
       <p className="tiny dim">Voos, hotéis e viagens aparecem em Minhas viagens e Meus roteiros. A locomoção diária é cobrada à meia-noite.</p>
+    </div>
+  );
+}
+
+function Crew({ pass }: { pass: MundialPass }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [ids, setIds] = useState<string[]>([]);
+  const names = pass.opts.companions.map((id) => g.people.find((p) => p.id === id)).filter(Boolean).map((p) => p!.nickname || p!.name.split(' ')[0]);
+  return (
+    <div className="card stack">
+      <div className="upper tiny muted">Quem vai com você</div>
+      <div className="small">{names.length ? names.join(', ') : 'Só você por enquanto.'}</div>
+      <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={pass.opts.split === true} onChange={(e) => run((s) => setPassOpts(s, pass.id, { split: e.target.checked }))} /> Dividir os custos das próximas reservas por Pix</label>
+      <PeoplePicker value={ids} onChange={setIds} max={Math.max(0, 5 - pass.opts.companions.length)} />
+      <button className="btn sm" disabled={!ids.length} onClick={() => { if (run((s) => addPassCrew(s, pass.id, ids))) setIds([]); }}>Chamar para o pacote</button>
+      <p className="tiny dim">Cada um decide se topa. Quem entra vai nas fases e ingressos que ainda vão ser reservados; o que já foi comprado fica como está.</p>
     </div>
   );
 }

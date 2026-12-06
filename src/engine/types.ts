@@ -53,7 +53,7 @@ export interface FanStats {
 export type TxCategory =
   | 'salario' | 'moradia' | 'contas' | 'alimentacao' | 'transporte' | 'futebol' | 'viagens'
   | 'hospedagem' | 'compras' | 'saude' | 'educacao' | 'lazer' | 'cartao' | 'emprestimo'
-  | 'investimento' | 'negocio' | 'outros' | 'familia' | 'renda_extra' | 'rendimentos' | 'impostos';
+  | 'investimento' | 'negocio' | 'outros' | 'familia' | 'renda_extra' | 'rendimentos' | 'impostos' | 'loteria';
 
 export interface Transaction {
   id: string;
@@ -93,6 +93,26 @@ export interface CardInvoice {
   status: 'aberta' | 'fechada' | 'paga' | 'atrasada';
 }
 
+/** Cartão de um banco: a conta principal (Finance) e cada BankAccount têm os mesmos campos. */
+export interface CardHolder {
+  cardLimit: number;
+  cardOpen: number;
+  invoices: CardInvoice[];
+  installments: Installment[];
+  lastLimitAsk?: number;
+}
+
+/** Conta em outro banco (o saldo dela faz parte de finance.balance; engine/banks.ts). */
+export interface BankAccount extends CardHolder {
+  id: string;
+  bankId: string;
+  /** quanto do finance.balance está nesta conta */
+  balance: number;
+  openedAt: number;
+  /** meses em dia (para ofertas de aumento de limite) */
+  goodMonths: number;
+}
+
 export interface Loan {
   id: string;
   principal: number;
@@ -119,6 +139,12 @@ export interface Finance {
   /** declarações do IR por ano-base */
   tax?: Record<string, TaxReturn>;
   lastLimitAsk?: number;
+  /** banco da conta principal (salário); ensureMoney migra */
+  mainBank?: string;
+  /** contas em outros bancos; finance.balance é o total de todas as contas */
+  banks?: BankAccount[];
+  /** cartão preferido nas compras no crédito: 'main' ou id da conta */
+  defaultCard?: string;
   creditScore: number; // 0-1000
   cardLimit: number;
   cardOpen: number; // fatura aberta (compras do ciclo)
@@ -714,6 +740,8 @@ export interface GameState {
   tripPlans?: import('./tripPlanner').TripPlan[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
+  /** Mega-Sena: apostas, sorteios, prêmios e pedidos de dinheiro (engine/lottery.ts; ensureLottery cria). */
+  lottery?: import('./lottery').LotteryState;
   /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
   matchDay?: import('./matchDay').MatchDayState;
   commitments: Commitment[];
