@@ -15,6 +15,7 @@ import { plannedCityAt } from '../../engine/travel';
 import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
+import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
@@ -73,6 +74,7 @@ export function HomeScreen() {
 
       {tab === 'jogo' && (
         <>
+          <MatchDayCard />
           {next ? <NextMatchCard /> : <Card><p className="muted">Sem jogos programados. A próxima temporada será divulgada em breve.</p></Card>}
           <div className="grid g3">
             <Card className="center" onClick={() => go('time', 'ingressos')}>
@@ -157,6 +159,7 @@ function NextMatchCard() {
   const skipTo = useGame((s) => s.skipTo);
   const setLiveOpen = useGame((s) => s.setLiveOpen);
   const [lineup, setLineup] = useState(false);
+  const [dayPlan, setDayPlan] = useState(false);
   const { go } = useNav();
   const club = clubById(g.character.clubId);
   const f = nextFixtureOf(g.league, club.id, g.now)!;
@@ -192,8 +195,10 @@ function NextMatchCard() {
         {ticket ? <span className="chip good">🎟️ Ingresso garantido ({ticket.sector})</span> : <button className="btn primary" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Comprar ingresso</button>}
         {stadiumCity !== g.character.homeCityId && <button className="btn" onClick={() => go('viagens', 'planejar', { fixture: f.id })}><Plane size={16} /> Planejar viagem</button>}
         <button className="btn" onClick={() => setLineup(true)}>👕 Escalações</button>
+        {!f.played && <button className="btn" onClick={() => setDayPlan(true)}>🗓️ Dia de jogo</button>}
         <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
       </div>
+      {dayPlan && <MatchDayPlanner f={f} onClose={() => setDayPlan(false)} />}
       {lineup && (
         <Modal title="Escalações" onClose={() => setLineup(false)} wide>
           <LineupPreview f={f} now={g.now} actions={<button className="btn block" style={{ gridColumn: '1 / -1' }} onClick={() => setLineup(false)}>Fechar</button>} />
