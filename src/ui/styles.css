@@ -772,3 +772,13 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .tm-li.done { opacity: 0.55; }
 .tm-li.now { color: #3ddc97; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .tm-flow, .tm-pulse { animation: none; } .tm-vehicle { transition: none; } }
+
+/* Passeios: favoritos e amigos */
+.spot-fav { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; border: 1px solid rgba(255,255,255,.25); cursor: pointer; }
+.spot-fav.on, .fav-btn.on { color: #ff5d7a; }
+.spot-fav.on { background: rgba(0,0,0,.6); }
+.guest-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.guest { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; text-align: left; }
+.guest.on { border-color: var(--gold); background: rgba(255,200,80,.12); }
+.guest-emoji { font-size: 22px; }
+.spot-card .stay-rate { right: 52px; }

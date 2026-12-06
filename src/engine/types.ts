@@ -1040,10 +1040,26 @@ export interface TourVisit {
   t: number;
   /** quantas pessoas foram com você */
   with: number;
+  /** quem foi junto (ids de pessoas) */
+  ids?: string[];
+}
+
+export interface TourTogether {
+  /** passeios feitos juntos */
+  n: number;
+  last: number;
+  /** ids de lugares diferentes visitados juntos */
+  spots: string[];
 }
 
 export interface TourismState {
   visits: TourVisit[];
+  /** lugares favoritos (ids de Spot) */
+  favorites?: string[];
+  /** cidades favoritas */
+  favCities?: string[];
+  /** passeios com cada pessoa (id da pessoa) */
+  together?: Record<string, TourTogether>;
 }
 
 // ---------- Celular ----------
@@ -1200,6 +1216,8 @@ export interface Activity {
   timed?: boolean;
   /** referência opcional (ex.: id do ponto turístico do passeio) */
   ref?: string;
+  /** quem está com você na atividade (ex.: amigos no passeio) */
+  with?: string[];
 }
 
 export interface MatchLogEntry {

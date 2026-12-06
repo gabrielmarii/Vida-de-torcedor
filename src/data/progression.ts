@@ -68,4 +68,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'gastronomo', name: 'Paladar viajante', desc: 'Prove comida típica ou bar em 5 cidades.', emoji: '🍽️', xp: 100 },
   { id: 'lembrancas-10', name: 'Estante de viagens', desc: 'Junte 10 lembranças de viagem.', emoji: '🧲', xp: 100 },
   { id: 'passeios-25', name: 'Guia turístico', desc: 'Faça 25 passeios.', emoji: '🧭', xp: 200 },
+  { id: 'passeio-com-amigo', name: 'Turistando em dupla', desc: 'Faça um passeio com um amigo.', emoji: '🤝', xp: 40 },
+  { id: 'guia-da-galera', name: 'Guia da galera', desc: 'Faça passeios com 5 pessoas diferentes.', emoji: '🧑‍🤝‍🧑', xp: 150 },
+  { id: 'favoritos-10', name: 'Lugar do coração', desc: 'Favorite 10 lugares.', emoji: '❤️', xp: 40 },
 ];
