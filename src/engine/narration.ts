@@ -14,6 +14,7 @@ import type { GameState } from './types';
 import { workWindowAt } from './work';
 import { suggestion, tourNarration } from './tourism';
 import { spotById } from '../data/attractions';
+import { matchDayNow } from './matchDay';
 
 export interface NowInfo {
   kind: string;
@@ -116,6 +117,8 @@ export function describeNow(s: GameState): NowInfo {
     const a = s.activity;
     const k = a.kind;
     const key = NARR[k] ? k : a.kind === 'consulta' ? 'lazer' : 'ocupado';
+    const md = matchDayNow(s);
+    if (md) return md;
     if (k === 'passeio' && a.ref) {
       const sp = spotById(a.ref);
       const tn = tourNarration(s, a.ref, a.start, a.until);

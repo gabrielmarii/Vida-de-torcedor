@@ -88,7 +88,7 @@ export function torcidaCaravanOff(s: GameState) {
   return 0.2 + (s.torcida && rankIndex(s.torcida.presence) >= 3 ? 0.05 : 0);
 }
 
-function addPresence(s: GameState, base: number, ala?: TorcidaAla, why?: string) {
+export function addPresence(s: GameState, base: number, ala?: TorcidaAla, why?: string) {
   const m = s.torcida;
   if (!m) return 0;
   const gain = Math.round(base * (ala && m.ala === ala ? 1.5 : 1));

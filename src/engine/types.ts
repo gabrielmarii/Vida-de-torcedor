@@ -682,6 +682,8 @@ export interface GameState {
   tripPlans?: import('./tripPlanner').TripPlan[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
+  /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
+  matchDay?: import('./matchDay').MatchDayState;
   commitments: Commitment[];
   location: { cityId: string; transit: string | null };
   inventory: OwnedItem[];
