@@ -12,20 +12,25 @@ import { brl } from '../../engine/util';
 import { LEISURE, MOVE_CITY_COST, conflictsWithWork, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
 import { FoodScreen } from './FoodScreen';
+import { HealthScreen } from './HealthScreen';
 import { useNav } from '../nav';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'perfil' | 'memorias' | 'vida' | 'comida' | 'conquistas' | 'config';
+/** Atividades que ganharam versão completa em Perfil › Saúde. */
+const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
+
+type Sub = 'perfil' | 'memorias' | 'vida' | 'saude' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'memorias' && <Memories />}
-      {sub === 'vida' && <Life onFood={() => setSub('comida')} />}
+      {sub === 'vida' && <Life onFood={() => setSub('comida')} onHealth={() => setSub('saude')} />}
+      {sub === 'saude' && <HealthScreen />}
       {sub === 'comida' && <FoodScreen />}
       {sub === 'conquistas' && <Achievements />}
       {sub === 'config' && <Config />}
@@ -90,7 +95,7 @@ function Profile() {
   );
 }
 
-function Life({ onFood }: { onFood: () => void }) {
+function Life({ onFood, onHealth }: { onFood: () => void; onHealth: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [confirm, setConfirm] = useState<{ label: string; minutes: number; fn: () => void } | null>(null);
@@ -100,6 +105,9 @@ function Life({ onFood }: { onFood: () => void }) {
   };
   return (
     <div className="stack">
+      <Card title="Saúde e rotina" icon={<span>🩺</span>} aside={<button className="btn sm primary" onClick={onHealth}>Abrir</button>}>
+        <p className="small muted">Academia, treinos, sono, doenças e lesões, médico/SUS/plano, farmácia e hábitos ficam na aba Saúde.</p>
+      </Card>
       <Card title="Alimentação" icon={<span>🍽️</span>} aside={<button className="btn sm primary" onClick={onFood}>Abrir</button>}>
         <p className="small muted">Cozinhar, geladeira, mercados, restaurantes e a rotina de refeições ficam na aba Alimentação.</p>
       </Card>
@@ -112,7 +120,7 @@ function Life({ onFood }: { onFood: () => void }) {
       </Card>
       <Card title="Saúde, lazer e bem-estar" icon={<span>🌿</span>}>
         <div className="grid auto-sm">
-          {LEISURE.map((l) => (
+          {LEISURE.filter((l) => !HEALTH_MOVED.has(l.id)).map((l) => (
             <button key={l.id} className="option-card" onClick={() => guard(l.name, l.minutes, () => run((s) => leisure(s, l.id)))}>
               <div className="bold small">{l.emoji} {l.name}</div>
               <div className="tiny muted">{l.cost ? brl(l.cost) : 'Grátis'} • {l.minutes >= 60 ? `${l.minutes / 60}h` : `${l.minutes} min`}</div>

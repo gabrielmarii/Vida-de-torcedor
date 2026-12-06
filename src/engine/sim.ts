@@ -30,6 +30,7 @@ import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
+import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
@@ -118,6 +119,7 @@ function updateNeeds(s: GameState, dtH: number) {
   if (n.sleep < 15) { n.health -= 0.3 * dtH; n.stress += 1 * dtH; n.energy = Math.min(n.energy, 30); }
   if (n.stress > 80) n.health -= 0.35 * dtH;
   foodNeeds(s, n, dtH);
+  healthNeeds(s, n, dtH, st.status);
   if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
   const baseline = 55 + housingById(s.housingId).happiness + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
   n.happiness += (baseline - n.happiness) * 0.004 * dtH;
@@ -478,6 +480,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
       runScheduledVisit(s, c);
       continue;
     }
+    if (c.payload?.healthVisit) {
+      runHealthVisit(s, c);
+      continue;
+    }
     if (s.location.transit || s.location.cityId !== c.cityId) {
       notify(s, 'Compromisso perdido', `Você não estava em ${cityById(c.cityId).name} para "${c.title}".`, 'alerta');
       continue;
@@ -513,6 +519,7 @@ function daily(s: GameState) {
   financeDaily(s);
   incomeDaily(s);
   foodDaily(s);
+  healthDaily(s);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
@@ -567,10 +574,6 @@ function daily(s: GameState) {
   if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${venueOf(next).stadium}.`, 'jogo');
   checkMatchConflicts(s);
   rollDailyEvent(s);
-  if (s.needs.health < 20 && !s.counters['saude-' + dayKey(s.now)]) {
-    s.counters['saude-' + dayKey(s.now)] = 1;
-    notify(s, 'Saúde em risco', 'Sua saúde está muito baixa. Vá ao médico (Perfil > Vida).', 'perigo');
-  }
   if (s.needs.health <= 4) {
     chargeAny(s, 1500, 'saude', 'Internação hospitalar');
     s.needs.health = 55;
