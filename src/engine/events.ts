@@ -12,6 +12,7 @@ import { R, brl, clamp, notify, uid } from './util';
 import { requestDayOff, shiftOn } from './work';
 import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
+import { resolveRoadStopEvent } from './roadStopsRun';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
   s.pendingEvents.push({ ...e, id: uid(s, 'ev'), t: s.now });
@@ -172,6 +173,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   const person = ev.data?.personId ? s.people.find((p) => p.id === ev.data!.personId) : undefined;
   const bag = resolveBagEvent(s, action, ev.data, startActivity);
   if (bag !== null) return bag;
+  const stopRes = resolveRoadStopEvent(s, action, ev.data);
+  if (stopRes !== null) return stopRes;
   switch (action) {
     case 'doente:medico': {
       const res = charge(s, 180, 'saude', 'Consulta médica');

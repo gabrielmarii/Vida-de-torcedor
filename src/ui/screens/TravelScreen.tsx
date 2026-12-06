@@ -31,6 +31,8 @@ import { scheduledVisits } from '../../engine/tourism';
 import { CarRental, GROUP_EMOJI, RentalBadge, type RentPrefill } from './CarRental';
 import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rentalPrice, rentalsFor, searchRentals, type RentalQuote } from '../../engine/rental';
 import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
+import { CAR_KMH, CAR_STOP_KINDS, TIRING_STRETCH_MIN, carRoadStops, carStopKind, carStopSlots, longestStretchMin, nextRoadStop, stopsMinutes, type CarStopPick } from '../../engine/roadStops';
+import { BUS_STOP_MENU } from '../../engine/roadStopsRun';
 
 type Sub = 'planejar' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
@@ -566,7 +568,7 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
               )}
             </>
           )}
-          {o.mode === 'onibus' && o.stops.length > 0 && <div className="tiny muted">🛑 {o.stops.join(' • ')}</div>}
+          {o.mode === 'onibus' && <BusStopsInfo o={o} pax={pax} />}
           {o.mode === 'aviao' && (
             <>
               <div className="opt-cards">
@@ -739,6 +741,7 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
       {(o.mode === 'aviao' || o.mode === 'onibus') && <div className="tiny muted" style={{ padding: '0 14px' }}>📍 {o.mode === 'aviao' ? airportInfo(o.fromTerminal.slice(0, 3)).name : o.fromTerminal}{b.accessFrom ? ` • acesso: ${b.accessFrom}` : ''}</div>}
       {b.paidMiles ? <div className="tiny gold" style={{ padding: '0 14px' }}>✈️ Emitida com {b.paidMiles.toLocaleString('pt-BR')} milhas/pontos</div> : b.milesEarned ? <div className="tiny good" style={{ padding: '0 14px' }}>+{b.milesEarned.toLocaleString('pt-BR')} milhas/pontos creditados</div> : null}
       {b.incidents.map((i, k) => <div key={k} className="tiny warn" style={{ padding: '2px 14px' }}>⚠ {i}</div>)}
+      <PassStops b={b} />
       <div className="pass-actions">
         <span className="gold bold">{brl(b.price)}</span>
         <span className="grow" />
@@ -930,6 +933,65 @@ function SeatMap({ o, selected, onToggle, max }: { o: TransportOption; selected:
 }
 
 
+/** Paradas de uma viagem de ônibus (fixas da empresa; você escolhe o que fazer em cada uma). */
+function BusStopsInfo({ o, pax }: { o: TransportOption; pax: number }) {
+  const list = o.roadStops ?? [];
+  if (!list.length) return <div className="tiny good">🛣️ Viagem curta: direto, sem parada em posto.</div>;
+  return (
+    <div className="road-stops">
+      <div className="tiny bold">🛑 {list.length} parada{list.length > 1 ? 's' : ''} em posto de estrada • {stopsMinutes(list)} min parados (já na chegada)</div>
+      {list.map((x) => <div key={x.id} className="tiny muted">{x.kind === 'restaurante' ? '🍽️' : '⛽'} {x.name} • km {x.km} • {x.minutes} min</div>)}
+      <div className="tiny dim">Em cada parada você escolhe: banheiro (~{brl(BUS_STOP_MENU.wc.cost * pax)}), lanche (~{brl(BUS_STOP_MENU.lanche.cost * pax)}), prato feito (~{brl(BUS_STOP_MENU.refeicao.cost * pax)}) ou ficar no ônibus.</div>
+    </div>
+  );
+}
+
+/** No cartão de embarque: paradas, próxima parada e o que você fez em cada uma. */
+function PassStops({ b }: { b: TravelBooking }) {
+  const g = useGame((s) => s.game)!;
+  const list = b.option.roadStops ?? [];
+  if (!list.length || (b.option.mode !== 'onibus' && b.option.mode !== 'carro')) return null;
+  const next = b.status === 'em-andamento' ? nextRoadStop(b) : null;
+  const done = b.stopsDone ?? 0;
+  return (
+    <div className="road-stops" style={{ padding: '2px 14px' }}>
+      <div className="tiny muted">🛑 {list.map((x, i) => `${b.status === 'concluida' || i < done ? '✓ ' : ''}${x.name} (km ${x.km})`).join(' • ')}</div>
+      {next && <div className="tiny gold">Próxima parada: {next.stop.name} às {fmtTime(next.at)} ({Math.max(0, Math.round((next.at - g.now) / MIN))} min)</div>}
+      {(b.stopLog ?? []).map((l, k) => <div key={k} className="tiny good">✓ {l}</div>)}
+    </div>
+  );
+}
+
+/** Escolha de onde parar numa viagem de carro: sem parada, posto, restaurante, cidade no caminho ou descanso. */
+function CarStopPicker({ from, to, km, picks, onChange, passengers, title }: { from: string; to: string; km: number; picks: (CarStopPick | undefined)[]; onChange: (p: (CarStopPick | undefined)[]) => void; passengers: number; title: string }) {
+  const slots = carStopSlots(from, to, km);
+  const stops = carRoadStops(from, to, km, picks);
+  const stretch = longestStretchMin(km, stops);
+  const driveMin = Math.round((km / CAR_KMH) * 60);
+  if (!slots.length) return <div className="tiny good">🛣️ {title}: viagem curta ({fmtDuration(driveMin)} de estrada). Dá para ir direto, sem parar.</div>;
+  const cost = stops.reduce((a, x) => a + carStopKind(x.kind).cost, 0) * passengers;
+  const set = (i: number, v: CarStopPick) => { const n = [...picks]; for (let k = 0; k < slots.length; k++) if (n[k] === undefined) n[k] = 'posto'; n[i] = v; onChange(n); };
+  return (
+    <div className="road-stops stack" style={{ gap: 8 }}>
+      <div className="small bold">🛑 Paradas na estrada — {title}</div>
+      {slots.map((sl) => {
+        const cur = picks[sl.index] === undefined ? 'posto' : picks[sl.index];
+        return (
+          <div key={sl.index} className="stop-row">
+            <span className="tiny muted grow">Km {sl.km} • ~{fmtDuration(sl.driveMin)} de estrada{sl.city ? ` • perto de ${sl.city.name}` : ''}</span>
+            <select className="input" value={cur ?? 'nenhuma'} onChange={(e) => set(sl.index, e.target.value === 'nenhuma' ? null : (e.target.value as CarStopPick))} aria-label={`Parada no km ${sl.km}`}>
+              <option value="nenhuma">Sem parada</option>
+              {CAR_STOP_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.emoji} {k.kind === 'cidade' ? sl.city?.name ?? 'Cidade' : k.kind === 'posto' ? 'Posto' : k.kind === 'restaurante' ? 'Restaurante' : 'Descanso'} • {k.minutes}min</option>)}
+            </select>
+          </div>
+        );
+      })}
+      <div className="tiny muted">{stops.length ? `${stops.length} parada(s) • +${stopsMinutes(stops)} min na viagem • ~${brl(cost)} em comida (combustível já está no custo)` : 'Sem paradas: você vai direto.'}</div>
+      {stretch > TIRING_STRETCH_MIN && <Notice tone="warn">Mais de {Math.floor(stretch / 60)}h dirigindo sem parar: você chega cansado. Faça uma parada para descansar e comer.</Notice>}
+    </div>
+  );
+}
+
 function CarPlan({ from, to, date, back, companions, fixture }: { from: string; to: string; date: number; back: number | null; companions: string[]; fixture: Fixture | null }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
@@ -963,8 +1025,10 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
 
   const kmPerLRent = RENTAL_GROUPS.find((x) => x.id === groupId)!.kmPerL;
   const vehicle = mode === 'proprio' ? undefined : mode === 'alugado' ? { name: `${rental!.company} • ${rental!.group}`, kmPerL: rental!.kmPerL, rentalId: rental!.id } : { name: 'Carro alugado', kmPerL: kmPerLRent };
-  const trip = carTrip(g, from, to, departTs, vehicle);
-  const tripBack = backTs ? carTrip(g, to, from, backTs, vehicle) : null;
+  const [picksGo, setPicksGo] = useState<(CarStopPick | undefined)[]>([]);
+  const [picksBack, setPicksBack] = useState<(CarStopPick | undefined)[]>([]);
+  const trip = carTrip(g, from, to, departTs, vehicle, picksGo);
+  const tripBack = backTs ? carTrip(g, to, from, backTs, vehicle, picksBack) : null;
   const pickupAt = departTs - PICKUP_MIN * MIN;
   const returnAt = (tripBack ? tripBack.option.arrive : trip.option.arrive) + HOUR;
   const quotes = useMemo(
@@ -997,6 +1061,10 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
       <div className="grid g2 collapse mt">
         <div className="field"><label>Saída (ida)</label><select className="input" value={hour} onChange={(e) => setHour(Number(e.target.value))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h}h00</option>)}</select></div>
         {back && <div className="field"><label>Saída (volta)</label><select className="input" value={backHour} onChange={(e) => setBackHour(Number(e.target.value))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h}h00</option>)}</select></div>}
+      </div>
+      <div className="stack mt" style={{ gap: 10 }}>
+        <CarStopPicker from={from} to={to} km={trip.km} picks={picksGo} onChange={setPicksGo} passengers={passengers} title={`ida (${cityById(from).name} → ${cityById(to).name})`} />
+        {tripBack && <CarStopPicker from={to} to={from} km={tripBack.km} picks={picksBack} onChange={setPicksBack} passengers={passengers} title="volta" />}
       </div>
       {mode === 'proprio' && g.car && (
         <>
@@ -1063,7 +1131,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
       })()}
       <div className="row wrap mt">
         {mode === 'alugar' ? (
-          <button className="btn primary" disabled={!quote || !pickup || !dropoff} onClick={() => quote && pickup && dropoff && run((s) => bookRentalTrip(s, quote, { pickup, dropoff, pickupAt, returnAt, protection, extraDriver: false, pay: { type: 'saldo' } }, [{ from, to, depart: departTs }, ...(backTs ? [{ from: to, to: from, depart: backTs }] : [])], { companions, tripTag: fixture?.id }))}>
+          <button className="btn primary" disabled={!quote || !pickup || !dropoff} onClick={() => quote && pickup && dropoff && run((s) => bookRentalTrip(s, quote, { pickup, dropoff, pickupAt, returnAt, protection, extraDriver: false, pay: { type: 'saldo' } }, [{ from, to, depart: departTs, picks: picksGo }, ...(backTs ? [{ from: to, to: from, depart: backTs, picks: picksBack }] : [])], { companions, tripTag: fixture?.id }))}>
             <KeyRound size={15} /> Alugar e marcar {tripBack ? 'ida e volta' : 'a ida'}
           </button>
         ) : (

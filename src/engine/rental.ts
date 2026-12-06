@@ -17,6 +17,7 @@ import { cardAvailable, charge, earn, type PayMethod } from './finance';
 import { createRng, hashSeed } from './rng';
 import { DAY, HOUR, MIN, ageAt, daysBetween, fmtDateTime, fmtTime, fmtWeekdayDate, startOfDay, weekday } from './time';
 import { carTrip } from './travel';
+import type { CarStopPick } from './roadStops';
 import type { CarRental, GameState, RentalPlace, TransportOption } from './types';
 import { brl, notify, uid } from './util';
 
@@ -247,8 +248,8 @@ export function rentalsFor(s: GameState, fromCityId: string, depart: number) {
 }
 
 /** Viagem de carro com um carro alugado. */
-export function rentalTrip(s: GameState, r: CarRental, fromCityId: string, toCityId: string, depart: number) {
-  return carTrip(s, fromCityId, toCityId, depart, { name: `${r.company} • ${r.group}`, kmPerL: r.kmPerL, rentalId: r.id });
+export function rentalTrip(s: GameState, r: CarRental, fromCityId: string, toCityId: string, depart: number, picks?: (CarStopPick | undefined)[]) {
+  return carTrip(s, fromCityId, toCityId, depart, { name: `${r.company} • ${r.group}`, kmPerL: r.kmPerL, rentalId: r.id }, picks);
 }
 
 /** Valida uma viagem com carro alugado antes de comprar. */

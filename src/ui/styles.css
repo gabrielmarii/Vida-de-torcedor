@@ -728,3 +728,9 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 /* no celular, a caixa de texto fica acima da janelinha "Agora" e do menu inferior */
 .chat-input { scroll-margin-bottom: calc(var(--safe-bottom, 0px) + 170px); }
 @media (min-width: 1000px) { .chat-input { scroll-margin-bottom: 20px; } }
+
+/* Paradas de estrada (ônibus e carro) */
+.road-stops { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #c0392b) 8%, transparent); border: 1px dashed color-mix(in srgb, var(--accent, #c0392b) 35%, transparent); }
+.road-stops .place-chips .chip { font-size: 12px; }
+.road-stops .stop-row { display: flex; align-items: center; gap: 8px; }
+.road-stops .stop-row select { width: 52%; flex: none; padding: 6px 8px; font-size: 13px; }

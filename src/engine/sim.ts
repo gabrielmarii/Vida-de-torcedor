@@ -30,6 +30,7 @@ import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
+import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
@@ -272,6 +273,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   accessToEnd(s, b);
   voyageOnArrive(s, b);
   abroadOnArrive(s, b);
+  roadStopsOnArrive(s, b);
   phoneOnArrive(s, b);
   tourismOnArrive(s, b);
   notify(s, `Chegou em ${cityById(o.toCity).name}`, `${o.company} • ${fmtDateTime(s.now)}${b.delayMin ? ` (atraso de ${b.delayMin} min)` : ''}.`, 'viagem');
@@ -289,6 +291,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
       else if (b.option.depart > t0) notify(s, 'Saída de carro adiada', `Você ainda não está pronto para sair de ${cityById(b.option.fromCity).name}. A viagem começa assim que você chegar${rental && rental.status === 'reservada' ? ' e retirar o carro' : ''}.`, 'viagem');
       continue;
     } else if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
+    if (b.status === 'em-andamento') roadStopsTick(s, b, Math.min(t1, b.actualArrive));
     if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
     // lembrete de check-in
     if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {

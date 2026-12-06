@@ -114,7 +114,7 @@ export const cookableMeals = (s: GameState) => Math.floor(Math.min(pantryPortion
 
 // ---------- Refeição (efeitos) ----------
 
-function recordMeal(s: GameState, slot: MealSlot, desc: string, emoji: string, cost: number, satiety: number, health: number, happiness = 0, t = s.now) {
+export function recordMeal(s: GameState, slot: MealSlot, desc: string, emoji: string, cost: number, satiety: number, health: number, happiness = 0, t = s.now) {
   const f = ensureFood(s);
   const n = s.needs;
   // comer cheio rende menos
@@ -136,7 +136,7 @@ export function slotNow(t: number): MealSlot {
   return 'lanche';
 }
 
-function pay(s: GameState, cityId: string, brlValue: number, desc: string) {
+export function payFood(s: GameState, cityId: string, brlValue: number, desc: string) {
   const c = abroadCost(cityId, brlValue, s.now);
   return chargeAny(s, c.total, 'alimentacao', desc + c.note) ? c.total : null;
 }
@@ -195,7 +195,7 @@ export function eatOut(s: GameState, placeId: string): Res {
   if (!isOpenAt(p, s.now)) return fail(`${p.kind} fechado agora (abre ${p.open}h–${p.close % 24}h${p.days ? ', só quarta e domingo' : ''}).`);
   if (full(s)) return fail('Você está cheio.');
   const city = s.location.cityId;
-  const paid = pay(s, city, placePrice(city, p), `${p.name} — ${p.kind}`);
+  const paid = payFood(s, city, placePrice(city, p), `${p.name} — ${p.kind}`);
   if (paid === null) return fail('Sem saldo nem limite no cartão.');
   recordMeal(s, slotNow(s.now), `${p.name} (${p.kind})`, p.emoji, paid, p.satiety, p.health, p.happiness);
   doTimedAction(s, 'refeicao', `${p.emoji} ${p.name}`, p.minutes + 15);
@@ -212,7 +212,7 @@ export function orderDelivery(s: GameState, placeId: string): Res {
   const city = s.location.cityId;
   const fam = atHome(s) && !livesWithParents(s) && p.id !== 'pizza' ? familySize(s) : 1;
   const value = placePrice(city, p) * fam + p.delivery.fee;
-  const paid = pay(s, city, value, `Rango: ${p.name}${fam > 1 ? ` x${fam}` : ''} + entrega`);
+  const paid = payFood(s, city, value, `Rango: ${p.name}${fam > 1 ? ` x${fam}` : ''} + entrega`);
   if (paid === null) return fail('Sem saldo nem limite no cartão.');
   recordMeal(s, slotNow(s.now), `${p.name} pelo Rango`, p.emoji, paid, p.satiety, p.health - 0.5, p.happiness);
   doTimedAction(s, 'refeicao', `Esperando o motoboy (${p.name})`, p.delivery.eta + 20);
@@ -296,7 +296,7 @@ export function autoMeal(s: GameState, slot: MealSlot, mt: number, working: bool
   const rec = (desc: string, emoji: string, cost: number, sat: number, health: number, happy = 0) => recordMeal(s, slot, desc, emoji, cost, sat, health, happy, mt);
   const eatPlace = (id: string, note = '') => {
     const p = placeById(id);
-    const paid = pay(s, city, placePrice(city, p), `${SLOT_LABEL[slot]}: ${p.name}${note}`);
+    const paid = payFood(s, city, placePrice(city, p), `${SLOT_LABEL[slot]}: ${p.name}${note}`);
     if (paid === null) return false;
     rec(`${p.name}${note}`, p.emoji, paid, p.satiety, p.health, p.happiness / 2);
     return true;
@@ -351,7 +351,7 @@ export function autoMeal(s: GameState, slot: MealSlot, mt: number, working: bool
   }
   if (f.homeMeal === 'delivery') {
     const p = placeById('marmitex');
-    const paid = pay(s, city, placePrice(city, p) * fam + p.delivery!.fee, `Rango: ${p.name}${fam > 1 ? ` x${fam}` : ''} + entrega`);
+    const paid = payFood(s, city, placePrice(city, p) * fam + p.delivery!.fee, `Rango: ${p.name}${fam > 1 ? ` x${fam}` : ''} + entrega`);
     if (paid !== null) return rec(`${p.name} pelo Rango`, p.emoji, paid, p.satiety, p.health - 0.5, 1);
     return skipped(s, slot);
   }
