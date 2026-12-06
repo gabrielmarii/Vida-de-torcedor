@@ -10,7 +10,6 @@ import { clubById } from '../data/clubs';
 import { DAY, HOUR, MIN, dateParts, fmtDate, fmtTime, startOfDay, weekday } from './time';
 import type { Commitment, GameState, GigOffer, IncomeState, OwnedItem, SponsorDeal } from './types';
 import { R, brl, clamp, notify, uid } from './util';
-import { audienceQuality, ensureBoost, sponsorBanned } from './followers';
 
 type Res = { ok: boolean; msg: string };
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -379,7 +378,6 @@ export function monetizeNow(s: GameState): Res {
 
 export function adEstimate(s: GameState) {
   const posts30 = s.phone.posts.filter((p) => s.now - p.t < 30 * DAY).length;
-  // monetização conta todos os seguidores do perfil (comprados inclusive)
   return Math.round(s.phone.followers * 0.015 * clamp(posts30 / 4, 0.2, 1.5));
 }
 
@@ -390,19 +388,6 @@ export function doSponsor(s: GameState, dealId: string): Res {
   if (d.expires < s.now) return fail('Proposta expirada.');
   const r = R(s);
   d.status = 'paga';
-  // a marca confere o engajamento: audiência inflada paga metade
-  const q = audienceQuality(s);
-  if (q < 0.6 && r.chance(0.65 - q)) {
-    const pay = Math.round(d.pay * 0.5);
-    earn(s, pay, 'renda_extra', `Publi: ${d.brand} (renegociada)`);
-    logIncome(s, 'redes', `Publi ${d.brand}`, pay);
-    const b = ensureBoost(s);
-    b.heat = clamp(b.heat + 8);
-    s.fan.reputation = clamp(s.fan.reputation - 2);
-    s.needs.stress = clamp(s.needs.stress + 6);
-    doTimedAction(s, 'bico', `📸 Publi para ${d.brand}`, 45);
-    return ok(`${d.brand} viu que quase ninguém curte seus posts e pagou só metade: +${brl(pay)}.`);
-  }
   earn(s, d.pay, 'renda_extra', `Publi: ${d.brand}`);
   logIncome(s, 'redes', `Publi ${d.brand}`, d.pay);
   s.needs.stress = clamp(s.needs.stress + 3);
@@ -476,10 +461,8 @@ export function incomeDaily(s: GameState) {
       notify(s, 'Anúncios pagaram 📱', `${brl(v)} pelo alcance dos seus posts.`, 'dinheiro');
     }
   }
-  if ((d === 8 || d === 22) && s.phone.followers >= DEAL_AT && !sponsorBanned(s) && r.chance(0.6)) {
-    // marcas olham o número do perfil, mas descontam quando o engajamento é baixo
-    const base = s.phone.followers * (0.45 + 0.55 * audienceQuality(s));
-    const pay = clamp(Math.round((base * 0.9 * (0.7 + r.next() * 0.6)) / 10) * 10, 80, 6000);
+  if ((d === 8 || d === 22) && s.phone.followers >= DEAL_AT && r.chance(0.6)) {
+    const pay = clamp(Math.round((s.phone.followers * 0.9 * (0.7 + r.next() * 0.6)) / 10) * 10, 80, 6000);
     const deal: SponsorDeal = { id: uid(s, 'sp'), brand: r.pick(BRANDS), pay, expires: s.now + 7 * DAY, status: 'oferta' };
     inc.deals.push(deal);
     notify(s, 'Proposta de publi ✨', `${deal.brand} quer divulgar com você: ${brl(pay)}. Veja em Trabalho › Renda extra.`, 'dinheiro');

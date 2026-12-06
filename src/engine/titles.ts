@@ -1,0 +1,72 @@
+// Estante de títulos: junta os títulos históricos reais do clube com os conquistados no jogo.
+
+import { ESTADUAIS } from '../data/competitions';
+import { HIST_TITLES, TITLE_INFO, type TitleKey } from '../data/titles';
+import type { GameState } from './types';
+
+export interface TitleGroup {
+  key: TitleKey;
+  /** nome exibido (ex.: Paulistão no lugar de Estadual) */
+  label: string;
+  total: number;
+  /** anos conhecidos, do mais recente ao mais antigo (pode repetir quando houve dois títulos no ano) */
+  years: number[];
+  /** anos conquistados dentro do jogo */
+  game: number[];
+  latest: number;
+}
+
+const GAME_NAMES: [string, TitleKey][] = [
+  ['Mundial de Clubes', 'mundial'], ['Intercontinental', 'intercontinental'], ['Libertadores', 'libertadores'],
+  ['Brasileirão', 'brasileirao'], ['Copa', 'copa'], ['Sul-Americana', 'sulamericana'], ['Série B', 'serieb'],
+  ...ESTADUAIS.map((e) => [e.name, 'estadual'] as [string, TitleKey]),
+];
+
+export function parseGameTitle(t: string): { key: TitleKey; year: number } | null {
+  const m = /^(.*) (\d{4})$/.exec(t);
+  if (!m) return null;
+  const hit = GAME_NAMES.find(([n]) => n === m[1]);
+  return hit ? { key: hit[1], year: Number(m[2]) } : null;
+}
+
+export function estadualLabel(clubId: string): string {
+  return ESTADUAIS.find((e) => e.clubs.includes(clubId))?.name ?? 'Estadual';
+}
+
+/** Todos os troféus do clube, do mais nobre para o menos. */
+export function clubTitles(g: GameState, clubId: string): TitleGroup[] {
+  const hist = HIST_TITLES[clubId] ?? {};
+  const map = new Map<TitleKey, TitleGroup>();
+  const grab = (key: TitleKey) => {
+    let t = map.get(key);
+    if (!t) {
+      t = { key, label: key === 'estadual' ? estadualLabel(clubId) : TITLE_INFO[key].label, total: 0, years: [], game: [], latest: 0 };
+      map.set(key, t);
+    }
+    return t;
+  };
+  for (const [k, h] of Object.entries(hist)) {
+    const key = k as TitleKey;
+    if (!h || h.years.length === 0) continue;
+    const t = grab(key);
+    t.years.push(...h.years);
+    t.total += h.total ?? h.years.length;
+  }
+  for (const s of g.league.titles[clubId] ?? []) {
+    const p = parseGameTitle(s);
+    if (!p) continue;
+    const t = grab(p.key);
+    t.years.push(p.year);
+    t.game.push(p.year);
+    t.total += 1;
+  }
+  const out = [...map.values()];
+  for (const t of out) {
+    t.years.sort((a, b) => b - a);
+    t.game.sort((a, b) => b - a);
+    t.latest = t.years[0] ?? 0;
+  }
+  return out.sort((a, b) => TITLE_INFO[a.key].rank - TITLE_INFO[b.key].rank);
+}
+
+export const totalTitles = (groups: TitleGroup[]) => groups.reduce((a, t) => a + t.total, 0);
