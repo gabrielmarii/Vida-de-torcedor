@@ -10,7 +10,7 @@ import { clubById } from '../data/clubs';
 import { DAY, HOUR, MIN, dateParts, fmtDate, fmtTime, startOfDay, weekday } from './time';
 import type { Commitment, GameState, GigOffer, IncomeState, OwnedItem, SponsorDeal } from './types';
 import { R, brl, clamp, notify, uid } from './util';
-import { audience, audienceQuality, ensureBoost, monetBanned, sponsorBanned } from './followers';
+import { audienceQuality, ensureBoost, sponsorBanned } from './followers';
 
 type Res = { ok: boolean; msg: string };
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -373,15 +373,14 @@ export const DEAL_AT = 400;
 export function monetizeNow(s: GameState): Res {
   const inc = ensureIncome(s);
   if (s.phone.followers < MONETIZE_AT) return fail(`Precisa de ${MONETIZE_AT} seguidores (você tem ${s.phone.followers}).`);
-  if (monetBanned(s)) return fail(`Monetização bloqueada pela Fotorcida até ${fmtDate(ensureBoost(s).monetBanUntil!)}.`);
   inc.monetized = true;
   return ok('Monetização ativada! Os anúncios pagam todo dia 3.');
 }
 
 export function adEstimate(s: GameState) {
   const posts30 = s.phone.posts.filter((p) => s.now - p.t < 30 * DAY).length;
-  // anúncios pagam por quem vê: seguidores comprados quase não contam
-  return Math.round(audience(s) * 0.015 * clamp(posts30 / 4, 0.2, 1.5));
+  // monetização conta todos os seguidores do perfil (comprados inclusive)
+  return Math.round(s.phone.followers * 0.015 * clamp(posts30 / 4, 0.2, 1.5));
 }
 
 export function doSponsor(s: GameState, dealId: string): Res {

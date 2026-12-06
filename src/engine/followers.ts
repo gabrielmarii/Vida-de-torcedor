@@ -1,6 +1,6 @@
 // Seguidores comprados: atalho para inflar o perfil na Fotorcida, com consequências.
-// Os seguidores comprados contam no número do perfil (destravam publi e monetização),
-// mas quase não curtem: o engajamento cai, os anúncios pagam pelo público real e as
+// Os seguidores comprados contam no número do perfil (destravam publi e monetização)
+// e a monetização (anúncios) não é afetada; mas quase não curtem: o engajamento cai e as
 // marcas desconfiam. Cada compra aumenta a "suspeita"; a plataforma faz limpezas,
 // limita o alcance, suspende a conta e, no pior caso, o perfil é desmascarado em público.
 // Vendedores e preços são fictícios (simulação).
@@ -104,7 +104,6 @@ export const fakeShare = (s: GameState) => {
 export const isShadowbanned = (s: GameState) => (boostOf(s).shadowbanUntil ?? 0) > s.now;
 export const isSuspended = (s: GameState) => (boostOf(s).suspendedUntil ?? 0) > s.now;
 export const sponsorBanned = (s: GameState) => (boostOf(s).sponsorBanUntil ?? 0) > s.now;
-export const monetBanned = (s: GameState) => (boostOf(s).monetBanUntil ?? 0) > s.now;
 
 export function heatLabel(heat: number) {
   if (heat < 15) return { label: 'Tranquilo', tone: 'good' as const };
@@ -297,9 +296,7 @@ export function strike(s: GameState) {
   b.shadowbanUntil = s.now + 30 * DAY;
   b.heat = 10;
   for (const o of b.orders) if (o.status === 'entregando') o.status = 'parcial';
-  if (s.income) s.income.monetized = false;
-  b.monetBanUntil = Math.max(b.monetBanUntil ?? 0, s.now + 60 * DAY);
-  notify(s, 'Conta suspensa 🚫', `A Fotorcida suspendeu seu perfil por 10 dias e apagou ${gone.toLocaleString('pt-BR')} seguidores falsos. Monetização bloqueada por 60 dias.`, 'perigo');
+  notify(s, 'Conta suspensa 🚫', `A Fotorcida suspendeu seu perfil por 10 dias e apagou ${gone.toLocaleString('pt-BR')} seguidores falsos.`, 'perigo');
   if (!b.exposedAt || s.now - b.exposedAt > 60 * DAY) expose(s, 'plataforma');
 }
 
@@ -316,8 +313,6 @@ export function expose(s: GameState, by: 'fiscal' | 'plataforma') {
   b.exposures += 1;
   b.heat = clamp(b.heat - 20);
   b.sponsorBanUntil = Math.max(b.sponsorBanUntil ?? 0, s.now + 60 * DAY);
-  b.monetBanUntil = Math.max(b.monetBanUntil ?? 0, s.now + 30 * DAY);
-  if (s.income) s.income.monetized = false;
   s.fan.reputation = clamp(s.fan.reputation - 12);
   s.needs.happiness = clamp(s.needs.happiness - 10);
   s.needs.stress = clamp(s.needs.stress + 15);
@@ -343,7 +338,7 @@ export function expose(s: GameState, by: 'fiscal' | 'plataforma') {
       else s.fan.reputation = clamp(s.fan.reputation - 3);
     }
   }
-  notify(s, 'Você foi desmascarad' + (fem ? 'a' : 'o') + ' 😳', 'A história dos seguidores comprados está no Notícias. Marcas suspenderam publis por 60 dias e a monetização foi pausada.', 'perigo');
+  notify(s, 'Você foi desmascarad' + (fem ? 'a' : 'o') + ' 😳', 'A história dos seguidores comprados está no Notícias. Marcas suspenderam publis por 60 dias.', 'perigo');
   // reações das pessoas
   const resenha = s.phone.chats.find((c) => c.id === 'resenha');
   const friends = s.people.filter((p) => p.role === 'amigo');

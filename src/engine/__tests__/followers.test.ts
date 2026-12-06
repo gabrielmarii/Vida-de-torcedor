@@ -95,12 +95,16 @@ describe('seguidores comprados', () => {
     expect(rb).toBeLessThan(ra / 5);
   });
 
-  it('anúncios pagam pelo público real', () => {
+  it('monetização não é afetada: anúncios contam todos os seguidores', () => {
     const s = game();
     const before = adEstimate(s);
     s.phone.followers += 20000;
     ensureBoost(s).fake.robo = 20000;
-    expect(adEstimate(s)).toBe(before);
+    expect(adEstimate(s)).toBeGreaterThan(before * 10);
+    s.phone.followers = 1500;
+    expect(monetizeNow(s).ok).toBe(true);
+    strike(s); strike(s); strike(s);
+    expect(ensureIncome(s).monetized).toBe(true);
   });
 
   it('punição escalonada: limpeza, limite de alcance e suspensão', () => {
@@ -122,7 +126,7 @@ describe('seguidores comprados', () => {
     expect(r.ok).toBe(false);
   });
 
-  it('ser desmascarado: notícia, reputação, marcas, monetização, pessoas e memória', () => {
+  it('ser desmascarado: notícia, reputação, marcas, pessoas e memória (monetização intacta)', () => {
     const s = game();
     const inc = ensureIncome(s);
     s.phone.followers = 5000;
@@ -136,8 +140,7 @@ describe('seguidores comprados', () => {
     expect(s.league.news[0].title).toContain('seguidores comprados');
     expect(s.fan.reputation).toBeLessThan(rep);
     expect(inc.deals[0].status).toBe('perdida');
-    expect(inc.monetized).toBe(false);
-    expect(monetizeNow(s).ok).toBe(false);
+    expect(inc.monetized).toBe(true);
     expect(s.finance.balance).toBe(bal - 500);
     expect(ensureMemories(s).some((m) => m.category === 'redes')).toBe(true);
     // sem propostas de publi durante a suspensão das marcas

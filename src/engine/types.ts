@@ -1066,8 +1066,6 @@ export interface BoostState {
   suspendedUntil?: number;
   /** marcas não fazem publi com você */
   sponsorBanUntil?: number;
-  /** monetização bloqueada */
-  monetBanUntil?: number;
   /** última vez que foi desmascarado em público */
   exposedAt?: number;
   exposures: number;

@@ -9,7 +9,7 @@ import { fmtDate, fmtShortDate, fmtTime } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { Card, Empty, Seg, Stat, Tabs } from '../components/ui';
 import { FollowerShop } from './FollowerShop';
-import { audienceQuality, monetBanned, sponsorBanned } from '../../engine/followers';
+import { audienceQuality, sponsorBanned } from '../../engine/followers';
 
 type Sub = 'bicos' | 'desapego' | 'imovel' | 'redes';
 
@@ -216,7 +216,7 @@ function Social() {
           <Stat label="Anúncios (estim./mês)" value={brl(adEstimate(structuredClone(g)))} sub="posta mais = ganha mais" />
           <Stat label="Status" value={inc.monetized ? 'Ativa' : 'Desligada'} tone={inc.monetized ? 'good' : undefined} />
         </div>
-        {!inc.monetized && <button className="btn primary" disabled={fol < MONETIZE_AT || monetBanned(g)} onClick={() => run((s) => monetizeNow(s))}>Ativar monetização ({MONETIZE_AT} seguidores)</button>}
+        {!inc.monetized && <button className="btn primary" disabled={fol < MONETIZE_AT} onClick={() => run((s) => monetizeNow(s))}>Ativar monetização ({MONETIZE_AT} seguidores)</button>}
         <button className="btn" onClick={() => nav.go('telefone', 'fotorcida')}>Postar na Fotorcida</button>
       </Card>
       <Card title="Propostas de publi">

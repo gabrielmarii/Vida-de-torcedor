@@ -5,7 +5,7 @@ import { useGame } from '../../store/gameStore';
 import type { PayMethod } from '../../engine/finance';
 import {
   BOOST_SIZES, BOOST_TIERS, audienceQuality, boostPrice, buyFollowers, cleanFakeFollowers, engagementRate, fakeShare, fakeTotal, heatFor, heatLabel,
-  isShadowbanned, isSuspended, monetBanned, realFollowers, sponsorBanned, tierById,
+  isShadowbanned, isSuspended, realFollowers, sponsorBanned, tierById,
 } from '../../engine/followers';
 import { fmtDate, fmtShortDate } from '../../engine/time';
 import type { BoostOrder, BoostTier } from '../../engine/types';
@@ -36,7 +36,6 @@ export function ProfileHealth() {
       {isSuspended(g) && <Notice tone="bad">🚫 Conta suspensa até {fmtDate(b!.suspendedUntil!)}: não dá para postar.</Notice>}
       {!isSuspended(g) && isShadowbanned(g) && <Notice tone="warn">🔇 Alcance limitado até {fmtDate(b!.shadowbanUntil!)}: posts rendem bem menos.</Notice>}
       {sponsorBanned(g) && <Notice tone="warn">🤝 Marcas sem publi com você até {fmtDate(b!.sponsorBanUntil!)}.</Notice>}
-      {monetBanned(g) && <Notice tone="warn">💸 Monetização bloqueada até {fmtDate(b!.monetBanUntil!)}.</Notice>}
       {(b?.strikes ?? 0) > 0 && <div className="tiny muted">Advertências da Fotorcida: {b!.strikes} de 3{b!.exposures ? ` • desmascarado ${b!.exposures}x` : ''}</div>}
     </div>
   );
@@ -57,7 +56,7 @@ export function FollowerShop() {
     <Card title="Turbinar seguidores" icon={<Rocket size={20} />} aside={<SimTag />}>
       <div className="stack" style={{ gap: 12 }}>
         <ProfileHealth />
-        <Notice tone="warn">Comprar seguidor é contra as regras da Fotorcida. Eles aumentam o número do perfil (publi e monetização), mas quase não curtem: o engajamento despenca, os anúncios pagam pelo público real e, se pegarem, vem limpeza, alcance limitado, suspensão e até notícia.</Notice>
+        <Notice tone="warn">Comprar seguidor é contra as regras da Fotorcida. Eles aumentam o número do perfil (publi e monetização). A monetização dos anúncios não é afetada, mas eles quase não curtem: o engajamento despenca, as marcas desconfiam e, se pegarem, vem limpeza, alcance limitado, suspensão e até notícia.</Notice>
         <div className="stack" style={{ gap: 8 }}>
           {BOOST_TIERS.map((t) => (
             <button key={t.id} className={`list-item clickable ${tier === t.id ? 'sel-tier' : ''}`} style={{ textAlign: 'left', borderRadius: 12, padding: '10px 12px', border: `1px solid ${tier === t.id ? 'var(--accent)' : 'var(--line)'}`, background: tier === t.id ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : 'transparent' }} onClick={() => setTier(t.id)}>
