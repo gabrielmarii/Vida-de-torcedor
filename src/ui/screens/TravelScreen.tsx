@@ -33,6 +33,7 @@ import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rental
 import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 import { CAR_KMH, CAR_STOP_KINDS, TIRING_STRETCH_MIN, carRoadStops, carStopKind, carStopSlots, longestStretchMin, nextRoadStop, stopsMinutes, type CarStopPick } from '../../engine/roadStops';
 import { BUS_STOP_MENU } from '../../engine/roadStopsRun';
+import { TripMap, TripMapModal } from '../components/TripMap';
 
 type Sub = 'planejar' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
@@ -699,6 +700,7 @@ function rentAfter(g: GameState, b: TravelBooking, onRent: (p: RentPrefill) => v
 
 function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRebook: () => void; onTours?: () => void; onRent?: () => void }) {
   const g = useGame((s) => s.game)!;
+  const [mapBig, setMapBig] = useState(false);
   const run = useGame((s) => s.run);
   const o = b.option;
   const [label, tone] = STATUS[b.status];
@@ -741,6 +743,7 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
       {(o.mode === 'aviao' || o.mode === 'onibus') && <div className="tiny muted" style={{ padding: '0 14px' }}>📍 {o.mode === 'aviao' ? airportInfo(o.fromTerminal.slice(0, 3)).name : o.fromTerminal}{b.accessFrom ? ` • acesso: ${b.accessFrom}` : ''}</div>}
       {b.paidMiles ? <div className="tiny gold" style={{ padding: '0 14px' }}>✈️ Emitida com {b.paidMiles.toLocaleString('pt-BR')} milhas/pontos</div> : b.milesEarned ? <div className="tiny good" style={{ padding: '0 14px' }}>+{b.milesEarned.toLocaleString('pt-BR')} milhas/pontos creditados</div> : null}
       {b.incidents.map((i, k) => <div key={k} className="tiny warn" style={{ padding: '2px 14px' }}>⚠ {i}</div>)}
+      {b.status === 'em-andamento' && <div style={{ padding: '6px 14px' }}><TripMap booking={b} /></div>}
       <PassStops b={b} />
       <div className="pass-actions">
         <span className="gold bold">{brl(b.price)}</span>
@@ -750,9 +753,11 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
         {o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && !canCheckIn && <span className="tiny muted">check-in abre 48h antes</span>}
         {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
         {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={onRebook}>Remarcar</button>}
+        {b.status === 'em-andamento' && <button className="btn sm primary" onClick={() => setMapBig(true)}>🗺️ Mapa grande</button>}
         {onRent && <button className="btn sm" onClick={onRent}><KeyRound size={14} /> Alugar carro</button>}
         {onTours && <button className="btn sm" onClick={onTours}><Camera size={14} /> Passeios</button>}
       </div>
+      {mapBig && <TripMapModal bookingId={b.id} onClose={() => setMapBig(false)} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Bell, ChevronDown, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
+import { Bell, ChevronDown, Map as MapIcon, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
 import { useGame, SPEED_HINT, SPEED_LABEL, type Speed } from '../../store/gameStore';
 import { cityById } from '../../data/cities';
 import { clubById } from '../../data/clubs';
@@ -11,6 +11,7 @@ import { DAY, HOUR, MIN, WEEKDAYS_SHORT, fmtDate, fmtDuration, fmtTime, fmtWeekd
 import { statusAt } from '../../engine/sim';
 import { brl } from '../../engine/util';
 import { Crest, Meter, Modal } from './ui';
+import { TripMap, TripMapModal } from './TripMap';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -138,7 +139,9 @@ export function NowWidget() {
   const skipTo = useGame((s) => s.skipTo);
   const setLiveOpen = useGame((s) => s.setLiveOpen);
   const [open, setOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const info = describeNow(g);
+  const tripB = g.location.transit ? g.bookings.find((x) => x.id === g.location.transit) : undefined;
   const live = liveFixture(g);
 
   if (live) {
@@ -174,6 +177,7 @@ export function NowWidget() {
           <div key={skip ? 'skip' : info.line} className="tiny muted ellipsis now-line">{skip ? `${info.emoji} ${info.title}` : info.line}</div>
         </div>
         {span && <span className="tiny bold now-left">{left(remain)}</span>}
+        {tripB && !skip && <button className="icon-btn" title="Mapa da viagem" onClick={(e) => { e.stopPropagation(); setMapOpen(true); }}><MapIcon size={15} /></button>}
         {skip ? (
           <button className="icon-btn" title="Parar" onClick={(e) => { e.stopPropagation(); cancelSkip(); }}><Square size={14} /></button>
         ) : info.skippable && info.end && info.end > g.now ? (
@@ -189,7 +193,7 @@ export function NowWidget() {
             <span>📍 {info.place}</span>
             {span && <span>{fmtTime(span[0])} → {fmtTime(span[1])}</span>}
           </div>
-          <p className="now-narr">“{info.line}”</p>
+          {tripB ? <TripMap booking={tripB} /> : <p className="now-narr">“{info.line}”</p>}
           <div className="grid g3">
             <Meter label="Energia" value={g.needs.energy} />
             <Meter label="Sono" value={g.needs.sleep} />
@@ -207,6 +211,7 @@ export function NowWidget() {
           )}
         </div>
       )}
+      {mapOpen && tripB && <TripMapModal bookingId={tripB.id} onClose={() => setMapOpen(false)} />}
     </div>
   );
 }
