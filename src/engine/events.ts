@@ -10,6 +10,7 @@ import { DAY, HOUR, fmtDate, fmtDateTime } from './time';
 import type { GameState, PendingEvent } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { requestDayOff, shiftOn } from './work';
+import { applyVisit, getSick } from './health';
 import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
 import { resolveRoadStopEvent } from './roadStopsRun';
@@ -53,6 +54,7 @@ const EVENTS: RandomEvent[] = [
     run: (s) => {
       s.needs.health = clamp(s.needs.health - 20);
       s.needs.energy = clamp(s.needs.energy - 20);
+      getSick(s, R(s).chance(0.55) ? 'resfriado' : 'gripe', { quiet: true }); // vira condição em Perfil › Saúde
       pushEvent(s, {
         title: 'Você ficou doente 🤒', emoji: '🤒',
         body: 'Acordou com febre e dor no corpo. O que fazer?',
@@ -184,7 +186,7 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
       if (!res.ok) return res.error!;
       s.needs.health = clamp(s.needs.health + 30);
       startActivity('medico', 'No médico', 180);
-      return 'O médico receitou repouso e remédio. Você já se sente melhor.';
+      return `O médico receitou repouso e remédio. ${applyVisit(s, 'clinico', 'particular')}`;
     }
     case 'doente:casa':
       s.needs.health = clamp(s.needs.health + 18);
