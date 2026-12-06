@@ -10,7 +10,7 @@
 
 import { cityById } from '../data/cities';
 import { countryOf } from '../data/international';
-import { housingById } from '../data/lifestyle';
+import { homeRest } from './housing';
 import { isClassic } from './league';
 import {
   AGE_BANDS, COMPANY_PLAN_SALARY, CONDITIONS, DAY_PASS, ER_PRIVATE, GYMS, MEDS, PACK_PRICE, PLANS, TELE_PRIVATE, VISITS, WORKOUTS,
@@ -84,6 +84,8 @@ export interface HealthState {
   bedtime: number | null;
   seenAct?: number;
   seenMatch?: number;
+  /** último diário do dia de jogo já somado (doses de bebida) */
+  seenDiary?: number;
   seenTransit?: string | null;
   log: { t: number; emoji: string; text: string }[];
 }
@@ -106,7 +108,7 @@ export function ensureHealth(s: GameState): HealthState {
     conditions: [], history: [], meds: { dipirona: 4 }, rx: {}, workouts: [], nights: [], night: null,
     drink: s.character.personality === 'festeiro' ? 'frequente' : s.character.personality === 'racional' ? 'nao' : 'social',
     drinks: {}, cigs: 0, stressDays: 0, sadDays: 0, leaves: [], therapy: { year: dateParts(s.now).y, used: 0 },
-    routine: null, bedtime: null, seenAct: s.activity?.start, seenMatch: s.matchLog[0]?.t ?? 0, seenTransit: s.location.transit, log: [],
+    routine: null, bedtime: null, seenAct: s.activity?.start, seenMatch: s.matchLog[0]?.t ?? 0, seenDiary: s.matchDay?.diaries[0]?.t ?? 0, seenTransit: s.location.transit, log: [],
   };
   return s.health;
 }
@@ -155,7 +157,7 @@ export function sleepQualityNow(s: GameState, transit = false): { q: number; why
   const h = ensureHealth(s);
   const n = s.needs;
   const why: string[] = [];
-  let q = 76 + housingById(s.housingId).rest;
+  let q = 76 + homeRest(s);
   if (transit) { q = 38; why.push('dormindo no trajeto'); }
   else if (!atHome(s) && !stayAt(s, s.location.cityId, s.now)) { q -= 35; why.push('sem hospedagem'); }
   if (n.stress > 50) { q -= (n.stress - 50) * 0.45; if (n.stress > 65) why.push('estresse alto'); }
@@ -252,6 +254,15 @@ function observe(s: GameState, status: Status) {
     h.seenMatch = m.t;
     onMatch(s, m.how, m.fixtureId);
   }
+  // dia de jogo (matchDay.ts) controla a cerveja do jogo e a ressaca: aqui só somam as doses do diário
+  const diary = s.matchDay?.diaries[0];
+  if (diary && diary.t > (h.seenDiary ?? 0)) {
+    h.seenDiary = diary.t;
+    if (diary.drinks > 0) {
+      const k = dayKey(diary.t);
+      h.drinks[k] = (h.drinks[k] ?? 0) + diary.drinks;
+    }
+  }
   const tr = s.location.transit;
   if (tr !== (h.seenTransit ?? null)) {
     h.seenTransit = tr;
@@ -261,11 +272,13 @@ function observe(s: GameState, status: Status) {
 }
 
 function onActivity(s: GameState, kind: string, label: string) {
+  // atividades do dia de jogo (md-*) e jogo no bar já são contadas pelo diário/matchLog
+  if (kind.startsWith('md-') || kind === 'bar-jogo') return;
   if (/pelada/i.test(label)) {
     exerciseEffects(s, { id: 'pelada', name: 'Pelada', emoji: '⚽', minutes: 120, intensity: 3, needs: null, energy: 0, stress: 0, happiness: 0, injury: 0.03, desc: '' }, false);
   } else if (label === 'Academia' || label === 'Correr no parque') {
     exerciseEffects(s, workoutById(label === 'Academia' ? 'musculacao' : 'corrida'), false);
-  } else if (/\bbar\b|churrasco|boteco|happy hour/i.test(label) || kind === 'bar-jogo') {
+  } else if (/\bbar\b|churrasco|boteco|happy hour/i.test(label)) {
     drinkOccasion(s, 'bar');
   } else if (label === 'Consulta médica') {
     const res = applyVisit(s, 'clinico', 'particular');
@@ -277,9 +290,11 @@ function onActivity(s: GameState, kind: string, label: string) {
 
 function onMatch(s: GameState, how: string, fixtureId: string) {
   const h = ensureHealth(s);
-  if (how === 'bar') drinkOccasion(s, 'bar');
+  // com roteiro do dia de jogo, a bebida vem do diário (sem contar duas vezes)
+  const planned = !!s.matchDay?.plans.some((p) => p.fixtureId === fixtureId);
+  if (how === 'bar' && !planned) drinkOccasion(s, 'bar');
   if (how !== 'estadio') return;
-  drinkOccasion(s, 'estadio');
+  if (!planned) drinkOccasion(s, 'estadio');
   const f = s.league.fixtures.find((x) => x.id === fixtureId);
   const n = s.needs;
   const r = R(s);
