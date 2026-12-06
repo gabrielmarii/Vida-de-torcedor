@@ -8,7 +8,8 @@ import { addXp, unlock } from './achievements';
 import { agenda } from './calendar';
 import { charge } from './finance';
 import { addMoment, ensurePhone } from './phone';
-import { DAY, HOUR, MIN, WEEKDAYS_SHORT, fmtTime, fmtWeekdayDate, minuteOfDay, overlaps, startOfDay, weekday } from './time';
+import { DAY, HOUR, MIN, MONTHS, WEEKDAYS_SHORT, dateParts, fmtTime, fmtWeekdayDate, minuteOfDay, overlaps, startOfDay, weekday } from './time';
+import { GUEST_LINES, afterTour, dropGuests, inviteToTour, payForGuests, showUp, tripCompanions } from './tourCrew';
 import { plannedCityAt, urbanCost } from './travel';
 import type { Commitment, Fixture, GameState, Stay, TourismState, TravelBooking } from './types';
 import { clamp, notify, uid } from './util';
@@ -24,6 +25,32 @@ export function ensureTourism(s: GameState): TourismState {
   return s.tourism;
 }
 
+// ---------- Favoritos ----------
+
+export const isFavSpot = (s: GameState, id: string) => !!ensureTourism(s).favorites?.includes(id);
+export const isFavCity = (s: GameState, id: string) => !!ensureTourism(s).favCities?.includes(id);
+export const favSpots = (s: GameState) => (ensureTourism(s).favorites ?? []).map((id) => spotById(id)).filter((x): x is Spot => !!x);
+
+export function toggleFavSpot(s: GameState, id: string): Res {
+  const sp = spotById(id);
+  if (!sp) return fail('Lugar não encontrado.');
+  const t = ensureTourism(s);
+  t.favorites ??= [];
+  if (t.favorites.includes(id)) { t.favorites = t.favorites.filter((x) => x !== id); return ok(`${sp.name.split(' (')[0]} saiu dos favoritos.`); }
+  t.favorites.push(id);
+  if (t.favorites.length >= 10) unlock(s, 'favoritos-10');
+  return ok(`❤️ ${sp.name.split(' (')[0]} entrou nos favoritos.`);
+}
+
+export function toggleFavCity(s: GameState, cityId: string): Res {
+  const t = ensureTourism(s);
+  t.favCities ??= [];
+  const name = cityById(cityId).name;
+  if (t.favCities.includes(cityId)) { t.favCities = t.favCities.filter((x) => x !== cityId); return ok(`${name} saiu dos favoritos.`); }
+  t.favCities.push(cityId);
+  return ok(`❤️ ${name} entrou nos favoritos.`);
+}
+
 // ---------- Horários ----------
 
 const hLabel = (h: number) => {
@@ -34,13 +61,16 @@ const hLabel = (h: number) => {
 
 export function hoursLabel(sp: Spot) {
   const base = sp.open === 0 && sp.close >= 24 ? '24h' : `${hLabel(sp.open)}–${hLabel(sp.close)}`;
-  if (sp.only) return `${base} • só ${sp.only.map((d) => WEEKDAYS_SHORT[d].toLowerCase()).join('/')}`;
+  const season = sp.months?.length ? ` • só em ${sp.months.map((m) => MONTHS[m - 1].slice(0, 3).toLowerCase()).join('/')}` : '';
+  if (sp.only) return `${base} • só ${sp.only.map((d) => WEEKDAYS_SHORT[d].toLowerCase()).join('/')}${season}`;
+  if (season) return base + season;
   if (sp.closed?.length) return `${base} • fecha ${sp.closed.map((d) => WEEKDAYS_SHORT[d].toLowerCase()).join('/')}`;
   return base;
 }
 
 const dayOk = (sp: Spot, day: number) => {
   const wd = weekday(day);
+  if (sp.months && !sp.months.includes(dateParts(day).m)) return false;
   if (sp.only && !sp.only.includes(wd)) return false;
   return !sp.closed?.includes(wd);
 };
@@ -76,7 +106,7 @@ export function tourCost(sp: Spot) {
 }
 
 export function energyCost(sp: Spot) {
-  const perHour = ['praia', 'passeio', 'mirante', 'parque', 'centro'].includes(sp.kind) ? 5 : isFood(sp) ? 1.5 : 3.5;
+  const perHour = ['praia', 'passeio', 'mirante', 'parque', 'centro', 'natureza'].includes(sp.kind) ? 5 : ['aventura', 'esporte'].includes(sp.kind) ? 6 : isFood(sp) ? 1.5 : 3.5;
   return Math.min(22, Math.round(((sp.minutes + sp.travelMin) / 60) * perHour));
 }
 
@@ -234,29 +264,28 @@ export function freeSlots(s: GameState, w: TripWindow) {
 
 // ---------- Fazer o passeio ----------
 
-function companionsFor(s: GameState, cityId: string): string[] {
-  const b = s.bookings
-    .filter((x) => x.option.toCity === cityId && (x.status === 'concluida' || x.status === 'em-andamento') && x.companions.length)
-    .sort((a, b2) => b2.option.arrive - a.option.arrive)[0];
-  if (!b || s.now - b.option.arrive > 5 * DAY) return [];
-  return b.companions.filter((id) => s.people.some((p) => p.id === id));
-}
-
 const firstName = (s: GameState, id: string) => shortName(s.people.find((p) => p.id === id)) ?? '';
 
 /** Aplica dinheiro, necessidades, XP, foto, lembrança e conquistas. Não mexe no relógio. */
-function applyVisit(s: GameState, sp: Spot): Res {
+interface VisitOpts { guests?: string[]; split?: boolean }
+
+function applyVisit(s: GameState, sp: Spot, o: VisitOpts = {}): Res & { guests: string[] } {
   const t = ensureTourism(s);
   const first = visitsOf(s, sp.id) === 0;
   const city = cityById(sp.cityId).name;
   const cost = tourCost(sp);
+  let invited = (o.guests ?? []).filter((id) => s.people.some((p) => p.id === id));
+  if (invited.length) {
+    const paid = payForGuests(s, sp, invited, rideCost(sp).price, !!o.split, `${sp.name.split(' (')[0]} (${city})`);
+    if (!paid.ok) invited = [];
+  }
   if (cost > 0) {
     const r = charge(s, cost, isFood(sp) ? 'alimentacao' : 'lazer', `${sp.name} (${city})`);
     if (!r.ok && !charge(s, cost, isFood(sp) ? 'alimentacao' : 'lazer', `${sp.name} (${city})`, { type: 'credito', installments: 1 }).ok) {
-      return fail(`Sem dinheiro para ${sp.name} (${cost.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).`);
+      return { ...fail(`Sem dinheiro para ${sp.name} (${cost.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).`), guests: [] };
     }
   }
-  const comp = companionsFor(s, sp.cityId);
+  const comp = [...new Set([...tripCompanions(s, sp.cityId), ...invited])];
   const n = s.needs;
   n.energy = clamp(n.energy - energyCost(sp));
   n.happiness = clamp(n.happiness + 3 + sp.star * 2 + (first ? 2 : 0) + Math.min(3, comp.length));
@@ -267,7 +296,7 @@ function applyVisit(s: GameState, sp: Spot): Res {
     const p = s.people.find((x) => x.id === id);
     if (p) { p.affinity = clamp(p.affinity + 4); p.lastContact = s.now; if (p.id === s.relationship.partnerId) p.romance = clamp(p.romance + 4); }
   }
-  t.visits.push({ spotId: sp.id, t: s.now, with: comp.length });
+  t.visits.push({ spotId: sp.id, t: s.now, with: comp.length, ...(comp.length ? { ids: comp } : {}) });
   if (t.visits.length > 400) t.visits.splice(0, t.visits.length - 400);
   addXp(s, first ? 10 + sp.star * 5 : 3);
   ensurePhone(s);
@@ -288,7 +317,8 @@ function applyVisit(s: GameState, sp: Spot): Res {
     notify(s, `${city} completa! 🏙️`, `Você conheceu todos os ${prog.total} passeios da cidade. Ganhou o carimbo no passaporte de turista.`, 'sucesso');
   }
   checkTourismAchievements(s);
-  return ok(`${sp.emoji} ${sp.name}${who}!${first ? ' Primeira vez aqui.' : ''}${extra}`);
+  afterTour(s, sp, comp, first, sp.cityId !== s.character.homeCityId);
+  return { ...ok(`${sp.emoji} ${sp.name}${who}!${first ? ' Primeira vez aqui.' : ''}${extra}`), guests: comp };
 }
 
 export function checkTourismAchievements(s: GameState) {
@@ -302,12 +332,14 @@ export function checkTourismAchievements(s: GameState) {
   if (st.visits >= 25) unlock(s, 'passeios-25');
 }
 
-function startTour(s: GameState, sp: Spot, timed: boolean, start = s.now) {
-  s.activity = { kind: 'passeio', label: sp.name, start, until: start + tourMinutes(sp) * MIN, ref: sp.id, ...(timed ? { timed: true } : {}) };
+function startTour(s: GameState, sp: Spot, timed: boolean, start = s.now, withIds: string[] = []) {
+  s.activity = { kind: 'passeio', label: sp.name, start, until: start + tourMinutes(sp) * MIN, ref: sp.id, ...(timed ? { timed: true } : {}), ...(withIds.length ? { with: withIds } : {}) };
 }
 
 /** Sair agora para um passeio na cidade em que você está. */
-export function visitNow(s: GameState, spotId: string): Res {
+export interface GroupOpts { invite?: string[]; split?: boolean }
+
+export function visitNow(s: GameState, spotId: string, g: GroupOpts = {}): Res {
   const sp = spotById(spotId);
   if (!sp) return fail('Passeio não encontrado.');
   if (s.location.transit) return fail('Você está viajando.');
@@ -318,14 +350,22 @@ export function visitNow(s: GameState, spotId: string): Res {
   const hard = clashesFor(s, sp, s.now).filter((c) => c.hard);
   if (hard.length) return fail(`Não dá: ${hard[0].title}.`);
   const work = !!workWindowAt(s, s.now) || !!workWindowAt(s, s.now + tourMinutes(sp) * MIN);
-  const res = applyVisit(s, sp);
+  let guests: string[] = [];
+  let note = '';
+  if (g.invite?.length) {
+    const inv = inviteToTour(s, sp, null, g.invite, !!g.split);
+    guests = showUp(s, inv.yes);
+    note = inv.yes.length ? ` Foram junto: ${inv.yes.length}.` : ' Ninguém topou em cima da hora.';
+    if (inv.lines.length) note += ` (${inv.lines.slice(0, 2).join('; ')})`;
+  }
+  const res = applyVisit(s, sp, { guests, split: g.split });
   if (!res.ok) return res;
-  startTour(s, sp, true);
-  return ok(res.msg + (work ? ' ⚠️ Isso cai no seu horário de trabalho (falta!).' : ''));
+  startTour(s, sp, true, s.now, res.guests);
+  return ok(res.msg + note + (work ? ' ⚠️ Isso cai no seu horário de trabalho (falta!).' : ''));
 }
 
 /** Agendar um passeio numa janela da viagem. Vai para a agenda (com conflitos detectados). */
-export function scheduleVisit(s: GameState, spotId: string, start: number): Res {
+export function scheduleVisit(s: GameState, spotId: string, start: number, g: GroupOpts = {}): Res {
   const sp = spotById(spotId);
   if (!sp) return fail('Passeio não encontrado.');
   if (start <= s.now) return fail('Escolha um horário no futuro.');
@@ -333,15 +373,22 @@ export function scheduleVisit(s: GameState, spotId: string, start: number): Res 
   const clashes = clashesFor(s, sp, start);
   const hard = clashes.find((c) => c.hard);
   if (hard) return fail(`Conflito: ${hard.title}.`);
+  const inv = g.invite?.length ? inviteToTour(s, sp, start, g.invite, !!g.split) : null;
+  const guests = inv?.yes ?? [];
   s.commitments.push({
-    id: uid(s, 'c'), kind: 'passeio', title: `${sp.emoji} ${sp.name}`, start, end: start + tourMinutes(sp) * MIN,
-    cityId: sp.cityId, payload: { spotId: sp.id }, done: false, blocking: true,
+    id: uid(s, 'c'), kind: 'passeio', title: `${sp.emoji} ${sp.name}${guests.length ? ` (com ${guests.length})` : ''}`, start, end: start + tourMinutes(sp) * MIN,
+    cityId: sp.cityId, payload: { spotId: sp.id, ...(guests.length ? { guests: guests.join(','), split: g.split ? 1 : 0 } : {}) }, done: false, blocking: true,
   });
   const warn = clashes.find((c) => !c.hard);
-  return ok(`Passeio agendado: ${sp.name} • ${fmtWeekdayDate(start)} às ${fmtTime(start)}.${warn ? ` ⚠️ ${warn.title}.` : ''}`);
+  const who = inv ? (guests.length ? ` Confirmados: ${guests.map((id) => firstName(s, id)).join(', ')}.` : ' Ninguém topou.') + (inv.lines.length ? ` (${inv.lines.slice(0, 2).join('; ')})` : '') : '';
+  return ok(`Passeio agendado: ${sp.name} • ${fmtWeekdayDate(start)} às ${fmtTime(start)}.${who}${warn ? ` ⚠️ ${warn.title}.` : ''}`);
 }
 
+export const guestsOf = (c: Commitment): string[] => (c.payload?.guests ? String(c.payload.guests).split(',').filter(Boolean) : []);
+
 export function cancelVisit(s: GameState, commitmentId: string): Res {
+  const c = s.commitments.find((x) => x.id === commitmentId);
+  if (c) dropGuests(s, guestsOf(c), false);
   s.commitments = s.commitments.filter((c) => c.id !== commitmentId);
   return ok('Passeio removido da agenda.');
 }
@@ -354,11 +401,13 @@ export function runScheduledVisit(s: GameState, c: Commitment): boolean {
   if (!sp) return false;
   if (s.location.transit || s.location.cityId !== sp.cityId) {
     notify(s, 'Passeio perdido', `Você não estava em ${cityById(sp.cityId).name} para ${sp.name}.`, 'alerta');
+    dropGuests(s, guestsOf(c), true);
     return false;
   }
-  const res = applyVisit(s, sp);
+  const guests = showUp(s, guestsOf(c));
+  const res = applyVisit(s, sp, { guests, split: c.payload?.split === 1 });
   if (!res.ok) { notify(s, 'Passeio cancelado', res.msg, 'alerta'); return false; }
-  startTour(s, sp, false, c.start);
+  startTour(s, sp, false, c.start, res.guests);
   notify(s, `Passeio: ${sp.name}`, res.msg, 'social');
   return true;
 }
@@ -372,7 +421,8 @@ export function tourismOnArrive(s: GameState, b: TravelBooking) {
   const todo = list.filter((sp) => visitsOf(s, sp.id) === 0);
   const openNow = list.filter((sp) => fitsHours(sp, s.now + 30 * MIN));
   const city = cityById(cityId).name;
-  notify(s, `Conheça ${city} 📸`, todo.length
+  const favs = list.filter((sp) => isFavSpot(s, sp.id));
+  notify(s, `Conheça ${city} 📸`, favs.length ? `Seus favoritos aqui: ${favs.slice(0, 3).map((sp) => sp.name.split(' (')[0]).join(', ')}${favs.length > 3 ? '…' : ''}. Veja em Viagens › Passeios.` : todo.length
     ? `${todo.length} passeio(s) que você ainda não fez${openNow.length ? `, ${openNow.length} aberto(s) agora` : ''}. Veja em Viagens › Passeios.`
     : `Você já conhece todos os passeios de ${city}. Que tal repetir o favorito?`, 'viagem');
 }
@@ -383,7 +433,8 @@ export function suggestion(s: GameState): Spot | null {
   const list = spotsIn(s.location.cityId).filter((sp) => fitsHours(sp, s.now + 15 * MIN));
   if (!list.length) return null;
   const fresh = list.filter((sp) => visitsOf(s, sp.id) === 0);
-  const pool = fresh.length ? fresh : list;
+  const favs = list.filter((sp) => isFavSpot(s, sp.id));
+  const pool = favs.length ? favs : fresh.length ? fresh : list;
   return pool.sort((a, b) => b.star - a.star)[Math.floor(s.now / (40 * MIN)) % Math.min(2, pool.length)];
 }
 
@@ -401,6 +452,10 @@ const TOUR_LINES: Record<string, string[]> = {
   cultura: ['Cada canto rende uma foto diferente.', 'Um grupo de estudantes faz a visita guiada.', 'Você descobre um artista local.'],
   passeio: ['O guia conta histórias da região.', 'Você não para de tirar fotos.', 'Que dia! Vai ficar na memória.'],
   comida: ['O prato chega e o cheiro já ganha você.', 'O garçom recomenda a especialidade da casa.', 'Você manda foto do prato para a família.'],
+  natureza: ['O silêncio só é quebrado pelos pássaros.', 'Você respira ar puro e esquece o estresse.', 'A trilha cansa, mas cada curva rende uma foto.'],
+  aventura: ['O coração dispara na hora da descida.', 'O instrutor garante: é mais seguro do que parece.', 'Você grita, ri e já quer repetir.'],
+  show: ['A multidão canta junto cada refrão.', 'A energia do público contagia você.', 'As luzes se acendem e todo mundo aplaude de pé.'],
+  esporte: ['A torcida faz a arena tremer.', 'Você compra pipoca e entra no clima do jogo.', 'O telão mostra você na torcida!'],
   bar: ['Mais uma rodada chega na mesa.', 'Um torcedor local puxa papo sobre futebol.', 'A música ao vivo começa.'],
 };
 
@@ -412,6 +467,8 @@ export function tourNarration(s: GameState, spotId: string, start: number, until
   const ride = rideCost(sp).mode;
   if (s.now < goEnd) return { line: ride === 'a pé' ? `Caminhando até ${sp.name.split(' (')[0]}.` : `No carro de aplicativo a caminho de ${sp.name.split(' (')[0]}.`, phase: 'indo' };
   if (s.now >= backStart && sp.travelMin > 0) return { line: s.stays.some((st) => st.status === 'ativa' && st.cityId === sp.cityId) ? 'Voltando para o hotel, com o celular cheio de fotos.' : 'Voltando, com o celular cheio de fotos.', phase: 'voltando' };
-  const lines = [sp.fact, ...(TOUR_LINES[sp.kind] ?? TOUR_LINES.passeio)];
+  const withIds = s.activity?.kind === 'passeio' && s.activity.ref === spotId ? s.activity.with ?? [] : [];
+  const gn = withIds.length ? firstName(s, withIds[Math.floor(s.now / (30 * MIN)) % withIds.length]) : '';
+  const lines = [sp.fact, ...(TOUR_LINES[sp.kind] ?? TOUR_LINES.passeio), ...(gn ? GUEST_LINES(gn) : [])];
   return { line: lines[Math.floor(s.now / (12 * MIN)) % lines.length], phase: KIND_META[sp.kind].label };
 }

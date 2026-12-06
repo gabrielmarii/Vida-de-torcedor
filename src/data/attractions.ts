@@ -2,7 +2,9 @@
 // Os LUGARES são reais e conhecidos; horários, preços, duração e
 // deslocamento são SIMULADOS (valores aproximados, só para o jogo).
 
-export type SpotKind = 'mirante' | 'museu' | 'parque' | 'praia' | 'centro' | 'mercado' | 'futebol' | 'religioso' | 'cultura' | 'passeio' | 'comida' | 'bar';
+import { MORE_SPOTS } from './attractionsMore';
+
+export type SpotKind = 'mirante' | 'museu' | 'parque' | 'praia' | 'centro' | 'mercado' | 'futebol' | 'religioso' | 'cultura' | 'passeio' | 'comida' | 'bar' | 'natureza' | 'aventura' | 'show' | 'esporte';
 
 export interface Spot {
   id: string;
@@ -17,6 +19,8 @@ export interface Spot {
   closed?: number[];
   /** só abre nestes dias (feiras) */
   only?: number[];
+  /** só acontece nestes meses (1 = janeiro): festas e eventos de época */
+  months?: number[];
   price: number; // por pessoa
   minutes: number; // tempo de visita
   travelMin: number; // deslocamento (ida) a partir do centro/hotel
@@ -35,6 +39,7 @@ const MON = [1];
 const C = (cityId: string, list: Raw[]): Spot[] => list.map((x) => ({ ...x, id: `${cityId}:${x.id}`, cityId }));
 
 export const SPOTS: Spot[] = [
+  ...MORE_SPOTS,
   ...C('sao-paulo', [
     { id: 'paulista-masp', name: 'Avenida Paulista e MASP', kind: 'museu', emoji: '🖼️', open: 10, close: 18, closed: MON, price: 75, minutes: 150, travelMin: 25, star: 3, desc: 'O vão livre mais famoso do país e um acervo de arte de respeito.', fact: 'Embaixo do vão livre do MASP sempre tem feira, música ou protesto.', souvenir: 'Ímã do vão livre do MASP' },
     { id: 'ibirapuera', name: 'Parque Ibirapuera', kind: 'parque', emoji: '🌳', open: 5, close: 24, price: 0, minutes: 150, travelMin: 25, star: 3, desc: 'Lagos, gramados, museus e muita gente correndo e pedalando.', fact: 'Você aluga uma bike e dá a volta no lago do Ibirapuera.', souvenir: 'Cartão-postal do Ibirapuera' },
@@ -387,4 +392,8 @@ export const KIND_META: Record<SpotKind, { label: string; grad: string }> = {
   passeio: { label: 'Passeio', grad: 'linear-gradient(135deg, #2b8fbf, #172a4d)' },
   comida: { label: 'Comida típica', grad: 'linear-gradient(135deg, #e0703a, #4a1a0b)' },
   bar: { label: 'Bar', grad: 'linear-gradient(135deg, #d4a23a, #3b1f0b)' },
+  natureza: { label: 'Natureza', grad: 'linear-gradient(135deg, #3aa66b, #0b3d3a)' },
+  aventura: { label: 'Aventura', grad: 'linear-gradient(135deg, #e0553a, #3a1030)' },
+  show: { label: 'Show e evento', grad: 'linear-gradient(135deg, #b84fd6, #2a1060)' },
+  esporte: { label: 'Esporte', grad: 'linear-gradient(135deg, #3a7be0, #101d4a)' },
 };

@@ -11,6 +11,7 @@ import { shortName } from './people';
 import { DAY } from './time';
 import type { GameState, HangoutKind, PendingEvent, Person } from './types';
 import { R, clamp, uid } from './util';
+import { resolveTourEvent } from './tourCrew';
 import { addJoke, addLog, addOwesMe, bondGain, bondOf, isFriendly, recordShared } from './friends';
 
 const BOOZY: HangoutKind[] = ['bar', 'churrasco', 'show', 'karaoke', 'happy-hour', 'aniversario', 'sitio', 'boliche'];
@@ -238,7 +239,7 @@ export function resolveFriendEvent(s: GameState, action: string, data: Record<st
       return 'Foto postada. A galera aparece nas suas memórias.';
     }
     case 'fr:selfie:guardar': bondGain(s, p, 1.5); return 'Foto guardada na galeria. 📸';
-    default: return null;
+    default: return resolveTourEvent(s, action, p);
   }
 }
 
