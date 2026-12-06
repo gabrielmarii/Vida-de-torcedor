@@ -33,6 +33,7 @@ import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
+import { matchDayStep } from './matchDay';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -333,7 +334,8 @@ function onKickoff(s: GameState, f: Fixture) {
         entry.how = st.status === 'trabalho' ? 'radio' : 'perdeu';
         notify(s, 'Não deu tempo! 😭', `Você chegaria ao estádio ${lateMin} min depois do início. Ingresso perdido.`, 'perigo');
       } else {
-        if (ticket.urbanMode !== 'a-pe' && !chargeAny(s, urban.price, 'transporte', `${ticket.urbanMode === 'uber' ? 'Uber' : ticket.urbanMode === 'taxi' ? 'Táxi' : 'Transporte'} até o ${venueOf(f).stadium}`)) {
+        // o dia de jogo (matchDay.ts) já cobrou a ida quando você saiu de casa
+        if (ticket.urbanMode !== 'a-pe' && !s.counters[`md-urban:${f.id}`] && !chargeAny(s, urban.price, 'transporte', `${ticket.urbanMode === 'uber' ? 'Uber' : ticket.urbanMode === 'taxi' ? 'Táxi' : 'Transporte'} até o ${venueOf(f).stadium}`)) {
           ticket.urbanMode = 'a-pe';
         }
         ticket.status = 'usado';
@@ -618,6 +620,7 @@ export function step(s: GameState, dt: number) {
   const t1 = t0 + dt;
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
+  matchDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
   processPlans(s);
