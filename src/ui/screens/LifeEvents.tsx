@@ -211,7 +211,7 @@ function Wedding() {
           </div>
         </div>
         {rel.status === 'namorando' && <p className="small muted">Para noivar: 90 dias de namoro e romance 70+. Peça em Social › Relacionamento.</p>}
-        {rel.status === 'namorando' && <button className="btn mt" onClick={() => nav.go('social', 'amor')}>💍 Ir para Relacionamento</button>}
+        {rel.status === 'namorando' && <button className="btn mt" onClick={() => nav.go('social', 'mais', { part: 'amor' })}>💍 Ir para Relacionamento</button>}
         {rel.status === 'casado' && L.spouse && <p className="small muted">{shortName(p)} coloca {brl(Math.round(L.spouse.salary * 0.3))} nas contas da casa todo dia 5. Viagens sem {shortName(p)} esfriam o romance.</p>}
         {rel.status === 'casado' && <Confirm className="btn sm danger mt" ask={'Pedir divórcio? Advogado R$ 3.800, metade da poupança e investimentos e pensão se houver filhos.'} onYes={() => run(divorce)}>Pedir divórcio</Confirm>}
       </Card>
