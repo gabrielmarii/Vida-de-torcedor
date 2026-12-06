@@ -30,10 +30,12 @@ import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
+import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
 import { lifeDaily, runLifeCommitment } from './life';
+import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
@@ -120,6 +122,7 @@ function updateNeeds(s: GameState, dtH: number) {
   if (n.sleep < 15) { n.health -= 0.3 * dtH; n.stress += 1 * dtH; n.energy = Math.min(n.energy, 30); }
   if (n.stress > 80) n.health -= 0.35 * dtH;
   foodNeeds(s, n, dtH);
+  healthNeeds(s, n, dtH, st.status);
   if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
   const baseline = 55 + homeHappy(s) + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
   n.happiness += (baseline - n.happiness) * 0.004 * dtH;
@@ -220,7 +223,9 @@ function departBooking(s: GameState, b: TravelBooking) {
   } else if (o.mode === 'carro') {
     if (r.chance(0.3)) { const d = r.int(10, 90); delay += d; inc.push(`Trânsito na rodovia: +${d} min`); }
     if (o.rentalId && r.chance(0.03)) { const d = r.int(30, 70); delay += d; inc.push(`Pneu furado no carro alugado: troca pelo estepe (+${d} min)`); }
-    if (s.car && !o.rentalId && s.car.condition < 30 && r.chance(0.25)) { const d = r.int(60, 240); delay += d; inc.push(`Carro quebrou! Guincho e mecânico (+${d} min, R$ 450)`); chargeAny(s, 450, 'transporte', 'Socorro mecânico na estrada'); }
+    const cd = carOnDepart(s, b, r, inc);
+    if (cd.abort) { b.status = 'perdida'; notify(s, 'Viagem de carro cancelada 🚫', cd.abort, 'perigo'); return; }
+    delay += cd.delay;
   }
   b.delayMin = delay;
   b.incidents.push(...inc);
@@ -261,10 +266,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   s.location.cityId = o.toCity;
   const rental = o.rentalId ? ensureRentals(s).find((x) => x.id === o.rentalId) : undefined;
   if (rental) rental.kmDriven += o.distanceKm;
-  else if (o.mode === 'carro' && s.car) {
-    s.car.km += o.distanceKm;
-    s.car.condition = clamp(s.car.condition - o.distanceKm / 450);
-  }
+  else if (o.mode === 'carro') carOnArrive(s, b);
   if (o.toCity !== s.character.homeCityId) {
     s.fan.trips += 1;
     if (o.mode === 'caravana') s.fan.caravans += 1;
@@ -485,6 +487,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
       runScheduledVisit(s, c);
       continue;
     }
+    if (c.payload?.healthVisit) {
+      runHealthVisit(s, c);
+      continue;
+    }
     if (s.location.transit || s.location.cityId !== c.cityId) {
       notify(s, 'Compromisso perdido', `Você não estava em ${cityById(c.cityId).name} para "${c.title}".`, 'alerta');
       continue;
@@ -520,6 +526,7 @@ function daily(s: GameState) {
   financeDaily(s);
   incomeDaily(s);
   foodDaily(s);
+  healthDaily(s);
   housingDaily(s);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
@@ -533,6 +540,7 @@ function daily(s: GameState) {
   voyageDaily(s);
   tripPlansDaily(s);
   mundialPassDaily(s);
+  carDaily(s, yesterday);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
@@ -576,10 +584,6 @@ function daily(s: GameState) {
   if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${venueOf(next).stadium}.`, 'jogo');
   checkMatchConflicts(s);
   rollDailyEvent(s);
-  if (s.needs.health < 20 && !s.counters['saude-' + dayKey(s.now)]) {
-    s.counters['saude-' + dayKey(s.now)] = 1;
-    notify(s, 'Saúde em risco', 'Sua saúde está muito baixa. Vá ao médico (Perfil > Vida).', 'perigo');
-  }
   if (s.needs.health <= 4) {
     chargeAny(s, 1500, 'saude', 'Internação hospitalar');
     s.needs.health = 55;

@@ -27,6 +27,7 @@ import { isContinental } from '../data/competitions';
 import { IOF_CARD } from '../data/international';
 import { doTimedAction, minutesToNextMorning, statusAt } from './sim';
 import { DAY, HOUR, fmtDate } from './time';
+import { carTripBlock, tripFuelEstimate } from './carUse';
 import type { AccessMode, Fixture, GameState, HangoutKind, SeatSector, Stay, TransportOption, TravelBooking, UrbanMode } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { CLOSE_FAMILY, isFamilyRole, personCity, shortName } from './people';
@@ -131,7 +132,11 @@ export interface TransportExtras { useMiles?: boolean; voucher?: boolean; access
 
 export function bookTransport(s: GameState, o: TransportOption, opts: { passengers: number; companions: string[]; seats: number[]; travelClass: string; baggage: string; pay: PayMethod; tripTag?: string } & TransportExtras): Res {
   if (o.depart <= s.now) return fail('Esse horário já passou.');
-  if (o.mode === 'carro' && !s.car && !o.rentalId) return fail('Você não tem carro. Compre um na aba Viagens > Carro e apps, ou alugue um.');
+  if (o.mode === 'carro' && !s.car && !o.rentalId) return fail('Você não tem carro. Compre um em Viagens › Garagem, ou alugue um.');
+  if (o.mode === 'carro') {
+    const block = carTripBlock(s, o, opts.passengers);
+    if (block) return fail(block);
+  }
   if (o.rentalId) {
     const err = checkRentalTrip(s, o);
     if (err) return fail(err);
@@ -145,12 +150,9 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
   if (o.orgId && (!torcidaActive(s) || s.torcida?.orgId !== o.orgId)) return fail('Esta caravana é exclusiva dos filiados da torcida organizada (com a mensalidade em dia).');
   if (o.mode !== 'carro' && opts.seats.length !== opts.passengers) return fail(`Escolha ${opts.passengers} assento(s).`);
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);
-  let liters = 0;
-  if (o.mode === 'carro' && s.car && !o.rentalId) {
-    liters = o.distanceKm / s.car.kmPerL;
-    const fromTank = Math.min(s.car.fuel, liters);
-    total = Math.round(o.price - fromTank * FUEL_PRICE);
-  }
+  // carro próprio: só os pedágios agora; o combustível é pago nos postos durante a viagem
+  const ownCar = o.mode === 'carro' && !!s.car && !o.rentalId;
+  if (ownCar) total = o.tolls ?? Math.max(0, Math.round(o.price - tripFuelEstimate(s, o.distanceKm, o.fromCity).cost));
   total = Math.max(0, total - bagPerkDiscount(s, o, opts.passengers, opts.travelClass, opts.baggage));
   const off = o.mode === 'carro' ? 0 : travelOff(s, opts.tripTag);
   if (off) total = Math.round(total * (1 - off));
@@ -173,10 +175,9 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     if (!voucherUsed) return fail('Você não tem voucher dessa empresa.');
     total -= voucherUsed;
   }
-  const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : o.rentalId ? 'Combustível e pedágios (carro alugado)' : 'Combustível e pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
+  const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : o.rentalId ? 'Combustível e pedágios (carro alugado)' : 'Pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
   const res = charge(s, total, 'viagens', desc, opts.pay);
   if (!res.ok) return fail(res.error!);
-  if (s.car && liters) s.car.fuel = Math.max(0, s.car.fuel - liters);
   if (milesUsed) spendMiles(s, milesProgram, milesUsed, `Passagem ${o.code}`);
   cardPoints(s, total, opts.pay, `${o.company}`);
   const make = (opt: TransportOption): TravelBooking => ({
@@ -207,6 +208,7 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     s.bookings.push(make({ ...o, id: o.id + '-ida', legs: [ida], depart: ida.depart, arrive: ida.arrive }));
     s.bookings.push(make({ ...o, id: o.id + '-volta', legs: [volta], fromCity: o.toCity, toCity: o.fromCity, fromTerminal: o.toTerminal, toTerminal: o.fromTerminal, depart: volta.depart, arrive: volta.arrive, price: 0 }));
   } else s.bookings.push(make(o));
+  if (ownCar) Object.assign(s.bookings[s.bookings.length - 1], { fuelLive: true, fuelKm: 0 });
   for (const pid of opts.companions) {
     const p = s.people.find((x) => x.id === pid);
     if (p) p.affinity = clamp(p.affinity + 4);

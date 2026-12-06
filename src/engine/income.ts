@@ -1,5 +1,6 @@
 // Renda extra: bicos (agora ou agendados), desapego (venda de itens e ingressos),
 // aluguel de quarto e monetização das redes. Tudo passa por finance.ts (earn/charge).
+import { driveBlock } from './carCosts';
 import { BRANDS, BUYERS, GIGS, TENANTS, gigById, type GigDef } from '../data/gigs';
 import { EDU_ORDER } from '../data/jobs';
 import { agenda } from './calendar';
@@ -37,7 +38,8 @@ export const ratingMult = (rating: number) => clamp(0.75 + (rating - 3.5) * 0.25
 export const eduAtLeast = (s: GameState, lvl: GigDef['edu']) => !lvl || EDU_ORDER.indexOf(s.education.level) >= EDU_ORDER.indexOf(lvl);
 
 export function gigBlocked(s: GameState, def: GigDef): string | null {
-  if (def.car && !s.car) return 'Você precisa de um carro (Compras ou Viagens › Carro).';
+  if (def.car && !s.car) return 'Você precisa de um carro (Viagens › Garagem).';
+  if (def.car && (driveBlock(s) || s.car?.impoundedAt)) return driveBlock(s) ?? 'Seu carro está no pátio do Detran.';
   if (!eduAtLeast(s, def.edu)) return `Exige escolaridade mínima (${def.edu}).`;
   return null;
 }

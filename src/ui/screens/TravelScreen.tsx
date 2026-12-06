@@ -6,18 +6,18 @@ import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
 import { clubById } from '../../data/clubs';
 import { AIRLINES, BAGGAGE, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../../data/companies';
-import { CARS, FUEL_PRICE } from '../../data/lifestyle';
+import { FUEL_PRICE } from '../../data/lifestyle';
 import { DAY, HOUR, MIN, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtWeekdayDate, startOfDay, weekday } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { IDEAL_REST_HOURS, STADIUM_BASE_MIN, WORKFIT_TONE, caravansFor, carTrip, checkArrival, recommendModes, returnSuggestions, searchBuses, searchFlights, urbanCost, workFit, type WorkFit } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
 import { stayOff, travelOff } from '../../engine/socio';
-import { CLASS_MULT, bagPerkDiscount, bookRentalTrip, bookStay, bookTransport, buyCar, cancelBooking, cancelStay, checkIn, maintainCar, rebook, refuel, sellCar, transportTotal } from '../../engine/actions';
+import { CLASS_MULT, bagPerkDiscount, bookRentalTrip, bookStay, bookTransport, cancelBooking, cancelStay, checkIn, rebook, transportTotal } from '../../engine/actions';
 import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
-import { Bar, BrandMark, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import { BrandMark, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
 import { TripPlanner } from './TripPlanner';
@@ -34,6 +34,8 @@ import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 import { CAR_KMH, CAR_STOP_KINDS, TIRING_STRETCH_MIN, carRoadStops, carStopKind, carStopSlots, longestStretchMin, nextRoadStop, stopsMinutes, type CarStopPick } from '../../engine/roadStops';
 import { BUS_STOP_MENU } from '../../engine/roadStopsRun';
 import { TripMap, TripMapModal } from '../components/TripMap';
+import { Garage } from './Garage';
+import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
 type Sub = 'planejar' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
@@ -64,7 +66,7 @@ export function TravelScreen() {
     { id: 'milhas', label: 'Milhas', icon: Gift },
     { id: 'grupo', label: 'Em grupo', icon: Users, badge: ensureVoyage(g).plans.filter((p) => p.status === 'aberto').length },
     { id: 'terminais', label: 'Terminais', icon: Building2 },
-    { id: 'carro', label: 'Carro e apps', icon: Car },
+    { id: 'carro', label: 'Garagem', icon: Car },
   ];
   return (
     <div className="stack">
@@ -1060,7 +1062,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
       <div className="grid g4 mt">
         <Stat label="Distância" value={`${trip.km} km`} />
         <Stat label="Tempo" value={fmtDuration(trip.durationMin)} />
-        <Stat label="Combustível" value={brl(trip.fuel)} sub={`${trip.liters.toFixed(0)} L a ${brl(FUEL_PRICE, true)}`} />
+        <Stat label="Combustível" value={brl(trip.fuel)} sub={mode === 'proprio' && g.car ? `~${trip.liters.toFixed(0)} ${unitOf(g.car)} • pago nos postos` : `${trip.liters.toFixed(0)} L a ${brl(FUEL_PRICE, true)}`} />
         <Stat label="Pedágios" value={brl(trip.tolls)} />
       </div>
       <div className="grid g2 collapse mt">
@@ -1073,8 +1075,10 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
       </div>
       {mode === 'proprio' && g.car && (
         <>
-          <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • Tanque: {g.car.fuel.toFixed(0)}/{g.car.tank} L (o que faltar é abastecido na estrada) • Estado do carro: {Math.round(g.car.condition)}%</p>
+          <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • Tanque: {g.car.fuel.toFixed(0)}/{g.car.tank} {unitOf(g.car)} (~{rangeKm(g)} km) • Mecânica {Math.round(g.car.condition)}% • Na reserva paga só os pedágios ({brl(trip.tolls)}); o combustível sai nos postos (na saída e nas paradas em posto).</p>
+          {(() => { const e = carTripBlock(g, trip.option, passengers); return e ? <Notice tone="bad">{e}</Notice> : null; })()}
           {g.car.condition < 30 && <Notice tone="warn">Carro com manutenção atrasada: maior risco de quebrar na estrada. Que tal alugar um para essa viagem?</Notice>}
+          {g.garage?.style === 'apressado' && <Notice tone="warn">🏎️ Dirigindo apressado: chega antes, mas a chance de multa na estrada é bem maior.</Notice>}
         </>
       )}
       {mode === 'alugado' && rental && (
@@ -1203,38 +1207,9 @@ function RebookModal({ bookingId, onClose }: { bookingId: string; onClose: () =>
 // ---------- Carro e aplicativos ----------
 
 function CarAndApps() {
-  const g = useGame((s) => s.game)!;
-  const run = useGame((s) => s.run);
-  const [buy, setBuy] = useState<string | null>(null);
-  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
-  const car = g.car;
   return (
     <div className="stack">
-      {car ? (
-        <Card title={car.name} icon={<Car size={20} />}>
-          <div className="grid g3">
-            <Stat label="Combustível" value={`${car.fuel.toFixed(0)}/${car.tank} L`} />
-            <Stat label="Estado" value={`${Math.round(car.condition)}%`} tone={car.condition < 40 ? 'bad' : ''} />
-            <Stat label="Rodados" value={`${car.km.toLocaleString('pt-BR')} km`} />
-          </div>
-          <div className="mt"><Bar value={car.condition} tone="auto" /></div>
-          <div className="row wrap mt">
-            <button className="btn" onClick={() => run((s) => refuel(s))}>⛽ Abastecer ({brl((car.tank - car.fuel) * FUEL_PRICE)})</button>
-            <button className="btn" onClick={() => run((s) => maintainCar(s))}>🔧 Revisão</button>
-            <button className="btn danger" onClick={() => run((s) => sellCar(s))}>Vender</button>
-          </div>
-          <p className="tiny dim">Seguro e IPVA entram nas contas mensais. Estacionamento é cobrado ao ir de carro ao estádio.</p>
-        </Card>
-      ) : <Notice>Você não tem carro. Com carro você pode viajar pela estrada, pagando combustível e pedágios.</Notice>}
-      <Card title="Comprar veículo" icon={<Car size={20} />} aside={<SimTag>modelos genéricos</SimTag>}>
-        {CARS.map((c) => (
-          <div key={c.id} className="list-item">
-            <div className="grow"><div className="bold small">{c.name}</div><div className="tiny muted">{c.kmPerL} km/L • tanque {c.tank} L • estado {c.condition}%</div></div>
-            <span className="gold small">{brl(c.price)}</span>
-            <button className="btn sm primary" onClick={() => setBuy(c.id)}>Comprar</button>
-          </div>
-        ))}
-      </Card>
+      <Garage />
       <Card title="Aplicativos e transporte urbano" icon={<Route size={20} />}>
         <p className="small muted">Usados automaticamente para ir do terminal/casa até o estádio (você escolhe o meio na compra do ingresso). Valores para um trajeto típico de {STADIUM_BASE_MIN} min:</p>
         <div className="list">
@@ -1244,14 +1219,6 @@ function CarAndApps() {
           })}
         </div>
       </Card>
-      {buy && (
-        <Modal title="Comprar carro" onClose={() => setBuy(null)}>
-          <p className="bold">{CARS.find((c) => c.id === buy)!.name}</p>
-          {car && <p className="small muted">Seu carro atual entra como parte do pagamento.</p>}
-          <PayPicker value={pay} onChange={setPay} amount={CARS.find((c) => c.id === buy)!.price} />
-          <button className="btn primary block mt" onClick={() => { if (run((s) => buyCar(s, buy, pay))) setBuy(null); }}>Confirmar compra</button>
-        </Modal>
-      )}
     </div>
   );
 }
