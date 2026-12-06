@@ -5,6 +5,7 @@ import { TorcidaScreen } from './TorcidaScreen';
 import { cityById } from '../../data/cities';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
+import { lifeView } from '../../engine/life';
 import { clubById, isRival } from '../../data/clubs';
 import { ageAt, fmtDate } from '../../engine/time';
 import { MEET_PLACES } from '../../engine/social';
@@ -131,8 +132,8 @@ function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
         {g.relationship.partnerId === id && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jantar', [id]))}>🍷 Jantar romântico (R$ 110)</button>}
         {!family && (romantic || g.relationship.status === 'solteiro') && <button className="btn" onClick={() => run((s) => date(s, id))}>🌹 Encontro (R$ 120)</button>}
         {!family && (g.relationship.partnerId === id || (g.relationship.status === 'solteiro' && p.romance > 0)) && (
-          <button className="btn primary" onClick={() => run((s) => advanceRelationship(s, id))}>
-            {g.relationship.status === 'solteiro' ? '❤️ Pedir em namoro' : g.relationship.status === 'namorando' ? '💍 Pedir em noivado (R$ 3.500)' : g.relationship.status === 'noivo' ? '💒 Casar' : '👶 Planejar filho'}
+          <button className="btn primary" onClick={() => (g.relationship.status === 'noivo' || g.relationship.status === 'casado' ? (onClose(), go('perfil', 'eventos', { life: g.relationship.status === 'noivo' ? 'casamento' : 'filhos' })) : run((s) => advanceRelationship(s, id)))}>
+            {g.relationship.status === 'solteiro' ? '❤️ Pedir em namoro' : g.relationship.status === 'namorando' ? '💍 Pedir em noivado (R$ 3.500)' : g.relationship.status === 'noivo' ? '💒 Planejar casamento' : '👶 Filhos e família'}
           </button>
         )}
       </div>
@@ -162,6 +163,7 @@ function Meet() {
 
 function Love() {
   const g = useGame((s) => s.game)!;
+  const nav = useNav();
   const run = useGame((s) => s.run);
   const rel = g.relationship;
   const partner = g.people.find((p) => p.id === rel.partnerId);
@@ -184,11 +186,14 @@ function Love() {
         {partner && (
           <div className="row wrap mt">
             <button className="btn" onClick={() => run((s) => date(s, partner.id))}>🌹 Encontro</button>
-            <button className="btn primary" onClick={() => run((s) => advanceRelationship(s, partner.id))}>{rel.status === 'namorando' ? '💍 Noivar' : rel.status === 'noivo' ? '💒 Casar' : '👶 Ter um filho'}</button>
+            {rel.status === 'namorando'
+              ? <button className="btn primary" onClick={() => run((s) => advanceRelationship(s, partner.id))}>💍 Noivar (R$ 3.500)</button>
+              : <button className="btn primary" onClick={() => nav.go('perfil', 'eventos', { life: rel.status === 'noivo' ? 'casamento' : 'filhos' })}>{rel.status === 'noivo' ? '💒 Planejar casamento' : '👶 Filhos e família'}</button>}
             <button className="btn danger" onClick={() => run((s) => breakUp(s))}>Terminar</button>
           </div>
         )}
-        {g.counters['bebe'] ? <p className="small good">👶 Bebê a caminho! Previsão: {fmtDate(g.counters['bebe'])}</p> : null}
+        {lifeView(g).pregnancy ? <p className="small good">👶 Bebê a caminho! Previsão: {fmtDate(lifeView(g).pregnancy!.due)}</p> : null}
+        {lifeView(g).wedding?.status === 'planejando' ? <p className="small good">💒 Casamento marcado para {fmtDate(lifeView(g).wedding!.date)}</p> : null}
       </Card>
       {kids.length > 0 && (
         <Card title="Filhos">

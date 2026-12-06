@@ -7,6 +7,7 @@ import { WEEKDAYS_SHORT, DAY, dayKey, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { INTERVIEW, askPromotion, askRaise, careerInfo, eduOk, finishInterview, fmtHours, hourlyRate, matchClashes, openBusiness, quitJob, requestDayOff, requestVacation, scheduleOvertime, sellBusiness, severance, shiftHours, vacationLeft } from '../../engine/work';
 import { dropCourse, enroll, study, workOnBusiness } from '../../engine/actions';
+import { lifeView } from '../../engine/life';
 import { IncomeScreen } from './Income';
 import { Bar, Card, Empty, Meter, Modal, Stat, Tabs } from '../components/ui';
 
@@ -230,12 +231,20 @@ function InterviewModal({ offerId, onClose }: { offerId: string; onClose: () => 
   );
 }
 
+/** Faculdade, técnico e pós agora ficam em Perfil › Eventos da vida (matrículas antigas continuam aqui). */
+const LEGACY_DEGREES = ['faculdade', 'tecnico', 'pos'];
+
 function Studies() {
   const g = useGame((s) => s.game)!;
+  const nav = useNav();
   const run = useGame((s) => s.run);
   return (
     <div className="stack">
-      <Card title="Escolaridade" icon={<GraduationCap size={20} />} aside={EDU_NAMES[g.education.level]}>
+      <Card title="Faculdade e cursos técnicos" icon={<GraduationCap size={20} />} aside={`${lifeView(g).studies.length} em andamento`}>
+        <p className="small muted" style={{ marginTop: 0 }}>Vestibular, ProUni/FIES, aulas na agenda, provas, diploma e aumento na carreira.</p>
+        <button className="btn primary sm" onClick={() => nav.go('perfil', 'eventos', { life: 'estudos' })}>🎓 Abrir Estudos</button>
+      </Card>
+      <Card title="Cursos livres" icon={<GraduationCap size={20} />} aside={EDU_NAMES[g.education.level]}>
         {g.education.courses.length === 0 && <p className="small muted">Nenhum curso em andamento. Cursos liberam profissões melhores.</p>}
         {g.education.courses.map((c) => {
           const def = COURSES.find((x) => x.id === c.courseId)!;
@@ -254,7 +263,7 @@ function Studies() {
       </Card>
       <Card title="Cursos disponíveis">
         <div className="list">
-          {COURSES.filter((c) => !g.education.courses.some((x) => x.courseId === c.id)).map((c) => (
+          {COURSES.filter((c) => !g.education.courses.some((x) => x.courseId === c.id) && !LEGACY_DEGREES.includes(c.id)).map((c) => (
             <div key={c.id} className="list-item">
               <div className="grow">
                 <div className="bold small">{c.name} {g.education.completed.includes(c.id) && <span className="chip good tiny">concluído</span>}</div>

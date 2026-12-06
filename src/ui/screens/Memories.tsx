@@ -7,7 +7,7 @@ import type { MemoryCategory, StandMemory } from '../../engine/types';
 import { Card, Empty, Modal, Seg, Stat } from '../components/ui';
 import '../socio.css';
 
-const CAT: Record<MemoryCategory, string> = { estadio: 'Estádio', viagem: 'Viagem', titulo: 'Título', colecao: 'Coleção', clube: 'Clube', temporada: 'Temporada', conquista: 'Conquista', redes: 'Redes' };
+const CAT: Record<MemoryCategory, string> = { estadio: 'Estádio', viagem: 'Viagem', titulo: 'Título', colecao: 'Coleção', clube: 'Clube', temporada: 'Temporada', conquista: 'Conquista', redes: 'Redes', vida: 'Vida' };
 const bg = (hue: number) => `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${(hue + 50) % 360} 60% 14%))`;
 
 /** Perfil › Memórias de Arquibancada: a trajetória do torcedor em linha do tempo. */
@@ -32,7 +32,7 @@ export function Memories() {
           <Stat label="Desde" value={firstT ? dateParts(firstT).y : '—'} sub={firstT ? fmtDate(firstT) : undefined} />
         </div>
       </Card>
-      <Seg value={filter} onChange={setFilter} options={[{ id: 'todas', label: 'Todas' }, { id: 'estadio', label: 'Estádio' }, { id: 'viagem', label: 'Viagens' }, { id: 'clube', label: 'Clube' }, { id: 'colecao', label: 'Coleção' }, { id: 'temporada', label: 'Temporadas' }]} />
+      <Seg value={filter} onChange={setFilter} options={[{ id: 'todas', label: 'Todas' }, { id: 'estadio', label: 'Estádio' }, { id: 'viagem', label: 'Viagens' }, { id: 'clube', label: 'Clube' }, { id: 'colecao', label: 'Coleção' }, { id: 'temporada', label: 'Temporadas' }, { id: 'vida', label: 'Vida' }]} />
       {list.length === 0 && <Card><Empty>Nenhuma memória ainda. Vá ao estádio, viaje com o time ou vire sócio para começar a sua história.</Empty></Card>}
       <div className="mem-timeline">
         {years.map((y) => (

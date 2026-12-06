@@ -5,6 +5,7 @@ import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
 import { housingBills, housingEvicted, housingRepossessed, mortgagePaid } from './housing';
 import { COURSES } from '../data/jobs';
+import { lifeBills } from './life';
 import { DAY, dateParts, fmtDate, mk } from './time';
 import type { Bill, GameState, InvestKind, SavingsGoal, TaxReturn, TxCategory, YearTotals } from './types';
 import { R, brl, clamp, notify, uid } from './util';
@@ -173,8 +174,7 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
     const def = COURSES.find((x) => x.id === c.courseId);
     if (def) list.push({ kind: 'curso', name: `Mensalidade — ${def.name}`, amount: def.monthly });
   }
-  const kids = s.people.filter((p) => p.role === 'filho').length;
-  if (kids) list.push({ kind: 'filhos', name: `Despesas com filhos (${kids})`, amount: 850 * kids });
+  list.push(...lifeBills(s));
   const org = s.torcida ? torcidaById(s.torcida.orgId) : undefined;
   if (org) list.push({ kind: 'torcida', name: `Mensalidade — ${org.name}`, amount: org.monthly });
   else if (s.fan.torcidaMember) list.push({ kind: 'torcida', name: 'Mensalidade da torcida organizada', amount: 45 });

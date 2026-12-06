@@ -749,6 +749,8 @@ export interface GameState {
   home?: import('./housing').HomeState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
+  /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */
+  life?: import('./life').LifeState;
 }
 
 // ---------- Torcida organizada ----------
@@ -934,7 +936,7 @@ export interface SocioMembership {
 
 // ---------- Memórias de Arquibancada ----------
 
-export type MemoryCategory = 'estadio' | 'viagem' | 'titulo' | 'colecao' | 'clube' | 'temporada' | 'conquista' | 'redes';
+export type MemoryCategory = 'estadio' | 'viagem' | 'titulo' | 'colecao' | 'clube' | 'temporada' | 'conquista' | 'redes' | 'vida';
 
 export interface StandMemory {
   id: string;

@@ -20,6 +20,7 @@ import { ensureFood } from '../engine/food';
 import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
 import { ensureIncome } from '../engine/income';
+import { ensureLife } from '../engine/life';
 import { ensureConversa } from '../engine/conversa';
 
 setAutoFreeze(false);
@@ -200,6 +201,7 @@ export function loadGame(): GameState | null {
     ensureMoney(g);
     ensureIncome(g);
     ensureConversa(g);
+    ensureLife(g);
     ensureGarage(g);
     return g;
   } catch {
@@ -237,6 +239,7 @@ export function importSave(json: string): boolean {
     ensureTorcida(g);
     ensureMemories(g);
     ensureVoyage(g);
+    ensureLife(g);
     useGame.getState().setGame(g);
     saveNow();
     return true;
