@@ -1,0 +1,15 @@
+.bank-badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .02em; flex: none; }
+.bank-acc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bank-acc .head b { white-space: nowrap; }
+.bank-acc .head { display: flex; align-items: center; gap: 10px; }
+.bank-acc .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bank-open { display: grid; gap: 6px; }
+.lot-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.lot-n { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line, #3a2a30); background: transparent; color: inherit; font-weight: 700; font-size: 12px; padding: 0; cursor: pointer; }
+.lot-n.on { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+.lot-n.hit { background: var(--gold, #e0b24a); border-color: var(--gold, #e0b24a); color: #000; }
+.lot-balls { display: flex; flex-wrap: wrap; gap: 6px; }
+.lot-ball { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: #1f9d55; color: #fff; }
+.lot-ball.hit { background: var(--gold, #e0b24a); color: #000; }
+.lot-pot { font-size: 26px; font-weight: 800; }
+@media (max-width: 420px) { .lot-grid { grid-template-columns: repeat(10, 1fr); gap: 3px; } .lot-n { font-size: 11px; } }

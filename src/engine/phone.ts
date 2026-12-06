@@ -449,11 +449,18 @@ function birthdayInvites(s: GameState) {
   }
 }
 
+/** Você já tem ingresso, pacote ou roteiro para esse jogo (amigos não devem convidar de novo). */
+export function fixtureCovered(s: GameState, f: Fixture): boolean {
+  if (s.tickets.some((t) => t.fixtureId === f.id && (t.status === 'valido' || t.status === 'usado'))) return true;
+  if ((s.mundialPasses ?? []).some((p) => p.status === 'ativo' && p.fixtureIds.includes(f.id))) return true;
+  return (s.tripPlans ?? []).some((pl) => pl.draft.fixtureIds.includes(f.id));
+}
+
 function tripProposal(s: GameState) {
   const my = s.character.clubId;
   const home = s.character.homeCityId;
   const f = s.league.fixtures
-    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id])
+    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id] && !fixtureCovered(s, x))
     .sort((a, b) => a.kickoff - b.kickoff)[0];
   if (!f) return;
   const r = R(s);
@@ -480,6 +487,18 @@ export function phoneStep(s: GameState, t0: number, t1: number) {
   ensurePhone(s);
   conversaStep(s);
   for (const inv of s.phone.invites) {
+    // convite para um jogo que você já organizou (pacote, ingresso ou roteiro): a galera vê e cancela
+    if (inv.status === 'pendente' && inv.kind === 'viagem-jogo' && inv.fixtureId) {
+      const fx = s.league.fixtures.find((x) => x.id === inv.fixtureId);
+      if (fx && fixtureCovered(s, fx)) {
+        inv.status = 'expirado';
+        const chat = s.phone.chats.find((c) => c.id === inv.chatId);
+        const msg = chat?.messages.find((m) => m.inviteId === inv.id);
+        if (msg) msg.answered = true;
+        if (chat && inv.hostId) pushMsg(s, chat, inv.hostId, 'Vi que você já tá com a viagem toda reservada! 🔥 Se sobrar vaga, me avisa que eu vou junto!');
+        continue;
+      }
+    }
     if (inv.status === 'pendente' && inv.start <= t1) {
       inv.status = 'expirado';
       const host = s.people.find((p) => p.id === inv.hostId);

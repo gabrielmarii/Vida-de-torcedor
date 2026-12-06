@@ -2,6 +2,7 @@ import { ensureFood } from './food';
 import { ensureHome } from './housing';
 import { ensureFriends } from './friends';
 import { ensureMoney } from './finance';
+import { ensureLottery } from './lottery';
 import { ensureIncome } from './income';
 import { ensureLife } from './life';
 import { ensureWorld } from './world';
@@ -158,6 +159,7 @@ export function createGame(input: NewGameInput): GameState {
   ensureFriends(s);
   ensureFood(s); // geladeira com o básico da semana
   ensureMoney(s);
+  ensureLottery(s);
   ensureIncome(s);
   ensureLife(s);
   return s;

@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { clubById } from '../../data/clubs';
 import { useGame } from '../../store/gameStore';
-import { cardAvailable, type PayMethod } from '../../engine/finance';
+import { bankById } from '../../data/banks';
+import { cardAvailable, holderAvailable, type PayMethod } from '../../engine/finance';
 import { brl } from '../../engine/util';
-import type { Person } from '../../engine/types';
+import type { CardHolder, Person } from '../../engine/types';
 import { isFamilyRole, shortName } from '../../engine/people';
 import { brandLogo, clubLogo, type BrandKind } from '../logos';
 
@@ -187,20 +188,28 @@ export function SimTag({ children = 'simulado' }: { children?: ReactNode }) {
   return <span className="sim-tag">{children}</span>;
 }
 
-/** Seletor de forma de pagamento: saldo, cartão à vista ou parcelado. */
+/** Seletor de forma de pagamento: saldo, cartão à vista ou parcelado (com escolha do cartão quando há mais de um banco). */
 export function PayPicker({ value, onChange, amount }: { value: PayMethod; onChange: (p: PayMethod) => void; amount: number }) {
   const g = useGame((s) => s.game)!;
   const avail = cardAvailable(g);
   const key = value.type === 'saldo' ? 'saldo' : `c${value.installments}`;
   const opts = [{ id: 'saldo', label: `Saldo (${brl(g.finance.balance)})` }, { id: 'c1', label: 'Crédito à vista' }];
   for (const n of [2, 3, 6, 10, 12]) if (amount / n >= 30) opts.push({ id: `c${n}`, label: `${n}x de ${brl(amount / n)}` });
+  const cards = [{ id: 'main', h: g.finance as CardHolder }, ...(g.finance.banks ?? []).map((b) => ({ id: b.id, h: b as CardHolder }))].filter((c) => c.h.cardLimit > 0);
+  const bankOf = (id: string) => bankById(id === 'main' ? g.finance.mainBank ?? 'caixa' : g.finance.banks?.find((b) => b.id === id)?.bankId ?? 'caixa').short;
   return (
     <div className="field">
       <label>Pagamento</label>
-      <select className="input" value={key} onChange={(e) => onChange(e.target.value === 'saldo' ? { type: 'saldo' } : { type: 'credito', installments: Number(e.target.value.slice(1)) })}>
+      <select className="input" value={key} onChange={(e) => onChange(e.target.value === 'saldo' ? { type: 'saldo' } : { type: 'credito', installments: Number(e.target.value.slice(1)), bankId: value.type === 'credito' ? value.bankId : undefined })}>
         {opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
-      <span className="tiny dim">Limite disponível no cartão: {brl(avail)}</span>
+      {value.type === 'credito' && cards.length > 1 && (
+        <select className="input" style={{ marginTop: 6 }} value={value.bankId ?? 'auto'} onChange={(e) => onChange({ ...value, bankId: e.target.value === 'auto' ? undefined : e.target.value })}>
+          <option value="auto">Cartão: automático (preferido, depois os outros)</option>
+          {cards.map((c) => <option key={c.id} value={c.id}>{bankOf(c.id)} — livre {brl(holderAvailable(c.h))}</option>)}
+        </select>
+      )}
+      <span className="tiny dim">Limite disponível nos cartões: {brl(avail)}{cards.length > 1 ? ` (${cards.length} cartões)` : ''}</span>
     </div>
   );
 }

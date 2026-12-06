@@ -19,6 +19,7 @@ import { ensureVoyage } from '../engine/voyage';
 import { ensureFood } from '../engine/food';
 import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
+import { ensureLottery } from '../engine/lottery';
 import { ensureIncome } from '../engine/income';
 import { ensureLife } from '../engine/life';
 import { ensureConversa } from '../engine/conversa';
@@ -200,6 +201,7 @@ export function loadGame(): GameState | null {
     ensureFood(g);
     ensureHome(g);
     ensureMoney(g);
+    ensureLottery(g);
     ensureIncome(g);
     ensureConversa(g);
     ensureLife(g);

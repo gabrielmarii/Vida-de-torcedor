@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { FriendDebts } from './FriendsScreen';
+import { Banks } from './Banks';
+import { Lottery } from './Lottery';
 import { CreditCard, FileText, Landmark, PiggyBank, Receipt, Target, TrendingUp, Wallet } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
-import { INVEST_INFO, addGoal, budgetStatus, cardAvailable, cardUsed, ensureMoney, fileTax, goalMove, goalsTotal, invest, investTotal, loanRate, maxLoan, monthSpend, monthlyBills, moveSavings, netWorth, payBill, payInvoice, payOffInstallment, payOffLoan, removeGoal, requestLimit, setBudget, takeLoan, taxPreview, taxWindow } from '../../engine/finance';
+import { INVEST_INFO, addGoal, budgetStatus, cardAvailable, cardHolders, cardName, cardUsed, ensureMoney, totalCardLimit, fileTax, goalMove, goalsTotal, invest, investTotal, loanRate, maxLoan, monthSpend, monthlyBills, moveSavings, netWorth, payBill, payInvoice, payOffInstallment, payOffLoan, removeGoal, requestLimit, setBudget, takeLoan, taxPreview, taxWindow } from '../../engine/finance';
 import { fmtDate, fmtShortDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { InvestKind, TxCategory } from '../../engine/types';
 import { Bar, Card, Empty, Seg, Stat, Tabs } from '../components/ui';
 
-type Sub = 'resumo' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'imposto' | 'extrato';
+type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'imposto' | 'extrato';
 
 const CAT_NAMES: Record<TxCategory, string> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
   hospedagem: 'Hospedagem', compras: 'Compras', saude: 'Saúde', educacao: 'Educação', lazer: 'Lazer', cartao: 'Cartão', emprestimo: 'Empréstimo',
-  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos',
+  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria',
 };
 
 export function FinanceScreen() {
@@ -23,8 +25,10 @@ export function FinanceScreen() {
   return (
     <div className="stack">
       <h2 className="page-title">Finanças</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'extrato', label: 'Extrato' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'bancos', label: 'Bancos' }, { id: 'loteria', label: 'Mega-Sena' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'extrato', label: 'Extrato' }]} />
       {sub === 'resumo' && <><Summary /><FriendDebts /></>}
+      {sub === 'bancos' && <Banks />}
+      {sub === 'loteria' && <Lottery />}
       {sub === 'orcamento' && <BudgetGoals />}
       {sub === 'contas' && <Bills />}
       {sub === 'cartao' && <CardTab />}
@@ -141,23 +145,23 @@ function CardTab() {
     <div className="stack">
       <Card title="Cartão de crédito" icon={<CreditCard size={20} />}>
         <div className="grid g3">
-          <Stat label="Limite" value={brl(f.cardLimit)} />
+          <Stat label="Limite (todos os bancos)" value={brl(totalCardLimit(g))} />
           <Stat label="Disponível" value={brl(cardAvailable(g))} tone="good" />
-          <Stat label="Fatura aberta" value={brl(f.cardOpen, true)} sub="fecha todo dia 1º" />
+          <Stat label="Faturas abertas" value={brl(cardHolders(g).reduce((a, h) => a + h.cardOpen, 0), true)} sub="fecham todo dia 1º" />
         </div>
-        <div className="mt"><Bar value={cardUsed(g)} max={Math.max(1, f.cardLimit)} tone="inverse" /></div>
-        <p className="tiny dim">Fatura fecha no dia 1º e vence no dia 8. Valor não pago entra no rotativo com 14% de juros ao mês.</p>
+        <div className="mt"><Bar value={cardUsed(g)} max={Math.max(1, totalCardLimit(g))} tone="inverse" /></div>
+        <p className="tiny dim">Cada banco tem cartão e limite próprios (veja a aba Bancos). Fatura fecha no dia 1º e vence no dia 8. Valor não pago entra no rotativo com 14% de juros ao mês.</p>
         <button className="btn" onClick={() => run((s) => { const had = s.finance.cardLimit; const r = requestLimit(s); return { ok: r.ok, msg: r.ok ? (had <= 0 ? `Cartão aprovado! Limite de ${brl(s.finance.cardLimit)}.` : `Limite aumentado para ${brl(s.finance.cardLimit)}.`) : r.error! }; })}>{f.cardLimit > 0 ? 'Pedir aumento de limite' : 'Pedir cartão de crédito'}</button>
       </Card>
       <Card title="Parcelamentos">
-        {f.installments.length === 0 && <Empty>Nenhuma compra parcelada.</Empty>}
-        {f.installments.map((i) => <div key={i.id} className="list-item small"><span className="grow">{i.desc}</span><span className="muted">{i.remaining}x restantes</span><b>{brl(i.monthly, true)}</b><button className="btn sm" title="Quita as parcelas restantes com 7% de desconto" onClick={() => run((s) => { const r = payOffInstallment(s, i.id); return { ok: r.ok, msg: r.ok ? 'Parcelas antecipadas com desconto.' : r.error! }; })}>Antecipar</button></div>)}
+        {cardHolders(g).every((h) => h.installments.length === 0) && <Empty>Nenhuma compra parcelada.</Empty>}
+        {cardHolders(g).flatMap((h) => h.installments).map((i) => <div key={i.id} className="list-item small"><span className="grow">{i.desc}</span><span className="muted">{i.remaining}x restantes</span><b>{brl(i.monthly, true)}</b><button className="btn sm" title="Quita as parcelas restantes com 7% de desconto" onClick={() => run((s) => { const r = payOffInstallment(s, i.id); return { ok: r.ok, msg: r.ok ? 'Parcelas antecipadas com desconto.' : r.error! }; })}>Antecipar</button></div>)}
       </Card>
       <Card title="Faturas">
-        {f.invoices.length === 0 && <Empty>Nenhuma fatura fechada ainda.</Empty>}
-        {f.invoices.map((inv) => (
+        {cardHolders(g).every((h) => h.invoices.length === 0) && <Empty>Nenhuma fatura fechada ainda.</Empty>}
+        {cardHolders(g).flatMap((h) => h.invoices.map((inv) => ({ inv, bank: cardName(g, h) }))).sort((a, b) => b.inv.closedAt - a.inv.closedAt).map(({ inv, bank }) => (
           <div key={inv.id} className="list-item">
-            <div className="grow"><div className="small bold">Fatura de {fmtDate(inv.closedAt)}</div><div className="tiny muted">vence {fmtDate(inv.due)} • {inv.status}</div></div>
+            <div className="grow"><div className="small bold">Fatura {bank} de {fmtDate(inv.closedAt)}</div><div className="tiny muted">vence {fmtDate(inv.due)} • {inv.status}</div></div>
             <b>{brl(inv.amount - inv.paid, true)}</b>
             {inv.status === 'fechada' && <button className="btn sm primary" onClick={() => run((s) => { const r = payInvoice(s, inv.id, inv.amount - inv.paid); return { ok: r.ok, msg: r.ok ? 'Fatura paga.' : r.error! }; })}>Pagar</button>}
             {inv.status === 'fechada' && <button className="btn sm" onClick={() => run((s) => { const r = payInvoice(s, inv.id, Math.ceil((inv.amount - inv.paid) * 0.15)); return { ok: r.ok, msg: r.ok ? 'Pagamento mínimo feito.' : r.error! }; })}>Mínimo</button>}
