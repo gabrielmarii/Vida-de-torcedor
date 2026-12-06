@@ -9,7 +9,9 @@ import { spotById, spotsIn, isFood, type Spot } from '../data/attractions';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { PACKAGE_TEMPLATES, type PackageTemplate } from '../data/tripPackages';
 import { docCheck } from './abroad';
-import { mealDailyCost as foodDailyCost } from './food';
+import { cityFoodFactor, mealDailyCost as foodDailyCost } from './food';
+import { carStopKind } from './roadStops';
+import { BUS_STOP_MENU } from './roadStopsRun';
 import { IOF_CARD } from '../data/international';
 import { bookStay, bookTransport, buyTicket, salesOpen, sectorsFor, transportTotal, type Res } from './actions';
 import { canPay, charge, cardAvailable, type PayMethod } from './finance';
@@ -75,7 +77,7 @@ export interface TripPlan {
   spent?: number;
 }
 
-export interface PlanLine { id: 'ida' | 'volta' | 'translado' | 'hospedagem' | 'locomocao' | 'aluguel' | 'comida' | 'passeios' | 'jogos' | 'imprevistos'; label: string; detail: string; amount: number }
+export interface PlanLine { id: 'ida' | 'volta' | 'translado' | 'paradas' | 'hospedagem' | 'locomocao' | 'aluguel' | 'comida' | 'passeios' | 'jogos' | 'imprevistos'; label: string; detail: string; amount: number }
 export interface PlanDay { t: number; label: string; mode: LocalMode; local: number; food: number; spots: Spot[]; fixtures: Fixture[]; total: number }
 
 export interface PlanEstimate {
@@ -270,6 +272,12 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
   const goLabel = d.go === 'carro' ? 'Combustível e pedágios' : d.go === 'aviao' ? 'Voo' : 'Ônibus';
   if (out) lines.push({ id: 'ida', label: `Ida — ${goLabel}`, detail: `${out.company} • ${fmtDate(out.depart)}${d.go !== 'carro' ? ` • ${n} passageiro(s)` : ''}${off ? ` • sócio -${Math.round(off * 100)}%` : ''}`, amount: fare(out) });
   if (back) lines.push({ id: 'volta', label: `Volta — ${goLabel}`, detail: `${back.company} • ${fmtDate(back.depart)}`, amount: fare(back) });
+  // paradas de estrada (ônibus: lanche nos postos; carro: as paradas sugeridas, que você pode trocar ao reservar o carro)
+  const stopList = [out, back].flatMap((o) => (o && (o.mode === 'onibus' || o.mode === 'carro') ? o.roadStops ?? [] : []));
+  if (stopList.length) {
+    const per = stopList.reduce((a, x) => a + (d.go === 'carro' ? carStopKind(x.kind).cost : BUS_STOP_MENU.lanche.cost), 0);
+    lines.push({ id: 'paradas', label: 'Paradas na estrada', detail: `${stopList.length} parada(s) • ${d.go === 'carro' ? 'posto/descanso a cada ~2h30' : 'postos de estrada (lanche)'}`, amount: Math.round(per * cityFoodFactor(d.cityId) * n) });
+  }
   if (d.go !== 'carro' && ((out && back) || (d.oneWay && out))) {
     const cars = Math.ceil(n / 4);
     const outTr = urbanCost('uber', out!.transferMin).price + urbanCost('uber', Math.min(90, out!.fromTransferMin ?? out!.transferMin)).price;

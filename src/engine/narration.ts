@@ -8,7 +8,8 @@ import { housingById } from '../data/lifestyle';
 import { liveFixture } from './live';
 import { createRng, hashSeed } from './rng';
 import { statusAt, stayAt } from './sim';
-import { DAY, HOUR, MIN, hourOf, startOfDay } from './time';
+import { DAY, HOUR, MIN, fmtTime, hourOf, startOfDay } from './time';
+import { nextRoadStop } from './roadStops';
 import type { GameState } from './types';
 import { workWindowAt } from './work';
 import { suggestion, tourNarration } from './tourism';
@@ -100,12 +101,13 @@ export function describeNow(s: GameState): NowInfo {
     if (b) {
       const o = b.option;
       const mode = o.mode;
+      const next = nextRoadStop(b);
       const verb = mode === 'aviao' ? 'Voando' : mode === 'carro' ? 'Dirigindo' : mode === 'caravana' ? 'Na caravana' : 'De ônibus';
       return {
         kind: 'viagem', emoji: { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' }[mode],
         title: `${verb} para ${cityById(o.toCity).name}`,
         place: `${o.company}${o.code ? ` • ${o.code}` : ''} • ${o.fromTerminal.split(' ')[0]} → ${o.toTerminal.split(' ')[0]}`,
-        start: b.actualDepart, end: b.actualArrive, line: line(mode, t, b.id), tone: 'travel', skippable: true,
+        start: b.actualDepart, end: b.actualArrive, line: line(mode, t, b.id) + (next ? ` Próxima parada: ${next.stop.name}, às ${fmtTime(next.at)}.` : ''), tone: 'travel', skippable: true,
       };
     }
   }

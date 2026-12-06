@@ -518,6 +518,27 @@ export interface TransportOption {
   rentalId?: string;
   /** caravana oficial de uma torcida organizada (só filiados embarcam) */
   orgId?: string;
+  /** paradas de estrada (ônibus: postos fixos da empresa; carro: as que você escolheu) */
+  roadStops?: RoadStop[];
+}
+
+export type RoadStopKind = 'posto' | 'restaurante' | 'cidade' | 'descanso';
+
+/** Parada de estrada no meio de uma viagem de ônibus ou carro. */
+export interface RoadStop {
+  id: string;
+  kind: RoadStopKind;
+  name: string;
+  /** km percorridos até a parada */
+  km: number;
+  /** minutos depois da saída (descontando o tempo parado antes, sem atraso) */
+  atMin: number;
+  /** tempo parado */
+  minutes: number;
+  /** cidade real no caminho (parada tipo "cidade") */
+  cityId?: string;
+  /** carro: parada sugerida automaticamente (você não escolheu) */
+  auto?: boolean;
 }
 
 export interface TravelBooking {
@@ -547,6 +568,9 @@ export interface TravelBooking {
   accessTo?: AccessMode;
   /** voucher de fidelidade de ônibus usado nesta passagem */
   voucher?: boolean;
+  /** paradas de estrada já cumpridas e o que aconteceu nelas */
+  stopsDone?: number;
+  stopLog?: string[];
 }
 
 export interface Stay {

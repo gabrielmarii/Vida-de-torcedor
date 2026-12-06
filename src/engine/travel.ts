@@ -9,6 +9,7 @@ import { torcidaById } from '../data/torcidas';
 import { torcidaActive, torcidaCaravanOff } from './torcida';
 import { FUEL_PRICE } from '../data/lifestyle';
 import { createRng, hashSeed } from './rng';
+import { BUS_KMH, CAR_KMH, busRoadStops, carRoadStops, carStopKind, roadStopLabel, stopsMinutes, type CarStopPick } from './roadStops';
 import { DAY, HOUR, MIN, WEEKDAYS_SHORT, daysBetween, fmtDateTime, fmtTime, startOfDay, weekday } from './time';
 import { jobDef } from '../data/jobs';
 import { shiftsBetween } from './work';
@@ -148,10 +149,11 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
       const cat = BUS_CATEGORIES.find((c) => c.id === catId)!;
       const depMin = r5(rng.int(5 * 60, 23 * 60 + 30));
       const depart = day + depMin * MIN;
-      const nStops = Math.floor(km / 280);
       const border = crossesBorder(fromCityId, toCityId);
-      const dur = r5((km / 68) * 60 + nStops * 25 + (border ? BORDER_MIN : 0));
-      const stops = Array.from({ length: Math.min(nStops, 6) }, (_, k) => `Parada de apoio (km ${Math.round(((k + 1) * km) / (nStops + 1))})`);
+      // viagens longas param em postos de estrada (1, 2 ou 3 conforme a distância); curtas vão direto
+      const roadStops = busRoadStops(`${co.id}-${fromCityId}-${toCityId}-${day}-${i}`, km, (km / BUS_KMH) * 60);
+      const dur = r5((km / BUS_KMH) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
+      const stops = roadStops.map(roadStopLabel);
       if (border) stops.splice(Math.floor(stops.length / 2), 0, 'Aduana na fronteira (documentos de todos)');
       const taken = Array.from({ length: rng.int(5, cat.seats - 3) }, () => rng.int(1, cat.seats));
       const price = (22 + km * 0.21) * (border ? 1.25 : 1) * cat.mult * (0.9 + rng.next() * 0.25) * (advanceMult(now, depart) > 2 ? 1.15 : 1);
@@ -175,6 +177,7 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
         transferMin: 25,
         fromTransferMin: 25,
         distanceKm: km,
+        roadStops,
       });
     }
   }
@@ -189,7 +192,7 @@ export const CARTA_VERDE = 120;
 /** Carro usado na viagem: o próprio (padrão) ou um alugado. */
 export interface TripVehicle { name: string; kmPerL: number; rentalId?: string }
 
-export function carTrip(s: GameState, fromCityId: string, toCityId: string, depart: number, vehicle?: TripVehicle) {
+export function carTrip(s: GameState, fromCityId: string, toCityId: string, depart: number, vehicle?: TripVehicle, picks?: (CarStopPick | undefined)[]) {
   const km = roadKm(fromCityId, toCityId);
   const car = s.car;
   const kmPerL = vehicle?.kmPerL ?? car?.kmPerL ?? 12;
@@ -200,8 +203,9 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
   const border = crossesBorder(fromCityId, toCityId);
   // fora do Brasil: Carta Verde (seguro obrigatório no Mercosul) e parada na aduana
   const tolls = Math.round(km * tollRate) + (border ? CARTA_VERDE : 0);
-  const stops = Math.floor(km / 250);
-  const dur = r5((km / 82) * 60 + stops * 30 + (border ? BORDER_MIN : 0));
+  // paradas escolhidas por você (sem escolha, o jogo sugere um posto a cada ~2h30 de estrada)
+  const roadStops = carRoadStops(fromCityId, toCityId, km, picks);
+  const dur = r5((km / CAR_KMH) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
   const option: TransportOption = {
     id: `C-${fromCityId}-${toCityId}-${depart}${vehicle?.rentalId ? `-${vehicle.rentalId}` : ''}`,
     mode: 'carro',
@@ -216,11 +220,12 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
     legs: [{ from: cityById(fromCityId).name, to: cityById(toCityId).name, depart, arrive: depart + dur * MIN }],
     price: fuel + tolls,
     category: vehicle?.rentalId ? 'Carro alugado' : 'Carro',
-    stops: [...Array.from({ length: Math.min(stops, 5) }, (_, k) => `Parada para descanso ${k + 1}`), ...(border ? ['Aduana na fronteira + Carta Verde'] : [])],
+    stops: [...roadStops.map((x) => `${carStopKind(x.kind).emoji} ${roadStopLabel(x)}`), ...(border ? ['Aduana na fronteira + Carta Verde'] : [])],
     seatsTotal: 5,
     seatsTaken: [],
     transferMin: 15,
     distanceKm: km,
+    roadStops,
     ...(vehicle?.rentalId ? { rentalId: vehicle.rentalId } : {}),
   };
   return { option, km, fuel, tolls, liters, durationMin: dur };

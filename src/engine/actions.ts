@@ -15,6 +15,7 @@ import { applyHangout, hangoutById } from './hangouts';
 import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
 import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
 import { carTrip } from './travel';
+import type { CarStopPick } from './roadStops';
 import { docCheck, isIntlTrip, localPrice, tripCountry } from './abroad';
 import { presaleDays, shopPrice, socioTicketDiscount, stayOff, travelOff } from './socio';
 import { torcidaActive, torcidaTicketOff } from './torcida';
@@ -217,10 +218,10 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
  * Confere tudo antes (caução, saldo/limite, janela do aluguel) para não deixar
  * meia reserva feita.
  */
-export function bookRentalTrip(s: GameState, q: RentalQuote, o: RentalBookOpts, legs: { from: string; to: string; depart: number }[], extra: { companions: string[]; tripTag?: string }): Res {
+export function bookRentalTrip(s: GameState, q: RentalQuote, o: RentalBookOpts, legs: { from: string; to: string; depart: number; picks?: (CarStopPick | undefined)[] }[], extra: { companions: string[]; tripTag?: string }): Res {
   const err = checkRental(s, q, o);
   if (err) return fail(err);
-  const trips = legs.map((l) => carTrip(s, l.from, l.to, l.depart, { name: q.company, kmPerL: q.kmPerL }).option);
+  const trips = legs.map((l) => carTrip(s, l.from, l.to, l.depart, { name: q.company, kmPerL: q.kmPerL }, l.picks).option);
   for (const t of trips) {
     if (t.depart <= s.now) return fail('O horário de saída já passou.');
     if (t.depart < o.pickupAt) return fail('A saída precisa ser depois da retirada do carro.');
@@ -235,7 +236,7 @@ export function bookRentalTrip(s: GameState, q: RentalQuote, o: RentalBookOpts, 
   if (!r.ok || !r.rentalId) return r;
   const rental = s.rentals.find((x) => x.id === r.rentalId)!;
   for (const [i, l] of legs.entries()) {
-    const t = rentalTrip(s, rental, l.from, l.to, l.depart).option;
+    const t = rentalTrip(s, rental, l.from, l.to, l.depart, l.picks).option;
     const b = bookTransport(s, t, { passengers: 1 + extra.companions.length, companions: extra.companions, seats: [], travelClass: '', baggage: '', pay: o.pay, tripTag: i === 0 ? extra.tripTag : undefined });
     if (!b.ok) return fail(`Carro reservado, mas a viagem não foi marcada: ${b.msg}`);
   }
