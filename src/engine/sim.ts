@@ -33,6 +33,7 @@ import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
+import { lifeDaily, runLifeCommitment } from './life';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -474,6 +475,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
       runGigCommitment(s, c);
       continue;
     }
+    if (c.payload?.life) {
+      runLifeCommitment(s, c);
+      continue;
+    }
     if (c.payload?.spotId) {
       runScheduledVisit(s, c);
       continue;
@@ -517,6 +522,7 @@ function daily(s: GameState) {
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
+  lifeDaily(s);
   phoneDaily(s);
   socioDaily(s);
   torcidaDaily(s);

@@ -11,20 +11,22 @@ import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { LEISURE, MOVE_CITY_COST, conflictsWithWork, leisure, moveCity, moveHouse, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
+import { LifeEvents } from './LifeEvents';
 import { FoodScreen } from './FoodScreen';
 import { useNav } from '../nav';
 import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 
-type Sub = 'perfil' | 'memorias' | 'vida' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'memorias' | 'eventos' | 'vida' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'memorias' && <Memories />}
+      {sub === 'eventos' && <LifeEvents />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} />}
       {sub === 'comida' && <FoodScreen />}
       {sub === 'conquistas' && <Achievements />}

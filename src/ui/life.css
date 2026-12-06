@@ -1,0 +1,17 @@
+/* Eventos da vida (Perfil › Eventos da vida) */
+.life-stats .tile .value { font-size: 17px; }
+.life-course { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; background: rgba(0,0,0,.16); margin-bottom: 10px; }
+.life-course b.good, .life-course .good { color: var(--good, #3ddc84); }
+.life-course b.bad, .life-course .bad { color: var(--bad, #ff5d6c); }
+.life-emoji { font-size: 22px; width: 30px; text-align: center; }
+.life-pick { text-align: left; cursor: pointer; color: inherit; font: inherit; display: flex; flex-direction: column; gap: 3px; }
+.life-pick.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.life-pick:disabled { cursor: default; opacity: .85; }
+.life-total { border: 1px dashed var(--line2); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; }
+.life-countdown { font-family: var(--font-display); font-size: 20px; }
+.life-layette { margin-top: 6px; }
+.life-timeline { position: relative; display: grid; gap: 12px; padding-left: 6px; }
+.life-timeline::before { content: ''; position: absolute; left: 21px; top: 6px; bottom: 6px; width: 2px; background: var(--line2); }
+.life-node { display: flex; gap: 12px; align-items: flex-start; position: relative; }
+.life-dot { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--card, #2a1418); border: 2px solid var(--accent); font-size: 16px; z-index: 1; }
+.life-confirm { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }

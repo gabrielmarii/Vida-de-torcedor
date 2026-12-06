@@ -5,6 +5,7 @@ import { CARS, FUEL_PRICE, HOUSING, MEALS, SHOP, housingById } from '../data/lif
 import { BAGGAGE } from '../data/companies';
 import { clubById, isRival } from '../data/clubs';
 import { COURSES, EDU_NAMES } from '../data/jobs';
+import { startTrying } from './life';
 import { addXp, checkAchievements } from './achievements';
 import { canPay, charge, earn, type PayMethod } from './finance';
 import { isClassic, isFinal } from './league';
@@ -558,24 +559,9 @@ export function advanceRelationship(s: GameState, id: string): Res {
     s.needs.happiness = clamp(s.needs.happiness + 20);
     return ok('Noivado! 💍');
   }
-  if (rel.status === 'noivo') {
-    if (s.now - rel.since < 60 * DAY) return fail('Planejem o casamento por pelo menos 60 dias.');
-    const res = charge(s, 9000, 'familia', 'Festa de casamento', { type: 'credito', installments: 10 });
-    if (!res.ok) {
-      const r2 = charge(s, 1500, 'familia', 'Casamento no cartório');
-      if (!r2.ok) return fail('Sem dinheiro nem limite para o casamento.');
-    }
-    s.relationship = { ...rel, status: 'casado', since: s.now };
-    s.needs.happiness = clamp(s.needs.happiness + 30);
-    checkAchievements(s);
-    return ok('Casaram! 🎉 Agora as despesas da casa são compartilhadas.');
-  }
-  if (rel.status === 'casado') {
-    if (s.counters['bebe']) return fail('Vocês já estão esperando um bebê!');
-    if (!r.chance(0.45)) return fail('Ainda não foi dessa vez. Tentem novamente mais tarde.');
-    s.counters['bebe'] = s.now + 270 * DAY;
-    return ok(`Vocês vão ter um bebê! 👶 Previsão: ${fmtDate(s.now + 270 * DAY)}.`);
-  }
+  // casamento e filhos agora têm planejamento completo (engine/life.ts)
+  if (rel.status === 'noivo') return fail('Marquem a data, convidados e lua de mel em Perfil › Eventos da vida › Casamento.');
+  if (rel.status === 'casado') return startTrying(s);
   return fail('Nada a fazer.');
 }
 
