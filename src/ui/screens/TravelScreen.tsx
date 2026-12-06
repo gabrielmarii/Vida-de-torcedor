@@ -189,8 +189,8 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
     const rec = recommendModes(g.location.cityId, fixture ? venueOf(fixture).cityId : to);
     return rec.primary === 'onibus' ? 'onibus' : rec.primary === 'carro' ? (g.car ? 'carro' : 'onibus') : 'aviao';
   });
-  const [pax, setPax] = useState(initialCompanion ? 2 : 1);
-  const [companions, setCompanions] = useState<string[]>(initialCompanion ? [initialCompanion] : []);
+  const [pax, setPax] = useState(initialCompanion ? 1 + initialCompanion.split(',').filter(Boolean).length : 1);
+  const [companions, setCompanions] = useState<string[]>(initialCompanion ? initialCompanion.split(',').filter(Boolean) : []);
 
   const pickFixture = (id: string) => {
     setFixtureId(id);

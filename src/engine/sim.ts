@@ -37,6 +37,7 @@ import { mundialPassDaily } from './mundialTrip';
 import { lifeDaily, runLifeCommitment } from './life';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
+import { friendsDaily, recordShared } from './friends';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -426,6 +427,7 @@ function onFullTime(s: GameState, f: Fixture) {
       const p = s.people.find((x) => x.id === pid);
       if (p) { p.affinity = clamp(p.affinity + 10); p.lastContact = s.now; }
     }
+    if (t) recordShared(s, t.companions, 'jogo', 6 + (away ? 3 : 0) + (classic ? 2 : 0));
     const r = R(s);
     if (fan.torcidaMember && f.home === my && !s.torcida?.mosaics.includes(f.id)) {
       fan.reputation = clamp(fan.reputation + 1);
@@ -541,6 +543,7 @@ function daily(s: GameState) {
   tripPlansDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
+  friendsDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);

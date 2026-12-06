@@ -16,6 +16,7 @@ import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Stat, Tabs
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
+import { CrisisCards } from './FriendsScreen';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
@@ -75,6 +76,7 @@ export function HomeScreen() {
       {tab === 'jogo' && (
         <>
           <MatchDayCard />
+          <CrisisCards compact />
           {next ? <NextMatchCard /> : <Card><p className="muted">Sem jogos programados. A próxima temporada será divulgada em breve.</p></Card>}
           <div className="grid g3">
             <Card className="center" onClick={() => go('time', 'ingressos')}>

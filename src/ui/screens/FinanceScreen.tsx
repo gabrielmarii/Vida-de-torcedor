@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FriendDebts } from './FriendsScreen';
 import { CreditCard, FileText, Landmark, PiggyBank, Receipt, Target, TrendingUp, Wallet } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -23,7 +24,7 @@ export function FinanceScreen() {
     <div className="stack">
       <h2 className="page-title">Finanças</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'extrato', label: 'Extrato' }]} />
-      {sub === 'resumo' && <Summary />}
+      {sub === 'resumo' && <><Summary /><FriendDebts /></>}
       {sub === 'orcamento' && <BudgetGoals />}
       {sub === 'contas' && <Bills />}
       {sub === 'cartao' && <CardTab />}

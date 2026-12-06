@@ -24,6 +24,7 @@ import { DAY, HOUR, MIN, WEEKDAYS, ageAt, dayKey, fmtTime, fmtWeekdayDate, hourO
 import { askPromotion, askRaise, fire, requestDayOff, shiftOn } from './work';
 import type { Boss, Chat, ChatPending, Fixture, GameState, HangoutKind, Invite, Person, TalkState } from './types';
 import { R, brl, clamp, notify, uid } from './util';
+import { addIOwe, closeLines, friendLevel, isFriendly, loanLimit, payDebt, peekBond, tryCollect } from './friends';
 
 export interface Res { ok: boolean; msg: string }
 
@@ -86,7 +87,7 @@ export function normalize(text: string) {
 export type Intent =
   | 'saudacao' | 'comovai' | 'risada' | 'carinho' | 'insulto' | 'desculpa' | 'obrigado' | 'futebol' | 'proximo' | 'provoca'
   | 'convite' | 'sim' | 'nao' | 'namoro' | 'casar' | 'terminar' | 'dinheiro' | 'fazendo' | 'noticia' | 'parabens'
-  | 'folga' | 'aumento' | 'promocao' | 'atraso' | 'doente' | 'tchau';
+  | 'divida' | 'folga' | 'aumento' | 'promocao' | 'atraso' | 'doente' | 'tchau';
 
 export interface When { start: number; hasDay: boolean; hasTime: boolean }
 
@@ -114,6 +115,7 @@ const RX: [Intent, RegExp][] = [
   ['namoro', /(namora comigo|quer namorar|vamos namorar|bora namorar|ser minha namorada|ser meu namorado|namorar comigo|pedido de namoro|ficar comigo|quer ficar comigo)/],
   ['casar', /(casa comigo|quer casar|vamos casar|casar comigo|quer noivar|vamos noivar)/],
   ['terminar', /(quero terminar|vamos terminar|terminar (com voce|com vc|o namoro|tudo)|\bterminar\b|acabou (tudo|a gente|entre nos|o namoro|pra mim)|nao quero mais (voce|vc|ficar com)|vamos dar um tempo|dar um tempo|quero me separar|separar)/],
+  ['divida', /(te pago|vou te pagar|te devolvo|devolvendo|devolver|toma o pix|paguei (voce|vc)|quitar|quitando|acertar (com (voce|vc)|a conta|nossa conta)|me paga|me devolve|cade (o|meu) (dinheiro|pix|grana)|ta me devendo|me deve|me devendo)/],
   ['dinheiro', /(empresta|emprestar|emprestimo|me arruma|me ajuda com (uma )?grana|me manda um pix|manda um pix|pix pra mim|\bgrana\b|dinheiro|to liso|to duro|to sem grana|quebrad[oa]|me ajuda com \d+)/],
   ['fazendo', /(fazendo o que|o que (vc|voce|tu|ce) (ta|esta|tá) fazendo|ta fazendo o que|\bta onde\b|onde (vc|voce|tu) (ta|esta)|ta ocupad|ta livre|ta em casa|faz o que|qual a boa|que (vc|voce) ta fazendo|o que (vc|voce) faz)/],
   ['noticia', /(noticia|viu que|contrat|reforco|demitiu|tecnico novo|saiu do time|vendeu|mercado da bola|lesionad|machucou)/],
@@ -137,7 +139,10 @@ const KIND_RX: [HangoutKind, RegExp][] = [
   ['jogo-casa', /((ver|assistir|acompanhar) (o |a )?(jogo|partida|clássico|classico|final)|jogo (aqui|la) em casa|ver o \w+ jogar)/],
   ['cinema', /(cinema|cineminha|\bfilme\b)/],
   ['jantar', /(jantar|\bjanta\b|restaurante|pizza|hamburguer|rodizio|sushi|lanche)/],
-  ['jogos', /(noite de jogos|baralho|truco|videogame|video game|jogar (um )?(play|game|truco|baralho))/],
+  ['videogame', /(videogame|video game|fifa|playstation|ps5|campeonato de (game|jogo))/],
+  ['sitio', /(sitio|chacara|pescaria|pescar|acampar|acampamento)/],
+  ['boliche', /(boliche|boliche)/],
+  ['jogos', /(noite de jogos|baralho|truco|jogar (um )?(play|game|truco|baralho))/],
   ['show', /(\bshow\b|balada|festa)/],
   ['karaoke', /karaoke/],
   ['parque', /(parque|caminhada|passear|passeio|pedalar)/],
@@ -724,6 +729,7 @@ function personReply(c: Ctx): boolean {
   }
 
   // 9) dinheiro
+  if (has('divida') && debtTalk(c)) return true;
   if (has('dinheiro') && (/\b(me |pra mim|empresta|emprestar|arruma)/.test(a.n) || a.amount)) return lend(c);
 
   // 10) aniversário
@@ -784,7 +790,7 @@ function greet(c: Ctx) {
     familia: [`${part}, ${vocative(s, c.who)}! ❤️`, `Oi, ${vocative(s, c.who)}! Que bom que lembrou de mim 😊`, `${part}! Tudo bem por aí?`],
     parceiro: ['Oi, amor ❤️', `${part}, amor! 😘`, 'Oiii, tava pensando em você 🥰'],
     rival: ['Fala, sofredor 😂', 'Opa. Veio chorar? 😂'],
-    amigo: [`Fala, ${s.character.firstName}!`, 'E aí!! 👋', 'Opa, salve!', `${part}! Beleza?`],
+    amigo: [`Fala, ${s.character.firstName}!`, 'E aí!! 👋', 'Opa, salve!', `${part}! Beleza?`, ...(c.p ? closeLines(s, c.p) : [])],
   });
 }
 
@@ -904,11 +910,58 @@ function askOut(c: Ctx): boolean {
   return true;
 }
 
+/** "te devolvo", "me paga": acerta contas de empréstimo conversando. */
+function debtTalk(c: Ctx): boolean {
+  const { s, who, p } = c;
+  if (!p || !isFriendly(p)) return false;
+  const b = peekBond(s, p);
+  const paying = /(te pago|vou te pagar|te devolvo|devolvendo|toma o pix|paguei|quitar|quitando|acertar)/.test(c.a.n);
+  if (paying) {
+    if (b.iOwe <= 0) { say(c, pick(s, ['Você não me deve nada, doido(a) 😂', 'Que dívida? Tá maluco(a)? Kkkk'])); return true; }
+    const v = b.iOwe;
+    const res = payDebt(s, who);
+    if (!res.ok) { say(c, pick(s, ['Beleza, quando conseguir me passa 👍', 'Sem pressa, mas não esquece hein 😅'])); c.facts.push(`Você tentou pagar a dívida mas: ${res.msg}`); return true; }
+    say(c, pick(s, [`Chegou o Pix de ${brl(v)}! Valeu pela palavra 🤝`, `Recebido! Tamo quites 😉`]));
+    c.facts.push(`Você pagou a dívida de ${brl(v)}.`);
+    c.toast = `💸 ${res.msg}`;
+    return true;
+  }
+  if (b.owesMe > 0) {
+    const o = tryCollect(s, p);
+    if (o.kind === 'pago') { say(c, `Foi mal a demora! Mandei ${brl(o.amount)} agora 🙏`); c.toast = `💸 ${shortName(p)} devolveu ${brl(o.amount)}`; c.facts.push(`A pessoa devolveu ${brl(o.amount)}.`); }
+    else if (o.kind === 'cedo') say(c, pick(s, ['Calma, ainda nem deu duas semanas 😅', 'Já já eu te passo, relaxa!']));
+    else if (o.kind === 'repetido') say(c, pick(s, ['Você já me cobrou, hein... eu lembro 😬', 'Vou pagar, juro! Me dá uns dias']));
+    else say(c, pick(s, ['Tô apertado esse mês... semana que vem eu mando!', 'Ih, esqueci! Já já te passo 😬']));
+    return true;
+  }
+  if (b.iOwe > 0) { say(c, pick(s, [`Você tá me devendo ${brl(b.iOwe)}, hein 👀`, 'Não esqueci da grana, tá? Quando puder me passa 😉'])); return true; }
+  return false;
+}
+
 function lend(c: Ctx): boolean {
   const { s, who, p, tone } = c;
   if (!p) return false;
   const r = R(s);
-  const amount = Math.max(20, Math.min(c.a.amount ?? 100, tone === 'familia' ? 1000 : 500));
+  const friendly = isFriendly(p);
+  const lvl = friendLevel(s, p);
+  const cap = tone === 'familia' ? 1000 : friendly ? loanLimit(s, p) : 500;
+  if (tone !== 'familia' && tone !== 'parceiro' && friendly) {
+    const b = peekBond(s, p);
+    if (cap <= 0) {
+      bond(s, who, -1, 'grana');
+      say(c, pick(s, ['A gente mal se conhece, né 😅 Peça pra outra pessoa.', 'Hmm, não tenho essa intimidade pra emprestar dinheiro não, foi mal']));
+      c.facts.push('A amizade ainda é muito nova (nível 1): a pessoa não empresta dinheiro.');
+      return true;
+    }
+    if (b.iOwe > 0 && (s.now - b.iOweSince) / DAY > 14) {
+      bond(s, who, -2, 'grana');
+      say(c, pick(s, [`Primeiro me paga os ${brl(b.iOwe)} que você já me deve, né? 😒`, 'Não vou emprestar de novo antes de você me pagar.']));
+      c.facts.push('Você ainda deve dinheiro à pessoa e ela recusou emprestar mais.');
+      return true;
+    }
+  }
+  const asked = c.a.amount ?? 100;
+  const amount = Math.max(20, Math.min(asked, cap));
   const week = Math.floor(s.now / (7 * DAY));
   const k = `emprestimo-${who}-${week}`;
   if (s.counters[k]) {
@@ -917,13 +970,14 @@ function lend(c: Ctx): boolean {
     c.facts.push('Já te emprestou essa semana; recusou.');
     return true;
   }
-  const base = tone === 'familia' ? 0.25 + p.affinity / 110 : tone === 'parceiro' ? 0.2 + p.affinity / 140 : tone === 'rival' ? 0.02 : 0.05 + p.affinity / 180;
+  const base = tone === 'familia' ? 0.25 + p.affinity / 110 : tone === 'parceiro' ? 0.2 + p.affinity / 140 : tone === 'rival' ? 0.02 : 0.08 + lvl * 0.1 + p.affinity / 300;
   const chance = base - (amount > 300 ? 0.2 : amount > 150 ? 0.08 : 0);
   if (r.chance(Math.max(0.02, Math.min(0.9, chance)))) {
     s.counters[k] = amount;
     earn(s, amount, 'outros', `Pix de ${shortName(p)}`);
-    if (tone !== 'familia') s.counters[`divida-${who}`] = (s.counters[`divida-${who}`] ?? 0) + amount;
+    if (tone !== 'familia' && friendly) addIOwe(s, p, amount);
     bond(s, who, tone === 'familia' ? 0 : -1, 'grana');
+    if (amount < asked) say(c, `Só consigo mandar ${brl(amount)} agora, tá?`);
     say(c, byTone(c, { familia: [`Mandei ${brl(amount)} agora. Juízo com esse dinheiro, hein! ❤️`, `Tá aí ${brl(amount)}. Não precisa devolver, mas não gasta à toa!`], parceiro: [`Mandei ${brl(amount)}, amor. Depois você me paga um jantar 😘`], amigo: [`Mandei ${brl(amount)} no Pix. Me devolve até o fim do mês, hein! 🤝`, `Tá na mão: ${brl(amount)}. Vou anotar aqui kkkk`] }));
     c.facts.push(`A pessoa mandou ${brl(amount)} no Pix para você.`);
     c.toast = `💸 ${shortName(p)} te mandou ${brl(amount)} no Pix`;

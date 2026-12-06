@@ -1,4 +1,5 @@
 import { venueOf } from '../../engine/world';
+import { friendLevel, isFriendly, levelDef } from '../../engine/friends';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Battery, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -257,7 +258,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
           <b className="small ellipsis" style={{ display: 'block' }}>{chat.title}</b>
           {pres && <span className={`tiny ellipsis chat-presence ${pres === 'online' || pres.includes('digitando') ? 'on' : ''}`}>{pres}</span>}
           <span className="tiny muted ellipsis" style={{ display: 'block' }}>
-            {person ? `${clubById(person.clubId).short}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}${mood ? ` • ${mood.emoji} ${mood.label}` : ''}`
+            {person ? `${clubById(person.clubId).short}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}${isFriendly(person) ? ` • ${levelDef(friendLevel(g, person)).emoji} ${levelDef(friendLevel(g, person)).name}` : ''}${mood ? ` • ${mood.emoji} ${mood.label}` : ''}`
               : boss ? `${boss.company} • ${mood?.emoji} ${mood?.label}`
               : members.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}
           </span>

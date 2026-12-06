@@ -24,6 +24,8 @@ import { carTrip, searchBuses, searchFlights, urbanCost, MIN_FLIGHT_KM } from '.
 import type { Fixture, GameState, Stay, TransportOption } from './types';
 import { clamp, notify, uid } from './util';
 import { hashSeed } from './rng';
+import { isFamily, shortName } from './people';
+import { friendLevel } from './friends';
 import { venueOf } from './world';
 import { shiftOn, vacationLeft } from './work';
 
@@ -291,8 +293,10 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
   let stay: Omit<Stay, 'id' | 'status'> | null = null;
   if (d.nights > 0) {
     if (d.stay === 'amigos') {
-      const host = s.people.find((p) => p.cityId === d.cityId && p.affinity >= 40);
-      if (!host) blockers.push(`Você não tem amigo ou parente próximo morando em ${city.name}.`);
+      const hosts = s.people.filter((p) => p.cityId === d.cityId && p.affinity >= 40 && (isFamily(p) || p.role === 'parceiro' || friendLevel(s, p) >= 3));
+      const host = hosts.sort((a, b) => b.affinity - a.affinity)[0];
+      const pending = s.people.find((p) => p.cityId === d.cityId && p.affinity >= 40 && !hosts.includes(p));
+      if (!host) blockers.push(pending ? `${shortName(pending)} mora em ${city.name}, mas a amizade ainda não tem intimidade para hospedar (precisa ser nível 3: Amigo).` : `Você não tem amigo ou parente próximo morando em ${city.name}.`);
       else lines.push({ id: 'hospedagem', label: `Casa de ${host.nickname ?? host.name.split(' ')[0]}`, detail: `${d.nights} noite(s) • leve um presente`, amount: 0 });
     } else {
       const list = searchStays(d.cityId, start, end, n, d.stay === 'casa' ? 'casa' : d.stay);

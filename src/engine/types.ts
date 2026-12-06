@@ -751,6 +751,8 @@ export interface GameState {
   torcida?: TorcidaMembership | null;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */
   life?: import('./life').LifeState;
+  /** Amizades profundas: laços, dívidas, crises e zoeira (engine/friends.ts; ensureFriends migra). */
+  friends?: import('./friends').FriendsState;
 }
 
 // ---------- Torcida organizada ----------
@@ -1098,7 +1100,7 @@ export interface Chat {
 
 export type HangoutKind =
   | 'bar' | 'pelada' | 'churrasco' | 'jogo-casa' | 'cinema' | 'jantar' | 'jogos' | 'show' | 'karaoke'
-  | 'happy-hour' | 'almoco-familia' | 'aniversario' | 'viagem-jogo' | 'parque';
+  | 'happy-hour' | 'almoco-familia' | 'aniversario' | 'viagem-jogo' | 'parque' | 'sitio' | 'videogame' | 'boliche';
 
 export interface Invite {
   id: string;
