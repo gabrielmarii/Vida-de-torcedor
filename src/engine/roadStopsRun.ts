@@ -3,6 +3,7 @@
 // planejou. Gasto, fome, energia e relógio ficam ligados à alimentação do jogo.
 
 import { pushEvent } from './events';
+import { carAtStop } from './carUse';
 import { cityFoodFactor, payFood, recordMeal, slotNow } from './food';
 import { carStopKind, longestStretchMin, stopTime, TIRING_STRETCH_MIN } from './roadStops';
 import { MIN, fmtTime } from './time';
@@ -82,6 +83,7 @@ export function resolveRoadStopEvent(s: GameState, action: string, data?: Record
 // ---------- Carro: o que você planejou acontece sozinho ----------
 
 function carStop(s: GameState, b: TravelBooking, st: RoadStop) {
+  carAtStop(s, b, st);
   const info = carStopKind(st.kind);
   const city = cityOfStop(b.option, st);
   const cost = Math.round(info.cost * cityFoodFactor(city) * b.passengers);

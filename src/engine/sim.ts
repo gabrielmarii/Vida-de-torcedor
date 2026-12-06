@@ -34,6 +34,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
 import { mundialPassDaily } from './mundialTrip';
+import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
@@ -221,7 +222,9 @@ function departBooking(s: GameState, b: TravelBooking) {
   } else if (o.mode === 'carro') {
     if (r.chance(0.3)) { const d = r.int(10, 90); delay += d; inc.push(`Trânsito na rodovia: +${d} min`); }
     if (o.rentalId && r.chance(0.03)) { const d = r.int(30, 70); delay += d; inc.push(`Pneu furado no carro alugado: troca pelo estepe (+${d} min)`); }
-    if (s.car && !o.rentalId && s.car.condition < 30 && r.chance(0.25)) { const d = r.int(60, 240); delay += d; inc.push(`Carro quebrou! Guincho e mecânico (+${d} min, R$ 450)`); chargeAny(s, 450, 'transporte', 'Socorro mecânico na estrada'); }
+    const cd = carOnDepart(s, b, r, inc);
+    if (cd.abort) { b.status = 'perdida'; notify(s, 'Viagem de carro cancelada 🚫', cd.abort, 'perigo'); return; }
+    delay += cd.delay;
   }
   b.delayMin = delay;
   b.incidents.push(...inc);
@@ -262,10 +265,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   s.location.cityId = o.toCity;
   const rental = o.rentalId ? ensureRentals(s).find((x) => x.id === o.rentalId) : undefined;
   if (rental) rental.kmDriven += o.distanceKm;
-  else if (o.mode === 'carro' && s.car) {
-    s.car.km += o.distanceKm;
-    s.car.condition = clamp(s.car.condition - o.distanceKm / 450);
-  }
+  else if (o.mode === 'carro') carOnArrive(s, b);
   if (o.toCity !== s.character.homeCityId) {
     s.fan.trips += 1;
     if (o.mode === 'caravana') s.fan.caravans += 1;
@@ -534,6 +534,7 @@ function daily(s: GameState) {
   voyageDaily(s);
   tripPlansDaily(s);
   mundialPassDaily(s);
+  carDaily(s, yesterday);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);

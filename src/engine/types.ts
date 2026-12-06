@@ -520,6 +520,8 @@ export interface TransportOption {
   orgId?: string;
   /** paradas de estrada (ônibus: postos fixos da empresa; carro: as que você escolheu) */
   roadStops?: RoadStop[];
+  /** pedágios (+ Carta Verde) de uma viagem de carro — com o carro próprio, só isso é cobrado na reserva */
+  tolls?: number;
 }
 
 export type RoadStopKind = 'posto' | 'restaurante' | 'cidade' | 'descanso';
@@ -571,6 +573,10 @@ export interface TravelBooking {
   /** paradas de estrada já cumpridas e o que aconteceu nelas */
   stopsDone?: number;
   stopLog?: string[];
+  /** carro próprio: combustível gasto e pago ao longo da viagem (engine/carUse.ts) */
+  fuelLive?: boolean;
+  /** km da viagem já contabilizados no tanque */
+  fuelKm?: number;
 }
 
 export interface Stay {
@@ -600,9 +606,33 @@ export interface Car {
   kmPerL: number;
   condition: number; // 0-100
   km: number;
-  fuel: number; // litros
+  fuel: number; // litros (kWh no elétrico)
   tank: number;
   boughtAt: number;
+  // ---- garagem (engine/car.ts; ensureGarage completa saves antigos) ----
+  year?: number;
+  plate?: string;
+  color?: string;
+  /** primeiro emplacamento (base da desvalorização) */
+  regAt?: number;
+  /** quanto você pagou */
+  paid?: number;
+  /** comprou 0 km? */
+  zeroKm?: boolean;
+  /** pneus 0-100 */
+  tires?: number;
+  /** km e data da última revisão / troca de óleo */
+  serviceKm?: number;
+  serviceAt?: number;
+  oilKm?: number;
+  /** garantia de fábrica (0 km) ou da loja (usado) até */
+  warrantyUntil?: number;
+  /** defeito escondido de carro comprado de particular (aparece com o uso) */
+  defect?: { label: string; cost: number; found?: boolean };
+  /** lataria 0-100 (amassados de batidas) */
+  body?: number;
+  /** apreendido no pátio do Detran desde */
+  impoundedAt?: number;
 }
 
 export type CommitmentKind = 'consulta' | 'folga' | 'hora-extra' | 'social' | 'pessoal' | 'curso' | 'torcida' | 'familia' | 'ferias' | 'passeio' | 'bico';
@@ -671,6 +701,8 @@ export interface GameState {
   education: Education;
   housingId: string;
   car: Car | null;
+  /** CNH, multas, seguro, financiamento, IPVA e preferências do carro (engine/car.ts; ensureGarage migra). */
+  garage?: import('./car').GarageState;
   people: Person[];
   relationship: Relationship;
   groups: Group[];

@@ -14,6 +14,7 @@ import { applyVisit, getSick } from './health';
 import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
 import { resolveRoadStopEvent } from './roadStopsRun';
+import { resolveCarEvent } from './carUse';
 import { resolveMatchDayEvent } from './matchDay';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
@@ -178,6 +179,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (bag !== null) return bag;
   const stopRes = resolveRoadStopEvent(s, action, ev.data);
   if (stopRes !== null) return stopRes;
+  const carRes = resolveCarEvent(s, action, ev.data);
+  if (carRes !== null) return carRes;
   const mdRes = resolveMatchDayEvent(s, action, ev.data, startActivity);
   if (mdRes !== null) return mdRes;
   switch (action) {

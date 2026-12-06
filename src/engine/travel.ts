@@ -1,6 +1,7 @@
 // Motor de viagens. As COMPANHIAS são reais, mas horários, preços, rotas,
 // assentos e incidentes são GERADOS PELO SIMULADOR de forma determinística.
 
+import { styleSpeed, tripFuelEstimate } from './carUse';
 import { venueOf } from './world';
 import { AIRLINES, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../data/companies';
 import { cityById, crossesBorder, roadKm, haversineKm } from '../data/cities';
@@ -196,16 +197,19 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
   const km = roadKm(fromCityId, toCityId);
   const car = s.car;
   const kmPerL = vehicle?.kmPerL ?? car?.kmPerL ?? 12;
-  const liters = km / kmPerL;
-  const fuel = Math.round(liters * FUEL_PRICE);
+  // carro próprio: consumo real (combustível, estilo de direção) e preço do posto na origem
+  const own = !vehicle && car ? tripFuelEstimate(s, km, fromCityId) : null;
+  const liters = own ? own.liters : km / kmPerL;
+  const fuel = own ? own.cost : Math.round(liters * FUEL_PRICE);
   const states = [cityById(fromCityId).state, cityById(toCityId).state];
   const tollRate = states.some((x) => ['SP', 'RJ', 'PR', 'RS'].includes(x)) ? 0.11 : 0.05;
   const border = crossesBorder(fromCityId, toCityId);
   // fora do Brasil: Carta Verde (seguro obrigatório no Mercosul) e parada na aduana
-  const tolls = Math.round(km * tollRate) + (border ? CARTA_VERDE : 0);
+  const tag = s.garage?.tag ? 0.95 : 1;
+  const tolls = Math.round(km * tollRate * tag) + (border ? CARTA_VERDE : 0);
   // paradas escolhidas por você (sem escolha, o jogo sugere um posto a cada ~2h30 de estrada)
   const roadStops = carRoadStops(fromCityId, toCityId, km, picks);
-  const dur = r5((km / CAR_KMH) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
+  const dur = r5((km / (CAR_KMH * styleSpeed(s))) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
   const option: TransportOption = {
     id: `C-${fromCityId}-${toCityId}-${depart}${vehicle?.rentalId ? `-${vehicle.rentalId}` : ''}`,
     mode: 'carro',
@@ -226,6 +230,7 @@ export function carTrip(s: GameState, fromCityId: string, toCityId: string, depa
     transferMin: 15,
     distanceKm: km,
     roadStops,
+    tolls,
     ...(vehicle?.rentalId ? { rentalId: vehicle.rentalId } : {}),
   };
   return { option, km, fuel, tolls, liters, durationMin: dur };

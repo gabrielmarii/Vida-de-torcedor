@@ -1,4 +1,5 @@
 import { clubById } from '../data/clubs';
+import { carEquity } from './car';
 import { planById, planPrice } from './socio';
 import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
@@ -165,7 +166,8 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
   }
   // morando sozinho, a comida sai das compras no mercado (Perfil › Alimentação)
   if (s.housingId === 'pais') list.push({ kind: 'alimentacao', name: 'Ajuda nas compras de casa', amount: Math.round(520 * family * 0.4) });
-  list.push({ kind: 'transporte', name: s.car ? 'Seguro e IPVA (rateio mensal)' : 'Transporte público (bilhete mensal)', amount: s.car ? 320 : 198 });
+  // com carro, IPVA/seguro/parcelas vêm da Garagem (engine/carCosts.ts)
+  if (!s.car || s.garage?.commute === false) list.push({ kind: 'transporte', name: 'Transporte público (bilhete mensal)', amount: 198 });
   list.push({ kind: 'celular', name: 'Plano de celular', amount: 59.9 });
   for (const c of s.education.courses) {
     const def = COURSES.find((x) => x.id === c.courseId);
@@ -194,7 +196,7 @@ export function payBill(s: GameState, billId: string, method: PayMethod = { type
   const b = s.finance.bills.find((x) => x.id === billId);
   if (!b || b.paid) return { ok: false, error: 'Conta não encontrada.' };
   const total = b.amount + b.fine;
-  const res = charge(s, total, b.kind === 'aluguel' || b.kind === 'condominio' || b.kind === 'iptu' || b.kind === 'financiamento' || b.kind === 'seguro' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' || b.kind === 'torcida' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : 'contas', b.name, method);
+  const res = charge(s, total, b.kind === 'aluguel' || b.kind === 'condominio' || b.kind === 'iptu' || b.kind === 'financiamento' || b.kind === 'seguro' ? 'moradia' : b.kind === 'curso' ? 'educacao' : b.kind === 'alimentacao' ? 'alimentacao' : b.kind === 'filhos' ? 'familia' : b.kind === 'socio' || b.kind === 'torcida' ? 'futebol' : b.kind === 'imposto' ? 'impostos' : b.kind === 'carro' ? 'transporte' : 'contas', b.name, method);
   if (res.ok) {
     b.paid = true;
     if (b.kind === 'financiamento') mortgagePaid(s);
@@ -625,5 +627,5 @@ function recordMonth(s: GameState) {
 export function netWorth(s: GameState) {
   const f = s.finance;
   const debt = cardUsed(s) + f.loans.reduce((a, l) => a + l.monthly * l.remaining, 0) + f.bills.filter((b) => !b.paid).reduce((a, b) => a + b.amount + b.fine, 0);
-  return f.balance + f.savings + investTotal(s) + goalsTotal(s) - debt;
+  return f.balance + f.savings + investTotal(s) + goalsTotal(s) + carEquity(s) - debt;
 }
