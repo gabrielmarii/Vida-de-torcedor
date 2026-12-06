@@ -4,7 +4,6 @@
 import { venueOf } from './world';
 import { cityById } from '../data/cities';
 import { clubById } from '../data/clubs';
-import { housingById } from '../data/lifestyle';
 import { jobDef } from '../data/jobs';
 import { addXp, checkAchievements, unlock } from './achievements';
 import { docCheck } from './abroad';
@@ -29,6 +28,7 @@ import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason 
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
+import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
@@ -87,7 +87,7 @@ function updateNeeds(s: GameState, dtH: number) {
   } else if (st.status === 'sono') {
     const away = s.location.cityId !== s.character.homeCityId;
     const goodBed = !away || !!stayAt(s, s.location.cityId, s.now);
-    const rest = housingById(s.housingId).rest;
+    const rest = homeRest(s);
     const q = goodBed ? 1 + rest / 40 : 0.45;
     n.sleep += 11.5 * q * dtH;
     n.energy += 7 * q * dtH;
@@ -119,7 +119,7 @@ function updateNeeds(s: GameState, dtH: number) {
   if (n.stress > 80) n.health -= 0.35 * dtH;
   foodNeeds(s, n, dtH);
   if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
-  const baseline = 55 + housingById(s.housingId).happiness + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
+  const baseline = 55 + homeHappy(s) + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;
   n.happiness += (baseline - n.happiness) * 0.004 * dtH;
   if (n.stress > 70) n.happiness -= 0.3 * dtH;
   for (const k of Object.keys(n) as (keyof typeof n)[]) n[k] = clamp(n[k]);
@@ -513,6 +513,7 @@ function daily(s: GameState) {
   financeDaily(s);
   incomeDaily(s);
   foodDaily(s);
+  housingDaily(s);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);

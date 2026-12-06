@@ -16,6 +16,7 @@ import { ensureSocio } from '../engine/socio';
 import { ensureTorcida } from '../engine/torcida';
 import { ensureVoyage } from '../engine/voyage';
 import { ensureFood } from '../engine/food';
+import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
 import { ensureIncome } from '../engine/income';
 import { ensureConversa } from '../engine/conversa';
@@ -194,6 +195,7 @@ export function loadGame(): GameState | null {
     ensureMemories(g);
     ensureVoyage(g);
     ensureFood(g);
+    ensureHome(g);
     ensureMoney(g);
     ensureIncome(g);
     ensureConversa(g);

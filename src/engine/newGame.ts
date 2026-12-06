@@ -1,4 +1,5 @@
 import { ensureFood } from './food';
+import { ensureHome } from './housing';
 import { ensureMoney } from './finance';
 import { ensureIncome } from './income';
 import { ensureWorld } from './world';
@@ -151,6 +152,7 @@ export function createGame(input: NewGameInput): GameState {
   addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. ${estadualOf(input.clubId) ? `O ${estadualOf(input.clubId)!.name} começa no meio de janeiro e o` : 'O'} ${s.league.divisions!.a.includes(input.clubId) ? 'Brasileirão' : 'Série B'} estreia no fim de janeiro.`, 'geral');
   notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
   ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
+  ensureHome(s);
   ensureFood(s); // geladeira com o básico da semana
   ensureMoney(s);
   ensureIncome(s);
