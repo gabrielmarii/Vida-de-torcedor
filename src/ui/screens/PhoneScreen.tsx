@@ -1,6 +1,6 @@
 import { venueOf } from '../../engine/world';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Battery, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Signal, Trash2, Wifi } from 'lucide-react';
+import { ArrowLeft, Battery, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
@@ -24,6 +24,8 @@ import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
 import { SocioCard } from '../components/SocioCard';
 import { activePlan } from '../../engine/socio';
+import { BOSS, bossSuggestions, personMood, presence, sendText, typingWho } from '../../engine/conversa';
+import { getChatAI, setChatAI, testChatAI, validUrl } from '../../services/chatAI';
 import { engagementRate, fakeTotal, heatLabel, isShadowbanned, isSuspended } from '../../engine/followers';
 
 type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'rango' | 'noticias' | 'notas';
@@ -139,7 +141,10 @@ function SocioApp() {
 // ---------- Resenha (conversas) ----------
 
 function lastPreview(g: GameState, c: Chat) {
-  const m = c.messages[c.messages.length - 1];
+  const typing = typingWho(g, c.id, Date.now());
+  if (typing.length) return c.kind === 'grupo' ? `${typing.length > 1 ? 'Várias pessoas' : shortName(g.people.find((p) => p.id === typing[0]))} digitando…` : 'digitando…';
+  const visible = c.messages.filter((x) => !x.ai);
+  const m = visible[visible.length - 1];
   if (!m) return 'Toque para conversar';
   const who = m.from === 'me' ? 'Você: ' : c.kind === 'grupo' ? `${shortName(g.people.find((p) => p.id === m.from)) ?? ''}: ` : '';
   return who + m.text;
@@ -150,22 +155,29 @@ function ResenhaApp() {
   const act = useGame((s) => s.act);
   const [open, setOpen] = useState<string | null>(null);
   const [newChat, setNewChat] = useState(false);
+  const [aiCfg, setAiCfg] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick((x) => x + 1), 500); return () => clearInterval(id); }, []);
   const chats = [...g.phone.chats].sort((a, b) => b.updatedAt - a.updatedAt);
   if (open) return <ChatView chatId={open} onBack={() => setOpen(null)} />;
   const without = g.people.filter((p) => !g.phone.chats.some((c) => c.personId === p.id));
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <button className="btn sm" style={{ alignSelf: 'flex-end' }} onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
+      <div className="row between">
+        <button className="btn sm ghost" onClick={() => setAiCfg(true)} title="Respostas com IA (opcional)"><Settings size={14} /> {getChatAI().enabled ? 'IA ligada' : 'Respostas'}</button>
+        <button className="btn sm" onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
+      </div>
+      {aiCfg && <ChatAIModal onClose={() => setAiCfg(false)} />}
       {chats.length === 0 && <Empty>Nenhuma conversa ainda.</Empty>}
       {chats.map((c) => {
         const p = c.personId ? g.people.find((x) => x.id === c.personId) : undefined;
         const last = c.messages[c.messages.length - 1];
         return (
           <button key={c.id} className="chat-row" onClick={() => { act((s) => markRead(s, c.id)); setOpen(c.id); }}>
-            {p ? <PersonAvatar p={p} size="sm" /> : <span className="avatar sm group-av">{c.emoji}</span>}
+            {p ? <PersonAvatar p={p} size="sm" /> : <span className={`avatar sm ${c.id === BOSS ? 'boss-av' : 'group-av'}`}>{c.emoji}</span>}
             <span className="grow" style={{ minWidth: 0 }}>
               <span className="row between"><b className="small ellipsis">{c.title}</b><span className={`tiny ${c.unread ? 'good' : 'muted'}`}>{last ? momentAge(last.t, g.now) : ''}</span></span>
-              <span className="row between" style={{ gap: 6 }}><span className="tiny muted ellipsis">{lastPreview(g, c)}</span>{c.unread > 0 && <i className="chat-unread">{c.unread}</i>}</span>
+              <span className="row between" style={{ gap: 6 }}><span className={`tiny ellipsis ${typingWho(g, c.id, Date.now()).length ? 'good' : 'muted'}`}>{lastPreview(g, c)}</span>{c.unread > 0 && <i className="chat-unread">{c.unread}</i>}</span>
             </span>
           </button>
         );
@@ -186,6 +198,12 @@ function ResenhaApp() {
   );
 }
 
+function MsgTicks({ status }: { status?: 'enviada' | 'entregue' | 'lida' }) {
+  if (!status) return null;
+  if (status === 'enviada') return <Check size={13} className="tick" aria-label="enviada" />;
+  return <CheckCheck size={13} className={`tick ${status === 'lida' ? 'read' : ''}`} aria-label={status} />;
+}
+
 function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
@@ -195,14 +213,25 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const [plan, setPlan] = useState(false);
   const [pix, setPix] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [, setTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
-  const count = chat?.messages.length ?? 0;
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [count]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const now = Date.now();
+  const typing = chat ? typingWho(g, chatId, now) : [];
+  const count = chat?.messages.filter((m) => !m.ai).length ?? 0;
+  useEffect(() => { const id = setInterval(() => setTick((x) => x + 1), 300); return () => clearInterval(id); }, []);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); formRef.current?.scrollIntoView({ block: 'end' }); }, [count, typing.length]);
   useEffect(() => { if (chat?.unread) act((s) => markRead(s, chatId)); }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!chat) return null;
+  const isBoss = chat.id === BOSS;
+  const boss = isBoss ? g.phone.boss : undefined;
   const person = chat.personId ? g.people.find((p) => p.id === chat.personId) : undefined;
   const members = chatMembers(g, chat);
-  const quick = quickMessages(g, chat);
+  const quick = isBoss ? [] : quickMessages(g, chat);
+  const pres = presence(g, chat, now);
+  const mood = person ? personMood(g, person.id) : isBoss ? personMood(g, BOSS) : null;
   const reply = (msgId: string, action: string) => {
     if (action.startsWith('nav:')) {
       const [, tab, fixture, companion] = action.split(':');
@@ -212,15 +241,26 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
     }
     run((s) => chooseReply(s, chatId, msgId, action));
   };
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    act((s) => sendText(s, chatId, text, Date.now()));
+    setDraft('');
+    inputRef.current?.focus();
+  };
+  const visible = chat.messages.filter((m) => !m.ai);
   return (
     <div className="chat">
       <div className="chat-head">
         <button className="icon-btn" onClick={onBack} aria-label="Voltar"><ArrowLeft size={16} /></button>
-        {person ? <PersonAvatar p={person} size="sm" /> : <span className="avatar sm group-av">{chat.emoji}</span>}
+        {person ? <PersonAvatar p={person} size="sm" /> : <span className={`avatar sm ${isBoss ? 'boss-av' : 'group-av'}`}>{chat.emoji}</span>}
         <div className="grow" style={{ minWidth: 0 }}>
           <b className="small ellipsis" style={{ display: 'block' }}>{chat.title}</b>
+          {pres && <span className={`tiny ellipsis chat-presence ${pres === 'online' || pres.includes('digitando') ? 'on' : ''}`}>{pres}</span>}
           <span className="tiny muted ellipsis" style={{ display: 'block' }}>
-            {person ? `${clubById(person.clubId).name}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}` : members.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}
+            {person ? `${clubById(person.clubId).short}${isRival(person.clubId, g.character.clubId) ? ' (rival)' : ''} • afinidade ${Math.round(person.affinity)}${mood ? ` • ${mood.emoji} ${mood.label}` : ''}`
+              : boss ? `${boss.company} • ${mood?.emoji} ${mood?.label}`
+              : members.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}
           </span>
         </div>
         {person && <button className="icon-btn" title="Editar contato" aria-label="Editar contato" onClick={() => setEditing(true)}><Pencil size={15} /></button>}
@@ -228,21 +268,22 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
       </div>
       {editing && person && <PersonEditor id={person.id} onClose={() => setEditing(false)} onSaved={(saved) => { if (!saved) onBack(); }} />}
       <div className="chat-msgs">
-        {chat.messages.length === 0 && <div className="tiny muted center">Diga oi! 👋</div>}
-        {chat.messages.map((m, i) => {
+        {visible.length === 0 && <div className="tiny muted center">Diga oi! 👋 Digite o que quiser lá embaixo.</div>}
+        {visible.map((m, i) => {
           const mine = m.from === 'me';
           const sender = g.people.find((p) => p.id === m.from);
-          const prev = chat.messages[i - 1];
+          const prev = visible[i - 1];
           const newDay = !prev || Math.floor(prev.t / DAY) !== Math.floor(m.t / DAY);
           const inv = m.inviteId ? g.phone.invites.find((x) => x.id === m.inviteId) : undefined;
+          const tail = !prev || prev.from !== m.from || newDay;
           return (
             <div key={m.id}>
               {newDay && <div className="chat-day">{fmtWeekdayDate(m.t)}</div>}
-              <div className={`bubble ${mine ? 'me' : ''} ${m.from === 'sys' ? 'sys' : ''}`}>
-                {!mine && chat.kind === 'grupo' && sender && <b className="tiny bubble-who">{shortName(sender)}</b>}
-                <span>{m.text}</span>
+              <div className={`bubble ${mine ? 'me' : ''} ${m.from === 'sys' ? 'sys' : ''} ${tail ? 'tail' : ''}`}>
+                {!mine && chat.kind === 'grupo' && sender && tail && <b className="tiny bubble-who">{shortName(sender)}</b>}
+                <span className="bubble-text">{m.text}</span>
                 {inv && <span className={`chip tiny ${inv.status === 'aceito' || inv.status === 'feito' ? 'good' : inv.status === 'pendente' ? 'gold' : 'bad'}`} style={{ marginTop: 6 }}>{hangoutById(inv.kind).emoji} {inv.status === 'pendente' ? `convite • ${fmtWeekdayDate(inv.start)} ${fmtTime(inv.start)}` : inv.status}</span>}
-                <span className="bubble-time">{fmtTime(m.t)}</span>
+                <span className="bubble-time">{fmtTime(m.t)}{mine && <MsgTicks status={m.status} />}</span>
               </div>
               {m.replies && !m.answered && (
                 <div className="reply-chips">
@@ -252,15 +293,36 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
             </div>
           );
         })}
+        {typing.length > 0 && (
+          <div className="bubble typing tail" aria-label="digitando">
+            {chat.kind === 'grupo' && <b className="tiny bubble-who">{typing.map((w) => (w === BOSS ? boss?.name.split(' ')[0] : shortName(g.people.find((p) => p.id === w)))).join(', ')}</b>}
+            <span className="dots"><i /><i /><i /></span>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
-      <div className="chat-quick">
-        {quick.map((q, i) => <button key={q.label} className="chip" onClick={() => run((s) => sendQuick(s, chatId, i))}>{q.label}</button>)}
-      </div>
-      <div className="chat-actions">
-        <button className="btn sm primary grow" onClick={() => setPlan(true)}>📅 Combinar programa</button>
-        {person && <button className="btn sm" onClick={() => setPix(true)}>💸 Pix</button>}
-      </div>
+      {isBoss ? (
+        <div className="chat-quick">{bossSuggestions().map((q) => <button key={q} className="chip" onClick={() => { setDraft(q); inputRef.current?.focus(); }}>{q}</button>)}</div>
+      ) : (
+        <div className="chat-quick">
+          {quick.map((q, i) => <button key={q.label} className="chip" onClick={() => run((s) => sendQuick(s, chatId, i))}>{q.label}</button>)}
+        </div>
+      )}
+      {!isBoss && (
+        <div className="chat-actions">
+          <button className="btn sm grow" onClick={() => setPlan(true)}>📅 Combinar programa</button>
+          {person && <button className="btn sm" onClick={() => setPix(true)}>💸 Pix</button>}
+        </div>
+      )}
+      <form ref={formRef} className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <textarea
+          ref={inputRef} rows={1} className="input" placeholder={isBoss ? 'Mensagem para o chefe…' : 'Mensagem'} value={draft} maxLength={500}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+          aria-label="Digite sua mensagem"
+        />
+        <button type="submit" className="send-btn" disabled={!draft.trim()} aria-label="Enviar"><Send size={17} /></button>
+      </form>
       {plan && <PlanModal chat={chat} onClose={() => setPlan(false)} />}
       {pix && person && (
         <Modal title={`Pix para ${shortName(person)}`} onClose={() => setPix(false)}>
@@ -269,6 +331,30 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+function ChatAIModal({ onClose }: { onClose: () => void }) {
+  const [cfg, setCfg] = useState(getChatAI());
+  const [test, setTest] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title="Respostas do chat" onClose={onClose}>
+      <p className="small">As pessoas respondem na hora com o <b>motor offline</b> do jogo: ele entende convites, carinho, brigas, pedidos de folga, futebol e muito mais, sempre com consequências.</p>
+      <div className="card" style={{ padding: 10 }}>
+        <div className="row" style={{ gap: 6 }}><Sparkles size={15} /><b className="small">IA opcional (servidor próprio)</b></div>
+        <p className="tiny muted">Para respostas ainda mais naturais, informe a URL de um servidor seu que fale com a IA. A chave da IA fica no servidor, nunca no app. As decisões (aceitar convite, Pix, briga) continuam sendo do jogo; a IA só escreve o texto. Sem internet, volta ao modo offline.</p>
+        <input className="input" placeholder="https://seu-servidor.exemplo/chat" value={cfg.url} onChange={(e) => setCfg({ ...cfg, url: e.target.value })} />
+        <label className="row tiny" style={{ gap: 6, marginTop: 8 }}>
+          <input type="checkbox" checked={cfg.enabled} disabled={!validUrl(cfg.url)} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} /> Usar IA quando estiver online
+        </label>
+        {test && <p className={`tiny ${test.ok ? 'good' : 'bad'}`}>{test.msg}</p>}
+        <div className="row" style={{ gap: 6, marginTop: 8 }}>
+          <button className="btn sm" disabled={!validUrl(cfg.url) || busy} onClick={async () => { setBusy(true); setTest(await testChatAI(cfg.url)); setBusy(false); }}>{busy ? 'Testando…' : 'Testar'}</button>
+          <button className="btn sm primary grow" onClick={() => { setChatAI({ url: cfg.url, enabled: cfg.enabled && validUrl(cfg.url) }); onClose(); }}>Salvar</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

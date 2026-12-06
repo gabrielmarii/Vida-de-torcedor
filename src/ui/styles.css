@@ -704,3 +704,27 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .veh-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .rent-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 .rent-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+
+/* ---------- Chat livre (digitar, digitando, visto) ---------- */
+.chat-presence { display: block; color: var(--muted); }
+.chat-presence.on { color: var(--good); font-weight: 600; }
+.boss-av { background: linear-gradient(135deg, #4a6178, #1d2b3a); }
+.bubble { position: relative; }
+.bubble-text { white-space: pre-wrap; word-break: break-word; }
+.bubble-time { display: inline-flex; align-items: center; gap: 3px; }
+.tick { color: rgba(255,255,255,.6); }
+.tick.read { color: #53bdeb; }
+.bubble.typing { padding: 9px 12px; }
+.dots { display: inline-flex; gap: 4px; align-items: center; height: 14px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.65); animation: chatdot 1.2s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes chatdot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+.chat-input { position: sticky; bottom: -14px; display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 12px; background: var(--bg2); border-top: 1px solid var(--line); z-index: 2; }
+.chat-input textarea { flex: 1; resize: none; min-height: 40px; max-height: 110px; border-radius: 20px; padding: 10px 14px; font-size: 15px; line-height: 1.3; }
+.send-btn { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: #1fae6b; color: #fff; cursor: pointer; }
+.send-btn:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.4); cursor: default; }
+/* no celular, a caixa de texto fica acima da janelinha "Agora" e do menu inferior */
+.chat-input { scroll-margin-bottom: calc(var(--safe-bottom, 0px) + 170px); }
+@media (min-width: 1000px) { .chat-input { scroll-margin-bottom: 20px; } }

@@ -962,6 +962,59 @@ export interface ChatMsg {
   inviteId?: string;
   replies?: ChatReply[];
   answered?: boolean;
+  /** Mensagens digitadas por você: enviada (✓), entregue (✓✓) ou lida (✓✓ azul). */
+  status?: 'enviada' | 'entregue' | 'lida';
+  /** Resposta aguardando o texto da IA (a interface mostra "digitando…"). */
+  ai?: boolean;
+}
+
+/** Resposta que alguém ainda vai mandar no chat livre (engine/conversa.ts). */
+export interface ChatPending {
+  id: string;
+  chatId: string;
+  /** id da pessoa ou 'chefe' */
+  who: string;
+  /** ids das suas mensagens que essa resposta vai responder */
+  msgIds: string[];
+  /** relógio real (ms) em que você mandou a última mensagem */
+  sentAt: number;
+  delivered?: boolean;
+  read?: boolean;
+  /** relógio real (ms): quando lê, quando começa a digitar e quando a resposta chega */
+  readAt: number;
+  typingAt: number;
+  due: number;
+  /** pessoa ocupada/dormindo: a resposta chega no relógio do jogo */
+  dueGame?: number;
+  /** leu e decidiu não responder (brava com você) */
+  ignore?: boolean;
+}
+
+/** O que cada pessoa "lembra" das conversas com você. */
+export interface TalkState {
+  /** humor com você agora (-50 a 50), volta ao normal com o tempo */
+  mood: number;
+  /** brigou com você: até quando fica de cara feia (relógio do jogo) */
+  angryUntil?: number;
+  /** convite em aberto que você fez sem dizer o dia/programa */
+  askedPlan?: { kind?: HangoutKind; when?: number; t: number };
+  /** perguntou "tá falando sério?" depois de você falar em terminar */
+  askedBreakup?: number;
+  /** última vez que respondeu (relógio do jogo) */
+  lastSeen?: number;
+  /** mensagens trocadas no total */
+  count: number;
+}
+
+/** Chefe do emprego atual (conversa "chefe" no Resenha). */
+export interface Boss {
+  name: string;
+  gender: 'm' | 'f';
+  emoji: string;
+  clubId: string;
+  company: string;
+  /** paciência com você (-50 a 50) */
+  mood: number;
 }
 
 export interface Chat {
@@ -1022,6 +1075,12 @@ export interface Post {
 }
 
 export interface PhoneState {
+  /** respostas a caminho no chat livre (saves antigos: ausente) */
+  pending?: ChatPending[];
+  /** memória das conversas por pessoa (id ou 'chefe') */
+  talk?: Record<string, TalkState>;
+  /** chefe do emprego atual */
+  boss?: Boss;
   chats: Chat[];
   invites: Invite[];
   posts: Post[];

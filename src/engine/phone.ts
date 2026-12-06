@@ -14,6 +14,7 @@ import { DAY, HOUR, MIN, WEEKDAYS, dateParts, fmtTime, fmtWeekdayDate, hourOf, s
 import type { Chat, ChatMsg, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { isFamily, shortName } from './people';
+import { conversaStep, syncBossChat } from './conversa';
 import { audience, boostOnPost, ensureBoost, followersDaily, isShadowbanned, isSuspended } from './followers';
 
 export interface Res { ok: boolean; msg: string }
@@ -57,6 +58,7 @@ export function chatForPerson(s: GameState, personId: string): Chat {
 /** Membros (ids de pessoas) de uma conversa. */
 export function chatMembers(s: GameState, c: Chat): string[] {
   if (c.personId) return [c.personId];
+  if (c.id === 'chefe') return [];
   if (c.id === 'familia') return s.people.filter(isFamily).map((p) => p.id);
   if (c.id === 'resenha') return resenhaMembers(s);
   if (c.id === 'trampo') return s.people.filter((p) => p.role === 'colega').map((p) => p.id);
@@ -85,6 +87,7 @@ export function syncAutoGroups(s: GameState) {
   if (resenhaMembers(s).length >= 2) groupChat(s, 'resenha', `Resenha do ${club.short} ⚽`, '⚽');
   if (s.job && s.people.filter((p) => p.role === 'colega').length >= 2) groupChat(s, 'trampo', `Equipe ${s.job.company}`, '💼');
   for (const g of s.groups) groupChat(s, 'g-' + g.id, g.name, '👥', g.id);
+  syncBossChat(s);
 }
 
 export function pushMsg(s: GameState, c: Chat, from: string, text: string, extra: Partial<ChatMsg> = {}): ChatMsg {
@@ -137,7 +140,7 @@ export function incomingInvite(s: GameState, hostId: string, kind: HangoutKind, 
   return inv;
 }
 
-function scheduleInvite(s: GameState, inv: Invite) {
+export function scheduleInvite(s: GameState, inv: Invite) {
   const c: Commitment = {
     id: uid(s, 'c'), kind: 'social', title: `${hangoutById(inv.kind).emoji} ${inv.title}${inv.personIds.length ? ` (${nameList(s, inv.personIds)})` : ''}`,
     start: inv.start, end: inv.start + inv.minutes * MIN, cityId: s.character.homeCityId, payload: { inviteId: inv.id }, done: false, blocking: true,
@@ -146,7 +149,8 @@ function scheduleInvite(s: GameState, inv: Invite) {
   inv.commitmentId = c.id;
 }
 
-export function answerInvite(s: GameState, inviteId: string, yes: boolean): Res {
+/** `typed`: você respondeu digitando no chat livre (sua mensagem já está na conversa). */
+export function answerInvite(s: GameState, inviteId: string, yes: boolean, typed = false): Res {
   const inv = s.phone.invites.find((x) => x.id === inviteId);
   if (!inv) return fail('Convite não encontrado.');
   if (inv.status !== 'pendente') return fail('Esse convite já foi respondido.');
@@ -156,21 +160,22 @@ export function answerInvite(s: GameState, inviteId: string, yes: boolean): Res 
   if (!yes) {
     inv.status = 'recusado';
     if (host) host.affinity = clamp(host.affinity - 2);
-    pushMsg(s, chat, 'me', 'Dessa vez não vai dar, foi mal! 😕');
+    if (!typed) pushMsg(s, chat, 'me', 'Dessa vez não vai dar, foi mal! 😕');
     if (host) pushMsg(s, chat, host.id, R(s).pick(['Tranquilo, fica pra próxima.', 'Poxa... beleza.', 'Sumido(a), hein! 😒', 'Ok 👍']));
     return ok('Convite recusado.');
   }
   inv.status = 'aceito';
   if (host) { host.affinity = clamp(host.affinity + 3); host.lastContact = s.now; }
   if (inv.kind === 'viagem-jogo') {
-    pushMsg(s, chat, 'me', 'Fechado! Vou ver as passagens 🚌✈️');
+    if (!typed) pushMsg(s, chat, 'me', 'Fechado! Vou ver as passagens 🚌✈️');
     pushMsg(s, chat, inv.hostId!, 'Show! Me inclui como acompanhante quando for comprar 😎', {
       replies: inv.fixtureId ? [{ label: '✈️ Planejar a viagem', action: `nav:viagens:${inv.fixtureId}:${inv.hostId}` }] : undefined,
     });
     return ok('Viagem combinada! Compre a passagem em Viagens incluindo seu amigo.');
   }
   scheduleInvite(s, inv);
-  pushMsg(s, chat, 'me', R(s).pick(['Bora! 👊', 'Tô dentro!', 'Fechou, tô lá!', 'Vamos!! 🙌']));
+  if (!typed) pushMsg(s, chat, 'me', R(s).pick(['Bora! 👊', 'Tô dentro!', 'Fechou, tô lá!', 'Vamos!! 🙌']));
+  else if (host) pushMsg(s, chat, host.id, R(s).pick(['Aeee! Fechado então 🙌', 'Boa!! Te espero lá', 'Show, combinado! 👊', 'Isso aí! Vai ser top']));
   const work = overlapsWork(s, inv.start, inv.minutes);
   return ok(`Combinado: ${inviteText(inv)}. Está na sua agenda.${work ? ' ⚠️ Bate com seu horário de trabalho!' : ''}`);
 }
@@ -457,6 +462,7 @@ function familyLunch(s: GameState) {
 /** Avança o celular junto com o relógio (chamado a cada passo da simulação). */
 export function phoneStep(s: GameState, t0: number, t1: number) {
   ensurePhone(s);
+  conversaStep(s);
   for (const inv of s.phone.invites) {
     if (inv.status === 'pendente' && inv.start <= t1) {
       inv.status = 'expirado';
