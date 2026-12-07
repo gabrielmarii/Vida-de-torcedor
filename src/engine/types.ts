@@ -784,6 +784,8 @@ export interface GameState {
   lottery?: import('./lottery').LotteryState;
   /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
   matchDay?: import('./matchDay').MatchDayState;
+  /** Semana da final: eventos e histórico das decisões do seu time (engine/finalDay.ts; ensureFinalDay migra). */
+  finalDay?: import('./finalDay').FinalDayState;
   commitments: Commitment[];
   location: { cityId: string; transit: string | null };
   inventory: OwnedItem[];

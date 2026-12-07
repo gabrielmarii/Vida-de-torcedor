@@ -42,6 +42,7 @@ import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
+import { finalDayStep } from './finalDay';
 import { friendsDaily, recordShared } from './friends';
 import { giftsDaily, giftsStep } from './gifts';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
@@ -656,6 +657,7 @@ export function step(s: GameState, dt: number) {
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
   matchDayStep(s, t0, t1);
+  finalDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
   lotteryStep(s, t0, t1);

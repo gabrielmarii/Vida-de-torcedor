@@ -12,6 +12,8 @@ import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine
 import { brl } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
+import { FinalBanner } from '../components/FinalBanner';
+import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
 import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
@@ -170,6 +172,7 @@ function NextMatchCard() {
   const { go } = useNav();
   const club = clubById(g.character.clubId);
   const f = nextFixtureOf(g.league, club.id, g.now)!;
+  const upcomingFinal = nextMyFinal(g, 30);
   const home = clubById(f.home);
   const away = clubById(f.away);
   const stadiumCity = venueOf(f).cityId;
@@ -178,12 +181,18 @@ function NextMatchCard() {
   const conflicts = agenda(g, f.kickoff - 3 * 3600_000, f.kickoff + 2 * 3600_000).filter((i) => i.conflict && i.ref === f.id);
   const needTravel = stadiumCity !== g.location.cityId && plan.cityId !== stadiumCity;
   return (
+    <>
+    {upcomingFinal && upcomingFinal.id !== f.id && (
+      <div style={{ marginBottom: 12 }}><FinalBanner f={upcomingFinal} prep /></div>
+    )}
     <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
-      <div className="match">
-        <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-        <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
-        <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
-      </div>
+      {finalThemeFor(g, f) ? <FinalBanner f={f} prep /> : (
+        <div className="match">
+          <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
+          <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+          <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
+        </div>
+      )}
       <hr className="sep" />
       <div className="info-line"><CalendarDays size={18} /> {fmtWeekdayDate(f.kickoff)} • {fmtTime(f.kickoff)}</div>
       <div className="info-line"><Landmark size={18} /> {venueOf(f).stadium}</div>
@@ -212,6 +221,7 @@ function NextMatchCard() {
         </Modal>
       )}
     </Card>
+    </>
   );
 }
 

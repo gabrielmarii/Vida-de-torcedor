@@ -19,6 +19,7 @@ import { resolveRoadStopEvent } from './roadStopsRun';
 import { resolveLifeEvent } from './life';
 import { resolveCarEvent } from './carUse';
 import { resolveMatchDayEvent } from './matchDay';
+import { resolveFinalEvent } from './finalDay';
 import { resolveFriendEvent } from './friendsEvents';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
@@ -191,6 +192,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (carRes !== null) return carRes;
   const mdRes = resolveMatchDayEvent(s, action, ev.data, startActivity);
   if (mdRes !== null) return mdRes;
+  const fdRes = resolveFinalEvent(s, action, ev.data, startActivity);
+  if (fdRes !== null) return fdRes;
   const wkRes = resolveWorkEvent(s, action, startActivity);
   if (wkRes !== null) return wkRes;
   const frRes = resolveFriendEvent(s, action, ev.data);

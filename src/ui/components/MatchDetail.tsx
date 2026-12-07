@@ -4,6 +4,8 @@ import { clubById } from '../../data/clubs';
 import { fmtDateTime } from '../../engine/time';
 import { compLabel, isClassic } from '../../engine/league';
 import { CompMark, Crest, Modal } from './ui';
+import { FinalBanner } from './FinalBanner';
+import { finalThemeFor } from '../../engine/finalDay';
 
 const EV_ICON = { gol: '⚽', penalti: '⚽ (pên.)', amarelo: '🟨', vermelho: '🟥' };
 const HOW = { estadio: '🏟️ Você estava no estádio', tv: '📺 Você assistiu pela TV', bar: '🍻 Você assistiu no bar', radio: '📻 Você acompanhou pelo rádio/celular', perdeu: '❌ Você não acompanhou' };
@@ -15,6 +17,7 @@ export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose
   const log = g.matchLog.find((e) => e.fixtureId === f.id);
   return (
     <Modal title={compLabel(f)} onClose={onClose}>
+      {finalThemeFor(g, f) && <div className="ev-poster"><FinalBanner f={f} variant="strip" /></div>}
       <div className="center"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={34} /></div>
       <div className="match">
         <div><Crest clubId={f.home} size={60} /><div className="team-name">{clubById(f.home).name}</div></div>

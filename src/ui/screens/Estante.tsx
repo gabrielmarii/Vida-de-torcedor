@@ -4,6 +4,8 @@ import { CLUBS, clubById } from '../../data/clubs';
 import { clubTitles, totalTitles, type TitleGroup } from '../../engine/titles';
 import { Crest, Modal } from '../components/ui';
 import { Trophy } from '../components/Trophy';
+import { FinalPoster } from '../components/FinalBanner';
+import { themeById } from '../../engine/finalDay';
 import '../estante.css';
 
 const PER_SHELF = 3;
@@ -57,6 +59,7 @@ export function Estante() {
         </div>
         <div className="tiny dim center" style={{ padding: '0 6px 6px' }}>Títulos até 2026 são reais. Os conquistados nas temporadas do jogo (2027 em diante) aparecem sozinhos, em destaque.</div>
       </div>
+      {clubId === mine && <FinalsPlayed />}
       {open && (
         <Modal title={`${open.label} • ${open.total}×`} onClose={() => setOpen(null)}>
           <div className="stack" style={{ gap: 10 }}>
@@ -68,6 +71,29 @@ export function Estante() {
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+/** Cartazes das decisões que o seu time disputou no jogo (campeão ou vice, com o gasto da semana). */
+function FinalsPlayed() {
+  const g = useGame((s) => s.game)!;
+  const runs = (g.finalDay?.runs ?? []).filter((r) => r.outcome).slice().reverse();
+  if (!runs.length) return null;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="small bold">🎟️ Decisões que você viveu</div>
+      {runs.map((r) => {
+        const th = themeById(r.themeId);
+        const f = g.league.fixtures.find((x) => x.id === r.fixtureId);
+        const camp = r.outcome === 'campeao';
+        return (
+          <FinalPoster key={r.fixtureId} theme={th} variant="strip" comp={f?.comp ?? 'copa'} group={f?.group} kicker={`${th.finalName} ${r.season}`}
+            ribbon={camp ? '🏆 Campeão' : r.outcome === 'vice' ? 'Vice' : r.outcome === 'V' ? 'Vitória' : r.outcome === 'E' ? 'Empate' : 'Derrota'}>
+          </FinalPoster>
+        );
+      })}
+      <div className="tiny dim">{runs.map((r) => `${r.score ?? ''}${r.spent ? ` • gastou R$ ${Math.round(r.spent)}` : ''}${r.via === 'cambista' ? ' • cambista' : r.via === 'fila' ? ' • fila virtual' : ''}`).join(' | ')}</div>
     </div>
   );
 }

@@ -1,0 +1,92 @@
+// Identidade visual de cada decisão: cada campeonato tem a sua paleta, o seu
+// cartaz e o seu "tom de transmissão". As cores são inspiradas nas marcas dos
+// campeonatos, mas o jogo as usa só como estilo simulado (não é material oficial).
+
+export type ThemePattern = 'estrelas' | 'louros' | 'listras' | 'diagonais' | 'ondas' | 'globo' | 'hexagonos';
+
+export interface FinalTheme {
+  id: string;
+  /** nome do campeonato */
+  name: string;
+  /** nome curto para chips */
+  short: string;
+  trophy: string;
+  emoji: string;
+  /** frase de cartaz */
+  tagline: string;
+  /** "A GRANDE FINAL", "RODADA DECISIVA"... */
+  kicker: string;
+  /** fundo do cartaz (degradê) */
+  c1: string;
+  c2: string;
+  /** cor de destaque (títulos, bordas, fita) */
+  accent: string;
+  /** cor do texto sobre o fundo */
+  ink: string;
+  pattern: ThemePattern;
+  /** locução da transmissão para o pré-jogo */
+  anthem: string;
+  /** apelido dos fãs desse campeonato na resenha */
+  fanTag: string;
+  /** como se chama o desfile/comemoração do título */
+  parade: string;
+  /** rótulo da decisão no Estante ("Final da Libertadores") */
+  finalName: string;
+}
+
+export const FINAL_THEMES: Record<string, FinalTheme> = {
+  libertadores: {
+    id: 'libertadores', name: 'Libertadores', short: 'Libertadores', trophy: 'Taça Libertadores', emoji: '🏆',
+    tagline: 'A glória eterna', kicker: 'A GRANDE FINAL DA AMÉRICA', c1: '#050b1f', c2: '#14307a', accent: '#e8c25a', ink: '#f4efe0',
+    pattern: 'estrelas', anthem: 'Noite de hino, gigantes da América e uma taça que muda a história.', fanTag: 'a América', parade: 'Carreata da glória eterna', finalName: 'Final da Libertadores',
+  },
+  sulamericana: {
+    id: 'sulamericana', name: 'Sul-Americana', short: 'Sul-Americana', trophy: 'Taça Sul-Americana', emoji: '🏆',
+    tagline: 'A taça é nossa', kicker: 'A GRANDE FINAL DO CONTINENTE', c1: '#04261f', c2: '#0a6a52', accent: '#9be22b', ink: '#f0fff4',
+    pattern: 'ondas', anthem: 'Final continental, sotaque de toda a América do Sul e festa verde nas arquibancadas.', fanTag: 'o continente', parade: 'Carreata sul-americana', finalName: 'Final da Sul-Americana',
+  },
+  copa: {
+    id: 'copa', name: 'Copa do Brasil', short: 'Copa do Brasil', trophy: 'Taça da Copa do Brasil', emoji: '🏆',
+    tagline: 'Mata-mata de nervos de aço', kicker: 'A FINAL DA COPA DO BRASIL', c1: '#07204d', c2: '#0d49a8', accent: '#ffd400', ink: '#ffffff',
+    pattern: 'listras', anthem: 'Jogo único, campo neutro e nenhuma segunda chance.', fanTag: 'a Copa', parade: 'Desfile da Copa do Brasil', finalName: 'Final da Copa do Brasil',
+  },
+  intercontinental: {
+    id: 'intercontinental', name: 'Copa Intercontinental', short: 'Intercontinental', trophy: 'Taça Intercontinental', emoji: '🌍',
+    tagline: 'O mundo em uma noite', kicker: 'A FINAL INTERCONTINENTAL', c1: '#071225', c2: '#0f3a63', accent: '#34e0c8', ink: '#eaffff',
+    pattern: 'globo', anthem: 'Doha acesa, campeões de continentes frente a frente.', fanTag: 'o mundo', parade: 'Desfile intercontinental', finalName: 'Final da Intercontinental',
+  },
+  mundial: {
+    id: 'mundial', name: 'Mundial de Clubes', short: 'Mundial', trophy: 'Taça do Mundial de Clubes', emoji: '🌎',
+    tagline: 'O melhor do planeta', kicker: 'A FINAL DO MUNDIAL', c1: '#0b0a1c', c2: '#33135c', accent: '#f6d46a', ink: '#fff8ea',
+    pattern: 'hexagonos', anthem: 'A final de todos os continentes, com o mundo de olho em uma única bola.', fanTag: 'o planeta', parade: 'Desfile mundial', finalName: 'Final do Mundial de Clubes',
+  },
+  estadual: {
+    id: 'estadual', name: 'Estadual', short: 'Estadual', trophy: 'Taça do Estadual', emoji: '🏆',
+    tagline: 'Quem manda no estado', kicker: 'A FINAL DO ESTADUAL', c1: '#2a0508', c2: '#8a1620', accent: '#ffcf4a', ink: '#fff4ee',
+    pattern: 'diagonais', anthem: 'Decisão de estado, rivalidade de rua e a taça mais perto de casa.', fanTag: 'o estado', parade: 'Carreata do estadual', finalName: 'Final do Estadual',
+  },
+  'estadual-sp': {
+    id: 'estadual-sp', name: 'Paulistão', short: 'Paulistão', trophy: 'Taça do Paulistão', emoji: '🏆',
+    tagline: 'A taça mais disputada do estado', kicker: 'A FINAL DO PAULISTÃO', c1: '#120406', c2: '#9c1111', accent: '#ffffff', ink: '#fff6f6',
+    pattern: 'diagonais', anthem: 'Decisão paulista, estádio lotado e o interior e a capital na mesma arquibancada.', fanTag: 'o Paulistão', parade: 'Carreata do Paulistão', finalName: 'Final do Paulistão',
+  },
+  brasileirao: {
+    id: 'brasileirao', name: 'Brasileirão', short: 'Brasileirão', trophy: 'Taça do Brasileirão', emoji: '🏆',
+    tagline: 'Tudo se decide hoje', kicker: 'RODADA DECISIVA DO BRASILEIRÃO', c1: '#06140f', c2: '#0b5a38', accent: '#f5d12e', ink: '#f2fff7',
+    pattern: 'louros', anthem: 'Última rodada, calculadora na mão e todos os jogos ao mesmo tempo.', fanTag: 'o Brasileirão', parade: 'Desfile do Brasileirão', finalName: 'Rodada final do Brasileirão',
+  },
+  'serie-b': {
+    id: 'serie-b', name: 'Série B', short: 'Série B', trophy: 'Taça da Série B', emoji: '🏆',
+    tagline: 'O acesso é agora', kicker: 'RODADA DECISIVA DA SÉRIE B', c1: '#0a1510', c2: '#1c5a3a', accent: '#c6f23a', ink: '#f2fff7',
+    pattern: 'louros', anthem: 'Rodada final da B: acesso ou mais um ano de luta.', fanTag: 'a Série B', parade: 'Festa do acesso', finalName: 'Rodada final da Série B',
+  },
+};
+
+export const FINAL_THEME_FALLBACK = FINAL_THEMES.estadual;
+
+/** Tema de uma competição da aba Decisões (ids: copa, libertadores, estadual-sp...). */
+export function themeForComp(id: string): FinalTheme {
+  if (FINAL_THEMES[id]) return FINAL_THEMES[id];
+  if (id === 'estadual-SP') return FINAL_THEMES['estadual-sp'];
+  return id.startsWith('estadual') ? FINAL_THEMES.estadual : FINAL_THEME_FALLBACK;
+}
