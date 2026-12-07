@@ -9,11 +9,12 @@ import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { lifeView } from '../../engine/life';
 import { ageAt, fmtDate } from '../../engine/time';
-import { advanceRelationship, askFamilyMoney, call, date, gift, goOut, hangoutNow, movieNight, provoke, talk } from '../../engine/actions';
+import { advanceRelationship, askFamilyMoney, call, date, goOut, hangoutNow, movieNight, provoke, talk } from '../../engine/actions';
 import { chatForPerson, ensurePhone } from '../../engine/phone';
 import { CLOSE_FAMILY, isFamilyRole, personCity, roleLabel } from '../../engine/people';
 import { brl } from '../../engine/util';
 import { Crest, Meter, Modal, PersonAvatar } from '../components/ui';
+import { GiftModal, PixModal } from './GiftPix';
 
 /** Ficha única da pessoa: 4 ações principais; o resto fica em "Mais ações". */
 export function PersonModal({ id, onClose }: { id: string; onClose: () => void }) {
@@ -22,8 +23,11 @@ export function PersonModal({ id, onClose }: { id: string; onClose: () => void }
   const { go } = useNav();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(false);
+  const [sheet, setSheet] = useState<'gift' | 'pix' | null>(null);
   const p = g.people.find((x) => x.id === id);
   if (!p) return null;
+  if (sheet === 'gift') return <GiftModal id={id} onClose={() => setSheet(null)} onPix={() => setSheet('pix')} />;
+  if (sheet === 'pix') return <PixModal id={id} onClose={() => setSheet(null)} onGift={() => setSheet('gift')} />;
   if (editing) return <PersonEditor id={id} onClose={() => setEditing(false)} onSaved={(saved) => { if (!saved) onClose(); }} />;
   const rel = g.relationship;
   const romantic = p.romance > 0 || p.role === 'parceiro';
@@ -66,11 +70,12 @@ export function PersonModal({ id, onClose }: { id: string; onClose: () => void }
         <button className="btn" onClick={() => run((s) => talk(s, id))}>💬 Conversar</button>
         <button className="btn" onClick={msg}>📱 Mensagem</button>
         <button className="btn" onClick={() => run((s) => call(s, id))}>📞 Ligar</button>
+        <button className="btn" onClick={() => setSheet('gift')}>🎁 Presentear</button>
+        <button className="btn" onClick={() => setSheet('pix')}>💸 Enviar Pix</button>
       </div>
       <button className="btn sm ghost mt" onClick={() => setMore(!more)}>{more ? '▲ Menos ações' : '▼ Mais ações'}</button>
       {more && (
         <div className="row wrap mt">
-          <button className="btn" onClick={() => run((s) => gift(s, id))}>🎁 Presente (R$ 100)</button>
           {!kid && <button className="btn" onClick={() => run((s) => goOut(s, id))}>🍻 Bar (R$ 80)</button>}
           {!kid && <button className="btn" onClick={() => run((s) => hangoutNow(s, 'jogo-casa', [id]))}>📺 Futebol em casa</button>}
           {friendly && !kid && <button className="btn" onClick={() => { onClose(); go('social', 'mais', { part: 'viagem', who: id }); }}>🚌 Viajar junto</button>}

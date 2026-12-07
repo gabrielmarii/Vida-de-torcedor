@@ -53,7 +53,7 @@ export interface FanStats {
 export type TxCategory =
   | 'salario' | 'moradia' | 'contas' | 'alimentacao' | 'transporte' | 'futebol' | 'viagens'
   | 'hospedagem' | 'compras' | 'saude' | 'educacao' | 'lazer' | 'cartao' | 'emprestimo'
-  | 'investimento' | 'negocio' | 'outros' | 'familia' | 'renda_extra' | 'rendimentos' | 'impostos' | 'loteria';
+  | 'investimento' | 'negocio' | 'outros' | 'familia' | 'renda_extra' | 'rendimentos' | 'impostos' | 'loteria' | 'presentes';
 
 export interface Transaction {
   id: string;
@@ -821,6 +821,8 @@ export interface GameState {
   life?: import('./life').LifeState;
   /** Amizades profundas: laços, dívidas, crises e zoeira (engine/friends.ts; ensureFriends migra). */
   friends?: import('./friends').FriendsState;
+  /** Presentes, Pix personalizado, limites e gostos descobertos (engine/gifts.ts; ensureGifts cria). */
+  gifts?: import('./gifts').GiftsState;
 }
 
 // ---------- Torcida organizada ----------
@@ -1132,7 +1134,11 @@ export interface ChatMsg {
 export type ChatMedia =
   | { kind: 'audio'; secs: number }
   | { kind: 'sticker'; emoji: string }
-  | { kind: 'foto'; emoji: string };
+  | { kind: 'foto'; emoji: string }
+  /** Comprovante de Pix que você mandou (o `text` guarda o recado). */
+  | { kind: 'pix'; amount: number; bank: string; label: string }
+  /** Presente que você mandou (o `text` guarda o recado do cartão). */
+  | { kind: 'presente'; emoji: string; name: string };
 
 /** Resposta que alguém ainda vai mandar no chat livre (engine/conversa.ts). */
 export interface ChatPending {

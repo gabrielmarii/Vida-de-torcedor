@@ -7,6 +7,7 @@ import { cardAvailable, holderAvailable, holderUsed, limitCap, mainBalance, requ
 import { brl } from '../../engine/util';
 import type { CardHolder } from '../../engine/types';
 import { Bar, Card, Modal, Notice, Stat } from '../components/ui';
+import { PixLimits } from './GiftPix';
 
 export function BankBadge({ id }: { id: string }) {
   const b = bankById(id);
@@ -32,6 +33,7 @@ export function Banks() {
         <Stat label="Disponível" value={brl(cardAvailable(g))} tone="good" />
       </div>
       <button className="btn" onClick={() => setXfer(true)}>Transferir entre minhas contas</button>
+      <PixLimits />
       {rows.map((a) => {
         const bank = bankById(a.bankId);
         const used = holderUsed(a.h);

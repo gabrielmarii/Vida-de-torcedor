@@ -143,6 +143,8 @@ export function previewOf(m: { text: string; media?: ChatMedia }) {
   if (!m.media) return m.text;
   if (m.media.kind === 'audio') return `🎤 Áudio (${Math.floor(m.media.secs / 60)}:${String(m.media.secs % 60).padStart(2, '0')})`;
   if (m.media.kind === 'sticker') return `${m.media.emoji} Figurinha`;
+  if (m.media.kind === 'pix') return `💸 Pix de R$ ${m.media.amount.toFixed(2).replace('.', ',')}`;
+  if (m.media.kind === 'presente') return `🎁 ${m.media.name}`;
   return `📷 Foto`;
 }
 
