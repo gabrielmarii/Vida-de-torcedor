@@ -11,6 +11,8 @@ import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
 import { CompMark, Crest, useSheetOpen } from './ui';
+import { FinalPoster, themeStyle } from './FinalBanner';
+import { finalThemeFor } from '../../engine/finalDay';
 import { LivePitch, LineupPreview, LineupTabs, useFields, useMatchSetup, type MatchTab } from './MatchViews';
 import { useNav } from '../nav';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
@@ -71,13 +73,14 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const away = clubById(f.away);
   const flash = useGoalFlash(v, f, my);
   const mySide = f.home === my ? 0 : 1;
+  const theme = finalThemeFor(g, f);
   const ambient = ambientLine(f, how, my, now, v.score, g.torcida && f.home === my ? torcidaById(g.torcida.orgId)?.short : undefined);
   const phaseSkip = v.clock.phase === '1T' ? { t: f.kickoff + FIRST_HALF_END * MIN, l: 'Intervalo' } : v.clock.phase === 'INT' ? { t: f.kickoff + SECOND_HALF_START * MIN, l: '2º tempo' } : v.clock.phase === '2T' ? { t: f.kickoff + MATCH_END * MIN, l: 'Fim de jogo' } : null;
   const result = finished ? (v.score[mySide] > v.score[1 - mySide] || (f.pens && f.pens[mySide] > f.pens[1 - mySide]) ? 'V' : v.score[mySide] === v.score[1 - mySide] && !f.pens ? 'E' : 'D') : null;
 
   return createPortal(
     <div className="overlay live-overlay" onClick={onClose}>
-      <div className="live-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
+      <div className={`live-sheet${theme ? ' themed' : ''}`} style={theme ? themeStyle(theme) : undefined} data-theme={theme?.id} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
           <CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={20} />
@@ -85,6 +88,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
           <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
         </div>
 
+        {theme && <FinalPoster theme={theme} variant="strip" comp={f.comp} group={f.group} kicker={theme.kicker} ribbon={finished ? undefined : theme.trophy} className="live-theme-bar" />}
         <div className="live-board" style={{ ['--h' as string]: home.colors[0], ['--a' as string]: away.colors[0] }}>
           <div className="live-team"><Crest clubId={f.home} size={58} /><span>{home.short}</span>{v.cards.reds[0] > 0 && <i className="red-card">{v.cards.reds[0]}</i>}</div>
           <div className="live-score">

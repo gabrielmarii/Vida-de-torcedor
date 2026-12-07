@@ -30,6 +30,9 @@ import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
 import { LAST_REAL_FINAL } from '../../data/finals';
+import { themeForComp } from '../../data/finalThemes';
+import { countdownTo, myFinals } from '../../engine/finalDay';
+import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
 type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico' | 'estante';
 
@@ -254,8 +257,16 @@ function Decisions() {
   const comps = useMemo(() => decisionCalendar(g).sort((a, b) => Number(b.mine) - Number(a.mine)), [g]);
   const my = g.character.clubId;
   const home = g.character.homeCityId;
+  const mineFinals = myFinals(g);
   return (
     <div className="stack">
+      {mineFinals.map((f) => (
+        <FinalBanner key={f.id} f={f} prep>
+          {!f.played && <button className="btn sm primary" onClick={() => nav.go('time', 'ingressos', { fixture: f.id })}>🎟️ Ingressos</button>}
+          {!f.played && venueOf(f).cityId !== home && <button className="btn sm" onClick={() => nav.go('viagens', 'planejar', { fixture: f.id })}>✈️ Viagem</button>}
+          <button className="btn sm" onClick={() => setDetail(f.id)}>Detalhes</button>
+        </FinalBanner>
+      ))}
       {finals.map((list, i) => (
         <Card key={i} title={`🏟️ Finais únicas ${list[0].season}`} aside={i === 0 ? 'esta temporada' : 'próxima'}>
           <div className="list">
@@ -265,7 +276,7 @@ function Decisions() {
               return (
                 <div key={f.comp} className="list-item">
                   <div className="grow">
-                    <div className="bold small">{FINAL_NAME[f.comp]}</div>
+                    <FinalPoster theme={themeForComp(f.comp)} variant="mini" comp={f.comp} kicker={FINAL_NAME[f.comp]} ribbon={i === 0 ? countdownTo(g, f.kickoff) || undefined : undefined} />
                     <div className="small">{f.venue.stadium}</div>
                     <div className="tiny muted">{city.name}{abroad ? ` (${city.country})` : ''} • {fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)} • {f.venue.capacity.toLocaleString('pt-BR')} lugares</div>
                     {f.note && <div className="tiny dim">{f.note}</div>}
@@ -283,6 +294,7 @@ function Decisions() {
       ))}
       {comps.map((c) => (
         <Card key={c.id} title={`${c.emoji} ${c.name}`} aside={c.mine ? <span className="chip on">seu time</span> : undefined}>
+          <FinalPoster theme={themeForComp(c.id)} variant="strip" comp={c.id.startsWith('estadual-') ? 'estadual' : c.id} group={c.id.startsWith('estadual-') ? c.id.slice(9) : undefined} />
           {c.note && <p className="tiny dim">{c.note}</p>}
           <div className="list">
             {c.phases.map((p) => {
