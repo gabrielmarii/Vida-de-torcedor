@@ -1,22 +1,6 @@
 import { clubById } from '../../data/clubs';
-import { titleKeyOf } from '../../data/finalThemes';
-import { clubTitles } from '../../engine/titles';
-import type { GameState } from '../../engine/types';
 
 // Peças de arte dos cartazes das finais (tudo original em SVG/CSS).
-
-/** Quantos títulos o clube já tem na competição desta decisão (vira estrelas no escudo). */
-export function titlesIn(g: GameState | null, clubId: string, themeId: string): number {
-  if (!g) return 0;
-  const key = titleKeyOf(themeId);
-  try { return clubTitles(g, clubId).find((t) => t.key === key)?.total ?? 0; } catch { return 0; }
-}
-
-export function Stars({ n }: { n: number }) {
-  if (n <= 0) return <div className="fb-stars" aria-hidden />;
-  const shown = Math.min(n, 5);
-  return <div className="fb-stars" title={`${n} título${n > 1 ? 's' : ''} na competição`}>{'★'.repeat(shown)}{n > 5 && <b>×{n}</b>}</div>;
-}
 
 /** Silhueta genérica de estádio (anel de arquibancada, pilares e refletores). */
 export function StadiumSilhouette() {

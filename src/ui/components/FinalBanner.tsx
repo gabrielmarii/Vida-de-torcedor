@@ -10,7 +10,7 @@ import { venueOf } from '../../engine/world';
 import type { Fixture } from '../../engine/types';
 import { CompMark, Crest } from './ui';
 import { Trophy } from './Trophy';
-import { Beams, Stars, StadiumSilhouette, Waves, titlesIn } from './PosterArt';
+import { Beams, StadiumSilhouette, Waves } from './PosterArt';
 import '../finalBanner.css';
 
 export const themeStyle = (t: FinalTheme): CSSProperties => ({ ['--fb-c1' as string]: t.c1, ['--fb-c2' as string]: t.c2, ['--fb-ac' as string]: t.accent, ['--fb-ink' as string]: t.ink });
@@ -48,7 +48,6 @@ const citySize = (name: string, max: number) => Math.min(max, 88 / (Math.max(nam
 
 /** Cartaz de uma decisão, no estilo do campeonato (cores, palco de luz, troféu, escudos com estrelas, estádio). */
 export function FinalPoster({ theme, variant = 'hero', comp, group, kicker, home, away, place, city, when, season, stage = 'grande', final = true, headline, ribbon, result, prep, className = '', children }: PosterProps) {
-  const g = useGame((s) => s.game);
   const logo = <CompMark comp={comp} group={group} name={theme.name} height={variant === 'hero' ? 38 : 26} />;
   const tkey = titleKeyOf(theme.id);
   const cls = `fb fb-${theme.pattern} fb-${variant} fb-st-${stage} ${className}`;
@@ -76,9 +75,9 @@ export function FinalPoster({ theme, variant = 'hero', comp, group, kicker, home
   const cityName = city?.toUpperCase();
   const teams = (
     <>
-      <div className="team"><Stars n={titlesIn(g, home, theme.id)} /><Crest clubId={home} size={variant === 'wide' ? 56 : 70} /><span>{clubById(home).short}</span></div>
+      <div className="team"><Crest clubId={home} size={variant === 'wide' ? 56 : 70} /><span>{clubById(home).short}</span></div>
       <div className="mid">VS</div>
-      <div className="team"><Stars n={titlesIn(g, away, theme.id)} /><Crest clubId={away} size={variant === 'wide' ? 56 : 70} /><span>{clubById(away).short}</span></div>
+      <div className="team"><Crest clubId={away} size={variant === 'wide' ? 56 : 70} /><span>{clubById(away).short}</span></div>
     </>
   );
   if (variant === 'wide') {
@@ -122,9 +121,9 @@ export function FinalPoster({ theme, variant = 'hero', comp, group, kicker, home
         {cityName && <div className="fb-city" style={{ fontSize: `${citySize(cityName, 15)}cqw` }}>{cityName}</div>}
         <div className="fb-show">
           <Waves clubId={home} side="l" /><Waves clubId={away} side="r" />
-          <div className="team"><Stars n={titlesIn(g, home, theme.id)} /><Crest clubId={home} size={70} /><span>{clubById(home).short}</span></div>
+          <div className="team"><Crest clubId={home} size={70} /><span>{clubById(home).short}</span></div>
           <div className="fb-trophy-wrap"><Beams /><Trophy kind={tkey} size={96} detailed /></div>
-          <div className="team"><Stars n={titlesIn(g, away, theme.id)} /><Crest clubId={away} size={70} /><span>{clubById(away).short}</span></div>
+          <div className="team"><Crest clubId={away} size={70} /><span>{clubById(away).short}</span></div>
         </div>
         {(place || when) && <div className="fb-info">{when && <span>📅 {when}</span>}{place && <span>🏟️ {place}</span>}</div>}
         {result && <div className={`fb-result ${result.champion ? 'camp' : ''}`}>{result.text}</div>}
