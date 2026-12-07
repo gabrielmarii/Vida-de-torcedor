@@ -24,6 +24,7 @@ describe('ingressos de jogos que não existem mais', () => {
     s.tickets.push(orphan(s));
     expect(expireStaleTickets(s)).toBe(1);
     expect(s.tickets[0].status).toBe('perdido');
+    expect(s.tickets[0].lostReason).toBeTruthy();
     const s2 = createGame(input);
     s2.tickets.push(orphan(s2));
     s2.pendingEvents = [];

@@ -61,7 +61,7 @@ export function Estante() {
         <div className="estante-motto">
           {last ? <>ÚLTIMA CONQUISTA: <b>{last.label} {last.latest}</b></> : 'A HISTÓRIA COMEÇA AQUI.'}
         </div>
-        <div className="tiny dim center" style={{ padding: '0 6px 6px' }}>Títulos até 2026 são reais. Os conquistados nas temporadas do jogo (2027 em diante) aparecem sozinhos, em destaque.</div>
+        <div className="tiny dim center" style={{ padding: '0 6px 6px' }}>A estante começou zerada: só contam os títulos conquistados a partir de 2027, e eles entram sozinhos.</div>
       </div>
       {clubId === mine && <FinalsPlayed />}
       {open && (

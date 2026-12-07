@@ -585,10 +585,16 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
       </Card>
       <Card title="Ingressos históricos">
         {past.length === 0 && <Empty>Seus ingressos usados aparecem aqui e na coleção.</Empty>}
-        {past.map((t) => {
+        <div className="stack">{past.map((t) => {
           const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
-          return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">{f ? `${clubById(f.home).short} ${f.played ? `${f.hg}x${f.ag}` : 'x'} ${clubById(f.away).short}` : 'Temporada anterior'} • {ticketPlace(t)}</span><span className="muted">{t.status}</span></div>;
-        })}
+          const why = t.status === 'perdido' ? t.lostReason ?? 'Não foi usado.' : 'Você entrou no estádio.';
+          if (!f) return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">Temporada anterior • {ticketPlace(t)}</span><span className="muted">{t.status}</span></div>;
+          return (
+            <TicketStub key={t.id} stub={stubOf(g, f, t)} compact>
+              <span className="tiny muted grow">{t.status === 'usado' ? '✅ Usado' : '❌ Perdido'} • {why}</span>
+            </TicketStub>
+          );
+        })}</div>
       </Card>
       {buying && <BuyTicketModal fixtureId={buying} initialCompanions={buying === initialFixture ? initialCompanions : undefined} planId={buying === initialFixture ? planId : undefined} onClose={() => setBuying(null)} />}
       {barFor && <BarModal fixtureId={barFor} onClose={() => setBarFor(null)} onConfirm={(ids) => { if (run((s) => watchAtBar(s, s.league.fixtures.find((x) => x.id === barFor)!, ids))) setBarFor(null); }} />}
