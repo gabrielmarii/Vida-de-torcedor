@@ -20,6 +20,7 @@ function setup(comp: Fixture['comp'] = 'copa', venue = 'maracana') {
   s.rng = 4242;
   s.pendingEvents = [];
   s.finance.balance = 20000;
+  s.league.fixtures = s.league.fixtures.filter((x) => x.comp !== 'supercopa'); // a Supercopa (Palmeiras joga) tem eventos próprios; aqui o teste monta a sua final
   const f = s.league.fixtures.find((x) => (x.home === 'palmeiras' || x.away === 'palmeiras') && !x.venue && !x.stage && x.comp === 'brasileirao' && x.kickoff - s.now > 12 * DAY)!;
   f.comp = comp; f.stage = 'Final'; f.round = 11; f.venue = VENUES[venue] ? venue : Object.keys(VENUES)[0];
   f.kickoff = s.now + 10 * DAY + 16 * HOUR - (s.now % DAY);

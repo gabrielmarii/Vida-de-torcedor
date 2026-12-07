@@ -5,7 +5,7 @@ ficam em `src/assets/logos/` e são registrados em `src/ui/logos.ts`.
 
 - `clubs/<id do clube>.svg|webp` — id igual ao de `src/data/clubs.ts` e `src/data/world.ts`.
 - `tv/<arquivo>.svg|webp` — nome da transmissão → arquivo em `TV_FILE` (logos.ts).
-- `comp/<Fixture.comp>.webp` — brasileirao, serie-b, copa, libertadores, sulamericana, intercontinental, mundial e `estadual-<uf>` (hoje só `estadual-sp`, Paulistão); componente `CompMark`.
+- `comp/<Fixture.comp>.webp` — brasileirao, serie-b, copa, supercopa, libertadores, sulamericana, intercontinental, mundial e `estadual-<uf>` (hoje só `estadual-sp`, Paulistão); componente `CompMark`.
 - `air/`, `bus/`, `car/` — id da empresa em `companies.ts` / `rentals.ts`.
 
 Logos de competição são WebP com fundo transparente e aparecem sem plaquinha (`.comp-plate` em identity.css); o Paulistão teve a caixa branca do patrocinador removida. Ao adicionar uma nova, recorte o fundo.
@@ -54,3 +54,5 @@ vieram de repositórios públicos do GitHub, conferidos um a um visualmente:
 
 Para adicionar um logo: coloque o arquivo com o id certo na pasta da categoria
 e atualize as listas de exceção em `src/ui/__tests__/logos.test.ts`.
+
+- Supercopa do Brasil (`comp/supercopa.webp`): montada pelo projeto a partir da foto da taça (`assets/trophies/supercopa.png`) com o nome em texto, fundo transparente; troque pelo logo oficial quando houver arquivo.

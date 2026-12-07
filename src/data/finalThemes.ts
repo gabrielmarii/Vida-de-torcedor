@@ -52,6 +52,11 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     tagline: 'Final', kicker: 'A FINAL DA COPA DO BRASIL', c1: '#07204d', c2: '#0d49a8', accent: '#ffd400', ink: '#ffffff',
     pattern: 'listras', anthem: 'Jogo único, campo neutro e nenhuma segunda chance.', fanTag: 'a Copa', parade: 'Desfile da Copa do Brasil', finalName: 'Final da Copa do Brasil',
   },
+  supercopa: {
+    id: 'supercopa', name: 'Supercopa do Brasil', short: 'Supercopa', trophy: 'Taça da Supercopa do Brasil', emoji: '🏆',
+    tagline: 'Abre a temporada', kicker: 'A SUPERCOPA DO BRASIL', c1: '#140a2e', c2: '#3a1f86', accent: '#f2c94c', ink: '#fff7e0',
+    pattern: 'estrelas', anthem: 'Campeão do Brasileirão contra campeão da Copa do Brasil: primeiro título da temporada em jogo único.', fanTag: 'a Supercopa', parade: 'Carreata da Supercopa', finalName: 'Supercopa do Brasil',
+  },
   intercontinental: {
     id: 'intercontinental', name: 'Copa Intercontinental', short: 'Intercontinental', trophy: 'Taça Intercontinental', emoji: '🌍',
     tagline: 'O mundo em uma noite', kicker: 'A FINAL INTERCONTINENTAL', c1: '#071225', c2: '#0f3a63', accent: '#34e0c8', ink: '#eaffff',
@@ -86,7 +91,7 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
 
 /** Que troféu (da Estante) cada tema de decisão disputa. */
 export function titleKeyOf(themeId: string): TitleKey {
-  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb' };
+  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', supercopa: 'supercopa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb' };
   return m[themeId] ?? 'estadual';
 }
 

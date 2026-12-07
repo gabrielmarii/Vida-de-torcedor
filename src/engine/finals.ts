@@ -6,7 +6,14 @@ import { CONTINENTAL, CUP_STAGES } from '../data/competitions';
 import { FINAL_CANDIDATES, KNOWN_FINALS, type FinalComp } from '../data/finals';
 import { VENUES, type Venue } from '../data/world';
 import { createRng, hashSeed } from './rng';
-import { HOUR, MIN, mk, weekdayOnOrAfter } from './time';
+import { DAY, HOUR, MIN, mk, weekday, weekdayOnOrAfter } from './time';
+
+/** Domingo da Supercopa: seis dias antes da primeira rodada do Brasileirão (último sábado de janeiro). */
+export function supercopaDay(season: number) {
+  let start = mk(season, 1, 25);
+  while (weekday(start) !== 6) start += DAY;
+  return start - 6 * DAY;
+}
 
 export interface FinalInfo {
   comp: FinalComp;
@@ -28,10 +35,11 @@ export function finalInfo(comp: FinalComp, season: number, seed: number): FinalI
   }
   let kickoff: number;
   if (known?.date) kickoff = mk(season, known.date[0], known.date[1], known.date[2]);
+  else if (comp === 'supercopa') kickoff = supercopaDay(season) + 16 * HOUR;
   else if (comp === 'copa') {
     const st = CUP_STAGES[CUP_STAGES.length - 1];
     kickoff = weekdayOnOrAfter(season, st.month, st.day, 3) + 21 * HOUR + 30 * MIN;
   }
   else kickoff = weekdayOnOrAfter(season, CONTINENTAL[comp].final[0], CONTINENTAL[comp].final[1], 6) + 17 * HOUR;
-  return { comp, season, venue: VENUES[venueId], real: !!known, note: known?.note, kickoff };
+  return { comp, season, venue: VENUES[venueId], real: !!known?.venue, note: known?.note, kickoff };
 }

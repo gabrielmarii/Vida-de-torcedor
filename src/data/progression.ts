@@ -48,6 +48,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'campeao-libertadores', name: 'Campeão da América', desc: 'Veja seu time ganhar a Libertadores.', emoji: '🏆', xp: 1000 },
   { id: 'jogo-fifa', name: 'Torcida do mundo', desc: 'Assista no estádio a um jogo da Intercontinental ou do Mundial de Clubes.', emoji: '🌍', xp: 300 },
   { id: 'campeao-mundial', name: 'Campeão do mundo', desc: 'Veja seu time ganhar a Intercontinental ou o Mundial de Clubes.', emoji: '🌐', xp: 1500 },
+  { id: 'campeao-supercopa', name: 'Abriu o ano campeão', desc: 'Veja seu time ganhar a Supercopa do Brasil.', emoji: '🏆', xp: 400 },
   { id: 'campeao-sulamericana', name: 'Campeão sul-americano', desc: 'Veja seu time ganhar a Sul-Americana.', emoji: '🥈', xp: 500 },
   { id: 'primeiro-emprego', name: 'Carteira assinada', desc: 'Seja contratado em um emprego.', emoji: '💼', xp: 20 },
   { id: 'primeiro-amigo', name: 'Resenha garantida', desc: 'Faça um amigo com afinidade acima de 70.', emoji: '🤝', xp: 30 },

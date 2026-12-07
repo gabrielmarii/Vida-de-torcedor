@@ -127,7 +127,7 @@ describe('pacote Mundial de Clubes', () => {
     playStage(s, (f) => f.stage === 'Oitavas');
     playStage(s, (f) => f.stage === 'Quartas de final');
     playStage(s, (f) => f.stage === 'Semifinal');
-    const fin = s.league.fixtures.find((f) => f.stage === 'Final')!;
+    const fin = s.league.fixtures.find((f) => f.comp === 'mundial' && f.stage === 'Final')!;
     s.now = fin.kickoff - 3 * DAY;
     const sec = sectorsFor(s, fin).sort((a, b) => a.price - b.price)[0];
     expect(buyTicket(s, fin, sec.id, 1, [], 'uber', { type: 'saldo' }).ok).toBe(true);
