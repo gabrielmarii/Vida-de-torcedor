@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
 import { Brand } from './brand';
 import { Modal } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { PhoneScreen } from './screens/PhoneScreen';
 import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
@@ -107,7 +108,7 @@ function GameShell() {
       <div className="main">
         <TopBar onBell={() => setNotifOpen(true)} />
         <main className="content" key={tab + (sub ?? '')}>
-          <Screen />
+          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Screen /></ErrorBoundary>
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Menu principal">

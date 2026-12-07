@@ -30,7 +30,7 @@ export function PassportScreen() {
   const docs = g.docs;
   const ranking = stadiumRanking(g, sort);
   const visitedNames = new Set(['Brasil', ...st.countries]);
-  const cityList = Object.entries(v.cities).sort((a, b) => b[1].last - a[1].last);
+  const cityList = Object.entries(v.cities).filter(([id]) => cityById(id)).sort((a, b) => b[1].last - a[1].last);
   const unvisited = CITIES.filter((c) => !v.cities[c.id] && c.id !== g.character.homeCityId && c.country === 'Brasil');
   return (
     <div className="stack">
@@ -82,10 +82,10 @@ export function PassportScreen() {
         {ranking.length === 0 ? <Empty>Vá a um jogo no estádio para abrir o ranking.</Empty> : ranking.map((e, i) => (
           <div key={e.stadium} className="vy-city">
             <span className={`vy-rank ${i < 3 ? `p${i + 1}` : ''}`}>{i + 1}</span>
-            <Crest clubId={e.clubId} size={34} />
+            {e.crestId ? <Crest clubId={e.crestId} size={34} /> : <span style={{ fontSize: 26, width: 34, textAlign: 'center' }}>🏟️</span>}
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="bold small ellipsis">{e.stadium}</div>
-              <div className="tiny muted ellipsis">{cityById(e.cityId).name} • {e.visits} jogo(s) • {e.w}V {e.d}E {e.l}D • {e.pct}% • {e.capacity.toLocaleString('pt-BR')} lug.</div>
+              <div className="tiny muted ellipsis">{cityById(e.cityId)?.name ?? 'Local'} • {e.visits} jogo(s) • {e.w}V {e.d}E {e.l}D • {e.pct}% • {e.capacity.toLocaleString('pt-BR')} lug.</div>
               <div className={`vy-stars ${e.rated ? '' : 'auto'}`} title={e.rated ? 'Sua nota' : 'Nota automática (clique para avaliar)'}>
                 {[1, 2, 3, 4, 5].map((n) => <button key={n} className={e.rating5 >= n - 0.25 ? 'on' : ''} onClick={() => run((s) => rateStadium(s, e.stadium, n))}>★</button>)}
                 <span className="tiny muted" style={{ marginLeft: 6 }}>{e.rating5.toFixed(1)}{e.rated ? '' : ' (auto)'}</span>
