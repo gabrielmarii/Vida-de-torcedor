@@ -14,7 +14,9 @@ import { DAY, HOUR, MIN, WEEKDAYS, dateParts, fmtTime, fmtWeekdayDate, hourOf, s
 import type { Chat, ChatMsg, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { isFamily, shortName } from './people';
-import { conversaStep, syncBossChat } from './conversa';
+import { conversaStep, sendText, syncBossChat } from './conversa';
+import { stylize, styleOf } from './chatStyle';
+import { liveReactions, spontHour } from './chatSpont';
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
 import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
@@ -270,7 +272,7 @@ export function runInviteCommitment(s: GameState, c: Commitment) {
 
 // ---------- Respostas e mensagens rápidas ----------
 
-export function chooseReply(s: GameState, chatId: string, msgId: string, action: string): Res {
+export function chooseReply(s: GameState, chatId: string, msgId: string, action: string, realNow = Date.now()): Res {
   const chat = s.phone.chats.find((c) => c.id === chatId);
   const msg = chat?.messages.find((m) => m.id === msgId);
   if (!chat || !msg) return fail('Mensagem não encontrada.');
@@ -287,6 +289,12 @@ export function chooseReply(s: GameState, chatId: string, msgId: string, action:
   if (kind === 'fr') return friendReply(s, action);
   if (kind === 'say') {
     const [text, aff] = [a, Number(b ?? 2)];
+    if (aff >= 1 && text.length >= 6 && sender) {
+      // vira conversa de verdade: a pessoa lê, digita e responde
+      sendText(s, chatId, text, realNow);
+      for (const id of chatMembers(s, chat)) { const p = s.people.find((x) => x.id === id); if (p) { p.affinity = clamp(p.affinity + aff / 2); p.lastContact = s.now; } }
+      return ok('Mensagem enviada.');
+    }
     pushMsg(s, chat, 'me', text);
     for (const id of chatMembers(s, chat)) { const p = s.people.find((x) => x.id === id); if (p) { p.affinity = clamp(p.affinity + aff); p.lastContact = s.now; } }
     if (aff < 0 && sender) pushMsg(s, chat, sender.id, r.pick(['Nossa... ok então.', '🙄', 'Tá bom.']));
@@ -421,17 +429,19 @@ const CHATTER_FRIEND = ['Viu a última do mercado da bola? 👀', 'Hoje o trampo
 const CHATTER_MOM = ['Tá comendo direito? 🍲', 'Liga pra sua mãe de vez em quando, hein ❤️', 'Domingo tem almoço aqui, vem!', 'Seu pai tá xingando o juiz de novo 😂', 'Bom dia! 🌻 Deus abençoe seu dia'];
 const CHATTER_PARTNER = ['Bom dia, amor ☀️', 'Pensando em você 😘', 'Hoje à noite a gente faz algo?', 'Tô com saudade ❤️', 'Viu o que postei? 😍'];
 
+const styled = (s: GameState, p: Person, text: string) => stylize(text, styleOf(s, p), R(s));
+
 function chatter(s: GameState) {
   const r = R(s);
   const partner = s.people.find((p) => p.id === s.relationship.partnerId);
   const roll = r.next();
   if (partner && roll < 0.35) {
-    pushMsg(s, chatForPerson(s, partner.id), partner.id, r.pick(CHATTER_PARTNER), { replies: [{ label: '❤️ Responder com carinho', action: `say:Também tô com saudade ❤️:3` }, { label: '👍', action: 'say:👍:0' }] });
+    pushMsg(s, chatForPerson(s, partner.id), partner.id, styled(s, partner, r.pick(CHATTER_PARTNER)), { replies: [{ label: '❤️ Responder com carinho', action: `say:Também tô com saudade ❤️:3` }, { label: '👍', action: 'say:👍:0' }] });
     return;
   }
   const mom = s.people.find((p) => p.role === 'mae');
   if (mom && roll < 0.55) {
-    pushMsg(s, chatForPerson(s, mom.id), mom.id, r.pick(CHATTER_MOM), { replies: [{ label: '❤️ Te amo, mãe', action: 'say:Te amo, mãe! Tá tudo certo ❤️:3' }, { label: '👍', action: 'say:👍:0' }] });
+    pushMsg(s, chatForPerson(s, mom.id), mom.id, styled(s, mom, r.pick(CHATTER_MOM)), { replies: [{ label: '❤️ Te amo, mãe', action: 'say:Te amo, mãe! Tá tudo certo ❤️:3' }, { label: '👍', action: 'say:👍:0' }] });
     return;
   }
   const friends = s.people.filter((p) => (p.role === 'amigo' || p.role === 'irmao') && p.affinity >= 30);
@@ -439,7 +449,7 @@ function chatter(s: GameState) {
     const p = r.pick(friends);
     const resenha = s.phone.chats.find((c) => c.id === 'resenha');
     const target = resenha && resenhaMembers(s).includes(p.id) && r.chance(0.5) ? resenha : chatForPerson(s, p.id);
-    pushMsg(s, target, p.id, r.pick(CHATTER_FRIEND), { replies: [{ label: '😂 Kkkk', action: 'say:Kkkkkkk 😂:2' }, { label: '👀 Me conta', action: 'say:Sério? Me conta mais!:2' }] });
+    pushMsg(s, target, p.id, styled(s, p, r.pick(CHATTER_FRIEND)), { replies: [{ label: '😂 Kkkk', action: 'say:Kkkkkkk 😂:2' }, { label: '👀 Me conta', action: 'say:Sério? Me conta mais!:2' }] });
   }
 }
 
@@ -524,6 +534,7 @@ function familyLunch(s: GameState) {
 export function phoneStep(s: GameState, t0: number, t1: number) {
   ensurePhone(s);
   conversaStep(s);
+  liveReactions(s, t0, t1);
   for (const inv of s.phone.invites) {
     // convite para um jogo que você já organizou (pacote, ingresso ou roteiro): a galera vê e cancela
     if (inv.status === 'pendente' && inv.kind === 'viagem-jogo' && inv.fixtureId) {
@@ -560,7 +571,8 @@ export function phoneStep(s: GameState, t0: number, t1: number) {
   if (hour === 10) birthdayInvites(s);
   if (hour === 12) tripProposal(s);
   if (hour === 18 && weekday(hourStart) === 4 && r.chance(0.5)) familyLunch(s);
-  if (r.chance(0.07)) chatter(s);
+  spontHour(s, hourStart);
+  if (r.chance(0.04)) chatter(s);
   if (r.chance(0.035)) randomInvite(s, hourStart);
 }
 

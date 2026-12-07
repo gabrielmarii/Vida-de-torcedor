@@ -1123,7 +1123,16 @@ export interface ChatMsg {
   status?: 'enviada' | 'entregue' | 'lida';
   /** Resposta aguardando o texto da IA (a interface mostra "digitando…"). */
   ai?: boolean;
+  /** Áudio, figurinha ou foto simulados (o `text` guarda a transcrição/legenda). */
+  media?: ChatMedia;
+  /** Reação em emoji de alguém a esta mensagem. */
+  reaction?: { by: string; emoji: string };
 }
+
+export type ChatMedia =
+  | { kind: 'audio'; secs: number }
+  | { kind: 'sticker'; emoji: string }
+  | { kind: 'foto'; emoji: string };
 
 /** Resposta que alguém ainda vai mandar no chat livre (engine/conversa.ts). */
 export interface ChatPending {
@@ -1145,6 +1154,11 @@ export interface ChatPending {
   dueGame?: number;
   /** leu e decidiu não responder (brava com você) */
   ignore?: boolean;
+  /** mensagem já pronta que só precisa chegar (sequência, áudio, correção de erro de digitação) */
+  text?: string;
+  media?: ChatMedia;
+  /** vai responder atrasado: "foi mal, só vi agora" */
+  late?: boolean;
 }
 
 /** O que cada pessoa "lembra" das conversas com você. */
@@ -1161,6 +1175,13 @@ export interface TalkState {
   lastSeen?: number;
   /** mensagens trocadas no total */
   count: number;
+  /** assuntos que você contou e a pessoa lembra (puxa de novo depois) */
+  topics?: { k: string; t: number; txt: string; done?: boolean }[];
+  /** última mensagem espontânea dela (relógio do jogo) */
+  lastSpont?: number;
+  /** id da mensagem dela que ficou sem resposta e já foi cobrada */
+  nudged?: string;
+  nudged2?: boolean;
 }
 
 /** Chefe do emprego atual (conversa "chefe" no Resenha). */
@@ -1238,6 +1259,8 @@ export interface PhoneState {
   talk?: Record<string, TalkState>;
   /** chefe do emprego atual */
   boss?: Boss;
+  /** mensagens espontâneas do dia (limite para não virar spam) */
+  spont?: { day: number; n: number };
   chats: Chat[];
   invites: Invite[];
   posts: Post[];

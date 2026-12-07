@@ -22,10 +22,11 @@ import { hashSeed } from './rng';
 import { birthdaysOn } from './social';
 import { DAY, HOUR, MIN, WEEKDAYS, ageAt, dayKey, fmtTime, fmtWeekdayDate, hourOf, startOfDay, weekday } from './time';
 import { askPromotion, askRaise, fire, requestDayOff, shiftOn } from './work';
-import type { Boss, Chat, ChatPending, Fixture, GameState, HangoutKind, Invite, Person, TalkState } from './types';
+import type { Boss, Chat, ChatMedia, ChatPending, Fixture, GameState, HangoutKind, Invite, Person, TalkState } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { addIOwe, closeLines, friendLevel, isFriendly, loanLimit, payDebt, peekBond, tryCollect } from './friends';
 import { awayOn } from './mundialCrew';
+import { FOLLOW_UP, LATE_OPENERS, STICKER, detectTopics, shape, styleOf } from './chatStyle';
 
 export interface Res { ok: boolean; msg: string }
 
@@ -398,6 +399,15 @@ function schedule(s: GameState, chat: Chat, who: Who, msgId: string, realNow: nu
   }
   const quick = toneOf(s, who) === 'parceiro' ? 0.6 : 1;
   e.readAt = realNow + Math.round((700 + r.int(200, 2000) + idx * 900) * quick);
+  // viu e só responde mais tarde ("foi mal, só vi agora"), mais comum com gente menos próxima
+  const p = personOf(s, who);
+  const lateP = who === BOSS ? 0.06 : p ? (toneOf(s, who) === 'parceiro' ? 0.03 : p.affinity < 40 ? 0.14 : 0.07) : 0;
+  if (!urgent && !a.intents.has('convite') && !a.intents.has('dinheiro') && !s.phone.invites.some((i) => i.status === 'pendente' && i.hostId === who) && chat.kind === 'pessoa' && r.chance(lateP)) {
+    e.typingAt = e.due = NEVER;
+    e.dueGame = s.now + r.int(25, 200) * MIN;
+    e.late = true;
+    return e;
+  }
   if ((t.angryUntil ?? 0) > s.now && !a.intents.has('desculpa') && r.chance(0.45)) {
     e.ignore = true; // visualizou e não respondeu
     e.typingAt = e.due = e.readAt + 400;
@@ -409,20 +419,20 @@ function schedule(s: GameState, chat: Chat, who: Who, msgId: string, realNow: nu
 }
 
 /** Você digitou e mandou uma mensagem. As respostas chegam depois (deliverDue). */
-export function sendText(s: GameState, chatId: string, raw: string, realNow: number): Res {
+export function sendText(s: GameState, chatId: string, raw: string, realNow: number, media?: ChatMedia): Res {
   const text = raw.replace(/\s+/g, ' ').trim().slice(0, 500);
   if (!text) return { ok: false, msg: '' };
   const chat = s.phone.chats.find((c) => c.id === chatId);
   if (!chat) return { ok: false, msg: 'Conversa não encontrada.' };
   ensureTalk(s, BOSS);
-  const m = pushMsg(s, chat, 'me', text, { status: 'enviada' });
+  const m = pushMsg(s, chat, 'me', text, { status: 'enviada', ...(media ? { media } : {}) });
   chat.unread = 0;
   const a = analyze(s, text, chatMembers(s, chat));
   const list = responders(s, chat, a);
   const pend = s.phone.pending!;
   list.forEach((who, i) => {
     // já ia responder: lê tudo junto e responde uma vez só (como gente de verdade)
-    const open = pend.find((p) => p.chatId === chatId && p.who === who && !p.ignore && (p.dueGame || p.due > realNow));
+    const open = pend.find((p) => p.chatId === chatId && p.who === who && !p.ignore && p.text === undefined && (p.dueGame || p.due > realNow));
     if (open) {
       open.msgIds.push(m.id);
       open.sentAt = realNow;
@@ -460,7 +470,7 @@ function setStatus(s: GameState, e: ChatPending, status: 'entregue' | 'lida') {
 /** Há algo para atualizar agora? (evita recriar o estado à toa) */
 export function needsChatUpdate(s: GameState, realNow: number) {
   for (const e of s.phone?.pending ?? []) {
-    if (e.dueGame) { if (!e.delivered) return true; continue; }
+    if (e.dueGame) { if (!e.delivered || (!e.read && e.readAt < NEVER && realNow >= e.readAt)) return true; continue; }
     if (!e.delivered && realNow >= e.sentAt + 500) return true;
     if (!e.read && realNow >= e.readAt) return true;
     if (realNow >= e.due) return true;
@@ -474,12 +484,21 @@ export function deliverDue(s: GameState, realNow: number, aiOn = false): Deliver
   const pend = s.phone.pending ?? [];
   for (const e of [...pend]) {
     if (!e.delivered && (e.dueGame || realNow >= e.sentAt + 500)) { e.delivered = true; setStatus(s, e, 'entregue'); }
-    if (e.dueGame) continue;
-    if (!e.read && realNow >= e.readAt) { e.read = true; setStatus(s, e, 'lida'); }
+    if (e.dueGame) {
+      // viu na hora e responde depois: os tiques já ficam azuis
+      if (!e.read && e.readAt < NEVER && realNow >= e.readAt) { e.read = true; setStatus(s, e, 'lida'); }
+      continue;
+    }
+    if (!e.read && e.text === undefined && realNow >= e.readAt) { e.read = true; setStatus(s, e, 'lida'); }
     if (realNow < e.due) continue;
     pend.splice(pend.indexOf(e), 1);
+    if (e.text !== undefined) { // mensagem seguinte da sequência (já pronta)
+      const ch = s.phone.chats.find((x) => x.id === e.chatId);
+      if (ch) pushMsg(s, ch, e.who, e.text, e.media ? { media: e.media } : {});
+      continue;
+    }
     if (e.ignore) { ensureTalk(s, e.who).lastSeen = s.now; continue; }
-    const res = respond(s, e, aiOn);
+    const res = respond(s, e, aiOn, realNow);
     if (res.toast) out.toasts.push(res.toast);
     if (res.ai) out.ai.push(res.ai);
   }
@@ -495,7 +514,7 @@ export function conversaStep(s: GameState) {
       pend.splice(pend.indexOf(e), 1);
       e.read = true;
       setStatus(s, e, 'lida');
-      const res = respond(s, e, false);
+      const res = respond(s, e, false, undefined);
       const chat = s.phone.chats.find((c) => c.id === e.chatId);
       const last = chat?.messages[chat.messages.length - 1];
       if (last && last.from === e.who) notify(s, `💬 ${displayName(s, e.who)} respondeu`, last.text.slice(0, 90), 'social');
@@ -533,7 +552,7 @@ export function presence(s: GameState, chat: Chat, realNow: number): string {
   }
   const who = chat.id === BOSS ? BOSS : chat.personId;
   if (!who) return '';
-  if (typing.length) return 'digitando…';
+  if (typing.length) return (s.phone.pending ?? []).some((e) => e.chatId === chat.id && e.media?.kind === 'audio' && realNow >= e.typingAt && realNow < e.due) ? 'gravando áudio…' : 'digitando…';
   const av = availability(s, who);
   const recent = s.now - (ensureTalk(s, who).lastSeen ?? -Infinity) < 10 * MIN;
   if (av !== 'dormindo' && (recent || hashSeed(who, Math.floor(s.now / (20 * MIN))) % 3 !== 0 || (s.phone.pending ?? []).some((e) => e.chatId === chat.id && e.read && !e.dueGame))) return 'online';
@@ -576,7 +595,66 @@ function traitSpice(c: Ctx, line: string) {
   return line;
 }
 
-function respond(s: GameState, e: ChatPending, aiOn: boolean): { toast?: string; ai?: AIJob } {
+function rememberTopics(s: GameState, who: Who, n: string) {
+  if (who === BOSS) return;
+  const t = ensureTalk(s, who);
+  for (const tp of detectTopics(n)) {
+    const list = (t.topics ??= []).filter((x) => x.k !== tp.k);
+    list.push({ k: tp.k, t: s.now, txt: tp.label });
+    t.topics = list.slice(-4);
+  }
+}
+
+/** Figurinha que combina com o clima da conversa (ou nada). */
+function stickerFor(c: Ctx): string | undefined {
+  const { s, a, who } = c;
+  const st = styleOf(s, c.p);
+  if (who === BOSS || c.facts.length || !R(s).chance(st.sticker)) return undefined;
+  const pk = (k: keyof typeof STICKER) => pick(s, STICKER[k]);
+  if (a.intents.has('risada')) return pk('riso');
+  if (a.intents.has('carinho')) return pk('carinho');
+  if (a.intents.has('parabens')) return pk('festa');
+  if (a.intents.has('provoca') || c.tone === 'rival') return pk('zoa');
+  if (a.intents.has('obrigado') || a.intents.has('sim')) return pk('ok');
+  const lm = lastMatch(s, clubOf(s, who));
+  if (a.intents.has('futebol') && lm && s.now - lm.kickoff < 36 * HOUR) return pk(resultFor(lm, clubOf(s, who)) === 'V' ? 'vitoria' : resultFor(lm, clubOf(s, who)) === 'D' ? 'derrota' : 'susto');
+  return undefined;
+}
+
+/** Só reage com emoji (sem escrever) quando a mensagem pede só isso. */
+function reactionOnly(c: Ctx): string | undefined {
+  const { a, s } = c;
+  if (c.who === BOSS || c.facts.length || c.lines.length !== 1 || a.question) return undefined;
+  const short = a.n.length <= 14;
+  let emoji: string | undefined;
+  if (a.intents.has('risada') && short) emoji = '😂';
+  else if (a.intents.has('obrigado') && short) emoji = '👍';
+  else if (a.intents.has('tchau') && c.tone === 'parceiro') emoji = '❤️';
+  else if (a.intents.has('sim') && short && c.tone !== 'parceiro') emoji = '👍';
+  else if (a.intents.has('carinho') && short && c.tone === 'familia') emoji = '❤️';
+  return emoji && R(s).chance(0.45) ? emoji : undefined;
+}
+
+/** Empurra as mensagens seguintes de uma resposta como "digitando…" em sequência. */
+function queueRest(c: Ctx, rest: ReturnType<typeof shape>, realNow: number, who: Who = c.who, start = realNow) {
+  const s = c.s;
+  let at = start;
+  for (const m of rest) {
+    at += m.gapMs;
+    const typingAt = at;
+    at += m.typeMs;
+    s.phone.pending!.push({ id: uid(s, 'cp'), chatId: c.chat.id, who, msgIds: [], sentAt: realNow, delivered: true, read: true, readAt: realNow, typingAt, due: at, text: m.text, media: m.media });
+  }
+  return at;
+}
+
+const SIDE_COMMENTS: Record<'riso' | 'concorda' | 'neutro', string[]> = {
+  riso: ['kkkkkkk', 'morri', 'kkkk esse aí', '😂😂', 'Kkkkkk'],
+  concorda: ['verdade', 'é isso aí', 'concordo', 'falou tudo', 'exato'],
+  neutro: ['hm', 'opa', 'tô de olho aqui 👀', 'sério?', 'só acompanhando'],
+};
+
+function respond(s: GameState, e: ChatPending, aiOn: boolean, realNow?: number): { toast?: string; ai?: AIJob } {
   const chat = s.phone.chats.find((x) => x.id === e.chatId);
   if (!chat) return {};
   const who = e.who;
@@ -584,19 +662,49 @@ function respond(s: GameState, e: ChatPending, aiOn: boolean): { toast?: string;
   const text = e.msgIds.map((id) => chat.messages.find((m) => m.id === id)?.text ?? '').join(' \n ');
   const a = analyze(s, text, chatMembers(s, chat));
   const c: Ctx = { s, chat, who, p: personOf(s, who), tone: toneOf(s, who), a, text, mood: personMood(s, who), lines: [], facts: [] };
+  rememberTopics(s, who, a.n);
   const handled = who === BOSS ? bossReply(c) : personReply(c);
   if (!handled && !c.lines.length) fallback(c);
   const t = ensureTalk(s, who);
   t.count += 1;
   t.lastSeen = s.now;
-  const offline = c.lines.map((l) => traitSpice(c, l));
+  const r = R(s);
+  if (e.late && c.lines.length) c.lines.unshift(pick(s, LATE_OPENERS));
   let ai: AIJob | undefined;
-  if (aiOn && offline.length) {
+  if (aiOn && c.lines.length) {
+    const offline = c.lines.map((l) => traitSpice(c, l));
     const m = pushMsg(s, chat, who, offline.join(' '), { ai: true });
     ai = { chatId: chat.id, msgId: m.id, who, ctx: aiContext(s, chat, who, offline.join(' '), c.facts) };
-  } else for (const l of offline) pushMsg(s, chat, who, l);
-  // você está com a conversa aberta: a interface zera o contador
-  return { toast: c.toast, ai };
+    return { toast: c.toast, ai };
+  }
+  const react = reactionOnly(c);
+  if (react) {
+    const mine = [...chat.messages].reverse().find((m) => m.from === 'me');
+    if (mine) { mine.reaction = { by: who, emoji: react }; return { toast: c.toast }; }
+  }
+  const lines = c.lines.map((l) => traitSpice(c, l));
+  const st = styleOf(s, c.p, who === BOSS);
+  const out = shape(lines, st, r, { mood: c.mood.score, canAudio: who !== BOSS && !c.mood.angry && c.facts.length === 0, sticker: stickerFor(c) });
+  if (!out.length) return { toast: c.toast };
+  const [first, ...rest] = out;
+  pushMsg(s, chat, who, first.text, first.media ? { media: first.media } : {});
+  if (rest.length) {
+    if (realNow === undefined) for (const m of rest) pushMsg(s, chat, who, m.text, m.media ? { media: m.media } : {});
+    else queueRest(c, rest, realNow);
+  }
+  // no grupo, outra pessoa comenta em cima
+  if (realNow !== undefined && chat.kind === 'grupo' && who !== BOSS && r.chance(0.32)) {
+    const busy = new Set((s.phone.pending ?? []).filter((x) => x.chatId === chat.id).map((x) => x.who));
+    const others = chatMembers(s, chat).filter((id) => id !== who && !busy.has(id) && availability(s, id) === 'online');
+    if (others.length) {
+      const o = r.pick(others);
+      const kind = a.intents.has('risada') || a.intents.has('provoca') ? 'riso' : r.chance(0.5) ? 'concorda' : 'neutro';
+      const ost = styleOf(s, personOf(s, o));
+      const line = shape([pick(s, SIDE_COMMENTS[kind])], ost, r, { mood: 0, canAudio: false, allowTypo: false });
+      queueRest(c, line.map((m, i) => ({ ...m, gapMs: i === 0 ? r.int(1500, 4500) : m.gapMs })), realNow, o);
+    }
+  }
+  return { toast: c.toast };
 }
 
 function personReply(c: Ctx): boolean {
@@ -767,7 +875,7 @@ function personReply(c: Ctx): boolean {
   if (has('comovai')) {
     bond(s, who, 2, 'oi');
     say(c, howAmI(c));
-    if (R(s).chance(0.6)) say(c, pick(s, ['E você?', 'E aí, como você tá?', 'E por aí?']));
+    if (!followUp(c) && R(s).chance(0.6)) say(c, pick(s, ['E você?', 'E aí, como você tá?', 'E por aí?']));
     return true;
   }
   if (has('obrigado')) { bond(s, who, 1, 'obg'); say(c, pick(s, ['Nada! 😉', 'Imagina!', 'Tmj 🤝', 'Disponha!'])); return true; }
@@ -775,6 +883,7 @@ function personReply(c: Ctx): boolean {
   if (has('saudacao')) {
     bond(s, who, 2, 'oi');
     say(c, greet(c));
+    followUp(c);
     return true;
   }
   if (has('risada')) { bond(s, who, 0.5, 'kk'); say(c, pick(s, ['KKKKKKK', 'Kkkkk 😂', 'Morri 💀', 'Hahaha']));  return true; }
@@ -793,6 +902,24 @@ function greet(c: Ctx) {
     rival: ['Fala, sofredor 😂', 'Opa. Veio chorar? 😂'],
     amigo: [`Fala, ${s.character.firstName}!`, 'E aí!! 👋', 'Opa, salve!', `${part}! Beleza?`, ...(c.p ? closeLines(s, c.p) : [])],
   });
+}
+
+/** A pessoa lembra de algo que você contou antes e pergunta (uma vez só). */
+export function followUpLine(s: GameState, who: Who): { line: string; mark: () => void } | null {
+  const tk = s.phone.talk?.[who];
+  const tp = tk?.topics?.find((x) => !x.done && s.now - x.t > 10 * HOUR && s.now - x.t < 6 * DAY);
+  if (!tp) return null;
+  return { line: pick(s, FOLLOW_UP[tp.k] ?? FOLLOW_UP.humor), mark: () => { tp.done = true; } };
+}
+
+function followUp(c: Ctx): boolean {
+  if (c.who === BOSS || c.mood.angry) return false;
+  const f = followUpLine(c.s, c.who);
+  if (!f) return false;
+  f.mark();
+  say(c, f.line);
+  c.facts.push('A pessoa lembrou de um assunto que você contou antes e perguntou como ficou.');
+  return true;
 }
 
 function howAmI(c: Ctx) {
