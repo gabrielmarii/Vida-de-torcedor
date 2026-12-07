@@ -19,6 +19,8 @@ export interface CountryInfo {
   passportOnly?: boolean;
   /** exige visto (hoje só os EUA) */
   visa?: 'EUA';
+  /** como o texto se refere a estar no país ("na França", "em Portugal") */
+  prep?: string;
 }
 
 export const COUNTRIES: Record<string, CountryInfo> = {
@@ -28,12 +30,19 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   Chile: { name: 'Chile', flag: '🇨🇱', currency: 'CLP', currencyName: 'peso chileno', symbol: '$', perBrl: 175, costLevel: 1.15, tip: 'Santiago fica ao pé da Cordilheira: leve casaco à noite.' },
   Paraguai: { name: 'Paraguai', flag: '🇵🇾', currency: 'PYG', currencyName: 'guarani', symbol: '₲', perBrl: 1300, costLevel: 0.75, tip: 'Dá para ir de ônibus pelo Paraná. A Conmebol fica em Luque, ao lado de Assunção.' },
   Colômbia: { name: 'Colômbia', flag: '🇨🇴', currency: 'COP', currencyName: 'peso colombiano', symbol: '$', perBrl: 700, costLevel: 0.8, tip: 'Bogotá fica a 2.640 m: chegue um dia antes e beba água.' },
-  Peru: { name: 'Peru', flag: '🇵🇪', currency: 'PEN', currencyName: 'sol', symbol: 'S/', perBrl: 0.63, costLevel: 0.9, tip: 'Lima é ao nível do mar; o ceviche é obrigatório.' },
+  Peru: { name: 'Peru', flag: '🇵🇪', currency: 'PEN', currencyName: 'sol', symbol: 'S/', perBrl: 0.63, costLevel: 0.9, tip: 'Lima é ao nível do mar; o ceviche é obrigatório. Cusco fica a 3.400 m: vá devagar no primeiro dia antes de subir a Machu Picchu.' },
   Equador: { name: 'Equador', flag: '🇪🇨', currency: 'USD', currencyName: 'dólar americano', symbol: 'US$', perBrl: 0.19, costLevel: 0.95, tip: 'Usa o dólar. Quito fica a 2.850 m de altitude.' },
   Bolívia: { name: 'Bolívia', flag: '🇧🇴', currency: 'BOB', currencyName: 'boliviano', symbol: 'Bs', perBrl: 1.3, costLevel: 0.6, tip: 'La Paz fica a 3.640 m: o soroche (mal da altitude) cansa até quem só assiste.' },
   // sedes dos torneios da FIFA: só com passaporte (e visto, nos EUA)
   Catar: { name: 'Catar', flag: '🇶🇦', currency: 'QAR', currencyName: 'rial catariano', symbol: 'QR', perBrl: 0.67, costLevel: 1.6, tip: 'Só com passaporte (brasileiro não precisa de visto). Fuso de +6h; álcool só em hotéis e áreas liberadas.', passportOnly: true },
   'Estados Unidos': { name: 'Estados Unidos', flag: '🇺🇸', currency: 'USD', currencyName: 'dólar americano', symbol: 'US$', perBrl: 0.185, costLevel: 2.1, tip: 'Exige passaporte e visto americano (B1/B2). Gorjeta de 18% a 20% é praxe em restaurantes.', passportOnly: true, visa: 'EUA' },
+  // Imperdíveis do mundo: Europa e Dubai (passaporte; brasileiro não precisa de visto para turismo curto)
+  Portugal: { name: 'Portugal', flag: '🇵🇹', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.5, tip: 'Só com passaporte (Espaço Schengen, até 90 dias). Seguro-viagem é obrigatório na Europa. O pastel de Belém é lei.', passportOnly: true, prep: 'em Portugal' },
+  França: { name: 'França', flag: '🇫🇷', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 2, tip: 'Passaporte e seguro-viagem (Schengen). Compre o ingresso da Torre Eiffel e do Louvre com antecedência.', passportOnly: true, prep: 'na França' },
+  Inglaterra: { name: 'Inglaterra', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', currency: 'GBP', currencyName: 'libra esterlina', symbol: '£', perBrl: 0.135, costLevel: 2.3, tip: 'Passaporte e a autorização eletrônica (ETA) do Reino Unido, pedida pelo app antes de embarcar. Metrô (Tube) com cartão por aproximação.', passportOnly: true, prep: 'na Inglaterra' },
+  Itália: { name: 'Itália', flag: '🇮🇹', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.8, tip: 'Passaporte e seguro-viagem (Schengen). No Coliseu e no Vaticano, ingresso com hora marcada evita horas de fila.', passportOnly: true, prep: 'na Itália' },
+  Espanha: { name: 'Espanha', flag: '🇪🇸', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.7, tip: 'Passaporte e seguro-viagem (Schengen). Jantar antes das 21h é coisa de turista.', passportOnly: true, prep: 'na Espanha' },
+  'Emirados Árabes': { name: 'Emirados Árabes', flag: '🇦🇪', currency: 'AED', currencyName: 'dirham', symbol: 'AED', perBrl: 0.68, costLevel: 2, tip: 'Passaporte; brasileiro recebe o visto de turista na chegada. Fuso de +7h e calor de 45 °C no verão.', passportOnly: true, prep: 'nos Emirados Árabes' },
 };
 
 export const countryOf = (name: string): CountryInfo => COUNTRIES[name] ?? COUNTRIES.Brasil;

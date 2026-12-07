@@ -34,6 +34,7 @@ import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
+import { dayTripsDaily } from './dayTrip';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
@@ -544,6 +545,7 @@ function daily(s: GameState) {
   docsDaily(s);
   voyageDaily(s);
   tripPlansDaily(s);
+  dayTripsDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);

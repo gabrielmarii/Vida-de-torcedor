@@ -1,6 +1,6 @@
 import { venueOf } from '../../engine/world';
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Landmark, Repeat, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -20,6 +20,7 @@ import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '.
 import { BrandMark, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
+import { DayTrips, Highlights } from './Destinations';
 import { TripPlanner } from './TripPlanner';
 import { Abroad, IntlNotice } from './Abroad';
 import { AccessPicker, GroupScreen, MilesScreen, PassportScreen, TerminalsScreen } from './Voyage';
@@ -37,7 +38,7 @@ import { TripMap, TripMapModal } from '../components/TripMap';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
-type Sub = 'planejar' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
+type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -54,8 +55,15 @@ export function TravelScreen() {
   const [rent, setRent] = useState<RentPrefill | undefined>(nav.params.rentCity ? { cityId: nav.params.rentCity } : undefined);
   const openRent = (p: RentPrefill) => { setRent(p); setSub('aluguel'); window.scrollTo({ top: 0 }); };
   const rentals = (g.rentals ?? []).filter((r) => r.status === 'reservada' || r.status === 'ativa').length;
+  const [dayCity, setDayCity] = useState<string | undefined>(nav.params.dayCity);
+  const openDayTrip = (cityId: string) => { setDayCity(cityId); setSub('batevolta'); window.scrollTo({ top: 0 }); };
+  const [planFor, setPlanFor] = useState<{ cityId: string; nights: number } | undefined>();
+  const openPlan = (cityId: string, nights: number) => { setPlanFor({ cityId, nights }); setSub('roteiro'); window.scrollTo({ top: 0 }); };
+  const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
+    { id: 'batevolta', label: 'Bate e volta', icon: Repeat, badge: dayTrips },
+    { id: 'imperdiveis', label: 'Imperdíveis', icon: Landmark },
     { id: 'roteiro', label: 'Planejar viagem', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
@@ -85,7 +93,9 @@ export function TravelScreen() {
         ))}
       </div>
       {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} />}
-      {sub === 'roteiro' && <TripPlanner onRent={openRent} onTours={openTours} />}
+      {sub === 'batevolta' && <DayTrips key={dayCity ?? 'livre'} initialCity={dayCity} onTours={openTours} onPlan={openPlan} />}
+      {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}
+      {sub === 'roteiro' && <TripPlanner key={planFor ? `${planFor.cityId}-${planFor.nights}` : 'livre'} initialCity={planFor} onRent={openRent} onTours={openTours} />}
       {sub === 'minhas' && <MyTrips onTours={openTours} onRent={openRent} />}
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging key={nav.params.plan ?? 'livre'} prefill={nav.params.stayCity ? { city: nav.params.stayCity, inDate: nav.params.stayIn, outDate: nav.params.stayOut, guests: Number(nav.params.stayGuests) || 1, plan: nav.params.plan } : undefined} />}

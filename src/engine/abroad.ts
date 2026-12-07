@@ -36,7 +36,7 @@ export function docCheck(s: GameState, t: number, country?: string): DocCheck {
   const d = ensureDocs(s);
   const info = country ? countryOf(country) : null;
   if (info?.passportOnly) {
-    if (!passportValidAt(d, t)) return { ok: false, doc: null, msg: `Para entrar ${info.name === 'Estados Unidos' ? 'nos Estados Unidos' : `no ${info.name}`} o RG não vale: só com passaporte. ${d.passportReadyAt ? `O seu fica pronto em ${fmtDate(d.passportReadyAt)}: tarde demais para essa data.` : 'Peça o seu em Viagens › Exterior.'}` };
+    if (!passportValidAt(d, t)) return { ok: false, doc: null, msg: `Para entrar ${info.prep ?? (info.name === 'Estados Unidos' ? 'nos Estados Unidos' : `no ${info.name}`)} o RG não vale: só com passaporte. ${d.passportReadyAt ? `O seu fica pronto em ${fmtDate(d.passportReadyAt)}: tarde demais para essa data.` : 'Peça o seu em Viagens › Exterior.'}` };
     if (info.visa === 'EUA' && !usVisaValidAt(d, t)) return { ok: false, doc: null, msg: `Brasileiro precisa de visto americano (B1/B2). ${d.usVisaReadyAt ? `O seu sai em ${fmtDate(d.usVisaReadyAt)}: tarde demais para essa data.` : 'Agende a entrevista em Viagens › Exterior.'}` };
     return { ok: true, doc: 'Passaporte', msg: info.visa ? 'Passaporte e visto americano válidos.' : 'Passaporte válido.' };
   }

@@ -11,14 +11,14 @@ export interface Airline {
   serves: string[] | 'all';
   priceMult: number;
   /** rotas internacionais: aeroportos do Brasil com voo direto para fora e destinos no exterior */
-  intl?: { gateways: string[]; dest: string[] };
+  intl?: { gateways: string[]; dest: string[]; via?: Record<string, string> };
   /** voos domésticos fora do Brasil (ex.: dentro dos EUA) */
   local?: string[];
 }
 
 export const AIRLINES: Airline[] = [
-  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.08, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN', 'SSA', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'BOG', 'MDE', 'UIO', 'GYE', 'LPB', 'VVI', 'MIA', 'JFK', 'MCO'] } },
-  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB'], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'VVI', 'MIA', 'MCO'] } },
+  { id: 'latam', name: 'LATAM Airlines', code: 'LA', color: '#e3004f', hubs: ['GRU', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'SJP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB', 'IGU', 'BPS'], priceMult: 1.08, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN', 'SSA', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'BOG', 'MDE', 'UIO', 'GYE', 'LPB', 'VVI', 'MIA', 'JFK', 'MCO', 'LIS', 'MAD', 'BCN', 'FCO', 'LHR', 'CUZ'], via: { CUZ: 'LIM' } }, local: ['LIM', 'CUZ'] },
+  { id: 'gol', name: 'GOL Linhas Aéreas', code: 'G3', color: '#ff7020', hubs: ['GRU', 'GIG', 'BSB'], serves: ['GRU', 'CGH', 'GIG', 'SDU', 'CNF', 'PLU', 'BSB', 'POA', 'CWB', 'SSA', 'REC', 'FOR', 'BEL', 'GYN', 'FLN', 'MAO', 'NAT', 'CGB', 'VIX', 'XAP', 'RAO', 'LDB', 'UDI', 'SLZ', 'THE', 'JPA', 'MCZ', 'AJU', 'CGR', 'PMW', 'PVH', 'RBR', 'BVB', 'IGU', 'BPS', 'BYO', 'JJD'], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'POA', 'FLN'], dest: ['AEP', 'EZE', 'MVD', 'SCL', 'ASU', 'LIM', 'VVI', 'MIA', 'MCO'] } },
   { id: 'azul', name: 'Azul Linhas Aéreas', code: 'AD', color: '#1b5fbf', hubs: ['VCP', 'CNF', 'REC'], serves: 'all', priceMult: 1.04, intl: { gateways: ['VCP', 'POA', 'CNF', 'REC'], dest: ['AEP', 'EZE', 'MVD', 'ASU', 'MCO'] } },
   // estrangeiras: só voos internacionais (não fazem rotas dentro do Brasil)
   { id: 'aerolineas', name: 'Aerolíneas Argentinas', code: 'AR', color: '#2b6cb0', hubs: ['AEP', 'EZE'], serves: [], priceMult: 0.97, intl: { gateways: ['GRU', 'GIG', 'POA', 'FLN', 'SSA'], dest: ['AEP', 'EZE'] } },
@@ -27,6 +27,13 @@ export const AIRLINES: Airline[] = [
   // longa distância (torneios da FIFA): Catar e Estados Unidos
   { id: 'qatar', name: 'Qatar Airways', code: 'QR', color: '#5c0632', hubs: ['DOH'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU'], dest: ['DOH'] } },
   { id: 'american', name: 'American Airlines', code: 'AA', color: '#0078d2', hubs: ['MIA', 'JFK'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['MIA', 'JFK'] }, local: ['JFK', 'EWR', 'MIA', 'MCO'] },
+  // Europa e Oriente Médio (imperdíveis do mundo)
+  { id: 'tap', name: 'TAP Air Portugal', code: 'TP', color: '#00a651', hubs: ['LIS'], serves: [], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'CNF', 'REC', 'FOR', 'SSA', 'NAT', 'POA', 'FLN', 'BEL', 'MCZ'], dest: ['LIS', 'CDG', 'FCO', 'MAD', 'BCN', 'LHR'], via: { CDG: 'LIS', FCO: 'LIS', MAD: 'LIS', BCN: 'LIS', LHR: 'LIS' } } },
+  { id: 'airfrance', name: 'Air France', code: 'AF', color: '#002157', hubs: ['CDG'], serves: [], priceMult: 1.1, intl: { gateways: ['GRU', 'GIG', 'FOR'], dest: ['CDG', 'FCO', 'MAD', 'BCN', 'LIS', 'LHR'], via: { FCO: 'CDG', MAD: 'CDG', BCN: 'CDG', LIS: 'CDG', LHR: 'CDG' } } },
+  { id: 'britishairways', name: 'British Airways', code: 'BA', color: '#075aaa', hubs: ['LHR'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU', 'GIG'], dest: ['LHR'] } },
+  { id: 'iberia', name: 'Iberia', code: 'IB', color: '#d7192d', hubs: ['MAD'], serves: [], priceMult: 1.02, intl: { gateways: ['GRU', 'GIG'], dest: ['MAD', 'BCN', 'FCO', 'LIS'], via: { BCN: 'MAD', FCO: 'MAD', LIS: 'MAD' } } },
+  { id: 'ita', name: 'ITA Airways', code: 'AZ', color: '#0a2d6e', hubs: ['FCO'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['FCO'] } },
+  { id: 'emirates', name: 'Emirates', code: 'EK', color: '#c8102e', hubs: ['DXB'], serves: [], priceMult: 1.15, intl: { gateways: ['GRU', 'GIG'], dest: ['DXB'] } },
 ];
 
 export const BUS_CATEGORIES = [

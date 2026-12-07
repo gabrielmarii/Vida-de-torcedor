@@ -148,6 +148,7 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     if (o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.fromCity).country) || o.mode === 'carro' && !ROAD_COUNTRIES.has(cityById(o.toCity).country)) return fail('Não há estrada ligando essas cidades: vá de avião.');
     if (s.car && o.mode === 'carro' && !o.rentalId && s.car.condition < 40) return fail('Carro em estado ruim para cruzar a fronteira: faça a revisão antes.');
   }
+  if (o.mode === 'carro' && (!ROAD_COUNTRIES.has(cityById(o.fromCity).country) || !ROAD_COUNTRIES.has(cityById(o.toCity).country))) return fail('Seu carro não chega até aí: vá de avião (ou de trem/ônibus local).');
   if (o.orgId && (!torcidaActive(s) || s.torcida?.orgId !== o.orgId)) return fail('Esta caravana é exclusiva dos filiados da torcida organizada (com a mensalidade em dia).');
   if (o.mode !== 'carro' && opts.seats.length !== opts.passengers) return fail(`Escolha ${opts.passengers} assento(s).`);
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);
