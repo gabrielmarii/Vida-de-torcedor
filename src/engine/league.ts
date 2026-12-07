@@ -655,6 +655,17 @@ export function closeSeason(s: GameState, attended: number) {
   return { relegated, promoted, champion, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, qualified };
 }
 
+/** Ingressos 'valido' de jogo que não existe mais (virada de temporada) ou que já passou há horas viram 'perdido'. */
+export function expireStaleTickets(s: GameState): number {
+  let n = 0;
+  for (const t of s.tickets) {
+    if (t.status !== 'valido') continue;
+    const f = s.league.fixtures.find((x) => x.id === t.fixtureId);
+    if (!f || (f.played && f.kickoff + 6 * 3600_000 < s.now)) { t.status = 'perdido'; n++; }
+  }
+  return n;
+}
+
 export const nextFixtureOf = (L: LeagueState, clubId: string, now: number) =>
   L.fixtures.filter((f) => !f.played && (f.home === clubId || f.away === clubId) && f.kickoff + 2 * HOUR > now).sort((a, b) => a.kickoff - b.kickoff)[0] ?? null;
 

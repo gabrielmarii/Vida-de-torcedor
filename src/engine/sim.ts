@@ -11,7 +11,7 @@ import { countryOf } from '../data/international';
 import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
 import { charge, earn, energyCut, financeDaily } from './finance';
 import { altitudeOnArrive, docsDaily } from './abroad';
-import { addNews, closeSeason, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
+import { addNews, closeSeason, expireStaleTickets, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
 import { STADIUM_BASE_MIN, urbanCost } from './travel';
@@ -610,6 +610,7 @@ function daily(s: GameState) {
   // lembrete do próximo jogo
   const next = L.fixtures.find((f) => !f.played && (f.home === s.character.clubId || f.away === s.character.clubId) && f.kickoff >= today + DAY && f.kickoff < today + 2 * DAY);
   if (next) notify(s, 'Amanhã tem jogo!', `${clubById(next.home).name} x ${clubById(next.away).name} às ${fmtTime(next.kickoff)} no ${venueOf(next).stadium}.`, 'jogo');
+  expireStaleTickets(s);
   checkMatchConflicts(s);
   rollDailyEvent(s);
   if (s.needs.health <= 4) {
