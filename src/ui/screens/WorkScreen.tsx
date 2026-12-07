@@ -9,6 +9,10 @@ import { INTERVIEW, askPromotion, askRaise, careerInfo, eduOk, finishInterview, 
 import { dropCourse, enroll, study, workOnBusiness } from '../../engine/actions';
 import { lifeView } from '../../engine/life';
 import { IncomeScreen } from './Income';
+import { FlexCard, ModeCard, ReviewCard } from './WorkFlex';
+import { MODE_EMOJI, MODE_NAME } from '../../data/jobs';
+import { isFlex, isRemote, modeOf, monthlyHours } from '../../engine/work';
+import { levelName } from '../../engine/workFlex';
 import { Bar, Card, Empty, Meter, Modal, Stat, Tabs } from '../components/ui';
 
 type Sub = 'emprego' | 'vagas' | 'estudos' | 'negocio' | 'renda';
@@ -55,7 +59,7 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
       <Card title={j.title} icon={<Briefcase size={20} />} aside={j.company}>
         <div className="grid g4">
           <Stat label="Salário" value={brl(j.salary)} tone="gold" sub={`${brl(hourlyRate(j), true)}/h`} />
-          <Stat label="Horário" value={`${j.start}h–${j.end}h`} sub={j.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} />
+          <Stat label={isRemote(j) ? 'Horário' : 'Escala'} value={isRemote(j) ? 'Livre' : `${j.start}h–${j.end}h`} sub={isRemote(j) ? `meta ${monthlyHours(j)}h/mês` : j.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} />
           <Stat label="A receber" value={brl(g.finance.pendingSalary)} sub="pago todo dia 5" />
           <Stat label="Banco de horas" value={fmtHours(j.hourBank ?? 0)} sub={`folga paga a cada ${shiftHours(j)}h`} />
         </div>
@@ -66,10 +70,13 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
             <Bar value={j.absences.length} max={3} tone="inverse" thin />
           </div>
         </div>
-        <p className="tiny dim">Setor: {def.sector} • {shiftHours(j)}h por dia • desde {fmtDate(j.hiredAt)}{def.remote ? ' • permite trabalho remoto' : ''}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. </p>
+        <p className="tiny dim">Setor: {def.sector} • {MODE_EMOJI[modeOf(j)]} {MODE_NAME[modeOf(j)]} • nível {levelName(j)} • {isFlex(j) ? `${monthlyHours(j)}h por mês` : `${shiftHours(j)}h por dia`} • desde {fmtDate(j.hiredAt)}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. </p>
         <p className="tiny dim">Regras: falta sem atestado desconta o dia e o DSR; 2 faltas em 30 dias = advertência, 3 = justa causa. Consulta marcada no horário vira atestado. Feriados, férias e folgas do banco de horas são pagos. 13º em 30/11 e 20/12. Rescisão se demitido sem justa causa hoje: {brl(severance(j, g.now).total)}.</p>
       </Card>
 
+      <FlexCard />
+      <ReviewCard />
+      <ModeCard />
       <Career />
       <Clashes />
 
@@ -188,7 +195,7 @@ function Offers() {
             <div key={o.id} className="list-item">
               <div className="grow">
                 <div className="bold small">{def.title} <span className="muted">• {o.company}</span>{g.job && <span className={`chip tiny ${o.salary > g.job.salary ? 'good' : 'bad'}`} style={{ marginLeft: 6 }}>{o.salary >= g.job.salary ? '+' : ''}{Math.round((o.salary / g.job.salary - 1) * 100)}% vs atual</span>}</div>
-                <div className="tiny muted">{brl(o.salary)}/mês • {def.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} • {def.start}h–{def.end}h • exige {EDU_NAMES[def.education]} • expira {fmtDate(o.expires)}</div>
+                <div className="tiny muted">{brl(o.salary)}/mês • {(def.modes ?? ['presencial']).map((m) => `${MODE_EMOJI[m]} ${MODE_NAME[m]}`).join(' / ')} • {def.days.map((d) => WEEKDAYS_SHORT[d]).join(' ')} • {def.start}h–{def.end}h • exige {EDU_NAMES[def.education]} • expira {fmtDate(o.expires)}</div>
                 {def.days.includes(0) || def.days.includes(6) ? <div className="tiny warn">Trabalha no fim de semana: pode conflitar com jogos.</div> : null}
               </div>
               <button className="btn sm primary" disabled={!okEdu} onClick={() => setInterview(o.id)}>{okEdu ? 'Candidatar' : 'Sem requisito'}</button>

@@ -10,6 +10,7 @@ import { DAY, HOUR, fmtDate, fmtDateTime } from './time';
 import type { GameState, PendingEvent } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { requestDayOff, shiftOn } from './work';
+import { resolveWorkEvent } from './workFlex';
 import { applyVisit, getSick } from './health';
 import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
@@ -187,6 +188,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (carRes !== null) return carRes;
   const mdRes = resolveMatchDayEvent(s, action, ev.data, startActivity);
   if (mdRes !== null) return mdRes;
+  const wkRes = resolveWorkEvent(s, action, startActivity);
+  if (wkRes !== null) return wkRes;
   const frRes = resolveFriendEvent(s, action, ev.data);
   if (frRes !== null) return frRes;
   switch (action) {
