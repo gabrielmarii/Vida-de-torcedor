@@ -1,0 +1,54 @@
+/* Ingresso de lembrança: cartão horizontal (proporção ~ 2,4:1) com a identidade do campeonato. */
+.tk-wrap { display: grid; gap: 6px; }
+.tk { container-type: inline-size; position: relative; width: 100%; filter: drop-shadow(0 6px 14px rgba(0,0,0,.38)); }
+.tk.clickable { cursor: pointer; }
+.tk-card { position: relative; overflow: hidden; width: 100%; min-height: 40cqw; border-radius: 3.2cqw; color: var(--fb-ink); isolation: isolate;
+  background: radial-gradient(90% 130% at 18% 30%, color-mix(in srgb, var(--fb-c2) 80%, #000), transparent 70%), linear-gradient(115deg, #050506, var(--fb-c1) 42%, color-mix(in srgb, var(--fb-c2) 70%, #000));
+  border: 1px solid color-mix(in srgb, var(--fb-ac) 45%, transparent); font-family: var(--font-display);
+  display: grid; grid-template-columns: 25% 1fr 9.5%;
+  -webkit-mask: radial-gradient(circle at calc(100% - 9.5cqw) 0, #0000 2cqw, #000 calc(2cqw + .6px)), radial-gradient(circle at calc(100% - 9.5cqw) 100%, #0000 2cqw, #000 calc(2cqw + .6px));
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.tk-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .9;
+  background: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%),
+    linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%, transparent 60%, color-mix(in srgb, var(--fb-ac) 40%, transparent) 60.3%, transparent 61.2%),
+    radial-gradient(1.5px 1.5px at 30% 20%, var(--fb-ac), transparent 60%), radial-gradient(1px 1px at 45% 78%, #fff, transparent 60%), radial-gradient(1.5px 1.5px at 62% 12%, #fff, transparent 60%), radial-gradient(1px 1px at 80% 65%, var(--fb-ac), transparent 60%), radial-gradient(1px 1px at 22% 85%, #fff, transparent 60%); }
+.tk-estrelas .tk-bg { background-size: auto, auto, 90px 90px, 70px 70px, 110px 110px, 80px 80px, 100px 100px; }
+.tk-louros .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), repeating-linear-gradient(60deg, transparent 0 14px, color-mix(in srgb, var(--fb-ac) 9%, transparent) 14px 15px); }
+.tk-listras .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), repeating-linear-gradient(90deg, transparent 0 18px, color-mix(in srgb, var(--fb-ac) 8%, transparent) 18px 30px); }
+.tk-diagonais .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), repeating-linear-gradient(135deg, transparent 0 12px, color-mix(in srgb, var(--fb-ac) 10%, transparent) 12px 20px); }
+.tk-ondas .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), repeating-radial-gradient(circle at 100% 100%, transparent 0 16px, color-mix(in srgb, var(--fb-ac) 10%, transparent) 16px 18px); }
+.tk-globo .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), repeating-radial-gradient(ellipse at 50% 50%, transparent 0 22px, color-mix(in srgb, var(--fb-ac) 9%, transparent) 22px 23px); }
+.tk-hexagonos .tk-bg { background-image: radial-gradient(40% 70% at 14% 55%, color-mix(in srgb, var(--fb-ac) 38%, transparent), transparent 72%), linear-gradient(118deg, transparent 52%, color-mix(in srgb, var(--fb-ac) 75%, transparent) 52.4%, transparent 53.4%), conic-gradient(from 30deg at 50% 50%, color-mix(in srgb, var(--fb-ac) 9%, transparent) 0 60deg, transparent 60deg 120deg, color-mix(in srgb, var(--fb-ac) 9%, transparent) 120deg 180deg, transparent 180deg 240deg, color-mix(in srgb, var(--fb-ac) 9%, transparent) 240deg 300deg, transparent 300deg); background-size: auto, auto, 26px 45px; }
+
+.tk-trophy { position: relative; display: grid; place-items: center; align-self: stretch; padding: 3cqw 0 3cqw 1.5cqw; filter: drop-shadow(0 .8cqw 1.4cqw rgba(0,0,0,.6)); }
+.tk-trophy .trophy-svg, .tk-trophy svg, .tk-trophy img { position: relative; z-index: 1; height: 82% !important; width: auto !important; max-width: 100%; object-fit: contain; }
+.tk-trophy .fb-beams { inset: -10% -30% -10%; opacity: .75; }
+.tk-main { position: relative; display: grid; align-content: center; justify-items: center; text-align: center; gap: .5cqw; padding: 2.2cqw 1.4cqw 2.2cqw 0; min-width: 0; }
+.tk-comp { display: flex; align-items: center; gap: 1.6cqw; max-width: 100%; }
+.tk-comp .comp-plate { max-height: 6cqw; width: auto; }
+.tk-comp img { max-height: 6cqw; width: auto; }
+.tk-tagline { font-size: max(2.3cqw, 8.5px); font-weight: 700; letter-spacing: .34em; text-transform: uppercase; color: var(--fb-ac); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-hero { display: flex; align-items: center; justify-content: center; gap: 2.2cqw; }
+.tk-hero .crest-img, .tk-hero svg { width: 8.2cqw !important; height: 9.2cqw !important; object-fit: contain; flex: none; filter: drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.5)); }
+.tk-city { display: grid; justify-items: center; line-height: .95; }
+.tk-city b { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 800; letter-spacing: .01em; white-space: nowrap;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--fb-ac) 55%, #fff) 45%, var(--fb-ac)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .3cqw 0 rgba(0,0,0,.5)); }
+.tk-city span { font-size: max(2.2cqw, 8.5px); font-weight: 700; letter-spacing: .18em; color: var(--fb-ac); margin-top: .5cqw; }
+.tk-teams { font-weight: 800; font-size: max(3.7cqw, 13px); letter-spacing: .03em; line-height: 1.05; margin-top: .6cqw; max-width: 100%; }
+.tk-teams.long { font-size: max(3.1cqw, 12px); }
+.tk-teams i { font-style: normal; color: var(--fb-ac); margin: 0 .6cqw; }
+.tk-teams em { font-style: normal; font-size: 2.2cqw; color: var(--fb-ac); }
+.tk-holder-row { display: flex; align-items: center; justify-content: center; gap: 2cqw; margin: .6cqw 0 .2cqw; max-width: 100%; }
+.tk-holder { font-size: max(2.9cqw, 10px); font-weight: 700; letter-spacing: .16em; color: color-mix(in srgb, var(--fb-ink) 92%, var(--fb-ac)); min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-info { display: grid; gap: .1cqw; font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; font-size: max(2.15cqw, 8.5px); line-height: 1.22; letter-spacing: .02em; color: color-mix(in srgb, var(--fb-ink) 88%, transparent); max-width: 100%; }
+.tk-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-stamp { flex: none; transform: rotate(-5deg); font-weight: 800; font-size: max(2.6cqw, 9.5px); letter-spacing: .1em; padding: .4cqw 1.6cqw; border: .4cqw solid currentColor; border-radius: 1cqw; background: rgba(0,0,0,.45); white-space: nowrap; }
+.tk-stamp.V { color: #4be08a; } .tk-stamp.E { color: #f1d46a; } .tk-stamp.D { color: #ff7a7a; }
+.tk-stamp.camp { color: var(--fb-c1); background: var(--fb-ac); border-color: var(--fb-ac); box-shadow: 0 0 2cqw color-mix(in srgb, var(--fb-ac) 70%, transparent); }
+.tk-code { position: relative; display: grid; grid-template-rows: 1fr; border-left: .35cqw dashed color-mix(in srgb, var(--fb-ink) 38%, transparent); padding: 3cqw 2cqw 3cqw 2cqw; color: var(--fb-ink); }
+.tk-barcode { width: 100%; height: 100%; opacity: .92; }
+.tk-code > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); white-space: nowrap; font-size: 1.5cqw; font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; letter-spacing: .08em; background: color-mix(in srgb, var(--fb-c1) 92%, #000); padding: .25cqw 1cqw; border-radius: .5cqw; color: color-mix(in srgb, var(--fb-ink) 80%, transparent); }
+.tk-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* visão pequena (listas): sem a linha do titular */
+.tk-compact .tk-holder { display: none; }
+

@@ -8,6 +8,7 @@ import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
+import { ensureTicketStubs } from '../engine/ticketStub';
 import { ensureCompetitions, ensureContinental, expireStaleTickets } from '../engine/league';
 import { ensureWorld } from '../engine/world';
 import { ensureDocs } from '../engine/abroad';
@@ -198,6 +199,7 @@ export function loadGame(): GameState | null {
     ensureWorld(g);
     ensureDocs(g);
     ensureSocio(g);
+    ensureTicketStubs(g);
     expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
     ensureTorcida(g);
     ensureMemories(g);
@@ -247,6 +249,7 @@ export function importSave(json: string): boolean {
     ensureWorld(g);
     ensureDocs(g);
     ensureSocio(g);
+    ensureTicketStubs(g);
     expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
     ensureTorcida(g);
     ensureMemories(g);

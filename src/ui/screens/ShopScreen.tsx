@@ -1,3 +1,4 @@
+import { TicketStub } from '../components/TicketStub';
 import { useState } from 'react';
 import { ShoppingBag, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -78,8 +79,13 @@ function Collection() {
         {cats.map((c) => <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{CAT_EMOJI[c]} {c === 'lembranca' ? 'lembranças' : c}</button>)}
       </div>
       {list.length === 0 && <Empty>Compre camisas, vá ao estádio (ingressos, fotos e autógrafos) e conquiste títulos para encher a coleção.</Empty>}
-      <div className="list">
-        {list.map((i) => (
+      <div className="list" style={{ gap: 14 }}>
+        {list.map((i) => i.stub ? (
+          <TicketStub key={i.id} stub={i.stub}>
+            <span className="tiny muted grow">Ingresso de lembrança • {fmtDate(i.acquiredAt)}</span>
+            <button className={`btn sm ${i.displayed ? 'active' : ''}`} onClick={() => run((s) => toggleDisplay(s, i.id))}>{i.displayed ? 'Exposto' : 'Expor'}</button>
+          </TicketStub>
+        ) : (
           <div key={i.id} className="list-item">
             <span style={{ fontSize: 24 }}>{CAT_EMOJI[i.category]}</span>
             <div className="grow" style={{ minWidth: 0 }}><div className="small bold ellipsis">{i.name}</div><div className="tiny muted ellipsis">{i.note} • {fmtDate(i.acquiredAt)}</div></div>

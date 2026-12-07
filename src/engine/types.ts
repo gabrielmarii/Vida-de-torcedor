@@ -720,6 +720,8 @@ export interface OwnedItem {
   note: string;
   displayed: boolean;
   value: number;
+  /** Ingresso de lembrança: retrato do ingresso e do jogo (ver engine/ticketStub.ts). */
+  stub?: import('./ticketStub').TicketStub;
 }
 
 export interface Notification {

@@ -26,6 +26,8 @@ import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, UrbanMode } from '../../engine/types';
 import { Card, CompMark, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
+import { TicketStub } from '../components/TicketStub';
+import { stubOf } from '../../engine/ticketStub';
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
 import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decisions';
@@ -550,20 +552,16 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
     <div className="stack">
       <Card title="Meus ingressos" icon={<Ticket size={20} />}>
         {mine.length === 0 && <Empty>Nenhum ingresso válido.</Empty>}
-        {mine.map((t) => {
+        <div className="stack">{mine.map((t) => {
           const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
           if (!f) return null;
           return (
-            <div key={t.id} className="list-item">
-              <span style={{ fontSize: 24 }}>🎟️</span>
-              <div className="grow">
-                <div className="bold small">{clubById(f.home).name} x {clubById(f.away).name}</div>
-                <div className="tiny muted">{fmtDateTime(f.kickoff)} • {venueOf(f).stadium} • {t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}{t.gift ? ' • presente' : ''}</div>
-              </div>
+            <TicketStub key={t.id} stub={stubOf(g, f, t)}>
+              <span className="tiny muted grow">{t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}</span>
               <span className="small gold">{brl(t.price)}</span>
-            </div>
+            </TicketStub>
           );
-        })}
+        })}</div>
       </Card>
       <Card title="Comprar ingresso" aside={g.socio ? "sócio compra antes" : "vendas abrem 20 dias antes"}>
         <div className="list">
