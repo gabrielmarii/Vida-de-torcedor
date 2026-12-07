@@ -71,6 +71,16 @@ export const CITIES: City[] = [
   { id: 'ponta-grossa', name: 'Ponta Grossa', state: 'PR', country: 'Brasil', lat: -25.09, lon: -50.16, airports: [{ code: 'CWB', name: 'Afonso Pena (Curitiba)', transferMin: 120 }], busStation: 'Rodoviária de Ponta Grossa', metro: false },
   { id: 'sao-joao-del-rei', name: 'São João del-Rei', state: 'MG', country: 'Brasil', lat: -21.14, lon: -44.26, airports: [{ code: 'CNF', name: 'Confins (Belo Horizonte)', transferMin: 200 }, { code: 'IZA', name: 'Zona da Mata', transferMin: 150 }], busStation: 'Rodoviária de São João del-Rei', metro: false },
   { id: 'feira-de-santana', name: 'Feira de Santana', state: 'BA', country: 'Brasil', lat: -12.27, lon: -38.97, airports: [{ code: 'SSA', name: 'Dep. Luís Eduardo Magalhães (Salvador)', transferMin: 100 }], busStation: 'Rodoviária de Feira de Santana', metro: false },
+  // Destinos turísticos imperdíveis (aba Viagens › Imperdíveis e Bate e volta)
+  { id: 'foz-do-iguacu', name: 'Foz do Iguaçu', state: 'PR', country: 'Brasil', lat: -25.52, lon: -54.58, airports: [{ code: 'IGU', name: 'Cataratas', transferMin: 25 }], busStation: 'Rodoviária Internacional de Foz do Iguaçu', metro: false },
+  { id: 'gramado', name: 'Gramado', state: 'RS', country: 'Brasil', lat: -29.38, lon: -50.88, airports: [{ code: 'CXJ', name: 'Hugo Cantergiani (Caxias do Sul)', transferMin: 70 }, { code: 'POA', name: 'Salgado Filho (Porto Alegre)', transferMin: 130 }], busStation: 'Rodoviária de Gramado', metro: false },
+  { id: 'ouro-preto', name: 'Ouro Preto', state: 'MG', country: 'Brasil', lat: -20.39, lon: -43.5, airports: [{ code: 'CNF', name: 'Confins (Belo Horizonte)', transferMin: 150 }], busStation: 'Rodoviária de Ouro Preto', metro: false },
+  { id: 'paraty', name: 'Paraty', state: 'RJ', country: 'Brasil', lat: -23.22, lon: -44.71, airports: [{ code: 'SDU', name: 'Santos Dumont (Rio de Janeiro)', transferMin: 240 }, { code: 'GIG', name: 'Galeão (Rio de Janeiro)', transferMin: 260 }], busStation: 'Rodoviária de Paraty', metro: false },
+  { id: 'bonito', name: 'Bonito', state: 'MS', country: 'Brasil', lat: -21.13, lon: -56.48, airports: [{ code: 'BYO', name: 'Bonito', transferMin: 15 }, { code: 'CGR', name: 'Campo Grande', transferMin: 270 }], busStation: 'Rodoviária de Bonito', metro: false },
+  { id: 'barreirinhas', name: 'Barreirinhas (Lençóis Maranhenses)', state: 'MA', country: 'Brasil', lat: -2.75, lon: -42.83, airports: [{ code: 'SLZ', name: 'Marechal Cunha Machado (São Luís)', transferMin: 270 }], busStation: 'Rodoviária de Barreirinhas', metro: false },
+  { id: 'jericoacoara', name: 'Jericoacoara', state: 'CE', country: 'Brasil', lat: -2.79, lon: -40.51, airports: [{ code: 'JJD', name: 'Comandante Ariston Pessoa (Cruz)', transferMin: 45 }, { code: 'FOR', name: 'Pinto Martins (Fortaleza)', transferMin: 330 }], busStation: 'Terminal de Jijoca (jardineira até a vila)', metro: false },
+  { id: 'porto-seguro', name: 'Porto Seguro', state: 'BA', country: 'Brasil', lat: -16.45, lon: -39.06, airports: [{ code: 'BPS', name: 'Porto Seguro', transferMin: 15 }], busStation: 'Rodoviária de Porto Seguro', metro: false },
+  { id: 'campos-do-jordao', name: 'Campos do Jordão', state: 'SP', country: 'Brasil', lat: -22.74, lon: -45.59, airports: [{ code: 'GRU', name: 'Guarulhos (São Paulo)', transferMin: 170 }, { code: 'CGH', name: 'Congonhas (São Paulo)', transferMin: 185 }], busStation: 'Rodoviária de Campos do Jordão', metro: false },
   // América do Sul: cidades dos clubes da Libertadores e da Sul-Americana.
   // `state` guarda a sigla do país (não há UF fora do Brasil).
   { id: 'buenos-aires', name: 'Buenos Aires', state: 'ARG', country: 'Argentina', lat: -34.6, lon: -58.38, airports: [{ code: 'AEP', name: 'Aeroparque Jorge Newbery', transferMin: 25 }, { code: 'EZE', name: 'Ezeiza (Ministro Pistarini)', transferMin: 55 }], busStation: 'Terminal de Ómnibus de Retiro', metro: true },
@@ -89,13 +99,22 @@ export const CITIES: City[] = [
   { id: 'nova-york', name: 'Nova York', state: 'EUA', country: 'Estados Unidos', lat: 40.71, lon: -74.0, airports: [{ code: 'JFK', name: 'John F. Kennedy', transferMin: 60 }, { code: 'EWR', name: 'Newark Liberty', transferMin: 45 }], busStation: 'Port Authority Bus Terminal', metro: true },
   { id: 'miami', name: 'Miami', state: 'EUA', country: 'Estados Unidos', lat: 25.76, lon: -80.19, airports: [{ code: 'MIA', name: 'Miami International', transferMin: 25 }], busStation: 'Miami Intermodal Center', metro: true },
   { id: 'orlando', name: 'Orlando', state: 'EUA', country: 'Estados Unidos', lat: 28.54, lon: -81.38, airports: [{ code: 'MCO', name: 'Orlando International', transferMin: 25 }], busStation: 'Lynx Central Station', metro: false },
+  // Imperdíveis do mundo (só de avião; Europa e Dubai exigem passaporte)
+  { id: 'lisboa', name: 'Lisboa', state: 'POR', country: 'Portugal', lat: 38.72, lon: -9.14, airports: [{ code: 'LIS', name: 'Humberto Delgado', transferMin: 25 }], busStation: 'Terminal Rodoviário de Sete Rios', metro: true },
+  { id: 'paris', name: 'Paris', state: 'FRA', country: 'França', lat: 48.86, lon: 2.35, airports: [{ code: 'CDG', name: 'Charles de Gaulle', transferMin: 50 }], busStation: 'Gare routière de Bercy-Seine', metro: true },
+  { id: 'londres', name: 'Londres', state: 'ING', country: 'Inglaterra', lat: 51.51, lon: -0.13, airports: [{ code: 'LHR', name: 'Heathrow', transferMin: 50 }], busStation: 'Victoria Coach Station', metro: true },
+  { id: 'roma', name: 'Roma', state: 'ITA', country: 'Itália', lat: 41.9, lon: 12.5, airports: [{ code: 'FCO', name: 'Fiumicino (Leonardo da Vinci)', transferMin: 45 }], busStation: 'Autostazione Tibus (Tiburtina)', metro: true },
+  { id: 'madri', name: 'Madri', state: 'ESP', country: 'Espanha', lat: 40.42, lon: -3.7, airports: [{ code: 'MAD', name: 'Barajas', transferMin: 35 }], busStation: 'Estación Sur de Autobuses', metro: true },
+  { id: 'barcelona-esp', name: 'Barcelona', state: 'ESP', country: 'Espanha', lat: 41.39, lon: 2.17, airports: [{ code: 'BCN', name: 'El Prat', transferMin: 35 }], busStation: 'Estació del Nord', metro: true },
+  { id: 'cusco', name: 'Cusco (Machu Picchu)', state: 'PER', country: 'Peru', lat: -13.53, lon: -71.97, airports: [{ code: 'CUZ', name: 'Alejandro Velasco Astete', transferMin: 20 }], busStation: 'Terminal Terrestre de Cusco', metro: false, altitude: 3400 },
+  { id: 'dubai', name: 'Dubai', state: 'EAU', country: 'Emirados Árabes', lat: 25.2, lon: 55.27, airports: [{ code: 'DXB', name: 'Dubai International', transferMin: 25 }], busStation: 'Estação Al Ghubaiba', metro: true },
 ];
 
 /** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
 export const WORLD_HOMES: City[] = ([
-  ['madri', 'Madri', 'Espanha', 40.42, -3.7], ['barcelona-esp', 'Barcelona', 'Espanha', 41.39, 2.17], ['munique', 'Munique', 'Alemanha', 48.14, 11.58],
-  ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47], ['paris', 'Paris', 'França', 48.86, 2.35], ['manchester', 'Manchester', 'Inglaterra', 53.48, -2.24],
-  ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98], ['londres', 'Londres', 'Inglaterra', 51.51, -0.13], ['milao', 'Milão', 'Itália', 45.46, 9.19],
+  ['munique', 'Munique', 'Alemanha', 48.14, 11.58],
+  ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47], ['manchester', 'Manchester', 'Inglaterra', 53.48, -2.24],
+  ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98], ['milao', 'Milão', 'Itália', 45.46, 9.19],
   ['turim', 'Turim', 'Itália', 45.07, 7.69], ['toluca', 'Toluca', 'México', 19.29, -99.66], ['cidade-do-mexico', 'Cidade do México', 'México', 19.43, -99.13],
   ['monterrey', 'Monterrey', 'México', 25.69, -100.32], ['seattle', 'Seattle', 'Estados Unidos', 47.61, -122.33], ['cairo', 'Cairo', 'Egito', 30.04, 31.24],
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],

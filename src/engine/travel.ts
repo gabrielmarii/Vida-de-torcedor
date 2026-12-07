@@ -65,13 +65,16 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
     for (let i = 0; i < count; i++) {
       const o = rng.pick(origins);
       const d = rng.pick(dests.filter((x) => x.code !== o.code).length ? dests.filter((x) => x.code !== o.code) : dests);
-      const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU', 'CXJ', 'JJG'].includes(c);
+      const smallAirport = (c: string) => ['SJP', 'XAP', 'IZA', 'RAO', 'LDB', 'UDI', 'PLU', 'CXJ', 'JJG', 'BYO', 'JJD', 'CUZ'].includes(c);
       const brSide = intl ? (from.country === 'Brasil' ? o.code : to.country === 'Brasil' ? d.code : null) : null;
-      const direct = intl ? !brSide || !!al.intl?.gateways.includes(brSide) : false;
-      const needsConnection = intl ? !direct || rng.chance(0.15) : dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
-      const hub = intl && brSide
+      // destinos que a companhia só atende passando pelo hub dela no exterior (ex.: TAP via Lisboa)
+      const foreignSide = intl && brSide ? (brSide === o.code ? d.code : o.code) : null;
+      const via = foreignSide ? al.intl?.via?.[foreignSide] : undefined;
+      const direct = intl ? (!brSide || !!al.intl?.gateways.includes(brSide)) && !via : false;
+      const needsConnection = via ? true : intl ? !direct || rng.chance(0.15) : dist > 1700 || smallAirport(o.code) || smallAirport(d.code) || rng.chance(0.2);
+      const hub = via ?? (intl && brSide
         ? (al.intl!.gateways.find((h) => h !== o.code && h !== d.code) ?? al.hubs.find((h) => h !== o.code && h !== d.code) ?? null)
-        : al.hubs.find((h) => h !== o.code && h !== d.code) ?? null;
+        : al.hubs.find((h) => h !== o.code && h !== d.code) ?? null);
       if (intl && !direct && !hub) continue;
       const depMin = r5(rng.int(5 * 60 + 30, 22 * 60));
       const depart = day + depMin * MIN;
@@ -131,6 +134,8 @@ export function busCompaniesFor(fromCityId: string, toCityId: string) {
   if (crossesBorder(fromCityId, toCityId)) return BUS_COMPANIES.filter((c) => c.intl && c.states.includes(a) && c.states.includes(b));
   const list = BUS_COMPANIES.filter((c) => !c.intl && c.states.includes(a) && c.states.includes(b) && (!c.cities || (c.cities.includes(fromCityId) && c.cities.includes(toCityId))));
   if (list.length) return list;
+  // fora do Brasil não há linha das viações brasileiras
+  if (cityById(fromCityId).country !== 'Brasil' || cityById(toCityId).country !== 'Brasil') return [];
   return roadKm(fromCityId, toCityId) <= 3200 ? [BUS_COMPANIES.find((c) => c.id === 'gontijo')!] : [];
 }
 

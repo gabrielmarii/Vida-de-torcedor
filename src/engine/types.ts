@@ -738,6 +738,8 @@ export interface GameState {
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */
   tripPlans?: import('./tripPlanner').TripPlan[];
+  /** bate e volta (ida e volta no mesmo dia) */
+  dayTrips?: import('./dayTrip').DayTrip[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
   /** galera chamada para o pacote do Mundial (engine/mundialCrew.ts) */

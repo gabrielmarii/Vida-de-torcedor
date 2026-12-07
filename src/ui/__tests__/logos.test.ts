@@ -7,7 +7,7 @@ import { brandLogo, clubLogo, compLogo, logoCount } from '../logos';
 
 /** Ficaram de fora de propósito (sem arquivo confiável): usam o visual estilizado. */
 const NO_CLUB_LOGO = ['fluminense-de-feira'];
-const NO_BRAND_LOGO = ['sky', 'transpen', 'crucero', 'pluma', 'ega'];
+const NO_BRAND_LOGO = ['sky', 'transpen', 'crucero', 'pluma', 'ega', 'tap', 'airfrance', 'britishairways', 'iberia', 'ita', 'emirates'];
 
 describe('logos reais', () => {
   it('todo clube tem escudo real, exceto os da lista de exceções', () => {

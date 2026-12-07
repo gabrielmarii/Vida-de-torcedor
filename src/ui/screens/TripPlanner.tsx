@@ -10,6 +10,7 @@ import type { PayMethod } from '../../engine/finance';
 import {
   FOOD_STYLES, LOCAL_MODES, STAY_CHOICES, bookPlan, ensureTrips, estimatePlan, fixturesDuring, hasKitchen, listPackages, localAvailable, newDraft,
   removePlan, resizeLocal, savePlan, ticketUnit, travelersOf, tripEnd, type LocalMode, type PlanEstimate, type TripDraft, type TripPackage, type TripPlan,
+  topSpots,
 } from '../../engine/tripPlanner';
 import { MundialCard } from './MundialPackage';
 import { Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat } from '../components/ui';
@@ -23,11 +24,12 @@ const PLAN_STATUS: Record<TripPlan['status'], { label: string; tone: string }> =
   concluido: { label: 'Concluído', tone: '' }, cancelado: { label: 'Arquivado', tone: 'bad' },
 };
 
-export function TripPlanner({ onRent, onTours }: { onRent: (p: RentPrefill) => void; onTours: (cityId: string) => void }) {
+export function TripPlanner({ onRent, onTours, initialCity }: { onRent: (p: RentPrefill) => void; onTours: (cityId: string) => void; initialCity?: { cityId: string; nights: number } }) {
   const g = useGame((s) => s.game)!;
   const plans = g.tripPlans ?? [];
-  const [view, setView] = useState<View>('pacotes');
-  const [draft, setDraft] = useState<TripDraft | null>(null);
+  // aberto a partir dos Imperdíveis / Bate e volta: já monta o roteiro para a cidade
+  const [view, setView] = useState<View>(initialCity ? 'montar' : 'pacotes');
+  const [draft, setDraft] = useState<TripDraft | null>(() => (initialCity ? newDraft(g, initialCity.cityId, startOfDay(g.now) + 30 * DAY, initialCity.nights, { spots: topSpots(initialCity.cityId, 2).map((x) => x.id) }) : null));
   const [planId, setPlanId] = useState<string | undefined>();
   const open = (d: TripDraft, id?: string) => { setDraft(structuredClone(d)); setPlanId(id); setView('montar'); window.scrollTo({ top: 0 }); };
   const active = plans.filter((p) => p.status !== 'concluido' && p.status !== 'cancelado').length;

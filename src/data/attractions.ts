@@ -373,7 +373,12 @@ export const SPOTS: Spot[] = [
     { id: 'outlets', name: 'Outlets de Orlando', kind: 'mercado', emoji: '🛍️', open: 10, close: 21, price: 0, minutes: 180, travelMin: 20, star: 2, desc: 'A parada obrigatória do brasileiro para encher a mala.', fact: 'No outlet, brasileiro sai com mala nova só para levar as compras.' },
     { id: 'lake-eola', name: 'Lake Eola Park', kind: 'parque', emoji: '🦢', open: 6, close: 24, price: 0, minutes: 60, travelMin: 10, star: 1, desc: 'Lago no centro de Orlando com cisnes e a fonte iluminada.', fact: 'Os pedalinhos de cisne do Lake Eola são a atração do fim de tarde.' },
   ]),
+  // cidades turísticas dos Imperdíveis (Brasil e mundo)
+  ...DEST_SPOTS,
 ];
+
+// (import no fim de propósito: o módulo de destinos usa só o tipo Spot daqui)
+import { DEST_SPOTS } from './attractionsDest';
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);
 export const spotsIn = (cityId: string) => SPOTS.filter((x) => x.cityId === cityId);
