@@ -544,14 +544,15 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
   const [buying, setBuying] = useState<string | null>(initialFixture ?? null);
   const [barFor, setBarFor] = useState<string | null>(null);
   const upcomingF = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now).slice(0, 8);
-  const mine = g.tickets.filter((t) => t.status === 'valido');
+  const mine = g.tickets.filter((t) => t.status === 'valido' && g.league.fixtures.some((x) => x.id === t.fixtureId));
   const past = g.tickets.filter((t) => t.status !== 'valido').slice(-15).reverse();
   return (
     <div className="stack">
       <Card title="Meus ingressos" icon={<Ticket size={20} />}>
         {mine.length === 0 && <Empty>Nenhum ingresso válido.</Empty>}
         {mine.map((t) => {
-          const f = g.league.fixtures.find((x) => x.id === t.fixtureId)!;
+          const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
+          if (!f) return null;
           return (
             <div key={t.id} className="list-item">
               <span style={{ fontSize: 24 }}>🎟️</span>
