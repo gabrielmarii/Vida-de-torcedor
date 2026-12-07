@@ -275,6 +275,7 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
       if (t) {
         const refund = Math.round(t.price * 0.5);
         t.status = 'perdido';
+        t.lostReason = 'Revendido para você trabalhar.';
         if (refund > 0) earn(s, refund, 'futebol', 'Revenda de ingresso (50%)');
         return `Você vai trabalhar e revendeu o ingresso por ${brl(refund)}.`;
       }

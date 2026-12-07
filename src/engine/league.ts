@@ -661,7 +661,7 @@ export function expireStaleTickets(s: GameState): number {
   for (const t of s.tickets) {
     if (t.status !== 'valido') continue;
     const f = s.league.fixtures.find((x) => x.id === t.fixtureId);
-    if (!f || (f.played && f.kickoff + 6 * 3600_000 < s.now)) { t.status = 'perdido'; n++; }
+    if (!f || (f.played && f.kickoff + 6 * 3600_000 < s.now)) { t.status = 'perdido'; t.lostReason ??= f ? 'O jogo passou e o ingresso não foi usado.' : 'O jogo saiu do calendário (nova temporada).'; n++; }
   }
   return n;
 }

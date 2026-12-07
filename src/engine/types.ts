@@ -537,6 +537,8 @@ export interface Ticket {
   boughtAt: number;
   urbanMode: UrbanMode;
   status: 'valido' | 'usado' | 'perdido';
+  /** por que o ingresso virou 'perdido' (aparece em Ingressos históricos) */
+  lostReason?: string;
   gift?: boolean;
   /** setor do mapa do estádio (ex.: "O104") e lugares escolhidos (ex.: "O104-C5") */
   block?: string;

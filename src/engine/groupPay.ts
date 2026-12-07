@@ -354,7 +354,7 @@ export function cancelHold(s: GameState, h: GroupHold, silent = false): Res {
 function markRefsCancelled(s: GameState, h: GroupHold) {
   if (h.kind === 'passagem') for (const id of h.refIds) { const b = s.bookings.find((x) => x.id === id); if (b && b.status === 'confirmada') b.status = 'cancelada'; }
   else if (h.kind === 'hospedagem') { const st = s.stays.find((x) => x.id === h.refIds[0]); if (st && st.status === 'reservada') st.status = 'cancelada'; }
-  else { const t = s.tickets.find((x) => x.id === h.refIds[0]); if (t && t.status === 'valido') t.status = 'perdido'; }
+  else { const t = s.tickets.find((x) => x.id === h.refIds[0]); if (t && t.status === 'valido') { t.status = 'perdido'; t.lostReason = 'Prazo do pagamento em grupo acabou.'; } }
 }
 
 /** Cobra pelo Resenha quem ainda não pagou (uma vez por pessoa). */

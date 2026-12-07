@@ -1,8 +1,11 @@
-// Estante de títulos: junta os títulos históricos reais do clube com os conquistados no jogo.
+// Estante de títulos: títulos conquistados no jogo.
 
 import { ESTADUAIS } from '../data/competitions';
-import { HIST_TITLES, TITLE_INFO, type TitleKey } from '../data/titles';
+import { TITLE_INFO, type TitleKey } from '../data/titles';
 import type { GameState } from './types';
+
+/** A estante só conta títulos conquistados no jogo (2027 em diante); o histórico real foi zerado. */
+export const FIRST_YEAR = 2027;
 
 export interface TitleGroup {
   key: TitleKey;
@@ -35,7 +38,6 @@ export function estadualLabel(clubId: string): string {
 
 /** Todos os troféus do clube, do mais nobre para o menos. */
 export function clubTitles(g: GameState, clubId: string): TitleGroup[] {
-  const hist = HIST_TITLES[clubId] ?? {};
   const map = new Map<TitleKey, TitleGroup>();
   const grab = (key: TitleKey) => {
     let t = map.get(key);
@@ -45,16 +47,9 @@ export function clubTitles(g: GameState, clubId: string): TitleGroup[] {
     }
     return t;
   };
-  for (const [k, h] of Object.entries(hist)) {
-    const key = k as TitleKey;
-    if (!h || h.years.length === 0) continue;
-    const t = grab(key);
-    t.years.push(...h.years);
-    t.total += h.total ?? h.years.length;
-  }
   for (const s of g.league.titles[clubId] ?? []) {
     const p = parseGameTitle(s);
-    if (!p) continue;
+    if (!p || p.year < FIRST_YEAR) continue;
     const t = grab(p.key);
     t.years.push(p.year);
     t.game.push(p.year);

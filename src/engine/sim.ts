@@ -355,6 +355,7 @@ function onKickoff(s: GameState, f: Fixture) {
       if (s.activity && s.activity.until > f.kickoff && s.activity.kind !== 'estadio') lateMin = Math.max(lateMin, Math.round((s.activity.until - f.kickoff) / MIN));
       if (lateMin > 100) {
         ticket.status = 'perdido';
+        ticket.lostReason = `Chegou ${lateMin} min depois do início do jogo.`;
         entry.how = st.status === 'trabalho' ? 'radio' : 'perdeu';
         notify(s, 'Não deu tempo! 😭', `Você chegaria ao estádio ${lateMin} min depois do início. Ingresso perdido.`, 'perigo');
       } else {
@@ -370,6 +371,7 @@ function onKickoff(s: GameState, f: Fixture) {
       }
     } else {
       ticket.status = 'perdido';
+      ticket.lostReason = s.location.transit ? `Em trânsito quando a bola rolou (o jogo era em ${cityById(stadiumCity).name}).` : `Você não estava em ${cityById(stadiumCity).name} quando a bola rolou.`;
       notify(s, 'Ingresso perdido 🎟️', `O jogo começou e você não está em ${cityById(stadiumCity).name}${s.location.transit ? ' (ainda em trânsito)' : ''}.`, 'perigo');
     }
   }

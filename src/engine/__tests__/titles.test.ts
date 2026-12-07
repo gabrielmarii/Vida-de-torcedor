@@ -11,26 +11,28 @@ const input: NewGameInput = {
 };
 
 describe('estante de títulos', () => {
-  it('Corinthians traz Mundial, Libertadores e Brasileirão reais', () => {
+  it('estante começa zerada, sem títulos históricos', () => {
     const g = createGame(input);
+    expect(clubTitles(g, 'corinthians')).toEqual([]);
+    expect(totalTitles(clubTitles(g, 'palmeiras'))).toBe(0);
+  });
+
+  it('save antigo: títulos anteriores a 2027 não contam', () => {
+    const g = createGame(input);
+    g.league.titles.corinthians = ['Libertadores 2026', 'Paulistão 2025', 'Copa 2027'];
     const t = clubTitles(g, 'corinthians');
-    const by = Object.fromEntries(t.map((x) => [x.key, x]));
-    expect(by.mundial.total).toBe(2);
-    expect(by.libertadores.years).toEqual([2012]);
-    expect(by.brasileirao.total).toBe(7);
-    expect(by.estadual.label).toBe('Paulistão');
-    expect(by.copa.latest).toBe(2025);
-    expect(t[0].key).toBe('mundial');
+    expect(totalTitles(t)).toBe(1);
+    expect(t[0].key).toBe('copa');
   });
 
   it('títulos do jogo entram sozinhos na estante', () => {
     const g = createGame(input);
-    const before = totalTitles(clubTitles(g, 'corinthians'));
+    const before = 0;
     g.league.titles.corinthians = ['Paulistão 2027', 'Libertadores 2027', 'Mundial de Clubes 2027', 'Série B 2028'];
     const t = clubTitles(g, 'corinthians');
     expect(totalTitles(t)).toBe(before + 4);
     const lib = t.find((x) => x.key === 'libertadores')!;
-    expect(lib.total).toBe(2);
+    expect(lib.total).toBe(1);
     expect(lib.game).toEqual([2027]);
     expect(lib.latest).toBe(2027);
     expect(t.find((x) => x.key === 'serieb')?.total).toBe(1);
