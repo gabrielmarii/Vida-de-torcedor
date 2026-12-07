@@ -9,6 +9,7 @@ import { ensureLife } from './life';
 import { ensureWorld } from './world';
 import { ensureDocs } from './abroad';
 import { ensureVoyage } from './voyage';
+import { ensureDream } from './dream';
 import { jobDef } from '../data/jobs';
 import { addNews, newLeague, progressCompetitions } from './league';
 import { hashSeed } from './rng';
@@ -143,6 +144,7 @@ export function createGame(input: NewGameInput): GameState {
   ensurePhone(s);
   ensureDocs(s);
   ensureVoyage(s);
+  ensureDream(s);
   if (input.jobId) {
     const def = jobDef(input.jobId);
     hire(s, def, COMPANIES[seed % COMPANIES.length], def.salary);

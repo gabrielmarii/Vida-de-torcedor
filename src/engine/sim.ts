@@ -30,6 +30,7 @@ import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason 
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { processHolds } from './groupPay';
+import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
@@ -433,6 +434,7 @@ function onFullTime(s: GameState, f: Fixture) {
     socioCheckin(s, f, classic);
     torcidaOnGame(s, f, result, classic, away);
     voyageOnStadium(s, f, result);
+    dreamSync(s);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
     if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'jogo-fifa');
@@ -560,6 +562,7 @@ function daily(s: GameState) {
   torcidaDaily(s);
   docsDaily(s);
   voyageDaily(s);
+  dreamSync(s);
   tripPlansDaily(s);
   dayTripsDaily(s);
   mundialPassDaily(s);

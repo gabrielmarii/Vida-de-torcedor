@@ -802,3 +802,20 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .sticker-tray { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; background: var(--bg2); border-top: 1px solid var(--line); }
 .sticker-tray button { font-size: 28px; background: var(--card2); border: 0; border-radius: 12px; width: 46px; height: 46px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .audio-wave.on i { animation: none; } }
+
+/* ---------- Meu telefone: busca, avisos, dock e bateria ---------- */
+.phone-bat { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; }
+.phone-bat.low { color: var(--bad); }
+.phone-next { margin-top: 4px; opacity: .9; }
+.phone-search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); color: var(--muted, #bbb); }
+.phone-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font-size: 14px; }
+.phone-alerts { display: flex; flex-direction: column; gap: 6px; }
+.phone-alert { display: flex; align-items: center; gap: 8px; text-align: left; width: 100%; padding: 8px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.28); color: var(--text); border-left-width: 4px; }
+.phone-alert.bad { border-left-color: var(--bad); }
+.phone-alert.warn { border-left-color: var(--warn, #f0a63a); }
+.phone-alert.good { border-left-color: var(--good); }
+.phone-alert.info { border-left-color: rgba(255,255,255,.35); }
+.phone-dock { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 8px 8px; border-radius: 26px; background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(8px); }
+.pix-quick { flex: 0 0 auto; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--text); }
+.pix-quick.on { border-color: var(--accent); background: rgba(255,255,255,.06); }
+.pix-quick span.ellipsis { max-width: 54px; }

@@ -3,6 +3,7 @@
 // deslocamento são SIMULADOS (valores aproximados, só para o jogo).
 
 import { MORE_SPOTS } from './attractionsMore';
+import { STADIUM_SPOTS } from './attractionsStadiums';
 
 export type SpotKind = 'mirante' | 'museu' | 'parque' | 'praia' | 'centro' | 'mercado' | 'futebol' | 'religioso' | 'cultura' | 'passeio' | 'comida' | 'bar' | 'natureza' | 'aventura' | 'show' | 'esporte';
 
@@ -40,6 +41,7 @@ const C = (cityId: string, list: Raw[]): Spot[] => list.map((x) => ({ ...x, id: 
 
 export const SPOTS: Spot[] = [
   ...MORE_SPOTS,
+  ...STADIUM_SPOTS,
   ...C('sao-paulo', [
     { id: 'paulista-masp', name: 'Avenida Paulista e MASP', kind: 'museu', emoji: '🖼️', open: 10, close: 18, closed: MON, price: 75, minutes: 150, travelMin: 25, star: 3, desc: 'O vão livre mais famoso do país e um acervo de arte de respeito.', fact: 'Embaixo do vão livre do MASP sempre tem feira, música ou protesto.', souvenir: 'Ímã do vão livre do MASP' },
     { id: 'ibirapuera', name: 'Parque Ibirapuera', kind: 'parque', emoji: '🌳', open: 5, close: 24, price: 0, minutes: 150, travelMin: 25, star: 3, desc: 'Lagos, gramados, museus e muita gente correndo e pedalando.', fact: 'Você aluga uma bike e dá a volta no lago do Ibirapuera.', souvenir: 'Cartão-postal do Ibirapuera' },

@@ -811,6 +811,8 @@ export interface GameState {
   docs?: TravelDocs;
   /** Milhas, programas de fidelidade e viagens em grupo (ensureVoyage migra). */
   voyage?: VoyageState;
+  /** Estádio dos sonhos: desejos e selos de estádios (engine/dream.ts; ensureDream migra). */
+  dream?: DreamState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
@@ -916,6 +918,16 @@ export interface BagClaim {
   /** gasto com itens de emergência (a companhia reembolsa) */
   spent: number;
   compensation: number;
+}
+
+/** Estádio dos sonhos: lista de desejos (em ordem de prioridade) e selos já carimbados. */
+export interface DreamState {
+  wishes: string[];
+  stamps: Record<string, { t: number; how: 'jogo' | 'passeio' }>;
+  /** coleções temáticas já completas */
+  sets: string[];
+  /** a primeira sincronização carimba o histórico sem recompensa */
+  seeded?: boolean;
 }
 
 export interface CityVisit { first: number; last: number; visits: number; nights: number }
