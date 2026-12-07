@@ -6,6 +6,10 @@ import { Crest, Modal } from '../components/ui';
 import { Trophy } from '../components/Trophy';
 import { FinalPoster } from '../components/FinalBanner';
 import { themeById } from '../../engine/finalDay';
+import { isFinal } from '../../engine/league';
+import { venueOf } from '../../engine/world';
+import { cityById } from '../../data/cities';
+import { fmtWeekdayDate, fmtTime } from '../../engine/time';
 import '../estante.css';
 
 const PER_SHELF = 3;
@@ -88,9 +92,13 @@ function FinalsPlayed() {
         const f = g.league.fixtures.find((x) => x.id === r.fixtureId);
         const camp = r.outcome === 'campeao';
         return (
-          <FinalPoster key={r.fixtureId} theme={th} variant="strip" comp={f?.comp ?? 'copa'} group={f?.group} kicker={`${th.finalName} ${r.season}`}
-            ribbon={camp ? '🏆 Campeão' : r.outcome === 'vice' ? 'Vice' : r.outcome === 'V' ? 'Vitória' : r.outcome === 'E' ? 'Empate' : 'Derrota'}>
-          </FinalPoster>
+          <FinalPoster key={r.fixtureId} theme={th} variant={f ? 'wide' : 'strip'} comp={f?.comp ?? 'copa'} group={f?.group} kicker={`${th.finalName} ${r.season}`}
+            home={f?.home} away={f?.away} stage="encerrada" final={!!f && isFinal(f)} season={r.season}
+            city={f ? cityById(venueOf(f).cityId).name : undefined}
+            when={f ? `${fmtWeekdayDate(f.kickoff)} • ${fmtTime(f.kickoff)}` : undefined}
+            headline={camp ? ['CAMPEÃO', th.name.toUpperCase()] : r.outcome === 'vice' ? ['VICE', th.name.toUpperCase()] : undefined}
+            result={r.score ? { text: `${camp ? '🏆 Campeão' : r.outcome === 'vice' ? '💔 Vice' : r.outcome === 'V' ? '✅ Vitória' : r.outcome === 'E' ? '➖ Empate' : '❌ Derrota'} • ${r.score}`, champion: camp } : undefined}
+            ribbon={f ? undefined : camp ? '🏆 Campeão' : r.outcome === 'vice' ? 'Vice' : r.outcome === 'V' ? 'Vitória' : r.outcome === 'E' ? 'Empate' : 'Derrota'} />
         );
       })}
       <div className="tiny dim">{runs.map((r) => `${r.score ?? ''}${r.spent ? ` • gastou R$ ${Math.round(r.spent)}` : ''}${r.via === 'cambista' ? ' • cambista' : r.via === 'fila' ? ' • fila virtual' : ''}`).join(' | ')}</div>

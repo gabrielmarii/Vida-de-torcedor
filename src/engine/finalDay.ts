@@ -178,7 +178,7 @@ function preFinal(s: GameState, f: Fixture, run: FinalRun, left: number, t1: num
     const works = !!s.job && !!shiftOn(s.job, f.kickoff) && !s.job.dayOffs.includes(dayKey(f.kickoff));
     if (works) { syncBossChat(s); const c = s.phone.chats.find((x) => x.id === BOSS); if (c) pushMsg(s, c, BOSS, `Vi que o seu time tem ${nowLabel(f)} ${fmtWeekdayDate(f.kickoff)}. Se for faltar, me avisa com antecedência, tá? Preciso fechar a escala.`); }
     push(s, f, 'semana', th.emoji, `Semana da ${isFinal(f) ? 'final' : 'rodada decisiva'}: ${th.name}`,
-      `${th.tagline}. ${vs(f)} em ${fmtWeekdayDate(f.kickoff)}, ${fmtTime(f.kickoff)}, no ${where(f)}. ${th.anthem}${works ? ` Atenção: você trabalha nesse dia.` : ''}`,
+      `${vs(f)} em ${fmtWeekdayDate(f.kickoff)}, ${fmtTime(f.kickoff)}, no ${where(f)}. ${th.anthem}${works ? ` Atenção: você trabalha nesse dia.` : ''}`,
       [{ label: '🎉 Entrar no clima (decorar casa e camisa)', action: 'fd:clima', hint: 'R$ 120' }, ...(works ? [{ label: '💼 Pedir folga ao chefe', action: 'fd:folga', hint: 'pode ser negado' }] : []), { label: '😮‍💨 Manter a calma, é só mais um jogo', action: 'fd:ok' }]);
     return;
   }
@@ -249,13 +249,13 @@ function postFinal(s: GameState, f: Fixture, run: FinalRun, t1: number) {
     const lost = run.outcome === 'vice' || run.outcome === 'D';
     const opp = clubById(f.home === mine ? f.away : f.home);
     // mídia
-    addNews(s, mine, camp ? `${clubById(mine).name} conquista a ${th.trophy}!` : lost ? `${clubById(mine).name} fica pelo caminho: ${th.name}` : `${th.name}: ${vs(f)}`, `${run.score}. ${camp ? th.tagline + '.' : 'A imprensa repercute a decisão.'}`, camp ? 'titulo' : 'resultado');
+    addNews(s, mine, camp ? `${clubById(mine).name} conquista a ${th.trophy}!` : lost ? `${clubById(mine).name} fica pelo caminho: ${th.name}` : `${th.name}: ${vs(f)}`, `${run.score}. ${camp ? 'Festa, taça levantada e a torcida na rua.' : 'A imprensa repercute a decisão.'}`, camp ? 'titulo' : 'resultado');
     // cartaz guardado
     s.inventory.push({ id: uid(s, 'i'), itemId: 'poster-final', name: `Cartaz: ${th.finalName} ${s.league.season}`, category: 'historico', acquiredAt: s.now, note: `${run.score} • ${camp ? 'CAMPEÃO' : lost ? 'derrota' : 'jogo disputado'}`, displayed: camp, value: 0 });
     recordMemory(s, {
       key: `final-${f.id}`, category: camp ? 'titulo' : 'estadio', art: camp ? '🏆' : th.emoji, hue: clubHue(s), place: venueOf(f).stadium,
       title: camp ? `Campeão: ${th.name} ${s.league.season}` : `${th.finalName} ${s.league.season}`,
-      desc: camp ? `${run.score}. A taça veio e a cidade parou. ${th.tagline}.` : `${run.score}. ${lost ? 'A decisão escapou, mas a história fica.' : 'Uma tarde para nunca esquecer.'}`,
+      desc: camp ? `${run.score}. A taça veio e a cidade parou.` : `${run.score}. ${lost ? 'A decisão escapou, mas a história fica.' : 'Uma tarde para nunca esquecer.'}`,
       details: [{ label: 'Adversário', value: opp.name }, { label: 'Placar', value: run.score }, ...(run.spent ? [{ label: 'Gasto com a final', value: brlN(run.spent) }] : [])],
     });
     // Resenha
@@ -267,7 +267,7 @@ function postFinal(s: GameState, f: Fixture, run: FinalRun, t1: number) {
     if (mae && camp) say(s, mae, `Parabéns, meu filho${s.character.gender === 'f' ? 'a' : ''}! Vi tudo pela TV 🏆❤️`);
     if (s.job && camp) { syncBossChat(s); const c = s.phone.chats.find((x) => x.id === BOSS); if (c) pushMsg(s, c, BOSS, `Parabéns pelo título! Mas amanhã a gente trabalha, hein? 😅`); }
     const ev = camp
-      ? { title: `CAMPEÃO! ${th.trophy} 🏆`, emoji: '🏆', body: `${run.score}. ${th.tagline}! A cidade vai virar festa. Como comemorar?`, opts: [{ label: '🥳 Festa com a galera', action: 'fd:festa', hint: 'R$ 180' }, { label: '📣 Buzinaço e bandeira na rua', action: 'fd:rua', hint: 'de graça' }, { label: '👕 Camisa de campeão', action: 'fd:camisa', hint: 'R$ 349' }, { label: '🏠 Curtir em casa, em silêncio', action: 'fd:ok' }] }
+      ? { title: `CAMPEÃO! ${th.trophy} 🏆`, emoji: '🏆', body: `${run.score}. A cidade vai virar festa. Como comemorar?`, opts: [{ label: '🥳 Festa com a galera', action: 'fd:festa', hint: 'R$ 180' }, { label: '📣 Buzinaço e bandeira na rua', action: 'fd:rua', hint: 'de graça' }, { label: '👕 Camisa de campeão', action: 'fd:camisa', hint: 'R$ 349' }, { label: '🏠 Curtir em casa, em silêncio', action: 'fd:ok' }] }
       : lost
         ? { title: `Luto: ${th.name} 💔`, emoji: '💔', body: `${run.score}. A taça escapou. A torcida está calada. Como passar a noite?`, opts: [{ label: '🍺 Ficar com a galera', action: 'fd:galera-luto', hint: 'R$ 70' }, { label: '🤐 Ficar sozinho', action: 'fd:silencio' }, { label: '👏 Ir cobrar o time na saída', action: 'fd:cobrar' }, { label: '🏠 Ir dormir', action: 'fd:ok' }] }
         : { title: `${th.name}: fim da rodada`, emoji: th.emoji, body: `${run.score}. A rodada foi decisiva. Como encerrar o dia?`, opts: [{ label: '🍻 Resenha com a galera', action: 'fd:galera-luto', hint: 'R$ 70' }, { label: '📣 Comemorar na rua', action: 'fd:rua' }, { label: '🏠 Ir para casa', action: 'fd:ok' }] };
