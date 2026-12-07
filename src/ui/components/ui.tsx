@@ -119,14 +119,14 @@ export function Crest({ clubId, size = 48 }: { clubId: string; size?: number }) 
   const src = clubLogo(clubId);
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
-    return <img className="crest-img" src={src} width={size} height={Math.round(size * 1.12)} alt={clubById(clubId).name} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />;
+    return <img className="crest-img" src={src} width={size} height={Math.round(size * 1.12)} alt={clubById(clubId)?.name ?? ''} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />;
   }
   return <StylizedCrest clubId={clubId} size={size} />;
 }
 
 /** Escudo estilizado (sigla + cores do clube), usado como reserva. */
 export function StylizedCrest({ clubId, size = 48 }: { clubId: string; size?: number }) {
-  const c = clubById(clubId);
+  const c = clubById(clubId) ?? { name: 'Local', short: '🏟', colors: ['#555', '#999'] as [string, string] };
   const [a, b] = c.colors;
   const id = `g-${clubId}`;
   const textColor = isLight(a) ? '#111' : '#fff';

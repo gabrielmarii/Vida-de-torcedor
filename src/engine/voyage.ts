@@ -383,7 +383,7 @@ export function passportStats(s: GameState): PassportStats {
 // ---------- Ranking de estádios ----------
 
 /** Capacidade pelo id guardado na visita (clube mandante ou campo neutro da FIFA). */
-const capacityOf = (id: string) => VENUES[id]?.capacity ?? clubById(id).capacity;
+const capacityOf = (id: string) => VENUES[id]?.capacity ?? clubById(id)?.capacity ?? 40000;
 
 function addStadiumVisit(s: GameState, f: { home: string; venue?: string; hg: number | null; ag: number | null }, result: 'V' | 'E' | 'D', t: number) {
   const v = s.voyage!;
@@ -415,13 +415,15 @@ export const effectiveRating = (e: StadiumVisit) => e.rating ?? autoRating(e);
 
 export type StadiumSort = 'nota' | 'visitas' | 'aproveitamento' | 'capacidade';
 
-export function stadiumRanking(s: GameState, sort: StadiumSort = 'nota'): (StadiumVisit & { rating5: number; pct: number; capacity: number; rated: boolean })[] {
+export function stadiumRanking(s: GameState, sort: StadiumSort = 'nota'): (StadiumVisit & { rating5: number; pct: number; capacity: number; rated: boolean; crestId: string | null })[] {
   const list = Object.values(ensureVoyage(s).stadiums).map((e) => ({
     ...e,
     rating5: effectiveRating(e),
     pct: e.visits ? Math.round(((e.w * 3 + e.d) / (e.visits * 3)) * 100) : 0,
     capacity: capacityOf(e.clubId),
     rated: e.rating != null,
+    // campo neutro (final única, Mundial) guarda o id do estádio, não de um clube: sem escudo
+    crestId: clubById(e.clubId) ? e.clubId : null,
   }));
   const by: Record<StadiumSort, (a: (typeof list)[number], b: (typeof list)[number]) => number> = {
     nota: (a, b) => b.rating5 - a.rating5 || b.visits - a.visits,
