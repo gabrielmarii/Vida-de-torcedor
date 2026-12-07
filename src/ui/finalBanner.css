@@ -111,3 +111,6 @@
 .fb-strip .fb-title, .fb-mini .fb-title { font-family: Georgia, 'Times New Roman', serif; font-style: normal; }
 .fb-st-ao-vivo .fb-ribbon { background: #e5262e; color: #fff; }
 .fb-wide:has(.fb-result-abs) .fb-when { display: none; }
+.trophy-photo { object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+.fb-wide .fb-trophy-wrap img.trophy-photo { height: 36cqw !important; width: auto !important; max-width: 100%; }
+.fb-hero .fb-trophy-wrap img.trophy-photo { height: 150px !important; }
