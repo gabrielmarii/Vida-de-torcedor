@@ -3,7 +3,7 @@
 // sorteada usa os jogos reais do calendário; antes disso, projeta a data com as
 // mesmas regras do motor (league.ts / world.ts), marcada como "prevista".
 
-import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS } from '../data/competitions';
+import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, SUPERCOPA } from '../data/competitions';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, isMundialYear, type Venue } from '../data/world';
 import { finalInfo, type FinalInfo } from './finals';
 import { ESTADUAL_KO, PLAYOFF_STAGE, contDay, continentalOf, estadualKoSize, nextWednesday, wednesdayNear } from './league';
@@ -55,6 +55,15 @@ function copa(s: GameState): CompCalendar {
     return row(st.stage, games, [t], st.stage === 'Final' ? { venue: games[0] ? venueOf(games[0]) : fin.venue } : {});
   });
   return { id: 'copa', name: 'Copa do Brasil', emoji: '🏆', mine: L.cupClubs.includes(s.character.clubId), phases, final: fin, note: 'Mata-mata em jogo único; final em campo neutro.' };
+}
+
+function supercopa(s: GameState): CompCalendar {
+  const L = s.league;
+  const fin = finalInfo('supercopa', L.season, s.createdAt);
+  const games = L.fixtures.filter((f) => f.comp === 'supercopa');
+  const phases = [row('Final', games, [fin.kickoff], { venue: games[0] ? venueOf(games[0]) : fin.venue })];
+  const mine = games.some((f) => plays(f, s.character.clubId));
+  return { id: 'supercopa', name: SUPERCOPA.full, emoji: SUPERCOPA.emoji, mine, phases, final: fin, note: 'Jogo único em campo neutro: campeão do Brasileirão x campeão da Copa do Brasil do ano anterior (vice do Brasileirão se for o mesmo).' };
 }
 
 function continental(s: GameState, comp: 'libertadores' | 'sulamericana'): CompCalendar {
@@ -147,7 +156,7 @@ function mundial(s: GameState, L: LeagueState): CompCalendar | null {
 /** Todas as competições da temporada com as datas dos mata-matas. */
 export function decisionCalendar(s: GameState): CompCalendar[] {
   const L = s.league;
-  const out: (CompCalendar | null)[] = [copa(s), ...(L.continental ? CONT_IDS.map((c) => continental(s, c)) : []), brasileirao(s), serieB(s)];
+  const out: (CompCalendar | null)[] = [supercopa(s), copa(s), ...(L.continental ? CONT_IDS.map((c) => continental(s, c)) : []), brasileirao(s), serieB(s)];
   for (const e of ESTADUAIS) if (L.fixtures.some((f) => f.comp === 'estadual' && f.group === e.uf)) out.push(estadual(s, e.uf, e.name));
   out.push(intercontinental(s), mundial(s, L));
   return out.filter((c): c is CompCalendar => !!c);
@@ -157,7 +166,7 @@ export function decisionCalendar(s: GameState): CompCalendar[] {
 export function finalsAhead(s: GameState): FinalInfo[][] {
   const y = s.league.season;
   return [y, y + 1].map((season) =>
-    (['copa', 'libertadores', 'sulamericana'] as const).map((c) => {
+    (['supercopa', 'copa', 'libertadores', 'sulamericana'] as const).map((c) => {
       const info = finalInfo(c, season, s.createdAt);
       // final já marcada (saves antigos podem ter a final no estádio do clube)
       const f = season === y ? s.league.fixtures.find((x) => x.comp === c && x.stage === 'Final') : undefined;

@@ -40,6 +40,7 @@ export const COMP_NAMES = {
   brasileirao: 'Brasileirão',
   'serie-b': 'Série B',
   copa: 'Copa do Brasil',
+  supercopa: 'Supercopa do Brasil',
   estadual: 'Estadual',
   libertadores: 'Libertadores',
   sulamericana: 'Sul-Americana',
@@ -83,3 +84,19 @@ export const CONTINENTAL: Record<'libertadores' | 'sulamericana', ContinentalDef
 
 export const CONT_IDS = ['libertadores', 'sulamericana'] as const;
 export const isContinental = (comp: string): comp is 'libertadores' | 'sulamericana' => comp === 'libertadores' || comp === 'sulamericana';
+
+/**
+ * Supercopa do Brasil: jogo único em campo neutro, no início da temporada, entre o
+ * campeão do Brasileirão e o campeão da Copa do Brasil do ano anterior (se for o
+ * mesmo clube, o vice do Brasileirão). Participantes de 2027 são os campeões reais
+ * de 2026 (Flamengo e Palmeiras); sede e horário de 2027 são simulados.
+ */
+export const SUPERCOPA = {
+  name: 'Supercopa do Brasil',
+  short: 'Supercopa',
+  full: 'Supercopa do Brasil',
+  emoji: '🏆',
+  code: 'SC',
+  /** primeira edição jogada no jogo (2027): campeões reais de 2026 */
+  initial: ['flamengo', 'palmeiras'] as [string, string],
+};

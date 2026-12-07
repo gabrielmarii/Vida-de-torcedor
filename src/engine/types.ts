@@ -388,7 +388,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -498,6 +498,8 @@ export interface SeasonRecord {
   myContinental?: string;
   intercontinental?: string | null;
   mundial?: string | null;
+  /** campeão da Supercopa do Brasil da temporada */
+  supercopa?: string | null;
   /** pontos de cada clube na Libertadores (ranking da Conmebol para o Mundial) */
   libPoints?: Record<string, number>;
 }
@@ -523,6 +525,8 @@ export interface LeagueState {
   mundial?: { groups: Record<string, string[]>; qualified: Record<string, string> };
   /** Copa Intercontinental: adversários já definidos nas outras confederações. */
   intercontinental?: { concacaf: string; challenger: string; uefa: string };
+  /** Supercopa do Brasil da temporada: campeão do Brasileirão x campeão da Copa do Brasil do ano anterior (vice se for o mesmo). */
+  supercopa?: [string, string];
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';

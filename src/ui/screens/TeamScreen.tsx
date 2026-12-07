@@ -9,7 +9,7 @@ import { CLUBS, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { URBAN_MODES } from '../../data/companies';
 import { CUP_STAGES, GROUP_LETTERS, continentalOf, ESTADUAL_KO, clubFixtures, compLabel, divisionsOf, estadualKoSize, estadualName, isClassic, matchWinner, standings } from '../../engine/league';
-import { CONTINENTAL, CONT_IDS, estadualOf } from '../../data/competitions';
+import { CONTINENTAL, CONT_IDS, SUPERCOPA, estadualOf } from '../../data/competitions';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { MAX_TICKETS, blockAllowed, blockPrice, buyTicket, salesOpen, salesOpenAt, sectorsFor, watchAtBar } from '../../engine/actions';
@@ -88,7 +88,7 @@ function Fixtures() {
   const my = g.character.clubId;
   const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && f.comp === 'supercopa') || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
     <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
@@ -246,7 +246,7 @@ function Continental() {
 }
 
 const PHASE_CHIP: Record<PhaseRow['status'], [string, string]> = { jogado: ['', 'jogado'], definido: ['good', 'definido'], previsto: ['warn', 'previsto'] };
-const FINAL_NAME = { copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana' } as const;
+const FINAL_NAME = { supercopa: 'Supercopa do Brasil', copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana' } as const;
 const dateSpan = (p: PhaseRow) => (startOfDayUTC(p.from) === startOfDayUTC(p.to) ? fmtWeekdayDate(p.from) : `${fmtDate(p.from)} a ${fmtDate(p.to)}`);
 const startOfDayUTC = (t: number) => Math.floor(t / DAY);
 
@@ -397,6 +397,7 @@ function Cup() {
   const [detail, setDetail] = useState<string | null>(null);
   return (
     <div className="stack">
+      <SupercopaCard onOpen={setDetail} />
       <Card title={<><CompMark comp="copa" name="Copa do Brasil" height={40} />{`Copa do Brasil ${g.league.season}`}</>} />
       {CUP_STAGES.map((st, i) => {
         const games = g.league.fixtures.filter((f) => f.comp === 'copa' && f.round === i + 1);
@@ -418,6 +419,21 @@ function Cup() {
       <PlayoffB onOpen={setDetail} />
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>
+  );
+}
+
+/** Supercopa do Brasil da temporada: jogo único em campo neutro. */
+function SupercopaCard({ onOpen }: { onOpen: (id: string) => void }) {
+  const g = useGame((s) => s.game)!;
+  const f = g.league.fixtures.find((x) => x.comp === 'supercopa');
+  if (!f) return null;
+  const v = venueOf(f);
+  const city = cityById(v.cityId);
+  return (
+    <Card title={<><CompMark comp="supercopa" name={SUPERCOPA.full} height={40} fallback={`${SUPERCOPA.emoji} `} />{`${SUPERCOPA.full} ${g.league.season}`}</>} aside={<SimTag>sede simulada</SimTag>}>
+      <div className="list"><KoGame f={f} onOpen={() => onOpen(f.id)} /></div>
+      <p className="tiny dim">{v.stadium}, {city.name} • {fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)}. Campeão do Brasileirão x campeão da Copa do Brasil do ano anterior (se for o mesmo clube, o vice do Brasileirão). Jogo único; empate vai para os pênaltis.</p>
+    </Card>
   );
 }
 
@@ -511,7 +527,7 @@ function History() {
           {L.history.map((h) => (
             <div key={h.season} className="list-item">
               <b>{h.season}</b>
-              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}{h.libertadores ? ` • Libertadores: ${clubById(h.libertadores).name}` : ''}{h.sulamericana ? ` • Sul-Americana: ${clubById(h.sulamericana).name}` : ''}{h.intercontinental ? ` • Intercontinental: ${clubById(h.intercontinental).name}` : ''}{h.mundial ? ` • Mundial: ${clubById(h.mundial).name}` : ''}{h.myContinental ? <><br /><span className="tiny muted">Seu time: {h.myContinental}</span></> : null}</div>
+              <div className="grow small">Campeão: {clubById(h.champion).name}{h.cupChampion ? ` • Copa: ${clubById(h.cupChampion).name}` : ''}{h.supercopa ? ` • Supercopa: ${clubById(h.supercopa).name}` : ''}{h.libertadores ? ` • Libertadores: ${clubById(h.libertadores).name}` : ''}{h.sulamericana ? ` • Sul-Americana: ${clubById(h.sulamericana).name}` : ''}{h.intercontinental ? ` • Intercontinental: ${clubById(h.intercontinental).name}` : ''}{h.mundial ? ` • Mundial: ${clubById(h.mundial).name}` : ''}{h.myContinental ? <><br /><span className="tiny muted">Seu time: {h.myContinental}</span></> : null}</div>
               <div className="right small">Seu time: <b>{h.myClubPos}º</b> ({h.myClubPts} pts)<br /><span className="tiny muted">{h.attended} jogo(s) no estádio</span></div>
             </div>
           ))}

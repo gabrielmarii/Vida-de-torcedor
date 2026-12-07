@@ -3,10 +3,11 @@
 // estádios candidatos (SIMULADO), sempre de forma fixa para cada temporada,
 // então a sede já aparece na abertura do ano.
 
-export type FinalComp = 'copa' | 'libertadores' | 'sulamericana';
+export type FinalComp = 'copa' | 'libertadores' | 'sulamericana' | 'supercopa';
 
 export interface KnownFinal {
-  venue: string;
+  /** sem ela, o jogo sorteia a sede entre as candidatas */
+  venue?: string;
   /** data real (mês, dia, hora de Brasília); sem ela, o jogo usa o calendário próprio */
   date?: [number, number, number];
   /** de onde vem a informação */
@@ -25,6 +26,9 @@ export const KNOWN_FINALS: Record<FinalComp, Record<number, KnownFinal>> = {
     2026: { venue: 'metropolitano-barranquilla', date: [11, 21, 17], note: 'Conmebol' },
     2027: { venue: 'tahuichi', note: 'Conmebol confirmou Santa Cruz de la Sierra; estádio provável' },
   },
+  supercopa: {
+    2027: { date: [1, 24, 16], note: 'CBF: Supercopa em 24/01; sede ainda não definida (sorteada pelo jogo)' },
+  },
 };
 
 /**
@@ -39,13 +43,15 @@ export const FINAL_CANDIDATES: Record<FinalComp, { default: string[]; bySeason?:
     bySeason: { 2027: ['maracana', 'mane-garrincha', 'defensores-del-chaco'] },
   },
   sulamericana: { default: ['defensores-del-chaco', 'centenario', 'monumental-lima', 'tahuichi', 'mane-garrincha', 'nacional-santiago', 'castelao'] },
+  supercopa: { default: ['mane-garrincha', 'maracana', 'mineirao', 'fonte-nova', 'castelao'] },
 };
 
-export const FINAL_COMPS: FinalComp[] = ['copa', 'libertadores', 'sulamericana'];
+export const FINAL_COMPS: FinalComp[] = ['supercopa', 'copa', 'libertadores', 'sulamericana'];
 
 /** Última sede real antes do jogo começar (só para informação). */
 export const LAST_REAL_FINAL: Record<FinalComp, { season: number; venue: string; when: string }> = {
   copa: { season: 2026, venue: 'mane-garrincha', when: '06/12/2026' },
   libertadores: { season: 2026, venue: 'centenario', when: '28/11/2026' },
   sulamericana: { season: 2026, venue: 'metropolitano-barranquilla', when: '21/11/2026' },
+  supercopa: { season: 2026, venue: 'mane-garrincha', when: '01/02/2026' },
 };

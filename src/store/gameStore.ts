@@ -9,7 +9,7 @@ import { SAVE_VERSION } from '../engine/newGame';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
-import { ensureCompetitions, ensureContinental, expireStaleTickets } from '../engine/league';
+import { ensureCompetitions, ensureContinental, ensureSupercopa, expireStaleTickets } from '../engine/league';
 import { ensureWorld } from '../engine/world';
 import { ensureDocs } from '../engine/abroad';
 import { ensureRentals } from '../engine/rental';
@@ -196,6 +196,7 @@ export function loadGame(): GameState | null {
     ensureRentals(g);
     ensureCompetitions(g);
     ensureContinental(g);
+    ensureSupercopa(g);
     ensureWorld(g);
     ensureDocs(g);
     ensureSocio(g);
@@ -246,6 +247,7 @@ export function importSave(json: string): boolean {
     ensureRentals(g);
     ensureCompetitions(g);
     ensureContinental(g);
+    ensureSupercopa(g);
     ensureWorld(g);
     ensureDocs(g);
     ensureSocio(g);

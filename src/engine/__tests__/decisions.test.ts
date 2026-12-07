@@ -41,7 +41,7 @@ describe('finais únicas e calendário de decisões', () => {
     const s = createGame(input);
     const [now] = finalsAhead(s);
     const cal = decisionCalendar(s);
-    for (const id of ['copa', 'libertadores', 'sulamericana', 'brasileirao', 'serie-b', 'intercontinental', 'mundial']) expect(cal.some((c) => c.id === id)).toBe(true);
+    for (const id of ['supercopa', 'copa', 'libertadores', 'sulamericana', 'brasileirao', 'serie-b', 'intercontinental', 'mundial']) expect(cal.some((c) => c.id === id)).toBe(true);
     expect(cal.filter((c) => c.id.startsWith('estadual-')).length).toBeGreaterThan(5);
     for (const c of cal) for (const p of c.phases) {
       expect(p.from).toBeGreaterThan(mk(2027, 1, 1));
@@ -50,7 +50,7 @@ describe('finais únicas e calendário de decisões', () => {
     }
     const copaFinal = cal.find((c) => c.id === 'copa')!.phases.at(-1)!;
     expect(copaFinal.status).toBe('previsto');
-    expect(copaFinal.venue!.id).toBe(now[0].venue.id);
+    expect(copaFinal.venue!.id).toBe(now.find((i) => i.comp === 'copa')!.venue.id);
     // joga a temporada: as finais saem nas sedes e datas mostradas
     for (let guard = 0; guard < 80; guard++) {
       const left = s.league.fixtures.filter((f) => !f.played).sort((a, b) => a.kickoff - b.kickoff);

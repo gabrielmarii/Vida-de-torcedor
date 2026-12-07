@@ -12,7 +12,7 @@ import { checkMatchConflicts, pushEvent, rollDailyEvent } from './events';
 import { charge, earn, energyCut, financeDaily } from './finance';
 import { altitudeOnArrive, docsDaily } from './abroad';
 import { stubOf } from './ticketStub';
-import { addNews, closeSeason, expireStaleTickets, compLabel, compName, dailyTransfers, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
+import { addNews, closeSeason, expireStaleTickets, compLabel, dailyTransfers, ofComp, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
 import { STADIUM_BASE_MIN, urbanCost } from './travel';
@@ -473,17 +473,18 @@ function onFullTime(s: GameState, f: Fixture) {
   // mata-mata: quem passa (pênaltis e agregado contam)
   const advances = f.stage ? tieWinner(L, f) : null;
   const champ = final && advances === my;
-  const title = champ ? `É CAMPEÃO DO ${compName(f).toUpperCase()}! 🏆` : final && advances ? 'Vice... perdemos a final 💔'
+  const title = champ ? `É CAMPEÃO ${ofComp(f).toUpperCase()}! 🏆` : final && advances ? 'Vice... perdemos a final 💔'
     : f.leg === 2 && advances === my ? 'Classificado! 🙌' : f.leg === 2 && advances ? 'Eliminado 💔'
     : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
-    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título do ${compName(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
+    s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
     if (f.comp === 'estadual') unlock(s, 'campeao-estadual');
     if (f.comp === 'libertadores') unlock(s, 'campeao-libertadores');
     if (f.comp === 'sulamericana') unlock(s, 'campeao-sulamericana');
+    if (f.comp === 'supercopa') unlock(s, 'campeao-supercopa');
     if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'campeao-mundial');
     n.happiness = clamp(n.happiness + 10);
   }
