@@ -16,8 +16,7 @@ import { doTimedAction } from './sim';
 import { DAY, MIN, dateParts, weekday } from './time';
 import type { Car, GameState, RoadStop, TransportOption, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
-import { isOffDay, shiftOn } from './work';
-import { jobDef } from '../data/jobs';
+import { isOffDay, isRemote, shiftOn } from './work';
 import type { Rng } from './rng';
 
 // ---------- Combustível ----------
@@ -390,7 +389,7 @@ function commute(s: GameState, yesterday: number) {
   const j = s.job;
   const c = s.car;
   if (!j || !c || !g.commute || c.impoundedAt || driveBlock(s)) return;
-  if (jobDef(j.defId).remote) return;
+  if (isRemote(j)) return;
   if (!shiftOn(j, yesterday) || isOffDay(j, yesterday) || j.absences.includes(yesterday)) return;
   const home = s.character.homeCityId;
   if (g.cityId !== home || s.location.cityId !== home || s.location.transit) return;

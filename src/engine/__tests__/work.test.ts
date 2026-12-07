@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { jobDef } from '../../data/jobs';
 import { createGame, type NewGameInput } from '../newGame';
 import { DAY, HOUR, mk, startOfDay, weekday } from '../time';
-import { askPromotion, careerInfo, matchClashes, requestDayOff, requestVacation, severance, shiftOn, thirteenth, workDaily } from '../work';
+import { applySchedule, askPromotion, careerInfo, matchClashes, requestDayOff, requestVacation, severance, shiftHours, shiftOn, thirteenth, workDaily } from '../work';
 
 const input: NewGameInput = {
   firstName: 'Teste', lastName: 'Silva', birth: mk(1998, 5, 20), homeCityId: 'sao-paulo', country: 'Brasil',
   avatar: { skin: 1, hair: 1, emoji: '🧑' }, gender: 'm', clubId: 'palmeiras', financial: 'medio', jobId: 'aux-adm',
   personality: 'equilibrado', education: 'medio',
+};
+
+const presencial = (s: ReturnType<typeof createGame>) => {
+  s.job!.mode = 'presencial';
+  applySchedule(s.job!, jobDef(s.job!.defId));
+  return s;
 };
 
 const nextWorkday = (s: ReturnType<typeof createGame>, from: number) => {
@@ -17,13 +24,13 @@ const nextWorkday = (s: ReturnType<typeof createGame>, from: number) => {
 
 describe('sistema de trabalho', () => {
   it('banco de horas garante folga paga', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     const j = s.job!;
     j.hourBank = 10;
     const day = nextWorkday(s, s.now + 2 * DAY);
     const r = requestDayOff(s, day + 12 * HOUR);
     expect(r.ok).toBe(true);
-    expect(j.hourBank).toBe(1);
+    expect(j.hourBank).toBe(10 - shiftHours(j));
     expect(j.paidOffs).toHaveLength(1);
     // no dia seguinte à folga o dia entra como pago
     s.now = day + DAY;
@@ -33,7 +40,7 @@ describe('sistema de trabalho', () => {
   });
 
   it('falta sem atestado desconta e conta; com consulta é abonada', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     const j = s.job!;
     const day = nextWorkday(s, s.now);
     s.now = day + DAY;
@@ -53,7 +60,7 @@ describe('sistema de trabalho', () => {
   });
 
   it('férias pagam o terço e respeitam o saldo de 30 dias', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     s.job!.hiredAt = s.now - 200 * DAY;
     const bal = s.finance.balance;
     expect(requestVacation(s, s.now + 10 * DAY, 20).ok).toBe(true);
@@ -63,9 +70,10 @@ describe('sistema de trabalho', () => {
   });
 
   it('promoção exige requisitos e escolaridade', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     const j = s.job!;
     j.hiredAt = s.now - 200 * DAY;
+    j.roleSince = j.hiredAt;
     j.performance = 95;
     const c = careerInfo(s)!;
     expect(c.next.id).toBe('analista');
@@ -76,7 +84,7 @@ describe('sistema de trabalho', () => {
   });
 
   it('13º proporcional e rescisão', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     s.job!.hiredAt = Date.UTC(2020, 0, 1);
     s.now = Date.UTC(2026, 10, 30);
     const bal = s.finance.balance;
@@ -86,7 +94,7 @@ describe('sistema de trabalho', () => {
   });
 
   it('lista jogos que batem com o expediente', () => {
-    const s = createGame(input);
+    const s = presencial(createGame(input));
     const list = matchClashes(s, 60);
     for (const c of list) expect(weekday(c.shiftDay)).toBeGreaterThanOrEqual(1);
     expect(Array.isArray(list)).toBe(true);

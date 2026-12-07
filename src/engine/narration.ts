@@ -53,11 +53,12 @@ const NARR: Record<string, string[]> = {
   'bar-jogo': ['A mesa está reservada, a TV ligada no canal do jogo.', 'Os amigos chegam um a um.'],
   livre: ['Você está de bobeira em casa.', 'Que tal ver o que tem para fazer na agenda?', 'Dia tranquilo por enquanto.', 'Você rola o feed e só vê notícia do time.'],
   'livre-fora': ['Você passeia pela cidade e conhece o bairro.', 'Tempo livre para explorar a cidade.', 'Você encontra outros torcedores na rua.'],
+  homeoffice: ['Notebook aberto, foco total: você avança na meta de horas.', 'Reunião online, e-mails e entregas: o expediente é seu.', 'Você trabalha no seu ritmo, sem trânsito nem relógio de ponto.'],
   ocupado: ['Você está ocupado com isso agora.'],
 };
 
 const ACT_EMOJI: Record<string, string> = {
-  sono: '😴', refeicao: '🍽️', compras: '🛒', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
+  sono: '😴', homeoffice: '💻', refeicao: '🍽️', compras: '🛒', lazer: '🎯', social: '🍻', familia: '👨‍👩‍👧', estudo: '📚', negocio: '🏪', oficina: '🔧', mudanca: '📦',
   hospital: '🏥', locadora: '🔑', 'bar-jogo': '🍻', estadio: '🏟️', consulta: '🩺', pessoal: '📌', curso: '📚', torcida: '🥁', folga: '🌴', bico: '💸', ferias: '🏖️',
 };
 
@@ -130,7 +131,7 @@ export function describeNow(s: GameState): NowInfo {
     return {
       kind: k, emoji: ACT_EMOJI[k] ?? '⏳', title: a.label, place: where, start: a.start, end: a.until,
       line: k === 'sono' ? line(home ? 'sono' : stayAt(s, s.location.cityId, t) ? 'sono-hotel' : 'sono-ruim', t) : line(key, t, a.label),
-      tone: k === 'sono' ? 'sleep' : k === 'estadio' ? 'match' : k === 'social' || k === 'familia' || k === 'bar-jogo' ? 'social' : 'free',
+      tone: k === 'sono' ? 'sleep' : k === 'homeoffice' ? 'work' : k === 'estadio' ? 'match' : k === 'social' || k === 'familia' || k === 'bar-jogo' ? 'social' : 'free',
       skippable: !!a.timed || k === 'hospital',
     };
   }
