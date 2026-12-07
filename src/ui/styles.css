@@ -782,3 +782,23 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .guest.on { border-color: var(--gold); background: rgba(255,200,80,.12); }
 .guest-emoji { font-size: 22px; }
 .spot-card .stay-rate { right: 52px; }
+
+/* Resenha: áudio, figurinha e reação */
+.sticker { font-size: 54px; line-height: 1.05; padding: 2px 6px; }
+.bubble:has(.sticker) { background: transparent; }
+.bubble.me:has(.sticker) { background: transparent; }
+.audio-msg { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+.audio-play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 12px; cursor: pointer; flex: none; }
+.audio-wave { display: inline-flex; align-items: center; gap: 2px; height: 24px; flex: 1; }
+.audio-wave i { width: 3px; border-radius: 2px; background: rgba(255,255,255,.55); }
+.audio-wave.on i { animation: chatdot 1s infinite ease-in-out; }
+.audio-wave.on i:nth-child(odd) { animation-delay: .2s; }
+.audio-tr { background: none; border: 0; color: var(--gold); text-align: left; padding: 0; cursor: pointer; }
+.audio-text { opacity: .9; font-style: italic; }
+.bubble-react { position: absolute; bottom: -11px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 5px; line-height: 1.5; }
+.bubble-react.l { left: 8px; }
+.bubble-react.r { right: 8px; }
+.bubble:has(.bubble-react) { margin-bottom: 10px; }
+.sticker-tray { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; background: var(--bg2); border-top: 1px solid var(--line); }
+.sticker-tray button { font-size: 28px; background: var(--card2); border: 0; border-radius: 12px; width: 46px; height: 46px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .audio-wave.on i { animation: none; } }

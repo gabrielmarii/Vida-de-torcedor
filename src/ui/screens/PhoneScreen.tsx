@@ -20,13 +20,14 @@ import { bookingLabel } from '../../engine/travel';
 import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
 import { brl } from '../../engine/util';
-import type { Chat, GameState, HangoutKind, MomentKind } from '../../engine/types';
+import type { Chat, ChatMsg, GameState, HangoutKind, MomentKind } from '../../engine/types';
 import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
 import { SocioCard } from '../components/SocioCard';
 import { activePlan } from '../../engine/socio';
 import { BOSS, bossSuggestions, personMood, presence, sendText, typingWho } from '../../engine/conversa';
+import { previewOf } from '../../engine/chatStyle';
 import { getChatAI, setChatAI, testChatAI, validUrl } from '../../services/chatAI';
 
 type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'rango' | 'noticias' | 'notas';
@@ -148,7 +149,7 @@ function lastPreview(g: GameState, c: Chat) {
   const m = visible[visible.length - 1];
   if (!m) return 'Toque para conversar';
   const who = m.from === 'me' ? 'Você: ' : c.kind === 'grupo' ? `${shortName(g.people.find((p) => p.id === m.from)) ?? ''}: ` : '';
-  return who + m.text;
+  return who + previewOf(m);
 }
 
 function ResenhaApp() {
@@ -205,6 +206,30 @@ function MsgTicks({ status }: { status?: 'enviada' | 'entregue' | 'lida' }) {
   return <CheckCheck size={13} className={`tick ${status === 'lida' ? 'read' : ''}`} aria-label={status} />;
 }
 
+function BubbleBody({ m }: { m: ChatMsg }) {
+  const [open, setOpen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  if (m.media?.kind === 'sticker') return <span className="sticker" aria-label="figurinha">{m.media.emoji}</span>;
+  if (m.media?.kind === 'audio') {
+    const secs = m.media.secs;
+    const bars = Array.from({ length: 22 }, (_, i) => 5 + ((i * 7 + secs * 3) % 13));
+    return (
+      <span className="audio-msg">
+        <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <button type="button" className="audio-play" aria-label={playing ? 'Pausar' : 'Ouvir'} onClick={() => { setPlaying((x) => !x); setOpen(true); }}>{playing ? '❚❚' : '▶'}</button>
+          <span className={`audio-wave ${playing ? 'on' : ''}`}>{bars.map((h, i) => <i key={i} style={{ height: h }} />)}</span>
+          <span className="tiny">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</span>
+        </span>
+        <button type="button" className="audio-tr tiny" onClick={() => setOpen((x) => !x)}>{open ? 'Ocultar transcrição' : 'Ver transcrição'}</button>
+        {open && <span className="bubble-text tiny audio-text">{m.text}</span>}
+      </span>
+    );
+  }
+  return <span className="bubble-text">{m.text}</span>;
+}
+
+const STICKERS: [string, string][] = [['😂', 'kkkkkk'], ['🔥', 'VAMOOO 🔥'], ['❤️', 'te amo ❤️'], ['🤡', 'palhaçada kkk'], ['👏', 'parabéns 👏'], ['😭', 'que sofrimento'], ['🙏', 'obrigado 🙏'], ['🍻', 'bora tomar uma 🍻']];
+
 function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
@@ -214,6 +239,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const [plan, setPlan] = useState(false);
   const [pix, setPix] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [tray, setTray] = useState(false);
   const [draft, setDraft] = useState('');
   const [, setTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -283,9 +309,10 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
               {newDay && <div className="chat-day">{fmtWeekdayDate(m.t)}</div>}
               <div className={`bubble ${mine ? 'me' : ''} ${m.from === 'sys' ? 'sys' : ''} ${tail ? 'tail' : ''}`}>
                 {!mine && chat.kind === 'grupo' && sender && tail && <b className="tiny bubble-who">{shortName(sender)}</b>}
-                <span className="bubble-text">{m.text}</span>
+                <BubbleBody m={m} />
                 {inv && <span className={`chip tiny ${inv.status === 'aceito' || inv.status === 'feito' ? 'good' : inv.status === 'pendente' ? 'gold' : 'bad'}`} style={{ marginTop: 6 }}>{hangoutById(inv.kind).emoji} {inv.status === 'pendente' ? `convite • ${fmtWeekdayDate(inv.start)} ${fmtTime(inv.start)}` : inv.status}</span>}
                 <span className="bubble-time">{fmtTime(m.t)}{mine && <MsgTicks status={m.status} />}</span>
+                {m.reaction && <span className={`bubble-react ${mine ? 'l' : 'r'}`} title={`${shortName(g.people.find((p) => p.id === m.reaction!.by)) || 'Alguém'} reagiu`}>{m.reaction.emoji}</span>}
               </div>
               {m.replies && !m.answered && (
                 <div className="reply-chips">
@@ -316,6 +343,11 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
           {person && <button className="btn sm" onClick={() => setPix(true)}>💸 Pix</button>}
         </div>
       )}
+      {tray && (
+        <div className="sticker-tray">
+          {STICKERS.map(([e, label]) => <button key={e} type="button" onClick={() => { act((s) => sendText(s, chatId, label, Date.now(), { kind: 'sticker', emoji: e })); setTray(false); }}>{e}</button>)}
+        </div>
+      )}
       <form ref={formRef} className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea
           ref={inputRef} rows={1} className="input" placeholder={isBoss ? 'Mensagem para o chefe…' : 'Mensagem'} value={draft} maxLength={500}
@@ -323,6 +355,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
           aria-label="Digite sua mensagem"
         />
+        <button type="button" className="icon-btn" aria-label="Figurinhas" onClick={() => setTray((x) => !x)}>😀</button>
         <button type="submit" className="send-btn" disabled={!draft.trim()} aria-label="Enviar"><Send size={17} /></button>
       </form>
       {plan && <PlanModal chat={chat} onClose={() => setPlan(false)} />}

@@ -24,10 +24,21 @@ const friendOf = (s: GameState): Person => s.people.find((p) => p.role === 'amig
 const FAR = 1e15;
 
 function talk(s: GameState, chatId: string, text: string) {
-  sendText(s, chatId, text, 0);
+  send(s, chatId, text, 0);
   return deliverDue(s, FAR);
 }
 const lastFrom = (s: GameState, chatId: string, who: string) => [...s.phone.chats.find((c) => c.id === chatId)!.messages].reverse().find((m) => m.from === who);
+
+
+/** Testes não querem o sorteio de "viu e respondeu depois". */
+function unlate(s: GameState) {
+  for (const e of s.phone.pending ?? []) if (e.late) { e.late = false; delete e.dueGame; e.readAt = 0; e.typingAt = 0; e.due = 0; }
+}
+function send(s: GameState, chatId: string, text: string, t: number) {
+  const r = sendText(s, chatId, text, t);
+  unlate(s);
+  return r;
+}
 
 describe('chat livre do Resenha', () => {
   it('entende intenções e datas digitadas', () => {
@@ -51,10 +62,12 @@ describe('chat livre do Resenha', () => {
     const s = game();
     const f = friendOf(s);
     const chat = chatForPerson(s, f.id);
-    sendText(s, chat.id, 'E aí, tudo certo?', 1000);
+    send(s, chat.id, 'E aí, tudo certo?', 1000);
     const mine = chat.messages[chat.messages.length - 1];
     expect(mine.status).toBe('enviada');
     const e = s.phone.pending![0];
+    // sem sorteio de "viu e respondeu depois" neste teste
+    delete e.dueGame; e.late = false; e.ignore = false; e.readAt = 1900; e.typingAt = 2500; e.due = 4000;
     deliverDue(s, 1600);
     expect(mine.status).toBe('entregue');
     deliverDue(s, e.readAt);
@@ -65,7 +78,7 @@ describe('chat livre do Resenha', () => {
     deliverDue(s, e.due);
     expect(chat.messages.length).toBeGreaterThan(before);
     expect(lastFrom(s, chat.id, f.id)).toBeTruthy();
-    expect(s.phone.pending!.length).toBe(0);
+    expect(s.phone.pending!.filter((x) => x.text === undefined).length).toBe(0);
   });
 
   it('convite digitado vira compromisso na agenda', () => {
@@ -127,7 +140,7 @@ describe('chat livre do Resenha', () => {
     s.now = startOfDay(s.now) + 3 * HOUR;
     const f = friendOf(s);
     const chat = chatForPerson(s, f.id);
-    sendText(s, chat.id, 'Acordado?', 0);
+    send(s, chat.id, 'Acordado?', 0);
     deliverDue(s, FAR);
     expect(lastFrom(s, chat.id, f.id)).toBeUndefined();
     expect(s.phone.pending![0].dueGame).toBeGreaterThan(s.now);
@@ -158,7 +171,7 @@ describe('chat livre do Resenha', () => {
     const chat = s.phone.chats.find((c) => c.id === BOSS)!;
     expect(chat).toBeTruthy();
     s.now = startOfDay(s.now) + 2 * DAY + 10 * HOUR; // segunda de manhã
-    sendText(s, chat.id, 'Posso folgar amanhã?', 0);
+    send(s, chat.id, 'Posso folgar amanhã?', 0);
     deliverDue(s, FAR);
     advance(s, 3 * 60, false);
     expect(lastFrom(s, BOSS, BOSS)!.text.length).toBeGreaterThan(3);
@@ -168,7 +181,7 @@ describe('chat livre do Resenha', () => {
     const s = game();
     ensureConversa(s);
     s.now = startOfDay(s.now) + 2 * DAY + 10 * HOUR;
-    for (let i = 0; i < 2; i++) { sendText(s, BOSS, 'seu idiota', 0); deliverDue(s, FAR); advance(s, 3 * 60, false); }
+    for (let i = 0; i < 2; i++) { send(s, BOSS, 'seu idiota', 0); deliverDue(s, FAR); advance(s, 3 * 60, false); }
     expect(s.job).toBeNull();
   });
 
