@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, type NewGameInput } from '../newGame';
 import { advance } from '../sim';
-import { chatForPerson, ensurePhone } from '../phone';
+import { chatForPerson, ensurePhone, pushMsg } from '../phone';
 import { deliverDue, ensureTalk, presence, sendText, typingWho } from '../conversa';
 import { liveFixture, nextMyKickoff } from '../live';
 import { liveReactions, spontHour } from '../chatSpont';
 import { shape, stylize, styleOf, withTypo, type Style } from '../chatStyle';
 import { createRng } from '../rng';
-import { DAY, HOUR, MIN, mk, startOfDay, weekday } from '../time';
+import { DAY, HOUR, MIN, hourOf, mk, startOfDay, weekday } from '../time';
 import type { GameState, Person } from '../types';
 
 const input: NewGameInput = {
@@ -110,25 +110,54 @@ describe('chats humanizados', () => {
     expect(ensureTalk(s, p.id).topics?.[0].done).toBe(true);
   });
 
-  it('puxa assunto sozinho, no máximo 5 por dia, e cobra quando você some', () => {
+  it('puxa assunto pouco: baixa = até 2 por dia; desligada = nenhuma', () => {
     const s = game();
     for (const p of s.people) p.affinity = Math.max(p.affinity, 60);
-    const before = s.phone.chats.reduce((a, c) => a + c.messages.length, 0);
     const d0 = startOfDay(s.now) + DAY;
-    for (let h = 8; h < 23; h++) { s.now = d0 + h * HOUR; spontHour(s, d0 + h * HOUR); }
-    const after = s.phone.chats.reduce((a, c) => a + c.messages.length, 0);
-    expect(s.phone.spont!.n).toBeLessThanOrEqual(5);
-    expect(after).toBeGreaterThanOrEqual(before);
-    // simula um mês: sempre aparece algo e nunca passa do limite diário
+    expect(s.phone.freq ?? 'baixa').toBe('baixa');
     let total = 0;
     for (let d = 0; d < 30; d++) {
       const day = d0 + (d + 1) * DAY;
       for (const c of s.phone.chats) c.unread = 0;
-      for (let h = 8; h < 23; h++) { s.now = day + h * HOUR; spontHour(s, s.now); }
-      expect(s.phone.spont!.n).toBeLessThanOrEqual(5);
+      for (let h = 0; h < 24; h++) { s.now = day + h * HOUR; spontHour(s, s.now); }
+      expect(s.phone.spont!.n).toBeLessThanOrEqual(2);
       total += s.phone.spont!.n;
     }
-    expect(total).toBeGreaterThan(10);
+    expect(total).toBeGreaterThan(8);
+    expect(total).toBeLessThanOrEqual(60);
+    s.phone.freq = 'off';
+    const before = s.phone.chats.reduce((a, c) => a + c.messages.length, 0);
+    for (let d = 0; d < 10; d++) for (let h = 0; h < 24; h++) { s.now = d0 + (40 + d) * DAY + h * HOUR; spontHour(s, s.now); }
+    expect(s.phone.chats.reduce((a, c) => a + c.messages.length, 0)).toBe(before);
+  });
+
+  it('cobrança de resposta é rara: só gente próxima, 1 por vez, intervalo de dias, nunca de madrugada', () => {
+    const s = game();
+    s.phone.freq = 'alta';
+    const p = friendOf(s);
+    const chat = chatForPerson(s, p.id);
+    const sent: number[] = [];
+    let base = startOfDay(s.now) + DAY;
+    // amigo comum (afinidade baixa): nunca cobra
+    p.affinity = 50;
+    pushMsg(s, chat, p.id, 'oi, tudo bem?');
+    const t0 = chat.messages[chat.messages.length - 1];
+    t0.t = base;
+    for (let h = 0; h < 24 * 20; h++) { s.now = base + h * HOUR; chat.unread = 0; spontHour(s, s.now); }
+    expect(chat.messages.some((m) => /sumiu 🙏|quando puder me responde|sem pressa/.test(m.text))).toBe(false);
+    // amigo muito próximo: no máximo 1 cobrança por mensagem sem resposta e nunca de madrugada
+    p.affinity = 90;
+    base += 40 * DAY;
+    pushMsg(s, chat, p.id, 'e aí, vamos marcar?').t = base;
+    for (let h = 0; h < 24 * 30; h++) {
+      s.now = base + h * HOUR;
+      const n = chat.messages.length;
+      spontHour(s, s.now);
+      if (chat.messages.length > n) sent.push(hourOf(s.now));
+    }
+    expect(sent.every((h) => h >= 9 && h <= 21)).toBe(true);
+    const nudges = chat.messages.filter((m) => /tá tudo bem\? sumiu|quando puder me responde|tá vivo\? kkk sem pressa/.test(m.text));
+    expect(nudges.length).toBeLessThanOrEqual(1);
   });
 
   it('visto sem resposta: mostra lida e responde atrasado', () => {

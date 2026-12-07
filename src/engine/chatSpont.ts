@@ -11,13 +11,49 @@ import { liveFixture } from './live';
 import { chatForPerson, chatMembers, pushMsg } from './phone';
 
 import { DAY, HOUR, MIN, hourOf, weekday } from './time';
-import type { Chat, ChatReply, Fixture, GameState, Person } from './types';
+import type { Chat, ChatFreq, ChatReply, Fixture, GameState, Person } from './types';
 import { R, clamp } from './util';
 
 const ELDER = ['mae', 'pai', 'avo', 'tio'];
 const g = (p: Person, m: string, f: string) => (p.gender === 'f' ? f : m);
 
 const chip = (label: string, text: string, aff = 2): ChatReply => ({ label, action: `say:${text}:${aff}` });
+
+// ---------- Frequência (Ajustes do Resenha) ----------
+
+/** limite diário de mensagens espontâneas, intervalo mínimo entre elas e chance por hora */
+const FREQ: Record<ChatFreq, { cap: number; gap: number; mult: number; live: number; nudgeDays: number }> = {
+  off: { cap: 0, gap: 99, mult: 0, live: 0, nudgeDays: 0 },
+  baixa: { cap: 2, gap: 4, mult: 0.7, live: 4, nudgeDays: 6 },
+  normal: { cap: 3, gap: 3, mult: 1, live: 7, nudgeDays: 4 },
+  alta: { cap: 5, gap: 2, mult: 1.4, live: 10, nudgeDays: 3 },
+};
+export const freqOf = (s: GameState): ChatFreq => s.phone?.freq ?? 'baixa';
+export const FREQ_LABEL: Record<ChatFreq, string> = { off: 'Desligada', baixa: 'Baixa', normal: 'Normal', alta: 'Alta' };
+export const FREQ_HELP: Record<ChatFreq, string> = {
+  off: 'Ninguém puxa assunto: só responde quando você escrever.',
+  baixa: 'Até 2 mensagens por dia, bem espaçadas. Quase sem cobrança.',
+  normal: 'Até 3 por dia. Só gente bem próxima cobra resposta, de vez em quando.',
+  alta: 'Até 5 por dia, como um grupo bem animado.',
+};
+export const freqMult = (s: GameState) => FREQ[freqOf(s)].mult;
+
+/** Cabe mais uma mensagem espontânea agora? (limite diário + intervalo mínimo; nunca de madrugada) */
+export function canSpont(s: GameState, hourStart: number): boolean {
+  const f = FREQ[freqOf(s)];
+  const hour = hourOf(hourStart);
+  if (f.cap <= 0 || hour < 9 || hour > 21) return false;
+  const day = Math.floor(hourStart / DAY);
+  if (!s.phone.spont || s.phone.spont.day !== day) s.phone.spont = { day, n: 0, last: s.phone.spont?.last };
+  const sp = s.phone.spont;
+  return sp.n < f.cap && hourStart - (sp.last ?? -Infinity) >= f.gap * HOUR;
+}
+export function markSpont(s: GameState, hourStart: number) {
+  const day = Math.floor(hourStart / DAY);
+  if (!s.phone.spont || s.phone.spont.day !== day) s.phone.spont = { day, n: 0 };
+  s.phone.spont.n += 1;
+  s.phone.spont.last = hourStart;
+}
 
 interface Cand { w: number; p: Person; lines: string[]; replies?: ChatReply[]; chat?: Chat; sticker?: string; onSend?: () => void }
 
@@ -79,7 +115,7 @@ function candidates(s: GameState, hourStart: number): Cand[] {
     if (hourStart - (t.lastSpont ?? -Infinity) < (partner ? 5 : 9) * HOUR) continue;
     if ((t.angryUntil ?? 0) > s.now || availability(s, p.id) === 'dormindo') continue;
     const chat = s.phone.chats.find((c) => c.personId === p.id);
-    if (chat && chat.unread >= 5) continue; // já tem coisa esperando resposta
+    if (chat && chat.unread >= 1) continue; // já tem coisa esperando resposta: não empilha
     const mood = personMood(s, p.id);
     const club = p.clubId === my;
     // 1) lembra do que você contou
@@ -145,13 +181,13 @@ function candidates(s: GameState, hourStart: number): Cand[] {
 export function spontHour(s: GameState, hourStart: number) {
   const ph = s.phone;
   const day = Math.floor(hourStart / DAY);
-  if (!ph.spont || ph.spont.day !== day) ph.spont = { day, n: 0 };
-  nudges(s, hourStart);
-  if (ph.spont.n >= 5) return;
+  if (!ph.spont || ph.spont.day !== day) ph.spont = { day, n: 0, last: ph.spont?.last };
+  if (!canSpont(s, hourStart)) return;
   const r = R(s);
   const wd = weekday(hourStart);
   const hour = hourOf(hourStart);
-  const base = (wd === 0 || wd === 6 ? 0.2 : 0.13) + (hour >= 19 && hour <= 22 ? 0.07 : 0);
+  const base = ((wd === 0 || wd === 6 ? 0.2 : 0.13) + (hour >= 19 && hour <= 21 ? 0.05 : 0)) * freqMult(s);
+  if (nudges(s, hourStart)) return;
   if (!r.chance(base)) return;
   const list = candidates(s, hourStart);
   if (!list.length) return;
@@ -164,16 +200,22 @@ export function spontHour(s: GameState, hourStart: number) {
   const chat = pick.chat ?? (inGroup ? resenha! : chatForPerson(s, p.id));
   sendFrom(s, chat, p, pick.lines, { replies: pick.replies, sticker: pick.sticker });
   pick.onSend?.();
-  ph.spont.n += 1;
+  markSpont(s, hourStart);
 }
 
-// ---------- Cobrança quando você some (visto sem responder) ----------
+// ---------- Cobrança quando você some (rara, só gente bem próxima) ----------
 
-const NUDGE_PARTNER = ['?', 'ei, sumiu?', 'vai me deixar no vácuo? 😒', 'tá aí?', 'amor, me responde 🥺'];
-const NUDGE_ELDER = ['Filho(a), tá vivo(a)? 🙏', 'Me responde quando puder, tá?', 'Mandei mensagem e nada... tá tudo bem?'];
-const NUDGE_FRIEND = ['ué, sumiu', 'oi?', 'me deixou no vácuo kkkk', 'tá vivo?', 'opa, tá aí?'];
+const NUDGE_PARTNER = ['ei, sumiu? 🥺', 'tá corrido aí? me dá um sinal quando puder ❤️', 'saudade de falar com você 😘'];
+const NUDGE_CLOSE = ['tá tudo bem? sumiu 🙏', 'quando puder me responde, tá?', 'opa, tá vivo? kkk sem pressa'];
 
-function nudges(s: GameState, hourStart: number) {
+/**
+ * Raramente alguém bem próximo pergunta se está tudo bem. No máximo uma cobrança por
+ * pessoa a cada vários dias, uma por vez, nunca em sequência, nunca de madrugada.
+ * Retorna true se mandou (conta como a mensagem espontânea da hora).
+ */
+function nudges(s: GameState, hourStart: number): boolean {
+  const days = FREQ[freqOf(s)].nudgeDays;
+  if (!days || !canSpont(s, hourStart)) return false;
   const r = R(s);
   for (const chat of s.phone.chats) {
     if (chat.kind !== 'pessoa' || !chat.personId) continue;
@@ -181,24 +223,22 @@ function nudges(s: GameState, hourStart: number) {
     const last = chat.messages[chat.messages.length - 1];
     if (!p || !last || last.from !== p.id) continue;
     const t = ensureTalk(s, p.id);
-    const age = hourStart - last.t;
     const partner = p.role === 'parceiro';
-    const elder = ELDER.includes(p.role);
+    const close = partner || ((ELDER.includes(p.role) || p.role === 'amigo' || p.role === 'irmao') && p.affinity >= 75);
+    if (!close) continue;
+    const age = hourStart - last.t;
+    if (age < 20 * HOUR || age > 60 * HOUR) continue; // dá tempo de você ver e responder
+    if (t.nudged === last.id) continue; // só uma por mensagem sem resposta
+    if (hourStart - (t.lastNudge ?? -Infinity) < days * DAY) continue;
     if (availability(s, p.id) === 'dormindo' || (t.angryUntil ?? 0) > s.now) continue;
-    if (t.nudged !== last.id) {
-      if (age < (partner ? 3 : 5) * HOUR || age > 20 * HOUR) continue;
-      if (!r.chance(partner ? 0.5 : elder ? 0.35 : p.affinity >= 50 ? 0.2 : 0)) continue;
-      t.nudged = last.id;
-      t.nudged2 = false;
-      const pool = partner ? NUDGE_PARTNER : elder ? NUDGE_ELDER : NUDGE_FRIEND;
-      sendFrom(s, chat, p, [r.pick(pool)], { audio: false });
-    } else if (partner && !t.nudged2 && age > 14 * HOUR && age < 40 * HOUR && r.chance(0.5)) {
-      t.nudged2 = true;
-      p.romance = clamp(p.romance - 2);
-      t.mood = clamp(t.mood - 8, -50, 50);
-      sendFrom(s, chat, p, ['tá me ignorando?', 'depois a gente conversa'], { audio: false });
-    }
+    if (!r.chance(0.12)) continue;
+    t.lastNudge = hourStart;
+    sendFrom(s, chat, p, [r.pick(partner ? NUDGE_PARTNER : NUDGE_CLOSE)], { audio: false });
+    t.nudged = chat.messages[chat.messages.length - 1].id; // a cobrança não é cobrada de novo
+    markSpont(s, hourStart);
+    return true;
   }
+  return false;
 }
 
 // ---------- Jogo ao vivo: a galera reage aos lances ----------
@@ -223,7 +263,7 @@ export function liveReactions(s: GameState, t0: number, t1: number) {
   const opp = f.home === my ? f.away : f.home;
   const rivals = s.people.filter((p) => p.clubId === opp || (p.role === 'rival' && isRival(p.clubId, my)));
   for (const it of f.live.feed) {
-    if (it.at <= e0 || it.at > e1 || (s.counters[key] ?? 0) >= 10) continue;
+    if (it.at <= e0 || it.at > e1 || (s.counters[key] ?? 0) >= FREQ[freqOf(s)].live) continue;
     const mine = it.side ? (it.side === 'home' ? f.home : f.away) === my : false;
     const room = (p: Person) => resenha && chatMembers(s, resenha).includes(p.id) ? resenha : chatForPerson(s, p.id);
     const post = (p: Person, text: string, extra: Parameters<typeof sendFrom>[4] = {}) => { sendFrom(s, room(p), p, [text], { audio: false, ...extra }); s.counters[key] = (s.counters[key] ?? 0) + 1; };
