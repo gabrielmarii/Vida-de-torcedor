@@ -221,7 +221,8 @@ export function PersonAvatar({ p, size = 'md' }: { p: Pick<Person, 'emoji' | 'cl
 
 export function PeoplePicker({ value, onChange, max }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const g = useGame((s) => s.game)!;
-  const people = g.people.filter((p) => p.role === 'amigo' || p.role === 'parceiro' || p.role === 'conhecido' || isFamilyRole(p.role));
+  // quem já está marcado (ex.: colega que topou o plano em grupo) aparece mesmo fora dos papéis de convite
+  const people = g.people.filter((p) => p.role === 'amigo' || p.role === 'parceiro' || p.role === 'conhecido' || isFamilyRole(p.role) || value.includes(p.id));
   if (!people.length) return <span className="small muted">Você ainda não tem amigos para convidar.</span>;
   return (
     <div className="row wrap" style={{ gap: 6 }}>

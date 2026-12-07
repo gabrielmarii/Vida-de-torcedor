@@ -20,8 +20,9 @@ import type { CarStopPick } from './roadStops';
 import { docCheck, isIntlTrip, localPrice, tripCountry } from './abroad';
 import { presaleDays, shopPrice, socioTicketDiscount, stayOff, travelOff } from './socio';
 import { torcidaActive, torcidaTicketOff } from './torcida';
-import { addSplit, awardQuote, cardPoints, freeBagPerk, refundMiles, spendMiles, useBusVoucher } from './voyage';
+import { awardQuote, cardPoints, freeBagPerk, refundMiles, spendMiles, useBusVoucher } from './voyage';
 import { memoryOnShirt } from './memories';
+import { afterGroupBuy, groupPayError, holdOnCancel, payNowFor, type GroupPay } from './groupPay';
 import { cityById } from '../data/cities';
 import { isContinental } from '../data/competitions';
 import { IOF_CARD } from '../data/international';
@@ -74,7 +75,7 @@ export function blockAllowed(s: GameState, f: Fixture, b: StadiumBlock) {
   return sectorsFor(s, f).some((x) => x.id === b.type);
 }
 
-export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: number, companions: string[], urbanMode: UrbanMode, pay: PayMethod, place?: { blockId: string; seats: string[] }): Res {
+export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: number, companions: string[], urbanMode: UrbanMode, pay: PayMethod, place?: { blockId: string; seats: string[] }, group?: GroupPay): Res {
   if (!salesOpen(s, f)) return fail('Vendas indisponíveis para esta partida (abrem 20 dias antes).');
   if (s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido')) return fail('Você já tem ingresso para este jogo.');
   let block: StadiumBlock | undefined;
@@ -90,7 +91,9 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
     sector = block.type;
     unit = blockPrice(s, f, block);
   }
-  if (qty < 1 || qty > 6) return fail('Quantidade inválida (1 a 6).');
+  if (qty < 1 || qty > MAX_TICKETS) return fail(`Quantidade inválida (1 a ${MAX_TICKETS}).`);
+  const gErr = groupPayError(s, group, f.kickoff);
+  if (gErr) return fail(gErr);
   const socioOff = socioTicketDiscount(s, f, unit);
   const stadiumCity = venueOf(f).cityId;
   const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
@@ -98,14 +101,20 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
   // compra no site do clube estrangeiro: cartão internacional paga IOF
   const total = abroad ? Math.round(net * (1 + IOF_CARD)) : net;
   const where = block ? block.name : SECTORS.find((x) => x.id === sector)!.name;
-  const res = charge(s, total, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})${abroad ? ` • ${localPrice(stadiumCity, net, s.now)} + IOF` : ''}`, pay);
+  const payNow = payNowFor(total, group, s);
+  const res = charge(s, payNow, 'futebol', `Ingresso ${clubById(f.home).short} x ${clubById(f.away).short} (${qty}x ${where})${abroad ? ` • ${localPrice(stadiumCity, net, s.now)} + IOF` : ''}${payNow < total ? ' • sua parte' : ''}`, pay);
   if (!res.ok) return fail(res.error!);
+  const ticketId = uid(s, 'tk');
   s.tickets.push({
-    id: uid(s, 'tk'), fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido',
+    id: ticketId, fixtureId: f.id, sector, qty, companions: companions.slice(0, qty - 1), price: total, boughtAt: s.now, urbanMode, status: 'valido',
     ...(block && place ? { block: block.id, blockName: block.name, seats: place.seats.slice() } : {}),
   });
-  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name}${block ? ` • ${block.name} (${describeSeats(place!.seats)})` : ''} por ${brl(total)}${socioOff ? ` (sócio: -${brl(socioOff)})` : ''}.`);
+  const extra = afterGroupBuy(s, group, { kind: 'ingresso', refIds: [ticketId], total, desc: `ingressos ${clubById(f.home).short} x ${clubById(f.away).short}`, eventAt: f.kickoff, pay });
+  return ok(`Ingresso comprado! ${qty}x ${SECTORS.find((x) => x.id === sector)!.name}${block ? ` • ${block.name} (${describeSeats(place!.seats)})` : ''} por ${brl(total)}${socioOff ? ` (sócio: -${brl(socioOff)})` : ''}.${extra}`);
 }
+
+/** Máximo de ingressos por compra (grupo grande vai junto). */
+export const MAX_TICKETS = 10;
 
 // ---------- Transporte ----------
 
@@ -131,8 +140,11 @@ export function bagPerkDiscount(s: GameState, o: TransportOption, passengers: nu
 
 export interface TransportExtras { useMiles?: boolean; voucher?: boolean; accessFrom?: AccessMode; accessTo?: AccessMode }
 
-export function bookTransport(s: GameState, o: TransportOption, opts: { passengers: number; companions: string[]; seats: number[]; travelClass: string; baggage: string; pay: PayMethod; tripTag?: string } & TransportExtras): Res {
+export function bookTransport(s: GameState, o: TransportOption, opts: { passengers: number; companions: string[]; seats: number[]; travelClass: string; baggage: string; pay: PayMethod; tripTag?: string; group?: GroupPay } & TransportExtras): Res {
   if (o.depart <= s.now) return fail('Esse horário já passou.');
+  const gErr = groupPayError(s, opts.group, o.depart);
+  if (gErr) return fail(gErr);
+  if (opts.group?.mode === 'parte' && opts.useMiles) return fail('Com milhas você emite tudo de uma vez: escolha "pago tudo e racho".');
   if (o.mode === 'carro' && !s.car && !o.rentalId) return fail('Você não tem carro. Compre um em Viagens › Garagem, ou alugue um.');
   if (o.mode === 'carro') {
     const block = carTripBlock(s, o, opts.passengers);
@@ -178,10 +190,12 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     total -= voucherUsed;
   }
   const desc = `${o.mode === 'aviao' ? 'Passagem aérea' : o.mode === 'onibus' ? 'Passagem de ônibus' : o.mode === 'caravana' ? 'Caravana' : o.rentalId ? 'Combustível e pedágios (carro alugado)' : 'Pedágios'} — ${o.company} (${fmtDate(o.depart)})`;
-  const res = charge(s, total, 'viagens', desc, opts.pay);
+  const payNow = payNowFor(total, opts.group, s);
+  const res = charge(s, payNow, 'viagens', payNow < total ? `${desc} • sua parte` : desc, opts.pay);
   if (!res.ok) return fail(res.error!);
   if (milesUsed) spendMiles(s, milesProgram, milesUsed, `Passagem ${o.code}`);
-  cardPoints(s, total, opts.pay, `${o.company}`);
+  cardPoints(s, payNow, opts.pay, `${o.company}`);
+  const before = s.bookings.length;
   const make = (opt: TransportOption): TravelBooking => ({
     id: uid(s, 'bk'),
     option: opt,
@@ -215,7 +229,8 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
     const p = s.people.find((x) => x.id === pid);
     if (p) p.affinity = clamp(p.affinity + 4);
   }
-  return ok(`Reserva confirmada: ${o.company}, saída ${fmtDate(o.depart)}. Total ${brl(total)}${milesUsed ? ` + ${milesUsed.toLocaleString('pt-BR')} milhas/pontos` : ''}.`);
+  const extra = afterGroupBuy(s, opts.group, { kind: 'passagem', refIds: s.bookings.slice(before).map((b) => b.id), total, desc: `passagens ${o.company} (${fmtDate(o.depart)})`, eventAt: o.depart, pay: opts.pay });
+  return ok(`Reserva ${opts.group?.mode === 'parte' ? 'feita' : 'confirmada'}: ${o.company}, saída ${fmtDate(o.depart)}. Total ${brl(total)}${milesUsed ? ` + ${milesUsed.toLocaleString('pt-BR')} milhas/pontos` : ''}.${extra}`);
 }
 
 /**
@@ -261,11 +276,14 @@ export function checkIn(s: GameState, bookingId: string): Res {
 export function cancelBooking(s: GameState, bookingId: string): Res {
   const b = s.bookings.find((x) => x.id === bookingId);
   if (!b || b.status !== 'confirmada') return fail('Não é possível cancelar.');
-  const refund = Math.round(b.price * (b.option.depart - s.now > 7 * DAY ? 0.7 : 0.3));
+  const full = Math.round(b.price * (b.option.depart - s.now > 7 * DAY ? 0.7 : 0.3));
+  const g = holdOnCancel(s, b.id, full);
+  if (g.handled) return ok('Reserva em grupo ainda não confirmada: cancelada sem multa e com estorno da sua parte.');
+  const refund = g.mine;
   b.status = 'cancelada';
   refundMiles(s, b);
   if (refund > 0) earn(s, refund, 'viagens', `Reembolso parcial — ${b.option.company}`);
-  return ok(`Reserva cancelada. Reembolso de ${brl(refund)}.`);
+  return ok(`Reserva cancelada. Reembolso de ${brl(refund)}${refund < full ? ' (sua parte; a galera recebe a dela)' : ''}.`);
 }
 
 /** Remarcação: grátis se a empresa cancelou; taxa se o jogador perdeu. */
@@ -287,22 +305,30 @@ export function rebook(s: GameState, bookingId: string, o: TransportOption, pay:
 
 // ---------- Hospedagem ----------
 
-export function bookStay(s: GameState, st: Omit<Stay, 'id' | 'status'>, pay: PayMethod, splitWith: string[] = []): Res {
+/** `split`: lista de quem racha (modo antigo = pago tudo e racho) ou o pagamento em grupo. */
+export function bookStay(s: GameState, st: Omit<Stay, 'id' | 'status'>, pay: PayMethod, split: string[] | GroupPay = []): Res {
+  const group: GroupPay | undefined = Array.isArray(split) ? (split.length ? { mode: 'tudo', with: split } : undefined) : split;
+  const gErr = groupPayError(s, group, st.checkIn);
+  if (gErr) return fail(gErr);
   const off = stayOff(s, st.cityId, st.checkIn, st.checkOut);
   const total = off ? Math.round(st.total * (1 - off)) : st.total;
-  const res = charge(s, total, 'hospedagem', `${st.name} (${nightsOf(st)} noite(s))`, pay);
+  const payNow = payNowFor(total, group, s);
+  const res = charge(s, payNow, 'hospedagem', `${st.name} (${nightsOf(st)} noite(s))${payNow < total ? ' • sua parte' : ''}`, pay);
   if (!res.ok) return fail(res.error!);
   const id = uid(s, 'st');
   s.stays.push({ ...st, total, id, status: 'reservada', ...(off ? { socioOff: off } : {}) });
-  cardPoints(s, total, pay, st.name);
-  if (splitWith.length) addSplit(s, splitWith, total, `${st.name.split(' — ')[0]}`);
-  return ok(`Hospedagem reservada: ${st.name}${off ? ` (sócio -${Math.round(off * 100)}%)` : ''}${splitWith.length ? `. Racha de ${brl(Math.round((total / (splitWith.length + 1)) * 100) / 100, true)} por pessoa enviado aos amigos` : ''}.`);
+  cardPoints(s, payNow, pay, st.name);
+  const extra = afterGroupBuy(s, group, { kind: 'hospedagem', refIds: [id], total, desc: st.name.split(' — ')[0], eventAt: st.checkIn, pay });
+  return ok(`Hospedagem reservada: ${st.name}${off ? ` (sócio -${Math.round(off * 100)}%)` : ''}.${extra}`);
 }
 
 export function cancelStay(s: GameState, id: string): Res {
   const st = s.stays.find((x) => x.id === id);
   if (!st || st.status !== 'reservada') return fail('Não é possível cancelar.');
-  const refund = st.checkIn - s.now > 2 * DAY ? st.total : Math.round(st.total * 0.5);
+  const full = st.checkIn - s.now > 2 * DAY ? st.total : Math.round(st.total * 0.5);
+  const g = holdOnCancel(s, st.id, full);
+  if (g.handled) return ok('Hospedagem em grupo ainda não confirmada: cancelada sem multa e com estorno da sua parte.');
+  const refund = g.mine;
   st.status = 'cancelada';
   earn(s, refund, 'hospedagem', `Reembolso — ${st.name}`);
   return ok(`Reserva cancelada. Reembolso de ${brl(refund)}.`);

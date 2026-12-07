@@ -907,6 +907,8 @@ export interface SplitDebt {
   dueAt: number;
   status: 'pendente' | 'pago' | 'calote';
   tries: number;
+  /** quando o amigo tenta pagar antes do prazo (racha de 48h) */
+  payAt?: number;
 }
 
 export interface TripMember { personId: string; status: 'convidado' | 'topou' | 'recusou'; answerAt: number; reason?: string }
@@ -940,6 +942,8 @@ export interface VoyageState {
   bags: BagClaim[];
   splits: SplitDebt[];
   plans: TripPlan[];
+  /** reservas em grupo aguardando o Pix de cada um (engine/groupPay.ts; ensureHolds cria) */
+  holds?: import('./groupPay').GroupHold[];
 }
 
 export interface TravelDocs {

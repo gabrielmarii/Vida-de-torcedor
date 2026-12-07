@@ -13,6 +13,7 @@ import { requestDayOff, shiftOn } from './work';
 import { applyVisit, getSick } from './health';
 import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
+import { resolveHoldEvent } from './groupPay';
 import { resolveRoadStopEvent } from './roadStopsRun';
 import { resolveLifeEvent } from './life';
 import { resolveCarEvent } from './carUse';
@@ -179,6 +180,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   const person = ev.data?.personId ? s.people.find((p) => p.id === ev.data!.personId) : undefined;
   const bag = resolveBagEvent(s, action, ev.data, startActivity);
   if (bag !== null) return bag;
+  const grp = resolveHoldEvent(s, action, ev.data);
+  if (grp !== null) return grp;
   const stopRes = resolveRoadStopEvent(s, action, ev.data);
   if (stopRes !== null) return stopRes;
   const lifeRes = resolveLifeEvent(s, action, ev.data, startActivity);

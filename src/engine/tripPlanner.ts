@@ -13,7 +13,7 @@ import { cityFoodFactor, mealDailyCost as foodDailyCost } from './food';
 import { carStopKind } from './roadStops';
 import { BUS_STOP_MENU } from './roadStopsRun';
 import { IOF_CARD } from '../data/international';
-import { bookStay, bookTransport, buyTicket, salesOpen, sectorsFor, transportTotal, type Res } from './actions';
+import { bookStay, bookTransport, buyTicket, salesOpen, sectorsFor, transportTotal, type Res, MAX_TICKETS } from './actions';
 import { canPay, charge, cardAvailable, type PayMethod } from './finance';
 import { searchStays } from './lodging';
 import { searchRentals, rentalPlaces } from './rental';
@@ -563,7 +563,7 @@ export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { pla
     if (s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido')) continue;
     if (!salesOpen(s, f)) { msgs.push(`Ingresso de ${fmtDate(f.kickoff)}: vendas ainda fechadas (compre em Meu Time quando abrir).`); continue; }
     const sec = sectorsFor(s, f).sort((a, b) => a.price - b.price)[0];
-    const r = sec ? buyTicket(s, f, sec.id, Math.min(6, n), d.companions, d.local[0] === 'metro' ? 'metro' : 'uber', pay) : fail('Sem setor disponível.');
+    const r = sec ? buyTicket(s, f, sec.id, Math.min(MAX_TICKETS, n), d.companions, d.local[0] === 'metro' ? 'metro' : 'uber', pay) : fail('Sem setor disponível.');
     if (!r.ok) msgs.push(`Ingresso: ${r.msg}`);
   }
   // passeios: agenda no primeiro horário livre de cada dia sugerido
