@@ -4,7 +4,7 @@ import { advance } from '../sim';
 import { resolveEvent } from '../events';
 import { mk, DAY, HOUR } from '../time';
 import { finalDayStep, finalPrep, finalThemeFor, finalThemeId, myFinals, themeById } from '../finalDay';
-import { FINAL_THEMES, themeForComp } from '../../data/finalThemes';
+import { FINAL_THEMES, posterHeadline, themeForComp, titleKeyOf } from '../../data/finalThemes';
 import { VENUES } from '../../data/world';
 import type { Fixture } from '../types';
 
@@ -25,6 +25,17 @@ function setup(comp: Fixture['comp'] = 'copa', venue = 'maracana') {
   f.kickoff = s.now + 10 * DAY + 16 * HOUR - (s.now % DAY);
   return { s, f };
 }
+
+describe('cartaz das finais', () => {
+  it('Copa do Brasil usa FINAL no lugar do antigo lema e o título muda com o momento', () => {
+    expect(FINAL_THEMES.copa.tagline).toBe('Final');
+    expect(posterHeadline('definida', true, 'Copa do Brasil')).toEqual(['CONFRONTO', 'DEFINIDO']);
+    expect(posterHeadline('grande', true, 'Copa do Brasil')).toEqual(['GRANDE', 'FINAL']);
+    expect(posterHeadline('grande', false, 'Brasileirão')).toEqual(['RODADA', 'DECISIVA']);
+    expect(titleKeyOf('estadual-sp')).toBe('estadual');
+    expect(titleKeyOf('serie-b')).toBe('serieb');
+  });
+});
 
 describe('temas das decisões', () => {
   it('cada campeonato tem paleta própria e completa', () => {

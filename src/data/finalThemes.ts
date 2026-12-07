@@ -2,6 +2,8 @@
 // cartaz e o seu "tom de transmissão". As cores são inspiradas nas marcas dos
 // campeonatos, mas o jogo as usa só como estilo simulado (não é material oficial).
 
+import type { TitleKey } from './titles';
+
 export type ThemePattern = 'estrelas' | 'louros' | 'listras' | 'diagonais' | 'ondas' | 'globo' | 'hexagonos';
 
 export interface FinalTheme {
@@ -47,7 +49,7 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
   },
   copa: {
     id: 'copa', name: 'Copa do Brasil', short: 'Copa do Brasil', trophy: 'Taça da Copa do Brasil', emoji: '🏆',
-    tagline: 'Mata-mata de nervos de aço', kicker: 'A FINAL DA COPA DO BRASIL', c1: '#07204d', c2: '#0d49a8', accent: '#ffd400', ink: '#ffffff',
+    tagline: 'Final', kicker: 'A FINAL DA COPA DO BRASIL', c1: '#07204d', c2: '#0d49a8', accent: '#ffd400', ink: '#ffffff',
     pattern: 'listras', anthem: 'Jogo único, campo neutro e nenhuma segunda chance.', fanTag: 'a Copa', parade: 'Desfile da Copa do Brasil', finalName: 'Final da Copa do Brasil',
   },
   intercontinental: {
@@ -81,6 +83,23 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     pattern: 'louros', anthem: 'Rodada final da B: acesso ou mais um ano de luta.', fanTag: 'a Série B', parade: 'Festa do acesso', finalName: 'Rodada final da Série B',
   },
 };
+
+/** Que troféu (da Estante) cada tema de decisão disputa. */
+export function titleKeyOf(themeId: string): TitleKey {
+  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb' };
+  return m[themeId] ?? 'estadual';
+}
+
+/** Momento da decisão: define o título do cartaz. */
+export type FinalStage = 'definida' | 'grande' | 'ao-vivo' | 'encerrada';
+
+export function posterHeadline(stage: FinalStage, final: boolean, themeName: string): [string, string] {
+  const f = final ? 'FINAL' : 'RODADA';
+  if (stage === 'definida') return final ? ['CONFRONTO', 'DEFINIDO'] : ['RODADA', 'DECISIVA'];
+  if (stage === 'ao-vivo') return [f, 'AO VIVO'];
+  if (stage === 'encerrada') return final ? ['FINAL', 'ENCERRADA'] : ['RODADA', themeName.toUpperCase()];
+  return final ? ['GRANDE', 'FINAL'] : ['RODADA', 'DECISIVA'];
+}
 
 export const FINAL_THEME_FALLBACK = FINAL_THEMES.estadual;
 

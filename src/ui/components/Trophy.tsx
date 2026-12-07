@@ -27,7 +27,7 @@ const LOOKS: Record<TitleKey, Look> = {
   estadual: { m: GOLD, base: '#241508', base2: '#4d2f12', shape: 'cup' },
 };
 
-export function Trophy({ kind, size = 84 }: { kind: TitleKey; size?: number }) {
+export function Trophy({ kind, size = 84, detailed = false }: { kind: TitleKey; size?: number; detailed?: boolean }) {
   const id = useId().replace(/:/g, '');
   const L = LOOKS[kind];
   const [c1, c2, c3] = L.m;
@@ -86,6 +86,19 @@ export function Trophy({ kind, size = 84 }: { kind: TitleKey; size?: number }) {
       )}
       <rect x="26" y="98" width="48" height="16" rx="3" fill={`url(#b${id})`} />
       <rect x="26" y="98" width="48" height="3" rx="1.5" fill="#fff" opacity="0.18" />
+      {detailed && (
+        <>
+          {/* placas gravadas no pedestal, brilhos e figura/bola no topo (arte original) */}
+          {L.shape === 'tall' && <rect x="45" y="80" width="10" height="18" fill={grad} />}
+          {[0, 1, 2].map((i) => <rect key={i} x={30 + i * 14.5} y="103" width="11.5" height="7" rx="1" fill="#000" opacity="0.28" />)}
+          {[0, 1, 2].map((i) => <rect key={`l${i}`} x={32 + i * 14.5} y="105" width="7.5" height="1.2" fill={c1} opacity="0.7" />)}
+          {L.shape === 'tall' && (<><circle cx="50" cy="3.4" r="3" fill={grad} /><path d="M47.4 8 L52.6 8 L53.4 9.6 L46.6 9.6 Z" fill={grad} /></>)}
+          {L.shape === 'cup' && <path d="M32 30 H68" stroke={c3} strokeOpacity="0.45" strokeWidth="1.2" />}
+          {L.shape === 'cup' && <path d="M34 40 H66" stroke={c3} strokeOpacity="0.35" strokeWidth="1" />}
+          <path d="M44 84 H56" stroke={c1} strokeOpacity="0.8" strokeWidth="1.4" />
+          <g fill="#fff" opacity="0.95"><path d="M62 30 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2 Z" /><path d="M36 66 l.8 2 l2 .8 l-2 .8 l-.8 2 l-.8 -2 l-2 -.8 l2 -.8 Z" opacity="0.8" /></g>
+        </>
+      )}
     </svg>
   );
 }
