@@ -8,7 +8,9 @@ ficam em `src/assets/logos/` e são registrados em `src/ui/logos.ts`.
 - `comp/<Fixture.comp>.webp` — brasileirao, serie-b, copa, libertadores, sulamericana, intercontinental, mundial e `estadual-<uf>` (hoje só `estadual-sp`, Paulistão); componente `CompMark`.
 - `air/`, `bus/`, `car/` — id da empresa em `companies.ts` / `rentals.ts`.
 
-Componentes: `Crest` (escudo) e `BrandMark` (logo em plaquinha clara), em
+Logos de competição são WebP com fundo transparente e aparecem sem plaquinha (`.comp-plate` em identity.css); o Paulistão teve a caixa branca do patrocinador removida. Ao adicionar uma nova, recorte o fundo.
+
+Componentes: `Crest` (escudo) e `BrandMark` (logo em plaquinha clara; `CompMark` = sem plaquinha), em
 `src/ui/components/ui.tsx`. Sem arquivo, ou se a imagem falhar, voltam ao visual
 estilizado (sigla + cores), que continua existindo como `StylizedCrest`.
 

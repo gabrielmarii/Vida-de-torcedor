@@ -247,7 +247,7 @@ body.sheet-open .toasts { top: calc(var(--safe-top) + 10px); bottom: auto; }
 .carrier-logo { --h: 30px; width: calc(var(--h) * 2.5); max-width: none; }
 .chip .brand-plate { border-radius: 5px; }
 .bc-chip { padding: 4px 10px 4px 4px; }
-.comp-plate { border-radius: 10px; }
+.comp-plate { background: transparent; box-shadow: none; border-radius: 0; padding: calc(var(--h, 22px) * .06) 0; max-width: none; }
+.comp-plate img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .45)) drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
 .card-title h3 .comp-plate { vertical-align: middle; margin-right: 8px; }
 .vs .comp-plate { margin: 0 auto 6px; display: flex; width: max-content; }
-.live-top .comp-plate, .list-item .comp-plate { border-radius: 6px; }
