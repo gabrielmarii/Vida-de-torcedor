@@ -17,6 +17,8 @@ import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { CrisisCards } from './FriendsScreen';
+import { isFlex } from '../../engine/work';
+import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
@@ -97,6 +99,9 @@ export function HomeScreen() {
               <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
               <button className="btn" onClick={() => go('perfil', 'comida')}>🍽️ Comer / mercado</button>
               <button className="btn" onClick={() => go('telefone', 'rango')}>🛵 Rango</button>
+              {g.job && isFlex(g.job) && (
+                <button className="btn" disabled={homeOfficeActive(g)} onClick={() => run((s) => startHomeOffice(s, 2))}>💻 Trabalhar 2h{(() => { const v = quotaView(g); return v ? ` (${Math.round(v.pct * 100)}% da meta)` : ''; })()}</button>
+              )}
               <button className="btn" onClick={() => run((s) => sleep(s))}><Bed size={16} /> Dormir até 7h</button>
               <button className="btn" onClick={() => skipMinutes(4 * 60, '+4 horas')}>⏩ +4 horas</button>
               <button className="btn" onClick={() => skipMinutes(24 * 60, '+1 dia')}>⏩ +1 dia</button>

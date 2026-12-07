@@ -12,8 +12,7 @@ import { FUEL_PRICE } from '../data/lifestyle';
 import { createRng, hashSeed } from './rng';
 import { BUS_KMH, CAR_KMH, busRoadStops, carRoadStops, carStopKind, roadStopLabel, stopsMinutes, type CarStopPick } from './roadStops';
 import { DAY, HOUR, MIN, WEEKDAYS_SHORT, daysBetween, fmtDateTime, fmtTime, startOfDay, weekday } from './time';
-import { jobDef } from '../data/jobs';
-import { shiftsBetween } from './work';
+import { isRemote, shiftsBetween } from './work';
 import type { Fixture, GameState, Leg, TransportOption, TravelBooking, UrbanMode } from './types';
 
 const r5 = (m: number) => Math.round(m / 5) * 5;
@@ -408,7 +407,7 @@ export function workFit(s: GameState, o: TransportOption): WorkFit | null {
   const job = s.job;
   if (!job) return null;
   const home = s.character.homeCityId;
-  const remote = jobDef(job.defId).remote;
+  const remote = isRemote(job);
   const toHome = o.toCity === home;
   const leaveHome = o.fromCity === home ? o.depart - ((o.fromTransferMin ?? o.transferMin) + HOME_EXTRA_MIN) * MIN : o.depart;
   const arriveHome = toHome ? o.arrive + (o.transferMin + HOME_EXTRA_MIN) * MIN : o.arrive;

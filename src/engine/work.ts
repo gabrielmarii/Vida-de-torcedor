@@ -2,11 +2,29 @@ import { BUSINESSES, COMPANIES, EDU_NAMES, EDU_ORDER, JOBS, jobDef } from '../da
 import { charge, earn } from './finance';
 import { clubById } from '../data/clubs';
 import { DAY, HOUR, dateParts, dayKey, fmtDate, fmtDateTime, holidayOn, startOfDay, weekday } from './time';
-import type { Fixture, GameState, Job, JobDef } from './types';
+import type { Fixture, GameState, Job, JobDef, WorkMode } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 
 export const shiftHours = (j: Pick<Job, 'start' | 'end'>) => (j.end > j.start ? j.end - j.start : j.end + 24 - j.start);
-export const hourlyRate = (j: Job) => j.salary / (j.days.length * shiftHours(j) * 4.33);
+/** Meta mensal de horas no home office / híbrido (jornada reduzida: ~5h por dia útil). */
+export const FLEX_QUOTA = 110;
+export const modeOf = (j: Pick<Job, 'mode'>): WorkMode => j.mode ?? 'presencial';
+export const isFlex = (j: Pick<Job, 'mode'>) => modeOf(j) !== 'presencial';
+export const isRemote = (j: Pick<Job, 'mode'>) => modeOf(j) === 'remoto';
+/** Carga mensal em horas (meta do flex ou escala fixa). */
+export const monthlyHours = (j: Job) => (isFlex(j) ? FLEX_QUOTA : Math.round(j.days.length * shiftHours(j) * 4.33));
+export const hourlyRate = (j: Job) => (isFlex(j) ? j.salary / FLEX_QUOTA : j.salary / (Math.max(1, j.days.length) * shiftHours(j) * 4.33));
+
+/** Dias/horário da escala conforme o modelo: remoto sem dias fixos; híbrido só 2 dias no escritório. */
+export function applySchedule(j: Job, def: JobDef) {
+  j.start = def.start;
+  j.end = def.end;
+  if (modeOf(j) === 'remoto') j.days = [];
+  else if (modeOf(j) === 'hibrido') {
+    const office = def.days.filter((d) => d === 2 || d === 4);
+    j.days = office.length === 2 ? office : def.days.slice(0, 2);
+  } else j.days = [...def.days];
+}
 /** Valor de um dia de trabalho (usado em feriado, férias, folga compensada e descontos). */
 export const dayPay = (j: Job) => hourlyRate(j) * shiftHours(j);
 
@@ -128,6 +146,13 @@ export function hire(s: GameState, def: JobDef, company: string, salary: number)
     start: def.start,
     end: def.end,
     hiredAt: s.now,
+    mode: def.defaultMode ?? 'presencial',
+    level: 0,
+    roleSince: s.now,
+    lastReview: s.now,
+    lastAdjust: s.now,
+    raises: [],
+    sched: 2,
     performance: 60,
     absences: [],
     lastRaiseAsk: s.now,
@@ -136,8 +161,10 @@ export function hire(s: GameState, def: JobDef, company: string, salary: number)
     workedToday: 0,
     absentToday: 0,
   };
+  applySchedule(s.job, def);
   s.finance.cardLimit = Math.max(s.finance.cardLimit, Math.round(salary * 1.2 / 100) * 100);
-  notify(s, 'Novo emprego! 💼', `${def.title} na ${company}. Salário de ${brl(salary)}.`, 'trabalho');
+  const how = s.job.mode === 'remoto' ? ' Home office: cumpra a meta mensal de horas onde e quando quiser.' : s.job.mode === 'hibrido' ? ' Híbrido: 2 dias no escritório e o resto da meta de horas você faz de onde quiser.' : '';
+  notify(s, 'Novo emprego! 💼', `${def.title} na ${company}. Salário de ${brl(salary)}.${how}`, 'trabalho');
 }
 
 export function leaveJob(s: GameState, reason: string) {
@@ -297,7 +324,8 @@ export function workDaily(s: GameState, yesterday: number) {
     // dia de escala sem expediente: feriado, férias e folga compensada são pagos
     const off = isOffDay(j, yesterday);
     const k = dayKey(yesterday);
-    if (off === 'feriado' || off === 'ferias' || (off === 'folga' && (j.paidOffs ?? []).includes(k))) s.finance.pendingSalary += pay;
+    if (!isFlex(j) && (off === 'feriado' || off === 'ferias' || (off === 'folga' && (j.paidOffs ?? []).includes(k)))) s.finance.pendingSalary += pay;
+    else if (isFlex(j) && off === 'folga' && (j.paidOffs ?? []).includes(k)) s.finance.pendingSalary += pay;
   }
   j.overtime = j.overtime.filter((o) => o.day >= dayKey(s.now - 7 * DAY));
   j.workedToday = 0;
@@ -306,8 +334,6 @@ export function workDaily(s: GameState, yesterday: number) {
   thirteenth(s);
   if (j.absences.length >= 3) return fire(s, 'Excesso de faltas (3 em 30 dias)');
   if (j.performance < 15) return fire(s, 'Desempenho abaixo do esperado', false);
-  const c = careerInfo(s);
-  if (c?.ready && R(s).chance(0.02)) promote(s);
 }
 
 /** 13º salário: 1ª parcela em 30/11, 2ª em 20/12, proporcional aos meses trabalhados no ano. */
@@ -343,7 +369,7 @@ export interface CareerCheck { label: string; ok: boolean; detail: string }
 export interface CareerInfo { next: JobDef; checks: CareerCheck[]; ready: boolean; chance: number; ladder: JobDef[]; canAsk: boolean; askIn: number }
 
 const PROMO_MONTHS = 6;
-const PROMO_PERF = 80;
+const PROMO_PERF = 75;
 const PROMO_COOLDOWN = 60 * DAY;
 
 /** Próximo degrau da carreira e o que falta para chegar lá. */
@@ -355,7 +381,7 @@ export function careerInfo(s: GameState): CareerInfo | null {
   const next = jobDef(def.promotesTo);
   const ladder: JobDef[] = [];
   for (let x: JobDef | undefined = next; x && ladder.length < 5; x = x.promotesTo ? jobDef(x.promotesTo) : undefined) ladder.push(x);
-  const months = (s.now - j.hiredAt) / (30 * DAY);
+  const months = (s.now - (j.roleSince ?? j.hiredAt)) / (30 * DAY);
   const checks: CareerCheck[] = [
     { label: 'Tempo de casa', ok: months >= PROMO_MONTHS, detail: `${Math.floor(months)}/${PROMO_MONTHS} meses` },
     { label: 'Desempenho', ok: j.performance >= PROMO_PERF, detail: `${Math.round(j.performance)}/${PROMO_PERF}` },
@@ -377,11 +403,15 @@ export function promote(s: GameState) {
   s.jobHistory.unshift({ title: j.title, company: j.company, from: j.hiredAt, to: s.now, reason: `Promovido a ${next.title}` });
   j.defId = next.id;
   j.title = next.title;
+  const oldPay = j.salary;
   j.salary = Math.max(Math.round((j.salary * 1.2) / 10) * 10, next.salary);
-  j.days = next.days;
-  j.start = next.start;
-  j.end = next.end;
+  if (!(next.modes ?? ['presencial']).includes(modeOf(j))) j.mode = next.defaultMode ?? 'presencial';
+  applySchedule(j, next);
   j.performance = 65;
+  j.level = 0;
+  j.roleSince = s.now;
+  j.lastReview = s.now;
+  (j.raises ??= []).unshift({ t: s.now, kind: 'promocao', from: oldPay, to: j.salary, note: `Promovido a ${next.title}` });
   s.needs.happiness = clamp(s.needs.happiness + 15);
   const changed = oldHours !== `${j.start}h–${j.end}h` ? ' Atenção: o horário mudou.' : '';
   notify(s, 'Promoção! 🎉', `Você foi promovido a ${next.title}. Novo salário: ${brl(j.salary)}.${changed}`, 'trabalho');

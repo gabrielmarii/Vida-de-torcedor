@@ -257,6 +257,28 @@ export interface JobDef {
   overtime: boolean;
   remote: boolean;
   promotesTo?: string;
+  /** Modelos de trabalho permitidos (padrão: só presencial). */
+  modes?: WorkMode[];
+  defaultMode?: WorkMode;
+}
+
+export type WorkMode = 'presencial' | 'hibrido' | 'remoto';
+
+/** Meta mensal de horas do trabalho flexível (home office / híbrido). */
+export interface WorkQuota {
+  key: string; // 'AAAA-MM'
+  done: number;
+  /** Horas abonadas (atestado, feriados do mês). */
+  credit: number;
+  lastPct?: number;
+}
+
+export interface RaiseRecord {
+  t: number;
+  kind: 'nivel' | 'merito' | 'anual' | 'promocao';
+  from: number;
+  to: number;
+  note: string;
 }
 
 export interface Job {
@@ -281,6 +303,20 @@ export interface Job {
   /** Folgas compensadas pelo banco de horas (pagas). */
   paidOffs?: string[];
   lastPromoAsk?: number;
+  /** Modelo de trabalho (saves antigos: derivado do cargo). */
+  mode?: WorkMode;
+  /** Nível interno do cargo: 0 Júnior, 1 Pleno, 2 Sênior, 3 Especialista. */
+  level?: number;
+  /** Desde quando está no cargo atual (promoção reinicia). */
+  roleSince?: number;
+  lastReview?: number;
+  lastAdjust?: number;
+  quota?: WorkQuota;
+  /** Cumprir a meta sozinho: começa home office todo dia útil no horário. */
+  auto?: { hours: number; start: number } | null;
+  raises?: RaiseRecord[];
+  /** 2 = jornada reduzida já aplicada. */
+  sched?: number;
 }
 
 export interface JobOffer {

@@ -18,7 +18,8 @@ import { STADIUM_BASE_MIN, urbanCost } from './travel';
 import type { Fixture, GameState, MatchLogEntry, TravelBooking, TxCategory } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { incomeDaily, runGigCommitment } from './income';
-import { businessMonthly, hourlyRate, refreshJobOffers, workDaily, workWindowAt } from './work';
+import { businessMonthly, hourlyRate, isFlex, isRemote, refreshJobOffers, workDaily, workWindowAt } from './work';
+import { accrueFlex, flexAuto, homeOfficeActive, homeOfficeEff, workFlexDaily } from './workFlex';
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
 import { lotteryDaily, lotteryStep } from './lottery';
@@ -64,7 +65,7 @@ export type Status = 'transito' | 'atividade' | 'trabalho' | 'sono' | 'livre';
 export function statusAt(s: GameState, t = s.now): { status: Status; absentFromWork: boolean; overtime: boolean; bank?: boolean } {
   const work = workWindowAt(s, t);
   const busy = !!s.location.transit || (s.activity && t < s.activity.until);
-  const remoteOk = s.job ? jobDef(s.job.defId).remote : false;
+  const remoteOk = s.job ? isRemote(s.job) : false;
   const atWorkCity = s.location.cityId === s.character.homeCityId || remoteOk;
   if (work) {
     if (!busy && atWorkCity) return { status: 'trabalho', absentFromWork: false, overtime: work.overtime, bank: work.bank };
@@ -91,8 +92,19 @@ function updateNeeds(s: GameState, dtH: number) {
     n.satiety -= 4 * dtH;
     // hora extra no banco de horas não é paga agora: vira folga paga depois
     if (st.bank) job.hourBank = (job.hourBank ?? 0) + dtH;
+    else if (isFlex(job) && !st.overtime) accrueFlex(s, job, dtH);
     else s.finance.pendingSalary += hourlyRate(job) * dtH * (st.overtime ? 1.5 : 1);
     job.workedToday += dtH;
+  } else if (job && st.status !== 'sono' && homeOfficeActive(s)) {
+    // home office: de casa, do hotel ou até no ônibus (rende menos fora de casa)
+    const eff = homeOfficeEff(s);
+    const def = jobDef(job.defId);
+    n.energy -= 2.4 * dtH;
+    n.sleep -= 3.4 * dtH;
+    n.stress += def.stress * 1.1 * dtH * (s.character.personality === 'workaholic' ? 0.6 : 1) * (eff < 0.6 ? 1.3 : 1);
+    n.satiety -= 3.6 * dtH;
+    accrueFlex(s, job, dtH * eff);
+    job.workedToday += dtH * eff;
   } else if (st.status === 'sono') {
     const away = s.location.cityId !== s.character.homeCityId;
     const goodBed = !away || !!stayAt(s, s.location.cityId, s.now);
@@ -534,6 +546,7 @@ function daily(s: GameState) {
   foodDaily(s);
   healthDaily(s);
   housingDaily(s);
+  workFlexDaily(s, yesterday);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
@@ -648,6 +661,7 @@ export function step(s: GameState, dt: number) {
   processHolds(s);
   crewStep(s);
   meals(s, t0, t1);
+  flexAuto(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;
   s.now = t1;
