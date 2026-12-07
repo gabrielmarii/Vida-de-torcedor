@@ -1,5 +1,14 @@
 import { useId } from 'react';
 import type { TitleKey } from '../../data/titles';
+import sulamericana from '../../assets/trophies/sulamericana.png';
+import mundial from '../../assets/trophies/mundial.png';
+import supercopa from '../../assets/trophies/supercopa.png';
+import libertadores from '../../assets/trophies/libertadores.png';
+import brasileirao from '../../assets/trophies/brasileirao.png';
+import copa from '../../assets/trophies/copa.png';
+
+/** Fotos recortadas (PNG/WebP transparente) das taças reais; as demais seguem em SVG. */
+const PHOTOS: Partial<Record<TitleKey, string>> = { sulamericana, mundial, supercopa, libertadores, copa, brasileirao };
 
 // Troféus originais em SVG (formas estilizadas, sem copiar réplicas oficiais).
 
@@ -29,6 +38,8 @@ const LOOKS: Record<TitleKey, Look> = {
 
 export function Trophy({ kind, size = 84, detailed = false }: { kind: TitleKey; size?: number; detailed?: boolean }) {
   const id = useId().replace(/:/g, '');
+  const photo = PHOTOS[kind];
+  if (photo) return <img className="trophy-svg trophy-photo" src={photo} alt={kind} height={Math.round(size * 1.3)} style={{ height: Math.round(size * 1.3), width: 'auto' }} draggable={false} decoding="async" />;
   const L = LOOKS[kind];
   const [c1, c2, c3] = L.m;
   const grad = `url(#g${id})`;
