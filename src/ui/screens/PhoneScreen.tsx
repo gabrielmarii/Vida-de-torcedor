@@ -1,7 +1,7 @@
 import { venueOf } from '../../engine/world';
 import { friendLevel, isFriendly, levelDef } from '../../engine/friends';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Battery, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
+import { ArrowLeft, Battery, Search, X, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { FREQ_HELP, FREQ_LABEL, freqOf } from '../../engine/chatSpont';
 import { useNav } from '../nav';
@@ -14,7 +14,7 @@ import { bankById } from '../../data/banks';
 import { CAT_LABEL, budgetStatus, cardAvailable, cardHolders, mainBalance, goalsTotal, investTotal, moveSavings } from '../../engine/finance';
 import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
-  addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
+  addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick,
 } from '../../engine/phone';
 import { call } from '../../engine/actions';
 import { GiftModal, PixModal } from './GiftPix';
@@ -23,7 +23,12 @@ import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { Chat, ChatFreq, ChatMsg, GameState, HangoutKind, MomentKind } from '../../engine/types';
-import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
+import { Bar, Empty, Meter, Modal, PersonAvatar, SimTag } from '../components/ui';
+import { batteryPct, airplaneMode, phoneAlerts, phoneBadges, type PhoneAppId } from '../../engine/phoneHome';
+import { dreamById } from '../../data/dreamStadiums';
+import { dreamCounts, dreamPoints, dreamRank, ensureDream, nextDream, toggleWish } from '../../engine/dream';
+import { ensureVoyage, passportStats } from '../../engine/voyage';
+import '../dream.css';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
 import { SocioCard } from '../components/SocioCard';
@@ -32,16 +37,20 @@ import { BOSS, bossSuggestions, personMood, presence, sendText, typingWho } from
 import { previewOf } from '../../engine/chatStyle';
 import { getChatAI, setChatAI, testChatAI, validUrl } from '../../services/chatAI';
 
-type AppId = 'resenha' | 'fotorcida' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'rango' | 'noticias' | 'notas';
+type AppId = PhoneAppId;
 
-const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string }[] = [
-  { id: 'resenha', name: 'Resenha', icon: '💬', bg: 'linear-gradient(135deg,#1fae6b,#0d6b40)', desc: 'Conversas com amigos, família e grupos' },
-  { id: 'fotorcida', name: 'Fotorcida', icon: '📸', bg: 'linear-gradient(135deg,#ff7a59,#c2185b 55%,#6a1b9a)', desc: 'Rede de fotos: poste e ganhe seguidores' },
-  { id: 'banco', name: 'Meu Banco', icon: '🏦', bg: 'linear-gradient(135deg,#7b5cff,#3b1f9e)', desc: 'Saldo, Pix e poupança' },
-  { id: 'carteira', name: 'Carteira', icon: '🎟️', bg: 'linear-gradient(135deg,#2b2b2b,#000)', desc: 'Ingressos e cartões de embarque' },
+const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string; dock?: boolean }[] = [
+  { id: 'resenha', name: 'Resenha', icon: '💬', bg: 'linear-gradient(135deg,#1fae6b,#0d6b40)', desc: 'Conversas com amigos, família e grupos', dock: true },
+  { id: 'fotorcida', name: 'Fotorcida', icon: '📸', bg: 'linear-gradient(135deg,#ff7a59,#c2185b 55%,#6a1b9a)', desc: 'Rede de fotos: poste e ganhe seguidores', dock: true },
+  { id: 'banco', name: 'Meu Banco', icon: '🏦', bg: 'linear-gradient(135deg,#7b5cff,#3b1f9e)', desc: 'Saldo, Pix e poupança', dock: true },
+  { id: 'carteira', name: 'Carteira', icon: '🎟️', bg: 'linear-gradient(135deg,#2b2b2b,#000)', desc: 'Ingressos e cartões de embarque', dock: true },
+  { id: 'galeria', name: 'Galeria', icon: '🖼️', bg: 'linear-gradient(135deg,#3fa7d6,#1b4f72)', desc: 'Suas fotos de estádio, viagem e rolê' },
+  { id: 'viagens', name: 'Viagens', icon: '🧳', bg: 'linear-gradient(135deg,#00b4a0,#005f73)', desc: 'Próxima viagem, passaporte e planos' },
+  { id: 'estadios', name: 'Estádios', icon: '⭐', bg: 'linear-gradient(135deg,#f5c842,#a86b00)', desc: 'Estádio dos sonhos: desejos e selos' },
   { id: 'socio', name: 'Sócio', icon: '💳', bg: 'linear-gradient(135deg,var(--club),#111)', desc: 'Carteirinha digital de sócio-torcedor' },
   { id: 'agenda', name: 'Agenda', icon: '📅', bg: 'linear-gradient(135deg,#ff5d6c,#b3122a)', desc: 'Próximos 7 dias' },
   { id: 'rango', name: 'Rango', icon: '🛵', bg: 'linear-gradient(135deg,#ffb547,#e25b00)', desc: 'Pedir comida' },
+  { id: 'saude', name: 'Saúde', icon: '🩺', bg: 'linear-gradient(135deg,#ff6b81,#a31545)', desc: 'Energia, sono, humor e atalhos' },
   { id: 'noticias', name: 'Notícias', icon: '📰', bg: 'linear-gradient(135deg,#4a6178,#1d2b3a)', desc: 'O que rola no futebol' },
   { id: 'notas', name: 'Notas', icon: '📝', bg: 'linear-gradient(135deg,#f6d365,#d9a400)', desc: 'Lembretes' },
 ];
@@ -51,42 +60,71 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 export function PhoneScreen() {
   const g = useGame((s) => s.game)!;
   const nav = useNav();
-  const [app, setApp] = useState<AppId | null>((nav.sub as AppId) ?? null);
+  const [app, setApp] = useState<AppId | null>((APPS.some((a) => a.id === nav.sub) ? (nav.sub as AppId) : null));
+  const [q, setQ] = useState('');
   const md = minuteOfDay(g.now);
-  const unread = unreadCount(g);
   const club = clubById(g.character.clubId);
-  const badges: Partial<Record<AppId, number>> = { resenha: unread, carteira: g.tickets.filter((t) => t.status === 'valido').length };
+  const badges = phoneBadges(g);
+  const alerts = phoneAlerts(g, 4);
+  const bat = batteryPct(g);
+  const plane = airplaneMode(g);
   const current = APPS.find((a) => a.id === app);
+  const nextEv = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay && i.start > g.now).sort((a, b) => a.start - b.start)[0];
+  const unread = badges.resenha ?? 0;
+  const term = q.trim().toLowerCase();
+  const list = term ? APPS.filter((a) => (a.name + ' ' + a.desc).toLowerCase().includes(term)) : APPS.filter((a) => !a.dock);
+  const dock = APPS.filter((a) => a.dock);
+  const icon = (a: (typeof APPS)[number]) => (
+    <button key={a.id} className="app-icon" onClick={() => { setApp(a.id); setQ(''); }} title={a.desc} aria-label={`${a.name}${badges[a.id] ? `, ${badges[a.id]} aviso(s)` : ''}`}>
+      <span className="app-ico" style={{ background: a.bg }}>{a.icon}{badges[a.id] ? <i className="app-badge">{badges[a.id]! > 99 ? '99+' : badges[a.id]}</i> : null}</span>
+      <span className="app-name">{a.name}</span>
+    </button>
+  );
   return (
     <div className="stack">
       <div className="travel-head">
         <div>
           <h2>Meu telefone</h2>
-          <div className="small muted">Conversas, rede social e apps úteis do dia a dia.</div>
+          <div className="small muted">Conversas, rede social, banco, viagens e o resto da sua vida no bolso.</div>
         </div>
         <SimTag>apps fictícios</SimTag>
       </div>
       <div className="phone" style={{ ['--wall' as string]: club.colors[0] }}>
         <div className="phone-status">
           <b>{p2(Math.floor(md / 60))}:{p2(md % 60)}</b>
+          {plane && <span className="tiny" title="Modo avião durante o voo">✈️ Modo avião</span>}
           <span className="grow" />
-          <Signal size={13} /> <Wifi size={13} /> <Battery size={15} />
+          {plane ? <span className="tiny muted">sem sinal</span> : <><Signal size={13} /> <Wifi size={13} /></>}
+          <span className={`phone-bat ${bat.pct < 20 && !bat.charging ? 'low' : ''}`} title={bat.charging ? 'Carregando' : 'Bateria'}><Battery size={15} /> {bat.pct}%{bat.charging ? '⚡' : ''}</span>
         </div>
         {!current && (
           <div className="phone-home">
             <div className="phone-widget">
               <div className="tiny upper">{fmtWeekdayDate(g.now)}</div>
               <div className="phone-clock">{p2(Math.floor(md / 60))}:{p2(md % 60)}</div>
-              <div className="tiny">📍 {cityById(g.location.cityId).name} • {unread ? `${unread} mensagem(ns) nova(s)` : 'nenhuma mensagem nova'}</div>
+              <div className="tiny">📍 {g.location.transit ? 'Em viagem' : cityById(g.location.cityId).name} • {unread ? `${unread} mensagem(ns) nova(s)` : 'nenhuma mensagem nova'}</div>
+              {nextEv && <div className="tiny phone-next">📅 {fmtWeekdayDate(nextEv.start)} {fmtTime(nextEv.start)} • {nextEv.title}</div>}
             </div>
+            <label className="phone-search">
+              <Search size={14} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar app…" aria-label="Buscar app" />
+              {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Limpar busca"><X size={14} /></button>}
+            </label>
+            {!term && alerts.length > 0 && (
+              <div className="phone-alerts" role="list">
+                <div className="tiny upper muted">Avisos</div>
+                {alerts.map((a) => (
+                  <button key={a.id} role="listitem" className={`phone-alert ${a.tone}`} onClick={() => setApp(a.app)}>
+                    <span>{a.emoji}</span><span className="grow small">{a.text}</span><span className="tiny">›</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="app-grid">
-              {APPS.map((a) => (
-                <button key={a.id} className="app-icon" onClick={() => setApp(a.id)} title={a.desc}>
-                  <span className="app-ico" style={{ background: a.bg }}>{a.icon}{badges[a.id] ? <i className="app-badge">{badges[a.id]! > 99 ? '99+' : badges[a.id]}</i> : null}</span>
-                  <span className="app-name">{a.name}</span>
-                </button>
-              ))}
+              {list.map(icon)}
             </div>
+            {term && list.length === 0 && <div className="tiny muted center">Nenhum app com “{q}”.</div>}
+            {!term && <div className="phone-dock">{dock.map(icon)}</div>}
           </div>
         )}
         {current && (
@@ -95,21 +133,168 @@ export function PhoneScreen() {
               <button className="icon-btn" onClick={() => setApp(null)} aria-label="Voltar"><ArrowLeft size={18} /></button>
               <span className="app-ico sm" style={{ background: current.bg }}>{current.icon}</span>
               <b className="grow">{current.name}</b>
+              <span className="tiny muted">{p2(Math.floor(md / 60))}:{p2(md % 60)}</span>
             </div>
             <div className="app-body">
               {app === 'resenha' && <ResenhaApp />}
               {app === 'fotorcida' && <FotorcidaApp />}
+              {app === 'galeria' && <GalleryApp />}
               {app === 'banco' && <BankApp />}
               {app === 'carteira' && <WalletApp />}
+              {app === 'viagens' && <TripsApp />}
+              {app === 'estadios' && <StadiumsApp />}
               {app === 'socio' && <SocioApp />}
               {app === 'agenda' && <AgendaApp />}
               {app === 'rango' && <RangoApp />}
+              {app === 'saude' && <HealthApp />}
               {app === 'noticias' && <NewsApp />}
               {app === 'notas' && <NotesApp />}
             </div>
           </div>
         )}
         <div className="phone-home-bar" onClick={() => setApp(null)} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- Galeria ----------
+
+const GAL_FILTERS: { id: 'todas' | 'novas' | MomentKind; label: string }[] = [
+  { id: 'todas', label: 'Todas' }, { id: 'novas', label: 'Não postadas' }, { id: 'estadio', label: '🏟️ Estádio' }, { id: 'turismo', label: '📸 Turismo' }, { id: 'viagem', label: '✈️ Viagem' }, { id: 'social', label: '🍻 Rolê' },
+];
+
+function GalleryApp() {
+  const g = useGame((s) => s.game)!;
+  const [f, setF] = useState<(typeof GAL_FILTERS)[number]['id']>('todas');
+  const [open, setOpen] = useState<string | null>(null);
+  const [post, setPost] = useState<string | null>(null);
+  const all = g.phone.gallery;
+  const list = all.filter((m) => f === 'todas' ? true : f === 'novas' ? !m.posted : m.kind === f);
+  const m = all.find((x) => x.id === open);
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="row between"><span className="tiny muted">{all.length} foto(s) • {all.filter((x) => !x.posted).length} para postar</span></div>
+      <div className="filter-row">{GAL_FILTERS.map((x) => <button key={x.id} className={`chip ${f === x.id ? 'on' : ''}`} onClick={() => setF(x.id)}>{x.label}</button>)}</div>
+      {list.length === 0 && <Empty>Sem fotos aqui. Vá ao estádio, faça passeios ou saia com a galera.</Empty>}
+      <div className="photo-grid">
+        {list.map((x) => (
+          <button key={x.id} className="photo-cell" onClick={() => setOpen(x.id)} aria-label={x.title}>
+            <Photo art={x.art} hue={x.hue} />
+            <span className="photo-likes">{x.posted ? '✓ postada' : KIND_LABEL[x.kind]}</span>
+          </button>
+        ))}
+      </div>
+      {m && !post && (
+        <Modal title={m.title} onClose={() => setOpen(null)}>
+          <Photo art={m.art} hue={m.hue} big />
+          <div className="small">📍 {m.place}</div>
+          <div className="tiny muted">{KIND_LABEL[m.kind]} • {fmtDateTime(m.t)} • qualidade {'★'.repeat(Math.max(1, Math.min(5, Math.round(m.quality * 2.5))))}</div>
+          {m.posted ? <div className="tiny good">Já está no seu perfil do Fotorcida.</div> : <button className="btn primary block" onClick={() => setPost(m.id)}><Send size={14} /> Postar no Fotorcida</button>}
+        </Modal>
+      )}
+      {post && (
+        <Modal title="Postar no Fotorcida" onClose={() => setPost(null)}>
+          <Compose initialPick={post} onDone={() => { setPost(null); setOpen(null); }} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ---------- Viagens ----------
+
+function TripsApp() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const st = passportStats(g);
+  const next = g.bookings.filter((b) => b.status === 'confirmada' || b.status === 'em-andamento').sort((a, b) => a.option.depart - b.option.depart)[0];
+  const plan = (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem')[0];
+  const miles = ensureVoyage(g).accounts.reduce((a, x) => a + x.miles, 0);
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      {next ? (
+        <button className="wallet-pass" style={{ ['--c' as string]: '#0b4f5e' }} onClick={() => go('viagens', 'minhas')}>
+          <span className="tiny upper">{next.status === 'em-andamento' ? 'Em viagem agora' : `Próxima viagem • ${next.checkedIn ? 'check-in ✓' : 'falta o check-in'}`}</span>
+          <b>{bookingLabel(next)}</b>
+          <span className="tiny">{fmtWeekdayDate(next.option.depart)} • {fmtTime(next.option.depart)} → {fmtTime(next.option.arrive)}</span>
+        </button>
+      ) : <div className="tiny muted">Nenhuma viagem marcada. Que tal planejar a próxima?</div>}
+      {plan && <div className="small">🗺️ Plano: <b>{plan.name}</b> em {cityById(plan.draft.cityId).name}</div>}
+      <div className="grid g3" style={{ gap: 6 }}>
+        <div className="center"><b>{st.cities}</b><div className="tiny muted">cidades</div></div>
+        <div className="center"><b>{(g.fan.countries?.length ?? 0) + 1}</b><div className="tiny muted">países</div></div>
+        <div className="center"><b>{miles.toLocaleString('pt-BR')}</b><div className="tiny muted">milhas</div></div>
+      </div>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="btn sm primary" onClick={() => go('viagens', 'planejar')}>✈️ Passagens</button>
+        <button className="btn sm" onClick={() => go('viagens', 'roteiro')}>🗺️ Planejar viagem</button>
+        <button className="btn sm" onClick={() => go('viagens', 'batevolta')}>🔁 Bate e volta</button>
+        <button className="btn sm" onClick={() => go('viagens', 'sonhos')}>⭐ Estádio dos sonhos</button>
+        <button className="btn sm" onClick={() => go('viagens', 'passaporte')}>🛂 Passaporte</button>
+        <button className="btn sm" onClick={() => go('viagens', 'milhas')}>🎫 Milhas</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Estádios dos sonhos ----------
+
+function StadiumsApp() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const { go } = useNav();
+  const c = dreamCounts(g);
+  const next = nextDream(g);
+  const d = ensureDream(g);
+  const wishes = d.wishes.map((id) => dreamById(id)).filter((x): x is NonNullable<typeof x> => !!x);
+  const lastStamps = Object.entries(d.stamps).sort((a, b) => b[1].t - a[1].t).slice(0, 4).map(([id, v]) => ({ d: dreamById(id), v })).filter((x) => !!x.d);
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="dr-hero" style={{ padding: 12 }}>
+        <b>{c.done} de {c.total} estádios conhecidos</b>
+        <Bar value={c.done} max={c.total} tone="gold" thin />
+        <span className="tiny">{dreamRank(dreamPoints(g)).name} • 🇧🇷 {c.brasil.done}/{c.brasil.total} • 🌍 {c.mundo.done}/{c.mundo.total}</span>
+      </div>
+      {next && (
+        <div className="list-item" style={{ gap: 10 }}>
+          <span style={{ fontSize: 28 }}>{next.emoji}</span>
+          <span className="grow small"><b>Próximo sonho: {next.name}</b><div className="tiny muted">{cityById(next.cityId).name} • {next.capacity.toLocaleString('pt-BR')} lugares</div></span>
+          <button className="btn sm primary" onClick={() => go('viagens', 'sonhos')}>Planejar</button>
+        </div>
+      )}
+      <div className="upper tiny muted">Meus desejos ({wishes.length})</div>
+      {wishes.length === 0 && <div className="tiny muted">Marque estádios com a ⭐ para montar sua fila de sonhos.</div>}
+      {wishes.slice(0, 6).map((w, i) => (
+        <div key={w.id} className="list-item small">
+          <span className="muted" style={{ width: 20 }}>{i + 1}</span><span>{w.emoji}</span><span className="grow ellipsis">{w.name}<div className="tiny muted">{cityById(w.cityId).name}</div></span>
+          <button className="icon-btn" aria-label="Tirar dos desejos" onClick={() => run((s) => toggleWish(s, w.id))}><X size={14} /></button>
+        </div>
+      ))}
+      {lastStamps.length > 0 && <div className="upper tiny muted">Últimos selos</div>}
+      {lastStamps.map(({ d: st, v }) => <div key={st!.id} className="list-item small"><span>{st!.emoji}</span><span className="grow ellipsis">{st!.name}</span><span className="tiny muted">{fmtDate(v.t)}</span></div>)}
+      <button className="btn sm" onClick={() => go('viagens', 'sonhos')}>Abrir Estádio dos sonhos</button>
+    </div>
+  );
+}
+
+// ---------- Saúde ----------
+
+function HealthApp() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const n = g.needs;
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <Meter label="Energia" value={n.energy} />
+      <Meter label="Descanso" value={n.sleep} />
+      <Meter label="Alimentação" value={n.satiety} />
+      <Meter label="Saúde" value={n.health} />
+      <Meter label="Humor" value={n.happiness} />
+      <Meter label="Estresse" value={n.stress} tone="inverse" />
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="btn sm primary" onClick={() => go('perfil', 'saude')}>🩺 Saúde e rotina</button>
+        <button className="btn sm" onClick={() => go('perfil', 'comida')}>🍽️ Alimentação</button>
       </div>
     </div>
   );
@@ -527,11 +712,11 @@ function MyProfile({ onPost }: { onPost: () => void }) {
   );
 }
 
-function Compose({ onDone }: { onDone: () => void }) {
+function Compose({ onDone, initialPick }: { onDone: () => void; initialPick?: string }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const gallery = g.phone.gallery.filter((m) => !m.posted);
-  const [pick, setPick] = useState<string | null>(gallery[0]?.id ?? null);
+  const [pick, setPick] = useState<string | null>(initialPick ?? gallery[0]?.id ?? null);
   const [kind, setKind] = useState<MomentKind>('resenha');
   const [caption, setCaption] = useState('');
   const club = clubById(g.character.clubId);
@@ -744,6 +929,13 @@ function BankPix() {
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="upper tiny muted">Enviar Pix</div>
+      <div className="row" style={{ gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+        {list.slice(0, 6).map((p) => (
+          <button key={p.id} className={`pix-quick ${who === p.id ? 'on' : ''}`} onClick={() => setWho(p.id)} aria-label={`Escolher ${p.name}`}>
+            <PersonAvatar p={p} size="sm" /><span className="tiny ellipsis">{shortName(p)}</span>
+          </button>
+        ))}
+      </div>
       <div className="row" style={{ gap: 6 }}>
         <select className="input grow" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Para quem">
           <option value="">Escolha a pessoa…</option>

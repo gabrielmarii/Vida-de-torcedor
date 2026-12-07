@@ -1,0 +1,20 @@
+.dr-hero { padding: 16px; border-radius: 20px; border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 8px; background: radial-gradient(120% 140% at 100% 0%, rgba(245,200,66,.30), transparent 60%), linear-gradient(135deg, #2f2410, #120d05); }
+.dr-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); }
+.dr-next b { flex: 1; min-width: 140px; }
+.dr-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.dr-set { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
+.dr-set.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.dr-set.done { border-color: var(--gold, #f5c842); }
+.dr-set .bar, .dr-set > div { width: 100%; }
+.dr-card.tier3 .stay-cover { box-shadow: inset 0 -3px 0 var(--gold, #f5c842); }
+.dr-wish { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 3px; min-width: 34px; height: 34px; padding: 0 8px; justify-content: center; border-radius: 99px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.45); color: #fff; }
+.dr-wish.on { color: var(--gold, #f5c842); border-color: var(--gold, #f5c842); }
+.dr-wish:disabled { opacity: .35; }
+.dr-wish i { font-style: normal; font-size: 12px; font-weight: 800; }
+.dr-game { display: block; text-align: left; border: 1px dashed var(--line2); border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.04); color: var(--text); font-size: 12.5px; }
+.dr-stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.dr-stamp { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 8px 4px; border-radius: 14px; border: 2px dashed var(--accent2); font-size: 11px; line-height: 1.15; }
+.dr-stamp:nth-child(3n+1) { transform: rotate(-3deg); }
+.dr-stamp:nth-child(3n+2) { transform: rotate(2deg); }
+.dr-stamp .em { font-size: 26px; }
+.dr-stamp.off { opacity: .3; border-color: var(--line2); filter: grayscale(1); transform: none; }

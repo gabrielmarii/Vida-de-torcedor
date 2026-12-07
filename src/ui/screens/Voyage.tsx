@@ -17,6 +17,9 @@ import { activeHolds, holdAction, holdSummary, nudgeHold, type GroupHold } from 
 import { MILES_PRICE, buyMiles, cancelPlan, createPlan, ensureVoyage, joinProgram, milesPromo, passportStats, pendingSplits, planProgress, rateStadium, setCardProgram, settlePlan, stadiumRanking, tierIndex, type StadiumSort } from '../../engine/voyage';
 import type { PayMethod } from '../../engine/finance';
 import type { AccessMode, TransportOption } from '../../engine/types';
+import { DREAM_STADIUMS } from '../../data/dreamStadiums';
+import { dreamCounts, dreamPoints } from '../../engine/dream';
+import '../dream.css';
 import { Bar, Card, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, Stat } from '../components/ui';
 
 // ---------- Passaporte e ranking de estádios ----------
@@ -29,6 +32,7 @@ export function PassportScreen() {
   const [sort, setSort] = useState<StadiumSort>('nota');
   const docs = g.docs;
   const ranking = stadiumRanking(g, sort);
+  const dc = dreamCounts(g);
   const visitedNames = new Set(['Brasil', ...st.countries]);
   const cityList = Object.entries(v.cities).filter(([id]) => cityById(id)).sort((a, b) => b[1].last - a[1].last);
   const unvisited = CITIES.filter((c) => !v.cities[c.id] && c.id !== g.character.homeCityId && c.country === 'Brasil');
@@ -57,6 +61,22 @@ export function PassportScreen() {
             <div key={c.name} className={`vy-stamp ${visitedNames.has(c.name) ? '' : 'off'}`}><span className="flag">{c.flag}</span><span>{c.name}</span></div>
           ))}
         </div>
+      </Card>
+
+      <Card title="Selos dos estádios dos sonhos" aside={<span className="tiny muted">{dc.done}/{dc.total} • {dreamPoints(g)} pts</span>}>
+        <div className="dr-stamps">
+          {[...DREAM_STADIUMS].sort((a, b) => Number(!!g.dream?.stamps[b.id]) - Number(!!g.dream?.stamps[a.id]) || b.tier - a.tier).map((d) => {
+            const sp = g.dream?.stamps[d.id];
+            return (
+              <div key={d.id} className={`dr-stamp ${sp ? '' : 'off'}`} title={sp ? `${d.name} • ${fmtDate(sp.t)}` : `${d.name} (falta conhecer)`}>
+                <span className="em">{sp ? d.emoji : '🔒'}</span>
+                <b>{d.name.split(' (')[0]}</b>
+                <span className="tiny muted">{sp ? fmtDate(sp.t) : cityById(d.cityId).name}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="tiny dim" style={{ marginBottom: 0 }}>Monte sua lista em Viagens › Estádio dos sonhos. O selo sai quando você assiste a um jogo ou faz o tour do estádio.</p>
       </Card>
 
       <Card title="Cidades visitadas" aside={<span className="tiny muted">{cityList.length} carimbadas</span>}>

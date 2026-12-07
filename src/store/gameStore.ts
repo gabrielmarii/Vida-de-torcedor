@@ -16,6 +16,7 @@ import { ensureMemories } from '../engine/memories';
 import { ensureSocio } from '../engine/socio';
 import { ensureTorcida } from '../engine/torcida';
 import { ensureVoyage } from '../engine/voyage';
+import { dreamSync } from '../engine/dream';
 import { ensureFood } from '../engine/food';
 import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
@@ -200,6 +201,7 @@ export function loadGame(): GameState | null {
     ensureTorcida(g);
     ensureMemories(g);
     ensureVoyage(g);
+    dreamSync(g);
     ensureFood(g);
     ensureHome(g);
     ensureMoney(g);
@@ -247,6 +249,7 @@ export function importSave(json: string): boolean {
     ensureTorcida(g);
     ensureMemories(g);
     ensureVoyage(g);
+    dreamSync(g);
     ensureLife(g);
     useGame.getState().setGame(g);
     saveNow();

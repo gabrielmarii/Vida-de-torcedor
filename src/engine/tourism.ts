@@ -8,6 +8,7 @@ import { addXp, unlock } from './achievements';
 import { agenda } from './calendar';
 import { charge } from './finance';
 import { addMoment, ensurePhone } from './phone';
+import { dreamSync } from './dream';
 import { DAY, HOUR, MIN, MONTHS, WEEKDAYS_SHORT, dateParts, fmtTime, fmtWeekdayDate, minuteOfDay, overlaps, startOfDay, weekday } from './time';
 import { GUEST_LINES, afterTour, dropGuests, inviteToTour, payForGuests, showUp, tripCompanions } from './tourCrew';
 import { plannedCityAt, urbanCost } from './travel';
@@ -317,6 +318,7 @@ function applyVisit(s: GameState, sp: Spot, o: VisitOpts = {}): Res & { guests: 
     notify(s, `${city} completa! 🏙️`, `Você conheceu todos os ${prog.total} passeios da cidade. Ganhou o carimbo no passaporte de turista.`, 'sucesso');
   }
   checkTourismAchievements(s);
+  dreamSync(s);
   afterTour(s, sp, comp, first, sp.cityId !== s.character.homeCityId);
   return { ...ok(`${sp.emoji} ${sp.name}${who}!${first ? ' Primeira vez aqui.' : ''}${extra}`), guests: comp };
 }
