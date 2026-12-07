@@ -29,6 +29,7 @@ import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
+import { processHolds } from './groupPay';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
@@ -657,6 +658,7 @@ export function step(s: GameState, dt: number) {
   phoneStep(s, t0, t1);
   lotteryStep(s, t0, t1);
   processPlans(s);
+  processHolds(s);
   crewStep(s);
   meals(s, t0, t1);
   flexAuto(s, t0, t1);

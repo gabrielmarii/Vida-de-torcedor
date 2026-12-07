@@ -13,6 +13,7 @@ import { BUS_TRIPS_PER_VOUCHER, BUS_VOUCHER_CAP, LOYALTY_PROGRAMS } from '../../
 import { DAY, HOUR, MIN, dayKey, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { clubFixtures } from '../../engine/league';
+import { activeHolds, holdAction, holdSummary, nudgeHold, type GroupHold } from '../../engine/groupPay';
 import { MILES_PRICE, buyMiles, cancelPlan, createPlan, ensureVoyage, joinProgram, milesPromo, passportStats, pendingSplits, planProgress, rateStadium, setCardProgram, settlePlan, stadiumRanking, tierIndex, type StadiumSort } from '../../engine/voyage';
 import type { PayMethod } from '../../engine/finance';
 import type { AccessMode, TransportOption } from '../../engine/types';
@@ -322,16 +323,23 @@ export function GroupScreen() {
             <div className={`vy-check ${pr.stay ? 'ok' : 'no'}`}>{pr.stay ? '✓' : '○'} Hospedagem {pr.stay ? `— ${pr.stay.name.split(' — ')[0]}` : ''}</div>
             {p.fixtureId && <div className={`vy-check ${pr.ticket ? 'ok' : 'no'}`}>{pr.ticket ? '✓' : '○'} Ingresso do jogo</div>}
             <div className="tiny muted" style={{ marginTop: 6 }}>Gasto até agora: <b>{brl(pr.spent)}</b>{crew ? ` • ${brl(perHead)} por pessoa (${crew + 1})` : ''}</div>
+            {crew > 0 && <div className="tiny muted">💸 Passagem, casa e ingresso já abrem com os {crew + 1} selecionados. Pague só a sua parte: a galera tem 48h para mandar o Pix.</div>}
+            {activeHolds(g).filter((h) => h.planId === p.id).map((h) => <HoldCard key={h.id} h={h} />)}
             <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
-              <button className="btn sm" onClick={() => nav.go('viagens', 'planejar', { ...(p.fixtureId ? { fixture: p.fixtureId } : {}), ...(crew ? { companion: pr.confirmed[0] } : {}) })}>Buscar passagens</button>
-              <button className="btn sm" onClick={() => nav.go('viagens', 'hospedagem', { stayCity: p.cityId, stayIn: dayKey(p.start), stayOut: dayKey(p.end), stayGuests: String(crew + 1), plan: p.id })}>Casa para o grupo</button>
-              {p.fixtureId && <button className="btn sm" onClick={() => nav.go('time', 'ingressos', { fixture: p.fixtureId! })}>Ingressos</button>}
+              <button className="btn sm" onClick={() => nav.go('viagens', 'planejar', { ...(p.fixtureId ? { fixture: p.fixtureId } : {}), ...(crew ? { companion: pr.confirmed.join(',') } : {}), plan: p.id })}>Buscar passagens{crew ? ` (${crew + 1})` : ''}</button>
+              <button className="btn sm" onClick={() => nav.go('viagens', 'hospedagem', { stayCity: p.cityId, stayIn: dayKey(p.start), stayOut: dayKey(p.end), stayGuests: String(crew + 1), plan: p.id })}>Casa para o grupo{crew ? ` (${crew + 1})` : ''}</button>
+              {p.fixtureId && <button className="btn sm" onClick={() => nav.go('time', 'ingressos', { fixture: p.fixtureId!, ...(crew ? { companions: pr.confirmed.join(',') } : {}), plan: p.id })}>Ingressos{crew ? ` (${crew + 1})` : ''}</button>}
               <button className="btn sm" disabled={!crew} onClick={() => run((s) => settlePlan(s, p.id))}>Dividir no Pix</button>
               <button className="btn sm" onClick={() => run((s) => cancelPlan(s, p.id))}>Cancelar plano</button>
             </div>
           </Card>
         );
       })}
+      {activeHolds(g).some((h) => !h.planId || !plans.some((p) => p.id === h.planId)) && (
+        <Card title="Reservas aguardando o Pix da galera">
+          {activeHolds(g).filter((h) => !h.planId || !plans.some((p) => p.id === h.planId)).map((h) => <HoldCard key={h.id} h={h} />)}
+        </Card>
+      )}
       <Card title="Rachas no Pix">
         {debts.length === 0 ? <Empty>Ninguém te deve nada agora.</Empty> : debts.map((d) => {
           const per = g.people.find((x) => x.id === d.personId);
@@ -394,5 +402,39 @@ function NewPlanModal({ onClose }: { onClose: () => void }) {
         <div className="buy-bar"><span className="tiny muted">Cada convidado responde em algumas horas pelo Resenha.</span><button className="btn primary" onClick={() => { if (run((s) => createPlan(s, { title, cityId: city, fixtureId: fixtureId || undefined, start: s0, end: e0, personIds: people, split }))) onClose(); }}>Criar plano</button></div>
       </div>
     </Modal>
+  );
+}
+
+const HOLD_EMOJI: Record<GroupHold['kind'], string> = { passagem: '✈️', hospedagem: '🏠', ingresso: '🎟️' };
+
+/** Reserva em grupo aguardando o Pix de cada um: quem pagou, prazo e o que fazer. */
+function HoldCard({ h }: { h: GroupHold }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const sum = holdSummary(g, h);
+  const hrs = Math.floor(sum.left / HOUR);
+  const decide = h.status === 'decidir';
+  return (
+    <div className={`gp-hold ${decide ? 'decidir' : ''}`}>
+      <div className="row between small">
+        <b>{HOLD_EMOJI[h.kind]} {h.desc}</b>
+        <span className={`chip tiny ${decide ? 'bad' : ''}`}>{decide ? 'prazo acabou' : hrs >= 1 ? `faltam ${hrs}h` : 'última hora'}</span>
+      </div>
+      <div className="tiny muted">Total {brl(h.total)} • sua parte {brl(h.mine, true)} (paga) • {sum.paid}/{sum.total} amigos pagaram • prazo {fmtDate(h.deadline)} {fmtTime(h.deadline)}</div>
+      <div className="gp-bar"><i style={{ width: `${Math.round((sum.paidSum / Math.max(1, h.total)) * 100)}%` }} /></div>
+      <div className="gp-people">
+        {h.shares.map((x) => {
+          const per = g.people.find((p) => p.id === x.personId);
+          return <span key={x.personId} className={`chip tiny ${x.status === 'pago' ? 'good' : x.status === 'coberto' ? '' : x.status === 'removido' ? 'bad' : ''}`}>{per?.emoji} {per ? per.nickname || per.name.split(' ')[0] : '?'} • {x.status === 'pago' ? 'pagou' : x.status === 'coberto' ? 'você cobriu' : x.status === 'removido' ? 'fora' : `${brl(x.amount, true)} pendente`}</span>;
+        })}
+      </div>
+      <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+        {!decide && <button className="btn sm" disabled={!h.shares.some((x) => x.status === 'pendente' && !x.nudged)} onClick={() => run((s) => nudgeHold(s, h.id))}>Cobrar no Resenha</button>}
+        <button className="btn sm" onClick={() => run((s) => holdAction(s, h.id, 'cobrir'))}>Cobrir o que falta ({brl(sum.missing, true)})</button>
+        {decide && h.kind !== 'hospedagem' && <button className="btn sm" onClick={() => run((s) => holdAction(s, h.id, 'remover'))}>Tirar quem não pagou</button>}
+        {decide && !h.extended && <button className="btn sm" onClick={() => run((s) => holdAction(s, h.id, 'prorrogar'))}>+24h</button>}
+        <button className="btn sm" onClick={() => run((s) => holdAction(s, h.id, 'cancelar'))}>Cancelar reserva</button>
+      </div>
+    </div>
   );
 }

@@ -447,7 +447,9 @@ export function addSplit(s: GameState, personIds: string[], total: number, desc:
   const ids = [...new Set(personIds)].filter((id) => s.people.some((p) => p.id === id));
   if (!ids.length || total <= 0) return [];
   const share = Math.round((total / (ids.length + 1)) * 100) / 100;
-  const out: SplitDebt[] = ids.map((personId) => ({ id: uid(s, 'sp'), personId, amount: share, desc, t: s.now, dueAt: s.now + 2 * DAY, status: 'pendente', tries: 0 }));
+  const r = R(s);
+  // racha de 48h: a maioria paga antes do prazo, ao longo do dia
+  const out: SplitDebt[] = ids.map((personId) => ({ id: uid(s, 'sp'), personId, amount: share, desc, t: s.now, dueAt: s.now + 2 * DAY, status: 'pendente', tries: 0, payAt: s.now + r.int(1, 40) * HOUR }));
   v.splits.push(...out);
   for (const d of out) {
     const p = s.people.find((x) => x.id === d.personId)!;
@@ -460,10 +462,17 @@ function processSplits(s: GameState) {
   const v = ensureVoyage(s);
   const r = R(s);
   for (const d of v.splits) {
-    if (d.status !== 'pendente' || d.dueAt > s.now) continue;
+    if (d.status !== 'pendente') continue;
+    const early = !!d.payAt && d.payAt <= s.now && d.dueAt > s.now;
+    if (d.dueAt > s.now && !early) continue;
     const p = s.people.find((x) => x.id === d.personId);
     if (!p) { d.status = 'calote'; continue; }
     const pays = r.chance(clamp(0.5 + p.affinity / 200, 0.5, 0.97));
+    if (early) {
+      d.payAt = undefined;
+      // quem não pagou adiantado ainda tem até o fim das 48h
+      if (!pays) continue;
+    }
     if (pays) {
       d.status = 'pago';
       earn(s, d.amount, 'familia', `Pix de ${shortName(p)}: ${d.desc}`);
@@ -551,6 +560,7 @@ function acceptPlan(s: GameState, personId: string, plan: TripPlan) {
 
 export function processPlans(s: GameState) {
   const v = ensureVoyage(s);
+  if (v.splits.some((d) => d.status === 'pendente' && d.payAt && d.payAt <= s.now)) processSplits(s);
   for (const plan of v.plans) {
     if (plan.status !== 'aberto') continue;
     for (const m of plan.members) {

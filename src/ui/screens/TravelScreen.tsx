@@ -35,6 +35,8 @@ import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 import { CAR_KMH, CAR_STOP_KINDS, TIRING_STRETCH_MIN, carRoadStops, carStopKind, carStopSlots, longestStretchMin, nextRoadStop, stopsMinutes, type CarStopPick } from '../../engine/roadStops';
 import { BUS_STOP_MENU } from '../../engine/roadStopsRun';
 import { TripMap, TripMapModal } from '../components/TripMap';
+import { GroupPayBox, effectiveGroup, groupPayNow, initialGroupPay } from '../components/GroupPay';
+import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
@@ -92,7 +94,7 @@ export function TravelScreen() {
           </button>
         ))}
       </div>
-      {sub === 'planejar' && <Planner initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} />}
+      {sub === 'planejar' && <Planner key={nav.params.plan ?? 'livre'} initialFixture={nav.params.fixture} initialCompanion={nav.params.companion} planId={nav.params.plan} />}
       {sub === 'batevolta' && <DayTrips key={dayCity ?? 'livre'} initialCity={dayCity} onTours={openTours} onPlan={openPlan} />}
       {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}
       {sub === 'roteiro' && <TripPlanner key={planFor ? `${planFor.cityId}-${planFor.nights}` : 'livre'} initialCity={planFor} onRent={openRent} onTours={openTours} />}
@@ -185,7 +187,10 @@ function TripCard({ o, fixture, onPick, tags = [], fit }: { o: TransportOption; 
 
 // ---------- Planejador ----------
 
-function Planner({ initialFixture, initialCompanion }: { initialFixture?: string; initialCompanion?: string }) {
+/** Máximo de pessoas numa compra de passagem (você + 9). */
+const MAX_PAX = 10;
+
+function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?: string; initialCompanion?: string; planId?: string }) {
   const g = useGame((s) => s.game)!;
   const my = g.character.clubId;
   const fixtures = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now).slice(0, 10);
@@ -199,8 +204,10 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
     const rec = recommendModes(g.location.cityId, fixture ? venueOf(fixture).cityId : to);
     return rec.primary === 'onibus' ? 'onibus' : rec.primary === 'carro' ? (g.car ? 'carro' : 'onibus') : 'aviao';
   });
-  const [pax, setPax] = useState(initialCompanion ? 1 + initialCompanion.split(',').filter(Boolean).length : 1);
-  const [companions, setCompanions] = useState<string[]>(initialCompanion ? initialCompanion.split(',').filter(Boolean) : []);
+  const initialIds = (initialCompanion ?? '').split(',').filter((id) => id && g.people.some((p) => p.id === id)).slice(0, MAX_PAX - 1);
+  const [pax, setPax] = useState(1 + initialIds.length);
+  const [companions, setCompanions] = useState<string[]>(initialIds);
+  const plan = planId ? ensureVoyage(g).plans.find((p) => p.id === planId) : undefined;
 
   const pickFixture = (id: string) => {
     setFixtureId(id);
@@ -297,11 +304,12 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
             <div className="stepper">
               <button onClick={() => { const n = Math.max(1, pax - 1); setPax(n); setCompanions(companions.slice(0, n - 1)); }} aria-label="Menos"><Minus size={14} /></button>
               <b>{pax}</b>
-              <button onClick={() => setPax(Math.min(6, pax + 1))} aria-label="Mais"><Plus size={14} /></button>
+              <button onClick={() => setPax(Math.min(MAX_PAX, pax + 1))} aria-label="Mais"><Plus size={14} /></button>
             </div>
           </div>
         </div>
         {backDate && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setBackDate('')}>Remover volta</button>}
+        {plan && <div className="tiny" style={{ color: 'var(--gold)' }}>👥 Plano em grupo: {plan.title} • {companions.length} amigo(s) que toparam já selecionados.</div>}
         {pax > 1 && <div className="field"><label>Quem vai com você</label><PeoplePicker value={companions} onChange={setCompanions} max={pax - 1} /></div>}
       </div>
 
@@ -343,10 +351,10 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
             })}
           </div>
           {(mode === 'aviao' || mode === 'onibus') && (
-            <Results mode={mode} from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} onDate={(t) => setGoDate(dayKey(t))} onBack={(t) => setBackDate(dayKey(t))} />
+            <Results mode={mode} from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} planId={planId} onDate={(t) => setGoDate(dayKey(t))} onBack={(t) => setBackDate(dayKey(t))} />
           )}
           {mode === 'carro' && <CarPlan from={from} to={to} date={goTs} back={backTs} companions={companions} fixture={fixture} />}
-          {mode === 'caravana' && <Caravans fixture={fixture} pax={pax} companions={companions} />}
+          {mode === 'caravana' && <Caravans fixture={fixture} pax={pax} companions={companions} planId={planId} />}
         </>
       )}
     </div>
@@ -355,7 +363,7 @@ function Planner({ initialFixture, initialCompanion }: { initialFixture?: string
 
 type Sort = 'horario' | 'preco' | 'rapido';
 
-function Results({ mode, from, to, date, back, pax, companions, fixture, onDate, onBack }: { mode: 'aviao' | 'onibus'; from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null; onDate: (t: number) => void; onBack: (t: number) => void }) {
+function Results({ mode, from, to, date, back, pax, companions, fixture, planId, onDate, onBack }: { mode: 'aviao' | 'onibus'; from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null; planId?: string; onDate: (t: number) => void; onBack: (t: number) => void }) {
   const g = useGame((s) => s.game)!;
   const [carrier, setCarrier] = useState('todas');
   const [cat, setCat] = useState('todas');
@@ -442,7 +450,7 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, onDate,
           <TripCard key={o.id} o={o} fit={fitOf(o)} fixture={leg === 'ida' ? fixture : null} onPick={() => setPick(o)} tags={[...(o.id === cheapest ? ['Mais barato'] : []), ...(o.id === fastest && o.id !== cheapest ? ['Mais rápido'] : [])]} />
         ))}
       </div>
-      {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={leg === 'ida' ? fixture : null} onClose={() => setPick(null)} />}
+      {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={leg === 'ida' ? fixture : null} planId={planId} onClose={() => setPick(null)} />}
     </div>
   );
 }
@@ -520,7 +528,7 @@ function PassHeader({ o, children }: { o: TransportOption; children?: React.Reac
   );
 }
 
-function BookingModal({ option: o, pax, companions, fixture, onClose }: { option: TransportOption; pax: number; companions: string[]; fixture: Fixture | null; onClose: () => void }) {
+function BookingModal({ option: o, pax, companions, fixture, planId, onClose }: { option: TransportOption; pax: number; companions: string[]; fixture: Fixture | null; planId?: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [seats, setSeats] = useState<number[]>([]);
@@ -533,6 +541,7 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
   const [accessFrom, setAccessFrom] = useState<AccessMode>('app');
   const [accessTo, setAccessTo] = useState<AccessMode>('app');
   const [showTerm, setShowTerm] = useState(false);
+  const [gp, setGp] = useState(() => initialGroupPay(companions, planId, o.depart, g.now));
   const perks = o.mode === 'aviao' ? perksFor(g, o.company) : null;
   const conn = connectionInfo(o);
   const full0 = transportTotal(o, pax, cls, bag, seats);
@@ -635,11 +644,12 @@ function BookingModal({ option: o, pax, companions, fixture, onClose }: { option
             <span>🎟️ Usar passagem grátis da viação (até {brl(BUS_VOUCHER_CAP)}) — você tem {vouchers}</span>
           </label>
         )}
-        <PayPicker value={pay} onChange={setPay} amount={total} />
+        <GroupPayBox companions={companions} total={total} eventAt={o.depart} value={gp} onChange={setGp} noHold={useMiles ? 'Com milhas a emissão é de uma vez só.' : undefined} />
+        <PayPicker value={pay} onChange={setPay} amount={groupPayNow(total, gp, companions)} />
       </div>
       <div className="buy-bar">
-        <div><span className="tiny muted">Total{companions.length ? ` • você + ${companions.length}` : ''}</span><b className="gold">{brl(total)}</b>{useMiles && award && <span className="tiny muted"> + {award.miles.toLocaleString('pt-BR')} {award.program.unit}</span>}</div>
-        <button className="btn primary" onClick={() => { if (run((s) => bookTransport(s, o, { passengers: pax, companions, seats, travelClass: cls, baggage: bag, pay, tripTag: fixture?.id, useMiles: useMiles && !!award, voucher: useVoucher && vouchers > 0, ...(terminalTrip ? { accessFrom, accessTo } : {}) }))) onClose(); }}>Comprar passagem</button>
+        <div><span className="tiny muted">Total{companions.length ? ` • você + ${companions.length}` : ''}{groupPayNow(total, gp, companions) < total ? ` • agora ${brl(groupPayNow(total, gp, companions), true)}` : ''}</span><b className="gold">{brl(total)}</b>{useMiles && award && <span className="tiny muted"> + {award.miles.toLocaleString('pt-BR')} {award.program.unit}</span>}</div>
+        <button className="btn primary" onClick={() => { const group = effectiveGroup(useMiles && gp.mode === 'parte' ? { ...gp, mode: 'tudo' } : gp, companions); if (run((s) => bookTransport(s, o, { passengers: pax, companions, seats, travelClass: cls, baggage: bag, pay, tripTag: fixture?.id, useMiles: useMiles && !!award, voucher: useVoucher && vouchers > 0, group, ...(terminalTrip ? { accessFrom, accessTo } : {}) }))) onClose(); }}>{gp.mode === 'parte' && companions.length && !useMiles ? 'Reservar e pagar minha parte' : 'Comprar passagem'}</button>
       </div>
     </Modal>
   );
@@ -802,7 +812,9 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
   const [guests, setGuests] = useState(prefill?.guests ?? 1);
   const [kind, setKind] = useState<Stay['kind'] | 'todos'>(prefill && prefill.guests > 4 ? 'casa' : 'todos');
   const plan = prefill?.plan ? ensureVoyage(g).plans.find((p) => p.id === prefill.plan) : undefined;
-  const [splitWith, setSplitWith] = useState<string[]>(plan ? plan.members.filter((m) => m.status === 'topou').map((m) => m.personId) : []);
+  const crew = plan ? plan.members.filter((m) => m.status === 'topou').map((m) => m.personId) : [];
+  const [splitWith, setSplitWith] = useState<string[]>(crew);
+  const [gp, setGp] = useState(() => initialGroupPay(crew, plan?.id, Date.parse((prefill?.inDate ?? dayKey(g.now + DAY)) + 'T00:00:00Z'), g.now));
   const [sort, setSort] = useState<'preco' | 'nota' | 'perto'>('preco');
   const [pick, setPick] = useState<Omit<Stay, 'id' | 'status'> | null>(null);
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
@@ -908,14 +920,15 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
           </div>
           {socioStay > 0 && <div className="row between small mt"><span className="muted">💳 Desconto de sócio ({Math.round(socioStay * 100)}%)</span><span className="good">-{brl(pick.total - Math.round(pick.total * (1 - socioStay)))}</span></div>}
           <div className="mt">
-            <div className="upper tiny muted" style={{ marginBottom: 6 }}>Dividir no Pix com (cada um paga a sua parte depois)</div>
-            <PeoplePicker value={splitWith} onChange={setSplitWith} max={Math.max(0, (pick.capacity ?? 4) - 1)} />
-            {splitWith.length > 0 && <div className="tiny muted" style={{ marginTop: 4 }}>Parte de cada um: {brl(Math.round((Math.round(pick.total * (1 - socioStay)) / (splitWith.length + 1)) * 100) / 100, true)}. Amigos próximos pagam rápido; quem está de bode pode dar calote.</div>}
+            <div className="upper tiny muted" style={{ marginBottom: 6 }}>Quem fica com você{plan ? ' (galera que topou já marcada)' : ''}</div>
+            <PeoplePicker value={splitWith} onChange={(v) => { setSplitWith(v); setGp((x) => ({ ...x, with: v, mode: x.mode === 'sozinho' && !plan && v.length ? 'tudo' : x.mode })); }} max={Math.max(pick.guests, pick.capacity ?? 0) - 1} />
+            {splitWith.length + 1 > pick.guests && <div className="tiny" style={{ color: 'var(--gold)', marginTop: 4 }}>Vocês são {splitWith.length + 1} e a reserva é para {pick.guests}: ajuste os hóspedes na busca.</div>}
+            <GroupPayBox companions={splitWith} total={Math.round(pick.total * (1 - socioStay))} eventAt={pick.checkIn} value={gp} onChange={setGp} />
           </div>
-          <div className="mt"><PayPicker value={pay} onChange={setPay} amount={Math.round(pick.total * (1 - socioStay))} /></div>
+          <div className="mt"><PayPicker value={pay} onChange={setPay} amount={groupPayNow(Math.round(pick.total * (1 - socioStay)), gp, splitWith)} /></div>
           <div className="buy-bar">
-            <div><span className="tiny muted">{nightsOf(pick)}x {brl(pick.nightly)}{pick.kind === 'casa' ? ' + limpeza' : ''}</span><b className="gold">{brl(Math.round(pick.total * (1 - socioStay)))}</b></div>
-            <button className="btn primary" onClick={() => { if (run((s) => bookStay(s, pick, pay, splitWith))) setPick(null); }}>Reservar</button>
+            <div><span className="tiny muted">{nightsOf(pick)}x {brl(pick.nightly)}{pick.kind === 'casa' ? ' + limpeza' : ''}{groupPayNow(Math.round(pick.total * (1 - socioStay)), gp, splitWith) < Math.round(pick.total * (1 - socioStay)) ? ` • agora ${brl(groupPayNow(Math.round(pick.total * (1 - socioStay)), gp, splitWith), true)}` : ''}</span><b className="gold">{brl(Math.round(pick.total * (1 - socioStay)))}</b></div>
+            <button className="btn primary" onClick={() => { const group = effectiveGroup(gp, splitWith); if (run((s) => bookStay(s, pick, pay, group ?? []))) setPick(null); }}>{gp.mode === 'parte' && splitWith.length ? 'Reservar e pagar minha parte' : 'Reservar'}</button>
           </div>
         </Modal>
       )}
@@ -1166,7 +1179,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
 }
 
 
-function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: number; companions: string[] }) {
+function Caravans({ fixture, pax, companions, planId }: { fixture: Fixture | null; pax: number; companions: string[]; planId?: string }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   if (!fixture) return <Card><Empty>Selecione um jogo do seu time acima para ver caravanas organizadas por torcedores.</Empty></Card>;
@@ -1184,7 +1197,7 @@ function Caravans({ fixture, pax, companions }: { fixture: Fixture | null; pax: 
               <div className="tiny muted">{free.length} vagas • ida e volta {o.orgId ? '• exclusiva dos filiados da organizada' : ''}</div>
               <ArrivalBadge o={o} fixture={fixture} />
             </div>
-            <div className="right"><div className="gold bold">{brl(travelOff(g, fixture.id) ? Math.round(o.price * (1 - travelOff(g, fixture.id))) : o.price)}</div>{travelOff(g, fixture.id) > 0 && <div className="tiny muted">💳 sócio -{Math.round(travelOff(g, fixture.id) * 100)}%</div>}<button className="btn sm primary" disabled={free.length < pax} onClick={() => run((s) => bookTransport(s, o, { passengers: pax, companions, seats: free.slice(0, pax), travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture.id }))}>Reservar {pax} vaga(s)</button></div>
+            <div className="right"><div className="gold bold">{brl(travelOff(g, fixture.id) ? Math.round(o.price * (1 - travelOff(g, fixture.id))) : o.price)}</div>{travelOff(g, fixture.id) > 0 && <div className="tiny muted">💳 sócio -{Math.round(travelOff(g, fixture.id) * 100)}%</div>}<button className="btn sm primary" disabled={free.length < pax} onClick={() => run((s) => bookTransport(s, o, { passengers: pax, companions, seats: free.slice(0, pax), travelClass: '', baggage: '', pay: { type: 'saldo' }, tripTag: fixture.id, group: planId && companions.length ? { mode: canHold(s.now, o.depart) ? 'parte' : 'tudo', with: companions, planId } : undefined }))}>Reservar {pax} vaga(s){planId && companions.length && canHold(g.now, o.depart) ? ' • só minha parte' : ''}</button></div>
           </div>
         );
       })}
