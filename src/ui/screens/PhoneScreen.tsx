@@ -15,7 +15,8 @@ import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
   addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick, unreadCount,
 } from '../../engine/phone';
-import { call, sendPix } from '../../engine/actions';
+import { call } from '../../engine/actions';
+import { GiftModal, PixModal } from './GiftPix';
 import { bookingLabel } from '../../engine/travel';
 import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
@@ -210,6 +211,26 @@ function BubbleBody({ m }: { m: ChatMsg }) {
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   if (m.media?.kind === 'sticker') return <span className="sticker" aria-label="figurinha">{m.media.emoji}</span>;
+  if (m.media?.kind === 'pix') {
+    return (
+      <span className="pix-card">
+        <span className="pix-top">💸 Pix enviado • {m.media.label} • {m.media.bank}</span>
+        <span className="pix-val">{brl(m.media.amount, true)}</span>
+        <span className="pix-ok">✓ Transferência concluída</span>
+        {m.text && <span className="bubble-text">{m.text}</span>}
+      </span>
+    );
+  }
+  if (m.media?.kind === 'presente') {
+    return (
+      <span className="gift-card">
+        <span className="gift-top">🎁 Presente enviado</span>
+        <span className="gift-emoji">{m.media.emoji}</span>
+        <span className="gift-name">{m.media.name}</span>
+        {m.text && <span className="bubble-text">“{m.text}”</span>}
+      </span>
+    );
+  }
   if (m.media?.kind === 'audio') {
     const secs = m.media.secs;
     const bars = Array.from({ length: 22 }, (_, i) => 5 + ((i * 7 + secs * 3) % 13));
@@ -238,6 +259,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const chat = g.phone.chats.find((c) => c.id === chatId);
   const [plan, setPlan] = useState(false);
   const [pix, setPix] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tray, setTray] = useState(false);
   const [draft, setDraft] = useState('');
@@ -340,6 +362,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
       {!isBoss && (
         <div className="chat-actions">
           <button className="btn sm grow" onClick={() => setPlan(true)}>📅 Combinar programa</button>
+          {person && <button className="btn sm" onClick={() => setGiftOpen(true)}>🎁 Presente</button>}
           {person && <button className="btn sm" onClick={() => setPix(true)}>💸 Pix</button>}
         </div>
       )}
@@ -359,12 +382,8 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
         <button type="submit" className="send-btn" disabled={!draft.trim()} aria-label="Enviar"><Send size={17} /></button>
       </form>
       {plan && <PlanModal chat={chat} onClose={() => setPlan(false)} />}
-      {pix && person && (
-        <Modal title={`Pix para ${shortName(person)}`} onClose={() => setPix(false)}>
-          <p className="small muted">Presente, ajuda ou o rateio daquele churrasco. Aumenta a afinidade. Saldo: {brl(g.finance.balance)}</p>
-          <div className="row wrap">{[20, 50, 100, 200].map((v) => <button key={v} className="btn" onClick={() => { if (run((s) => sendPix(s, person.id, v))) setPix(false); }}>{brl(v)}</button>)}</div>
-        </Modal>
-      )}
+      {pix && person && <PixModal id={person.id} onClose={() => setPix(false)} onGift={() => { setPix(false); setGiftOpen(true); }} />}
+      {giftOpen && person && <GiftModal id={person.id} onClose={() => setGiftOpen(false)} onPix={() => { setGiftOpen(false); setPix(true); }} />}
     </div>
   );
 }
@@ -576,7 +595,7 @@ function BankApp() {
         <button className="btn sm" onClick={() => go('financas', 'investir')}>Investir</button>
         <button className="btn sm" onClick={() => go('trabalho', 'renda')}>Renda extra</button>
       </div>
-      <p className="tiny dim">Para mandar Pix a alguém, abra a conversa no Resenha.</p>
+      <BankPix />
     </div>
   );
 }
@@ -701,3 +720,24 @@ function NotesApp() {
   );
 }
 
+
+/** Pix pelo app do banco: escolhe a pessoa e abre o Pix personalizado. */
+function BankPix() {
+  const g = useGame((s) => s.game)!;
+  const [who, setWho] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const list = g.people.filter((p) => !!p.name).sort((a, b) => b.affinity - a.affinity);
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="upper tiny muted">Enviar Pix</div>
+      <div className="row" style={{ gap: 6 }}>
+        <select className="input grow" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Para quem">
+          <option value="">Escolha a pessoa…</option>
+          {list.map((p) => <option key={p.id} value={p.id}>{p.nickname ? `${p.name} (${p.nickname})` : p.name}</option>)}
+        </select>
+        <button className="btn sm primary" disabled={!who} onClick={() => setOpen(who)}>💸 Pix</button>
+      </div>
+      {open && <PixModal id={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}

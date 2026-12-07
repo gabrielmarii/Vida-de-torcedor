@@ -1,6 +1,7 @@
 import { ensureFood } from './food';
 import { ensureHome } from './housing';
 import { ensureFriends } from './friends';
+import { ensureGifts } from './gifts';
 import { ensureMoney } from './finance';
 import { ensureLottery } from './lottery';
 import { ensureIncome } from './income';
@@ -157,6 +158,7 @@ export function createGame(input: NewGameInput): GameState {
   ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
   ensureHome(s);
   ensureFriends(s);
+  ensureGifts(s);
   ensureFood(s); // geladeira com o básico da semana
   ensureMoney(s);
   ensureLottery(s);

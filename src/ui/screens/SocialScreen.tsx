@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart, UserPlus, Users } from 'lucide-react';
 import { PersonEditor } from './PersonEditor';
 import { PersonModal } from './PersonModal';
+import { GiftModal, GiftsPanel, PixModal } from './GiftPix';
 import { TorcidaScreen } from './TorcidaScreen';
 import { CrisisCards, FriendDebts, LevelChip, Rivalry, Stories, TripCrew } from './FriendsScreen';
 import { daysSince, friendLevel, friendsSummary, isFriendly, peekBond } from '../../engine/friends';
@@ -21,7 +22,7 @@ import { Bar, Card, Empty, Meter, Notice, PeoplePicker, PersonAvatar, Seg, Tabs 
 import { FAMILY_ROLES, isFamilyRole, personCity, roleLabel, shortName } from '../../engine/people';
 
 type Sub = 'hoje' | 'pessoas' | 'programas' | 'mais';
-type Part = 'amor' | 'conhecer' | 'grupos' | 'torcida' | 'rivalidade' | 'viagem' | 'historias';
+type Part = 'amor' | 'conhecer' | 'grupos' | 'torcida' | 'rivalidade' | 'viagem' | 'historias' | 'presentes';
 
 /** Links antigos (amizades, amor, grupos...) continuam levando ao lugar certo. */
 function resolveNav(sub: string | null, part?: string): { sub: Sub; part: Part | null } {
@@ -54,7 +55,7 @@ export function SocialScreen() {
 
 // ---------- Hoje: o que pede atenção + ações rápidas ----------
 
-interface Alert { id: string; emoji: string; text: string; tone?: 'warn' | 'bad'; to: Sub; part?: Part }
+interface Alert { id: string; emoji: string; text: string; tone?: 'warn' | 'bad'; to: Sub; part?: Part; gift?: string }
 
 function nextBirthdayIn(p: Person, now: number): number {
   const b = dateParts(p.birth), n = dateParts(now);
@@ -75,7 +76,7 @@ function attention(g: GameState): Alert[] {
   if (open) out.push({ id: 'cri', emoji: '🆘', text: `${open} amigo(s) precisando de você`, tone: 'bad', to: 'hoje' });
   for (const p of g.people) {
     const d = nextBirthdayIn(p, g.now);
-    if (d <= 7) out.push({ id: 'bd' + p.id, emoji: '🎂', text: `${shortName(p)} faz aniversário ${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`, to: 'pessoas' });
+    if (d <= 7) out.push({ id: 'bd' + p.id, emoji: '🎂', text: `${shortName(p)} faz aniversário ${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`, to: 'pessoas', gift: p.id });
   }
   const sum = friendsSummary(g);
   if (sum.cooling.length) out.push({ id: 'cool', emoji: '❄️', text: `${sum.cooling.slice(0, 2).map(shortName).join(', ')} ${sum.cooling.length > 1 ? 'estão' : 'está'} esfriando`, tone: 'warn', to: 'programas' });
@@ -90,15 +91,18 @@ function Today({ go }: { go: (s: Sub, p?: Part) => void }) {
   const upcoming = g.phone.invites.filter((i) => i.status === 'aceito' && i.start > g.now && i.kind !== 'viagem-jogo').sort((a, b) => a.start - b.start).slice(0, 3);
   const rel = g.relationship;
   const partner = g.people.find((p) => p.id === rel.partnerId);
+  const [sheet, setSheet] = useState<{ id: string; kind: 'gift' | 'pix' } | null>(null);
   return (
     <div className="stack">
+      {sheet?.kind === 'gift' && <GiftModal id={sheet.id} onClose={() => setSheet(null)} onPix={() => setSheet({ id: sheet.id, kind: 'pix' })} />}
+      {sheet?.kind === 'pix' && <PixModal id={sheet.id} onClose={() => setSheet(null)} onGift={() => setSheet({ id: sheet.id, kind: 'gift' })} />}
       <CrisisCards compact />
       {others.length === 0 && lastSocial <= 8 && <Notice tone="good">✅ Tudo em dia por aqui.</Notice>}
       {(others.length > 0 || lastSocial > 8) && <Card title="Precisa de atenção" aside={others.length ? `${others.length}` : undefined}>
         <div className="list">
           {others.map((a) => (
-            <div key={a.id} className={`list-item small ${a.to !== 'hoje' ? 'clickable' : ''}`} onClick={() => a.to !== 'hoje' && go(a.to, a.part)}>
-              <span style={{ fontSize: 20 }}>{a.emoji}</span><span className="grow">{a.text}</span>{a.to !== 'hoje' && <ChevronRight size={16} />}
+            <div key={a.id} className={`list-item small ${a.to !== 'hoje' || a.gift ? 'clickable' : ''}`} onClick={() => (a.gift ? setSheet({ id: a.gift, kind: 'gift' }) : a.to !== 'hoje' && go(a.to, a.part))}>
+              <span style={{ fontSize: 20 }}>{a.emoji}</span><span className="grow">{a.text}</span>{a.gift ? <span className="chip tiny">🎁 presentear</span> : a.to !== 'hoje' && <ChevronRight size={16} />}
             </div>
           ))}
         </div>
@@ -108,6 +112,7 @@ function Today({ go }: { go: (s: Sub, p?: Part) => void }) {
         <button className="btn primary" onClick={() => go('programas')}>🍻 Chamar a galera</button>
         <button className="btn" onClick={() => run((s) => familyVisit(s))}>🍝 Almoço em família</button>
         <button className="btn" onClick={() => go('mais', 'conhecer')}>🤝 Conhecer gente</button>
+        <button className="btn" onClick={() => go('mais', 'presentes')}>🎁 Presentes e Pix</button>
         <button className="btn" onClick={() => useNav.getState().go('telefone', 'resenha')}>💬 Abrir mensagens</button>
       </div>
       {upcoming.length > 0 && (
@@ -191,6 +196,7 @@ const MORE: { id: Part; emoji: string; name: string; hint: string }[] = [
   { id: 'torcida', emoji: '🏟️', name: 'Torcida', hint: 'Organizada e integrantes' },
   { id: 'rivalidade', emoji: '😈', name: 'Rivalidade', hint: 'Zoeira e apostas' },
   { id: 'viagem', emoji: '🚌', name: 'Viagem com a galera', hint: 'Jogos fora de casa' },
+  { id: 'presentes', emoji: '🎁', name: 'Presentes e Pix', hint: 'Datas, gostos, entregas e histórico' },
   { id: 'historias', emoji: '📖', name: 'Histórias', hint: 'Piadas e linha do tempo' },
 ];
 
@@ -219,6 +225,7 @@ function More({ part, setPart }: { part: Part | null; setPart: (p: Part | null) 
       {part === 'rivalidade' && <Rivalry />}
       {part === 'viagem' && <TripCrew />}
       {part === 'historias' && <Stories />}
+      {part === 'presentes' && <Gifts />}
     </div>
   );
 }
@@ -398,5 +405,16 @@ function Programs() {
         ))}
       </Card>
     </div>
+  );
+}
+
+function Gifts() {
+  const [sheet, setSheet] = useState<{ id: string; kind: 'gift' | 'pix' } | null>(null);
+  return (
+    <>
+      <GiftsPanel openGift={(id) => setSheet({ id, kind: 'gift' })} openPix={(id) => setSheet({ id, kind: 'pix' })} />
+      {sheet?.kind === 'gift' && <GiftModal id={sheet.id} onClose={() => setSheet(null)} onPix={() => setSheet({ id: sheet.id, kind: 'pix' })} />}
+      {sheet?.kind === 'pix' && <PixModal id={sheet.id} onClose={() => setSheet(null)} onGift={() => setSheet({ id: sheet.id, kind: 'gift' })} />}
+    </>
   );
 }

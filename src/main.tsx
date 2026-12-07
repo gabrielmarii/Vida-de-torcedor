@@ -12,6 +12,7 @@ import './ui/styles.css';
 import './ui/identity.css';
 import './ui/match.css';
 import './ui/banks.css';
+import './ui/giftpix.css';
 import { App } from './ui/App';
 
 createRoot(document.getElementById('root')!).render(

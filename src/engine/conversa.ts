@@ -375,7 +375,7 @@ function responders(s: GameState, chat: Chat, a: Analysis): Who[] {
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 
-function wakeTime(s: GameState) {
+export function wakeTime(s: GameState) {
   const today = startOfDay(s.now);
   const h = hourOf(s.now);
   return (h >= 7 ? today + DAY : today) + 7 * HOUR + 30 * MIN;
@@ -512,6 +512,14 @@ export function conversaStep(s: GameState) {
     for (const e of [...pend]) {
       if (!e.dueGame || e.dueGame > s.now) continue;
       pend.splice(pend.indexOf(e), 1);
+      if (e.text !== undefined) { // mensagem já pronta que só espera a pessoa acordar (presente, Pix)
+        const ch = s.phone.chats.find((x) => x.id === e.chatId);
+        if (ch) {
+          const m = pushMsg(s, ch, e.who, e.text, e.media ? { media: e.media } : {});
+          if (ch.messages.length && e.msgIds.length === 0 && ch.unread === 1) notify(s, `💬 ${displayName(s, e.who)}`, m.text.slice(0, 90), 'social');
+        }
+        continue;
+      }
       e.read = true;
       setStatus(s, e, 'lida');
       const res = respond(s, e, false, undefined);

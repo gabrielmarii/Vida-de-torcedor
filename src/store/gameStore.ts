@@ -24,6 +24,7 @@ import { ensureIncome } from '../engine/income';
 import { ensureLife } from '../engine/life';
 import { ensureConversa } from '../engine/conversa';
 import { ensureFriends } from '../engine/friends';
+import { ensureGifts } from '../engine/gifts';
 import { ensureWorkJob } from '../engine/workFlex';
 
 setAutoFreeze(false);
@@ -208,6 +209,7 @@ export function loadGame(): GameState | null {
     ensureLife(g);
     ensureGarage(g);
     ensureFriends(g);
+    ensureGifts(g);
     ensureWorkJob(g);
     return g;
   } catch {

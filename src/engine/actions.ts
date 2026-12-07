@@ -13,7 +13,7 @@ import { nightsOf } from './lodging';
 import { blockAvailability, describeSeats, stadiumLayout, type StadiumBlock } from './stadium';
 import { makePerson, meetPerson, MEET_PLACES } from './social';
 import { applyHangout, hangoutById } from './hangouts';
-import { addMoment, chatForPerson, ensurePhone, pushMsg } from './phone';
+import { addMoment, ensurePhone } from './phone';
 import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, rentalTrip, type RentalBookOpts, type RentalQuote } from './rental';
 import { carTrip } from './travel';
 import type { CarStopPick } from './roadStops';
@@ -547,15 +547,6 @@ export function goOut(s: GameState, id: string): Res {
   return ok(`Noite boa no bar com ${p.name}! Afinidade +9.`);
 }
 
-export function gift(s: GameState, id: string): Res {
-  const p = person(s, id);
-  const res = charge(s, 100, 'compras', `Presente para ${p.name}`);
-  if (!res.ok) return fail(res.error!);
-  p.affinity = clamp(p.affinity + 7);
-  if (p.role === 'parceiro' || p.romance > 0) p.romance = clamp(p.romance + 6);
-  return ok(`${p.name} adorou o presente.`);
-}
-
 export function date(s: GameState, id: string): Res {
   const p = person(s, id);
   const res = charge(s, 120, 'lazer', `Encontro com ${p.name}`);
@@ -736,17 +727,6 @@ export function askFamilyMoney(s: GameState, id: string): Res {
   }
   p.affinity = clamp(p.affinity - 5);
   return fail(`${shortName(p)} disse que também está apertado(a). 😕`);
-}
-
-/** Pix de presente/ajuda para alguém. */
-export function sendPix(s: GameState, id: string, amount: number): Res {
-  const p = person(s, id);
-  const res = charge(s, amount, isFamilyRole(p.role) ? 'familia' : 'outros', `Pix para ${p.name}`);
-  if (!res.ok) return fail(res.error!);
-  p.affinity = clamp(p.affinity + Math.min(10, amount / 25));
-  ensurePhone(s);
-  pushMsg(s, chatForPerson(s, id), id, R(s).pick(['Nossa, obrigado(a)!! ❤️', 'Você é demais! 🙏', 'Não precisava! Valeu demais 😍']));
-  return ok(`Pix de ${brl(amount)} enviado para ${shortName(p)}.`);
 }
 
 /** Noite tranquila em casa com o(a) parceiro(a). */

@@ -16,7 +16,7 @@ type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' |
 const CAT_NAMES: Record<TxCategory, string> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
   hospedagem: 'Hospedagem', compras: 'Compras', saude: 'Saúde', educacao: 'Educação', lazer: 'Lazer', cartao: 'Cartão', emprestimo: 'Empréstimo',
-  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria',
+  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria', presentes: 'Presentes e Pix',
 };
 
 export function FinanceScreen() {

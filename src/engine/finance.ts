@@ -91,7 +91,7 @@ function budgetCheck(s: GameState, cat: TxCategory) {
 export const CAT_LABEL: Partial<Record<TxCategory, string>> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
   hospedagem: 'Hospedagem', compras: 'Compras', saude: 'Saúde', educacao: 'Educação', lazer: 'Lazer', cartao: 'Cartão', emprestimo: 'Empréstimo',
-  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria',
+  investimento: 'Investimento', negocio: 'Negócio', outros: 'Outros', familia: 'Família', renda_extra: 'Renda extra', rendimentos: 'Rendimentos', impostos: 'Impostos', loteria: 'Loteria', presentes: 'Presentes e Pix',
 };
 
 function tx(s: GameState, amount: number, category: TxCategory, desc: string, method: 'saldo' | 'credito' | 'poupanca') {

@@ -43,6 +43,7 @@ import { lifeDaily, runLifeCommitment } from './life';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { friendsDaily, recordShared } from './friends';
+import { giftsDaily, giftsStep } from './gifts';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
 
 export const STEP = 15 * MIN;
@@ -563,6 +564,7 @@ function daily(s: GameState) {
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);
+  giftsDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);
@@ -659,6 +661,7 @@ export function step(s: GameState, dt: number) {
   lotteryStep(s, t0, t1);
   processPlans(s);
   processHolds(s);
+  giftsStep(s);
   crewStep(s);
   meals(s, t0, t1);
   flexAuto(s, t0, t1);
