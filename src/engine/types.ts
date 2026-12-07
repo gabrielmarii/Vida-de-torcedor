@@ -1188,6 +1188,8 @@ export interface TalkState {
   /** id da mensagem dela que ficou sem resposta e já foi cobrada */
   nudged?: string;
   nudged2?: boolean;
+  /** última cobrança de resposta dela (relógio do jogo) */
+  lastNudge?: number;
 }
 
 /** Chefe do emprego atual (conversa "chefe" no Resenha). */
@@ -1258,6 +1260,9 @@ export interface Post {
   comments: { who: string; text: string; personId?: string }[];
 }
 
+/** quanto as pessoas puxam assunto sozinhas */
+export type ChatFreq = 'off' | 'baixa' | 'normal' | 'alta';
+
 export interface PhoneState {
   /** respostas a caminho no chat livre (saves antigos: ausente) */
   pending?: ChatPending[];
@@ -1266,7 +1271,9 @@ export interface PhoneState {
   /** chefe do emprego atual */
   boss?: Boss;
   /** mensagens espontâneas do dia (limite para não virar spam) */
-  spont?: { day: number; n: number };
+  spont?: { day: number; n: number; last?: number };
+  /** frequência de mensagens espontâneas (padrão: baixa) */
+  freq?: ChatFreq;
   chats: Chat[];
   invites: Invite[];
   posts: Post[];

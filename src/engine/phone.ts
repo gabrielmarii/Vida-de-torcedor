@@ -16,7 +16,7 @@ import { R, brl, clamp, notify, uid } from './util';
 import { isFamily, shortName } from './people';
 import { conversaStep, sendText, syncBossChat } from './conversa';
 import { stylize, styleOf } from './chatStyle';
-import { liveReactions, spontHour } from './chatSpont';
+import { canSpont, freqMult, liveReactions, markSpont, spontHour } from './chatSpont';
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
 import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
@@ -572,8 +572,8 @@ export function phoneStep(s: GameState, t0: number, t1: number) {
   if (hour === 12) tripProposal(s);
   if (hour === 18 && weekday(hourStart) === 4 && r.chance(0.5)) familyLunch(s);
   spontHour(s, hourStart);
-  if (r.chance(0.04)) chatter(s);
-  if (r.chance(0.035)) randomInvite(s, hourStart);
+  if (canSpont(s, hourStart) && r.chance(0.025 * freqMult(s))) { chatter(s); markSpont(s, hourStart); }
+  if (r.chance(0.03 * Math.min(1, freqMult(s)))) randomInvite(s, hourStart);
 }
 
 export function phoneDaily(s: GameState) {

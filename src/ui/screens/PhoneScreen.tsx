@@ -3,6 +3,7 @@ import { friendLevel, isFriendly, levelDef } from '../../engine/friends';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Battery, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
+import { FREQ_HELP, FREQ_LABEL, freqOf } from '../../engine/chatSpont';
 import { useNav } from '../nav';
 import { clubById, isRival } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -21,7 +22,7 @@ import { bookingLabel } from '../../engine/travel';
 import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
 import { brl } from '../../engine/util';
-import type { Chat, ChatMsg, GameState, HangoutKind, MomentKind } from '../../engine/types';
+import type { Chat, ChatFreq, ChatMsg, GameState, HangoutKind, MomentKind } from '../../engine/types';
 import { Empty, Modal, PersonAvatar, SimTag } from '../components/ui';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
@@ -167,7 +168,7 @@ function ResenhaApp() {
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="row between">
-        <button className="btn sm ghost" onClick={() => setAiCfg(true)} title="Respostas com IA (opcional)"><Settings size={14} /> {getChatAI().enabled ? 'IA ligada' : 'Respostas'}</button>
+        <button className="btn sm ghost" onClick={() => setAiCfg(true)} title="Frequência das mensagens e IA"><Settings size={14} /> {getChatAI().enabled ? 'IA ligada' : 'Ajustes'}</button>
         <button className="btn sm" onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
       </div>
       {aiCfg && <ChatAIModal onClose={() => setAiCfg(false)} />}
@@ -389,12 +390,25 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
 }
 
 function ChatAIModal({ onClose }: { onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const act = useGame((s) => s.act);
+  const freq = freqOf(g);
   const [cfg, setCfg] = useState(getChatAI());
   const [test, setTest] = useState<{ ok: boolean; msg: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Modal title="Respostas do chat" onClose={onClose}>
+    <Modal title="Ajustes do Resenha" onClose={onClose}>
       <p className="small">As pessoas respondem na hora com o <b>motor offline</b> do jogo: ele entende convites, carinho, brigas, pedidos de folga, futebol e muito mais, sempre com consequências.</p>
+      <div className="card" style={{ padding: 10 }}>
+        <b className="small">Mensagens espontâneas</b>
+        <p className="tiny muted">Com que frequência as pessoas puxam assunto sozinhas. Cobrança de resposta é rara e só de gente bem próxima.</p>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {(['off', 'baixa', 'normal', 'alta'] as ChatFreq[]).map((f) => (
+            <button key={f} className={`btn sm ${freq === f ? 'primary' : ''}`} onClick={() => act((s) => { s.phone.freq = f; })}>{FREQ_LABEL[f]}</button>
+          ))}
+        </div>
+        <p className="tiny">{FREQ_HELP[freq]}</p>
+      </div>
       <div className="card" style={{ padding: 10 }}>
         <div className="row" style={{ gap: 6 }}><Sparkles size={15} /><b className="small">IA opcional (servidor próprio)</b></div>
         <p className="tiny muted">Para respostas ainda mais naturais, informe a URL de um servidor seu que fale com a IA. A chave da IA fica no servidor, nunca no app. As decisões (aceitar convite, Pix, briga) continuam sendo do jogo; a IA só escreve o texto. Sem internet, volta ao modo offline.</p>
