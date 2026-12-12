@@ -15,6 +15,8 @@ import { FinalPoster, themeStyle } from './FinalBanner';
 import { finalThemeFor } from '../../engine/finalDay';
 import { LivePitch, LineupPreview, LineupTabs, useFields, useMatchSetup, type MatchTab } from './MatchViews';
 import { useNav } from '../nav';
+import { GloboScore } from './GloboScore';
+import { hasGloboScore } from '../../engine/globoClock';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
@@ -89,6 +91,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
         </div>
 
         {theme && <FinalPoster theme={theme} variant="strip" comp={f.comp} group={f.group} kicker={theme.kicker} ribbon={finished ? undefined : theme.trophy} className="live-theme-bar" />}
+        {!pre && hasGloboScore(f.broadcast) && <GloboScore f={f} v={v} finished={finished} />}
         <div className="live-board" style={{ ['--h' as string]: home.colors[0], ['--a' as string]: away.colors[0] }}>
           <div className="live-team"><Crest clubId={f.home} size={58} /><span>{home.short}</span>{v.cards.reds[0] > 0 && <i className="red-card">{v.cards.reds[0]}</i>}</div>
           <div className="live-score">

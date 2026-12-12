@@ -11,6 +11,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './ui/styles.css';
 import './ui/identity.css';
 import './ui/match.css';
+import './ui/globo.css';
 import './ui/banks.css';
 import './ui/giftpix.css';
 import './ui/soft.css';
