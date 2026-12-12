@@ -678,7 +678,7 @@ export function phoneOnArrive(s: GameState, b: TravelBooking) {
 
 // ---------- Fotorcida (rede social de fotos) ----------
 
-export function publishPost(s: GameState, momentId: string | null, caption: string, kind: MomentKind = 'resenha', batchIdx = 0): Res {
+export function publishPost(s: GameState, momentId: string | null, caption: string, kind: MomentKind = 'resenha'): Res {
   ensurePhone(s);
   const ph = s.phone;
   const r = R(s);
@@ -687,11 +687,9 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   if (m?.posted) return fail('Você já postou essa foto.');
   const k = m?.kind ?? kind;
   const q = m?.quality ?? (k === 'zoeira' ? 1 : 0.6);
-  const recent = ph.posts.filter((p) => s.now - p.t < DAY).length;
-  const fatigue = recent >= 2 || batchIdx >= 2 ? 0.55 : 1;
   const known = s.people.filter((p) => p.role !== 'conhecido').length;
-  let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * fatigue * (0.75 + r.next() * 0.6));
-  let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100)) - (fatigue < 1 ? r.int(0, 3) : 0);
+  let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * (0.75 + r.next() * 0.6));
+  let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100));
   let rep = k === 'estadio' ? 1 + q * 0.5 : k === 'viagem' || k === 'turismo' ? 1 : k === 'zoeira' ? 1 : 0.3;
   const comments: Post['comments'] = [];
   const friends = s.people.filter((p) => p.role !== 'conhecido' && p.affinity >= 35);
@@ -722,18 +720,18 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   ph.followers = Math.max(0, ph.followers + gained);
   s.fan.reputation = clamp(s.fan.reputation + rep);
   s.needs.happiness = clamp(s.needs.happiness + 2 + Math.min(5, likes / 100));
-  return ok(`Postado! ${fatigue < 1 ? 'Muitos posts seguidos: engajamento menor. ' : ''}${gained >= 0 ? `+${gained}` : gained} seguidores.`);
+  return ok(`Postado! ${gained >= 0 ? `+${gained}` : gained} seguidores.`);
 }
 
-/** Posta várias fotos de uma vez (cada uma vira um post; a partir da 3ª o engajamento cai). Sem ids = todas as não postadas. */
+/** Posta várias fotos de uma vez (cada uma vira um post). Sem ids = todas as não postadas. */
 export function publishMany(s: GameState, ids?: string[]): Res {
   ensurePhone(s);
   const list = s.phone.gallery.filter((m) => !m.posted && (!ids || ids.includes(m.id)));
   if (!list.length) return fail('Nenhuma foto para postar.');
   const f0 = s.phone.followers;
-  list.forEach((m, i) => { publishPost(s, m.id, '', m.kind, i); });
+  list.forEach((m) => { publishPost(s, m.id, '', m.kind); });
   const g = s.phone.followers - f0;
-  return ok(`${list.length} foto(s) postada(s)! ${g >= 0 ? `+${g}` : g} seguidores.${list.length > 2 ? ' Muitos posts seguidos: engajamento menor.' : ''}`);
+  return ok(`${list.length} foto(s) postada(s)! ${g >= 0 ? `+${g}` : g} seguidores.`);
 }
 
 /** Curtidas exibidas: crescem nas primeiras 6 horas depois do post. */

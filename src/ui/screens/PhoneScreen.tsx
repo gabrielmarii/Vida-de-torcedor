@@ -212,7 +212,7 @@ function GalleryApp() {
       )}
       {batch && (
         <Modal title={`Postar ${batch.length} foto(s)?`} onClose={() => setBatch(null)}>
-          <p className="small">Cada foto vira um post no seu perfil, com a legenda do lugar. Muitos posts seguidos reduzem o engajamento.</p>
+          <p className="small">Cada foto vira um post no seu perfil, com a legenda do lugar.</p>
           <button className="btn primary block" onClick={() => { run((s) => publishMany(s, batch)); setBatch(null); setSel(null); }}><Send size={14} /> Postar agora</button>
           <button className="btn block" onClick={() => setBatch(null)}>Cancelar</button>
         </Modal>
@@ -743,7 +743,7 @@ function MyProfile({ onPost }: { onPost: () => void }) {
         </div>
       </div>
       <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
-      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Postar demais no mesmo dia cansa o público. Zoar rival dá engajamento, mas pode virar polêmica.</p>
+      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Zoar rival dá engajamento, mas pode virar polêmica.</p>
       {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
       <div className="photo-grid">
         {ph.posts.map((p) => (
