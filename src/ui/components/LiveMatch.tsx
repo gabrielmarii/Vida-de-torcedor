@@ -91,8 +91,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
         </div>
 
         {theme && <FinalPoster theme={theme} variant="strip" comp={f.comp} group={f.group} kicker={theme.kicker} ribbon={finished ? undefined : theme.trophy} className="live-theme-bar" />}
-        {!pre && hasGloboScore(f.broadcast) && <GloboScore f={f} v={v} finished={finished} />}
-        <div className="live-board" style={{ ['--h' as string]: home.colors[0], ['--a' as string]: away.colors[0] }}>
+        {finished && hasGloboScore(f.broadcast) && <GloboScore f={f} v={v} />}
+        <div className="live-board" hidden={finished && hasGloboScore(f.broadcast)} style={{ ['--h' as string]: home.colors[0], ['--a' as string]: away.colors[0] }}>
           <div className="live-team"><Crest clubId={f.home} size={58} /><span>{home.short}</span>{v.cards.reds[0] > 0 && <i className="red-card">{v.cards.reds[0]}</i>}</div>
           <div className="live-score">
             <div className="nums"><span key={'h' + v.score[0]} className="pop">{v.score[0]}</span><em>x</em><span key={'a' + v.score[1]} className="pop">{v.score[1]}</span></div>
