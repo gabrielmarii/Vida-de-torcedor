@@ -2,7 +2,7 @@
 @font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-semibold.ttf') format('truetype'); font-weight: 600 800; font-display: swap; }
 @font-face { font-family: 'Kuunari'; src: url('../assets/fonts/kuunari-bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
 
-.gp { --u: 0.46px; --hc: #0a6b2c; --ac: #555; font-family: 'Globotipo UI', var(--font-body), sans-serif; font-weight: 600; color: #fff;
+.gp { --u: 0.44px; --hc: #0a6b2c; --ac: #555; font-family: 'Globotipo UI', var(--font-body), sans-serif; font-weight: 600; color: #fff;
   position: relative; width: calc(480 * var(--u)); height: calc(150 * var(--u)); margin: 6px auto 2px; text-transform: uppercase; user-select: none; }
 .gp * { box-sizing: border-box; }
 @media (min-width: 520px) { .gp { --u: 0.56px; } }
@@ -85,3 +85,4 @@
 @keyframes gp-goal-out { to { opacity: 0; transform: translateX(calc(30 * var(--u))); } }
 @keyframes gp-o { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35) translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .gp *, .gp { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.live-board[hidden] { display: none; }
