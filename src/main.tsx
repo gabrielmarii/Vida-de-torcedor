@@ -13,8 +13,12 @@ import './ui/identity.css';
 import './ui/match.css';
 import './ui/banks.css';
 import './ui/giftpix.css';
+import './ui/soft.css';
+import './ui/light.css';
+import { applyTheme } from './ui/theme';
 import { App } from './ui/App';
 
+applyTheme();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
