@@ -14,7 +14,7 @@
 .estante-item .trophy-svg { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.6)); max-width: 100%; height: auto; width: min(84px, 26vw); }
 .estante-n { position: absolute; top: 0; right: 10%; background: var(--gold); color: #2a1700; font-weight: 800; font-size: 11px; padding: 1px 6px; border-radius: 999px; }
 .estante-plate { min-width: 40px; text-align: center; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #2a1700; background: linear-gradient(180deg, #f3d98a, #b98a2c); border-radius: 2px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset; }
-.estante-name { font-size: 10.5px; color: #d9bfa0; text-align: center; line-height: 1.1; max-width: 100%; }
+.estante-name { font-size: var(--fs-xs); color: #d9bfa0; text-align: center; line-height: 1.1; max-width: 100%; }
 .estante-empty { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 13px; color: #c9a883; padding-bottom: 20px; }
 .estante-base { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px -12px 0; padding: 14px 12px; background: linear-gradient(180deg, #4a2a15, #24130a); border-top: 2px solid #1a0d07; }
 .estante-credit { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; color: #f3d9b0; }

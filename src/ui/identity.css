@@ -131,7 +131,7 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 
 /* ---------- Navegação inferior (celular): 5 atalhos + "Mais" ---------- */
 .bottom-nav { overflow: visible; padding: 6px 8px calc(6px + var(--safe-bottom)); gap: 2px; background: color-mix(in srgb, #12050a 90%, transparent); -webkit-backdrop-filter: blur(16px); }
-.bottom-nav .nav-item { flex: 1 1 0; min-width: 0; position: relative; font-size: 10.5px; gap: 3px; transition: color .15s; }
+.bottom-nav .nav-item { flex: 1 1 0; min-width: 0; position: relative; font-size: var(--fs-xs); gap: 3px; transition: color .15s; }
 .bottom-nav .nav-item .nav-ico { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 99px; transition: background .2s var(--ease), transform .2s var(--ease); }
 .bottom-nav .nav-item.on { background: none; color: var(--text); }
 .bottom-nav .nav-item.on .nav-ico { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 38%, transparent), color-mix(in srgb, var(--wine) 55%, transparent)); color: #fff; }
@@ -236,7 +236,7 @@ body.sheet-open .toasts { top: calc(var(--safe-top) + 10px); bottom: auto; }
 .profile-facts .chip { background: rgba(0, 0, 0, .25); border-color: rgba(255, 255, 255, .1); }
 .profile-hero .avatar.lg { width: 76px; height: 76px; font-size: 40px; border: 3px solid color-mix(in srgb, var(--accent) 55%, #fff 10%); box-shadow: 0 0 0 4px rgba(0, 0, 0, .25), 0 10px 24px rgba(0, 0, 0, .4); }
 .bottom-nav { padding-left: 4px; padding-right: 4px; gap: 0; }
-.bottom-nav .nav-item { font-size: 10px; letter-spacing: -.1px; }
+.bottom-nav .nav-item { font-size: var(--fs-xs); letter-spacing: -.1px; }
 .bottom-nav .nav-item .nav-ico { width: 48px; }
 
 /* ---------- Logos reais (escudos, emissoras, companhias) ---------- */

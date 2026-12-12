@@ -24,7 +24,7 @@
 .lp-shirt { position: relative; line-height: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 .lp-shirt .cap { position: absolute; left: -7px; top: 0; font-style: normal; font-size: 8px; font-weight: 800; line-height: 1; background: var(--gold); color: #2a1a00; border-radius: 4px; padding: 2px 3px; }
 .lp-shirt .ovr { position: absolute; right: -14px; top: 4px; font-style: normal; font-weight: 800; font-size: 11px; line-height: 1; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
-.lp-name { font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.lp-name { font-size: var(--fs-xs); font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .lp-bar { display: block; width: 30px; height: 3px; border-radius: 3px; background: rgba(0,0,0,.45); overflow: hidden; margin-top: 1px; }
 .lp-bar span { display: block; height: 100%; background: #4fd18b; }
 .lineup-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; }
@@ -66,13 +66,13 @@
 .srow .sname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .srow.idle .sname, .srow.left .sname { color: var(--dim); }
 .srow.sent .sname { text-decoration: line-through; color: var(--bad); }
-.srow i { font-style: normal; font-size: 10px; margin-left: 4px; }
+.srow i { font-style: normal; font-size: var(--fs-xs); margin-left: 4px; }
 .srow .cd { display: inline-block; width: 7px; height: 10px; border-radius: 1.5px; vertical-align: -1px; }
 .srow .cd.y { background: #ffd400; } .srow .cd.r { background: #e5232e; }
 .srow .sb.in { color: var(--good); } .srow .sb.out { color: var(--bad); }
 .cbar { height: 5px; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; }
 .cbar span { display: block; height: 100%; border-radius: 5px; transition: width .3s linear; }
-.cbar .g { background: #4fd18b; } .cbar .y { background: #ffb547; } .cbar .r { background: #ff5d6c; }
+.cbar .g { background: #4fd18b; } .cbar .y { background: #ffb547; } .cbar .r { background: var(--bad); }
 .rate { text-align: center; font-weight: 800; font-size: 12px; border-radius: 6px; padding: 2px 0; font-variant-numeric: tabular-nums; }
 .rate.good { background: rgba(54,211,153,.2); color: #7ee8bd; } .rate.warn { background: rgba(255,181,71,.2); color: #ffd08a; }
 .rate.bad { background: rgba(255,93,108,.2); color: #ff9aa4; } .rate.gold { background: rgba(255,201,77,.3); color: var(--gold); } .rate.none { color: var(--dim); }

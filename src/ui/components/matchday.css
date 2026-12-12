@@ -4,7 +4,7 @@
 .md-stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .md-stage { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: rgba(0,0,0,.2); border: 1px solid var(--line); opacity: .55; transition: all .3s var(--ease); }
 .md-stage span { font-size: 16px; }
-.md-stage em { font-style: normal; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.md-stage em { font-style: normal; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .md-stage.done { opacity: .85; border-color: rgba(54,211,153,.4); }
 .md-stage.now { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); animation: md-pulse 1.6s ease-in-out infinite; }
 @keyframes md-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 10%, transparent); } }
@@ -60,7 +60,7 @@
 .md-stand { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); margin-top: 8px; }
 .md-stand .md-clima { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 74px; }
 .md-stand .md-clima b { font-family: var(--font-display); font-size: 20px; color: var(--gold); line-height: 1; }
-.md-stand .md-clima i { font-style: normal; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.md-stand .md-clima i { font-style: normal; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .md-stand .md-wave { flex: 0 0 auto; display: flex; gap: 2px; align-items: flex-end; height: 22px; }
 .md-stand .md-wave span { width: 3px; background: var(--accent); border-radius: 2px; animation: md-wave 0.9s ease-in-out infinite alternate; }
 @keyframes md-wave { from { height: 4px; } to { height: 22px; } }
