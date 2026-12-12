@@ -44,7 +44,7 @@ export function PaulistaScore({ f, v, finished }: { f: Fixture; v: LiveView; fin
     const first = fixtures.find((x) => x.id === f.id.replace(/-2$/, '-1'));
     if (first?.played) agg = [v.score[0] + first.ag, v.score[1] + first.hg];
   }
-  const time = clk.phase === 'INT' ? 'INTERVALO' : clk.phase === 'FIM' ? 'FIM DE JOGO' : `${clk.phase} ${clk.main}`;
+  const time = clk.phase === 'INT' ? 'INTERVALO' : clk.phase === 'FIM' ? 'FIM DE JOGO' : clk.run;
   return (
     <div className={`pp${on ? ' on' : ''}${agg ? ' agg' : ''}${clk.extra ? ' acr' : ''}`} aria-label={`${home.name} ${v.score[0]} x ${v.score[1]} ${away.name}`}>
       <img className="pp-cup" src={trofeu} alt="" />
@@ -57,11 +57,12 @@ export function PaulistaScore({ f, v, finished }: { f: Fixture; v: LiveView; fin
             {r.a !== undefined && <span className="pp-agg">{r.a}</span>}
           </div>
         ))}
-        {goal && (
-          <div key={goal.key} className={`pp-goal${goal.leave ? ' leave' : ''}`}><b>GOOOOOOL</b></div>
-        )}
       </div>
-      <div className="pp-strip"><span>{time}</span>{clk.extra && <em>+{clk.extra.add} {clk.extra.clock}</em>}</div>
+      {goal && (
+        <div key={goal.key} className={`pp-goal${goal.leave ? ' leave' : ''}`}><b>GOOOOOOL</b></div>
+      )}
+      {clk.extra && <em className="pp-acr">+{clk.extra.add}</em>}
+      <div className="pp-strip"><span>{time}</span></div>
     </div>
   );
 }
