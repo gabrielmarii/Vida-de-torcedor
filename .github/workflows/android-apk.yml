@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -41,3 +44,12 @@ jobs:
           name: minha-vida-meu-futebol-apk
           path: minha-vida-meu-futebol.apk
           retention-days: 30
+
+      # APK direto (sem zip) na main: https://github.com/<repo>/releases/latest/download/minha-vida-meu-futebol.apk
+      - name: Publicar APK direto na Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --cleanup-tag -y || true
+          gh release create apk-latest minha-vida-meu-futebol.apk --title "APK mais recente" --notes "Gerado da main (${GITHUB_SHA::7}). Baixe e instale direto." --latest
