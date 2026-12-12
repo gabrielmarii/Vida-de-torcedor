@@ -44,6 +44,7 @@ import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
 import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
+import { palpiteOnFullTime } from './palpite';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { finalDayStep } from './finalDay';
@@ -391,6 +392,7 @@ function onFullTime(s: GameState, f: Fixture) {
   const my = s.character.clubId;
   simulateFixture(s, f);
   careerOnFullTime(s, f);
+  palpiteOnFullTime(s, f);
   if (f.home !== my && f.away !== my) {
     // torcedor no estádio num jogo de outros times (ingresso do pacote do Mundial)
     const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
