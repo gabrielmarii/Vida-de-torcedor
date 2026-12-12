@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { globoClock } from '../../engine/globoClock';
-import { globo2015Color } from '../../engine/tvScore';
 import type { Fixture } from '../../engine/types';
 import type { LiveView } from '../../engine/live';
 import { useGame } from '../../store/gameStore';
@@ -85,55 +84,6 @@ export function BandScore({ f, v, finished }: P) {
       </div>
       {tab && <div className="bd-tab">{tab}{clk.extra ? <b>+{clk.extra.add}</b> : null}</div>}
       {goal && <div key={goal.key} className="bd-goal">GOOOL! {clubById(goal.side === 'home' ? f.home : f.away).short}</div>}
-    </div>
-  );
-}
-
-/** Placar da Globo 2018 (reprodução em CSS): duas linhas azul-petróleo, bolinha de gol verde-limão, aba do tempo e acréscimos. */
-export function Globo2018Score({ f, v, finished }: P) {
-  const h = clubById(f.home), a = clubById(f.away);
-  const { on, goal, bump } = useFx(f, v, 4500);
-  const [ext, setExt] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setExt(false), 4000); return () => clearTimeout(t); }, []);
-  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
-  const long = ext || !!goal || finished;
-  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.run;
-  return (
-    <div className={`g18${on ? ' on' : ''}${long ? ' long' : ''}`} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
-      {[{ c: h, n: v.score[0], i: 0, s: 'home' }, { c: a, n: v.score[1], i: 1, s: 'away' }].map((r) => (
-        <div key={r.i} className={`g18-row${goal?.side === r.s ? ' hot' : ''}`}>
-          <i style={{ background: r.c.colors[0] }} />
-          <span className="g18-name">{long ? r.c.name : r.c.short}</span>
-          <b key={r.n} className={`g18-n${bump[r.i] ? ' bump' : ''}`}>{r.n}</b>
-        </div>
-      ))}
-      <div className="g18-foot">
-        <span className="g18-ph">{label(clk.phase) || '–'}</span>
-        <span className="g18-clk">{time}</span>
-        {clk.extra && <span className="g18-add">+{clk.extra.add}</span>}
-      </div>
-    </div>
-  );
-}
-
-/** Placar da Globo 2015 (reprodução em CSS): barra cinza inclinada, bola no meio, caixa colorida do tempo (cor por competição). */
-export function Globo2015Score({ f, v, finished }: P) {
-  const h = clubById(f.home), a = clubById(f.away);
-  const { on, goal, bump } = useFx(f, v, 4200);
-  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
-  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.run;
-  return (
-    <div className={`g15${on ? ' on' : ''}`} style={{ ['--cc' as string]: globo2015Color(f.comp) }} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
-      <div className="g15-bar">
-        <span className="g15-name l">{h.short}</span>
-        <b key={'h' + v.score[0]} className={`g15-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
-        <i className={`g15-ball${goal ? ' spin' : ''}`} />
-        <b key={'a' + v.score[1]} className={`g15-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
-        <span className="g15-name r">{a.short}</span>
-        <span className="g15-time"><i>{label(clk.phase) || '–'}</i>{time}</span>
-      </div>
-      {clk.extra && <div className="g15-add">+{clk.extra.add}</div>}
-      {goal && <div key={goal.key} className="g15-goal">GOL! {clubById(goal.side === 'home' ? f.home : f.away).short}</div>}
     </div>
   );
 }
