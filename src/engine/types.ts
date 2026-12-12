@@ -1212,6 +1212,8 @@ export interface TalkState {
   nudged2?: boolean;
   /** última cobrança de resposta dela (relógio do jogo) */
   lastNudge?: number;
+  /** textos espontâneos já enviados por ela (evita repetir o mesmo assunto) */
+  sent?: { k: string; t: number }[];
 }
 
 /** Chefe do emprego atual (conversa "chefe" no Resenha). */

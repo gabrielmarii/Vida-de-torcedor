@@ -24,7 +24,7 @@ const chip = (label: string, text: string, aff = 2): ChatReply => ({ label, acti
 /** limite diário de mensagens espontâneas, intervalo mínimo entre elas e chance por hora */
 const FREQ: Record<ChatFreq, { cap: number; gap: number; mult: number; live: number; nudgeDays: number }> = {
   off: { cap: 0, gap: 99, mult: 0, live: 0, nudgeDays: 0 },
-  baixa: { cap: 2, gap: 4, mult: 0.7, live: 4, nudgeDays: 6 },
+  baixa: { cap: 2, gap: 5, mult: 0.7, live: 4, nudgeDays: 6 },
   normal: { cap: 3, gap: 3, mult: 1, live: 7, nudgeDays: 4 },
   alta: { cap: 5, gap: 2, mult: 1.4, live: 10, nudgeDays: 3 },
 };
@@ -55,6 +55,36 @@ export function markSpont(s: GameState, hourStart: number) {
   s.phone.spont.last = hourStart;
 }
 
+// ---------- Anti-repetição ----------
+
+const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+const KEEP = 30 * DAY;
+
+/** Essa pessoa já mandou esse texto (ou muito parecido) nos últimos 30 dias? */
+export function wasSent(s: GameState, p: Person, line: string): boolean {
+  const k = norm(line);
+  return !!ensureTalk(s, p.id).sent?.some((x) => x.k === k && s.now - x.t < KEEP);
+}
+export function rememberSent(s: GameState, p: Person, lines: string[]) {
+  const t = ensureTalk(s, p.id);
+  const sent = (t.sent ?? []).filter((x) => s.now - x.t < KEEP);
+  for (const l of lines) sent.push({ k: norm(l), t: s.now });
+  t.sent = sent.slice(-24);
+}
+/** Limite por pessoa: intervalo mínimo entre mensagens espontâneas e teto semanal. */
+export function personCanSpont(s: GameState, p: Person, hourStart: number): boolean {
+  const t = ensureTalk(s, p.id);
+  const gap = p.role === 'parceiro' ? 12 : ELDER.includes(p.role) ? 20 : 30;
+  if (hourStart - (t.lastSpont ?? -Infinity) < gap * HOUR) return false;
+  const week = (t.sent ?? []).filter((x) => s.now - x.t < 7 * DAY).length;
+  return week < (p.role === 'parceiro' ? 7 : 3);
+}
+/** Escolhe uma linha que a pessoa ainda não mandou; undefined se todas já foram. */
+export function freshLine(s: GameState, p: Person, pool: string[], r: { pick<T>(a: T[]): T }): string | undefined {
+  const ok = pool.filter((l) => !wasSent(s, p, l));
+  return ok.length ? r.pick(ok) : undefined;
+}
+
 interface Cand { w: number; p: Person; lines: string[]; replies?: ChatReply[]; chat?: Chat; sticker?: string; onSend?: () => void }
 
 /** Manda uma mensagem de uma pessoa, no jeito dela de digitar. Tudo chega junto (relógio do jogo). */
@@ -68,6 +98,7 @@ export function sendFrom(s: GameState, chat: Chat, p: Person, lines: string[], o
   });
   const t = ensureTalk(s, p.id);
   t.lastSpont = s.now;
+  rememberSent(s, p, lines);
   p.lastContact = s.now;
 }
 
@@ -112,7 +143,7 @@ function candidates(s: GameState, hourStart: number): Cand[] {
     const t = ensureTalk(s, p.id);
     const partner = p.role === 'parceiro';
     const elder = ELDER.includes(p.role);
-    if (hourStart - (t.lastSpont ?? -Infinity) < (partner ? 5 : 9) * HOUR) continue;
+    if (!personCanSpont(s, p, hourStart)) continue;
     if ((t.angryUntil ?? 0) > s.now || availability(s, p.id) === 'dormindo') continue;
     const chat = s.phone.chats.find((c) => c.personId === p.id);
     if (chat && chat.unread >= 1) continue; // já tem coisa esperando resposta: não empilha
@@ -189,7 +220,7 @@ export function spontHour(s: GameState, hourStart: number) {
   const base = ((wd === 0 || wd === 6 ? 0.2 : 0.13) + (hour >= 19 && hour <= 21 ? 0.05 : 0)) * freqMult(s);
   if (nudges(s, hourStart)) return;
   if (!r.chance(base)) return;
-  const list = candidates(s, hourStart);
+  const list = candidates(s, hourStart).filter((c) => c.lines.every((l) => !wasSent(s, c.p, l)));
   if (!list.length) return;
   let roll = r.next() * list.reduce((a, c) => a + c.w, 0);
   let pick = list[list.length - 1];

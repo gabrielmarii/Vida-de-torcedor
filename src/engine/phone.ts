@@ -11,12 +11,12 @@ import { isClassic, isFinal } from './league';
 import { createRng, hashSeed } from './rng';
 import { birthdaysOn, makePerson } from './social';
 import { DAY, HOUR, MIN, WEEKDAYS, dateParts, fmtTime, fmtWeekdayDate, hourOf, startOfDay, weekday } from './time';
-import type { Chat, ChatMsg, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
+import type { Chat, ChatMsg, ChatReply, Commitment, Fixture, GameState, HangoutKind, Invite, Moment, MomentKind, Person, PhoneState, Post, TravelBooking } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 import { isFamily, shortName } from './people';
-import { conversaStep, sendText, syncBossChat } from './conversa';
+import { conversaStep, ensureTalk, sendText, syncBossChat } from './conversa';
 import { stylize, styleOf } from './chatStyle';
-import { canSpont, freqMult, liveReactions, markSpont, spontHour } from './chatSpont';
+import { canSpont, freqMult, freshLine, personCanSpont, rememberSent, liveReactions, markSpont, spontHour } from './chatSpont';
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
 import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
@@ -107,6 +107,18 @@ export function pushMsg(s: GameState, c: Chat, from: string, text: string, extra
   if (from !== 'me') c.unread += 1;
   c.updatedAt = s.now;
   return m;
+}
+
+/** Apaga todas as mensagens de uma conversa (ou de todas, sem id). Não mexe em convites, amizades nem memórias. */
+export function clearChats(s: GameState, chatId?: string): Res {
+  ensurePhone(s);
+  const list = chatId ? s.phone.chats.filter((c) => c.id === chatId) : s.phone.chats;
+  if (!list.length) return fail('Conversa não encontrada.');
+  const ids = new Set(list.map((c) => c.id));
+  let n = 0;
+  for (const c of list) { n += c.messages.length; c.messages = []; c.unread = 0; }
+  if (s.phone.pending) s.phone.pending = s.phone.pending.filter((x) => !ids.has(x.chatId));
+  return ok(n ? `${n} mensagem(ns) apagada(s).` : 'Nada para apagar.');
 }
 
 export const unreadCount = (s: GameState) => (s.phone?.chats ?? []).reduce((a, c) => a + c.unread, 0);
@@ -433,23 +445,25 @@ const styled = (s: GameState, p: Person, text: string) => stylize(text, styleOf(
 
 function chatter(s: GameState) {
   const r = R(s);
+  const send = (p: Person, chat: Chat, pool: string[], replies: ChatReply[]) => {
+    if (!personCanSpont(s, p, s.now)) return;
+    const raw = freshLine(s, p, pool, r);
+    if (!raw) return;
+    pushMsg(s, chat, p.id, styled(s, p, raw), { replies });
+    ensureTalk(s, p.id).lastSpont = s.now;
+    rememberSent(s, p, [raw]);
+  };
   const partner = s.people.find((p) => p.id === s.relationship.partnerId);
   const roll = r.next();
-  if (partner && roll < 0.35) {
-    pushMsg(s, chatForPerson(s, partner.id), partner.id, styled(s, partner, r.pick(CHATTER_PARTNER)), { replies: [{ label: '❤️ Responder com carinho', action: `say:Também tô com saudade ❤️:3` }, { label: '👍', action: 'say:👍:0' }] });
-    return;
-  }
+  if (partner && roll < 0.35) return send(partner, chatForPerson(s, partner.id), CHATTER_PARTNER, [{ label: '❤️ Responder com carinho', action: `say:Também tô com saudade ❤️:3` }, { label: '👍', action: 'say:👍:0' }]);
   const mom = s.people.find((p) => p.role === 'mae');
-  if (mom && roll < 0.55) {
-    pushMsg(s, chatForPerson(s, mom.id), mom.id, styled(s, mom, r.pick(CHATTER_MOM)), { replies: [{ label: '❤️ Te amo, mãe', action: 'say:Te amo, mãe! Tá tudo certo ❤️:3' }, { label: '👍', action: 'say:👍:0' }] });
-    return;
-  }
+  if (mom && roll < 0.55) return send(mom, chatForPerson(s, mom.id), CHATTER_MOM, [{ label: '❤️ Te amo, mãe', action: 'say:Te amo, mãe! Tá tudo certo ❤️:3' }, { label: '👍', action: 'say:👍:0' }]);
   const friends = s.people.filter((p) => (p.role === 'amigo' || p.role === 'irmao') && p.affinity >= 30);
   if (friends.length) {
     const p = r.pick(friends);
     const resenha = s.phone.chats.find((c) => c.id === 'resenha');
     const target = resenha && resenhaMembers(s).includes(p.id) && r.chance(0.5) ? resenha : chatForPerson(s, p.id);
-    pushMsg(s, target, p.id, styled(s, p, r.pick(CHATTER_FRIEND)), { replies: [{ label: '😂 Kkkk', action: 'say:Kkkkkkk 😂:2' }, { label: '👀 Me conta', action: 'say:Sério? Me conta mais!:2' }] });
+    send(p, target, CHATTER_FRIEND, [{ label: '😂 Kkkk', action: 'say:Kkkkkkk 😂:2' }, { label: '👀 Me conta', action: 'say:Sério? Me conta mais!:2' }]);
   }
 }
 
@@ -664,7 +678,7 @@ export function phoneOnArrive(s: GameState, b: TravelBooking) {
 
 // ---------- Fotorcida (rede social de fotos) ----------
 
-export function publishPost(s: GameState, momentId: string | null, caption: string, kind: MomentKind = 'resenha'): Res {
+export function publishPost(s: GameState, momentId: string | null, caption: string, kind: MomentKind = 'resenha', batchIdx = 0): Res {
   ensurePhone(s);
   const ph = s.phone;
   const r = R(s);
@@ -674,7 +688,7 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   const k = m?.kind ?? kind;
   const q = m?.quality ?? (k === 'zoeira' ? 1 : 0.6);
   const recent = ph.posts.filter((p) => s.now - p.t < DAY).length;
-  const fatigue = recent >= 2 ? 0.55 : 1;
+  const fatigue = recent >= 2 || batchIdx >= 2 ? 0.55 : 1;
   const known = s.people.filter((p) => p.role !== 'conhecido').length;
   let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * fatigue * (0.75 + r.next() * 0.6));
   let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100)) - (fatigue < 1 ? r.int(0, 3) : 0);
@@ -709,6 +723,17 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   s.fan.reputation = clamp(s.fan.reputation + rep);
   s.needs.happiness = clamp(s.needs.happiness + 2 + Math.min(5, likes / 100));
   return ok(`Postado! ${fatigue < 1 ? 'Muitos posts seguidos: engajamento menor. ' : ''}${gained >= 0 ? `+${gained}` : gained} seguidores.`);
+}
+
+/** Posta várias fotos de uma vez (cada uma vira um post; a partir da 3ª o engajamento cai). Sem ids = todas as não postadas. */
+export function publishMany(s: GameState, ids?: string[]): Res {
+  ensurePhone(s);
+  const list = s.phone.gallery.filter((m) => !m.posted && (!ids || ids.includes(m.id)));
+  if (!list.length) return fail('Nenhuma foto para postar.');
+  const f0 = s.phone.followers;
+  list.forEach((m, i) => { publishPost(s, m.id, '', m.kind, i); });
+  const g = s.phone.followers - f0;
+  return ok(`${list.length} foto(s) postada(s)! ${g >= 0 ? `+${g}` : g} seguidores.${list.length > 2 ? ' Muitos posts seguidos: engajamento menor.' : ''}`);
 }
 
 /** Curtidas exibidas: crescem nas primeiras 6 horas depois do post. */
