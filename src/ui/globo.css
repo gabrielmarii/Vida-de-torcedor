@@ -1,5 +1,7 @@
 /* ===== Placar da Globo 2025 (só jogos transmitidos pela Globo) ===== */
-@font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-semibold.ttf') format('truetype'); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-semibold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-bold.ttf') format('truetype'); font-weight: 700 900; font-display: swap; }
 @font-face { font-family: 'Kuunari'; src: url('../assets/fonts/kuunari-bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
 
 .gp { --u: 0.44px; --hc: #0a6b2c; --ac: #555; font-family: 'Globotipo UI', var(--font-body), sans-serif; font-weight: 600; color: #fff;
@@ -10,26 +12,26 @@
 
 .gp-time { left: calc(84 * var(--u)); top: 0; height: calc(46 * var(--u)); display: flex; font-size: calc(30 * var(--u)); line-height: calc(46 * var(--u)); transition: left .45s cubic-bezier(.2,.8,.2,1); }
 .gp-time > span { padding: 0 calc(8 * var(--u)); white-space: nowrap; }
-.gp-ph { background: color-mix(in srgb, var(--hc) 45%, #0b3d17); font-weight: 800; }
-.gp-clk { background: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
-.gp-add { background: #fff; color: #000; font-weight: 800; animation: gp-pop .35s ease-out; }
-.gp-xclk { background: #d6f58b; color: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
+.gp-ph { background: color-mix(in srgb, var(--hc) 45%, #0b3d17); font-weight: 700; }
+.gp-clk { font-weight: 400; background: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
+.gp-add { background: #fff; color: #000; font-weight: 600; animation: gp-pop .35s ease-out; }
+.gp-xclk { font-weight: 400; background: #d6f58b; color: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
 
 .gp-team { top: calc(50 * var(--u)); height: calc(68 * var(--u)); width: calc(156 * var(--u)); display: flex; align-items: center; overflow: hidden;
   transition: width .5s cubic-bezier(.2,.8,.2,1), left .5s cubic-bezier(.2,.8,.2,1); }
 .gp-team::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(12 * var(--u)); background: var(--stripe, #fff); }
 .gp-h { left: calc(2 * var(--u)); background: linear-gradient(90deg, var(--hc) 0%, color-mix(in srgb, var(--hc) 40%, #000) 55%, #000 100%); }
 .gp-a { left: calc(160 * var(--u)); background: linear-gradient(90deg, #000 0%, color-mix(in srgb, var(--ac) 40%, #000) 45%, var(--ac) 100%); flex-direction: row-reverse; }
-.gp-name { font-size: calc(30 * var(--u)); font-weight: 800; letter-spacing: .01em; padding: 0 calc(14 * var(--u)); white-space: nowrap; overflow: hidden; flex: 1; text-align: left; margin-bottom: calc(8 * var(--u)); }
+.gp-name { font-size: calc(30 * var(--u)); font-weight: 700; letter-spacing: .01em; padding: 0 calc(14 * var(--u)); white-space: nowrap; overflow: hidden; flex: 1; text-align: left; margin-bottom: calc(8 * var(--u)); }
 .gp-a .gp-name { text-align: right; }
-.gp-n { font-family: 'Kuunari', 'Globotipo UI', sans-serif; font-weight: 700; font-size: calc(58 * var(--u)); line-height: 1; padding: 0 calc(6 * var(--u)); margin-bottom: calc(10 * var(--u)); min-width: calc(40 * var(--u)); text-align: center; }
+.gp-n { font-family: 'Globotipo UI', sans-serif; font-weight: 700; font-size: calc(58 * var(--u)); line-height: 1; padding: 0 calc(6 * var(--u)); margin-bottom: calc(10 * var(--u)); min-width: calc(40 * var(--u)); text-align: center; }
 .gp-n.bump { animation: gp-bump .6s cubic-bezier(.2,1.6,.4,1); }
 .gp-long { display: none; }
 .gp-red { position: absolute; top: calc(60 * var(--u)); width: calc(28 * var(--u)); height: calc(36 * var(--u)); background: #e11; color: #fff; font-size: calc(24 * var(--u)); text-align: center; line-height: calc(36 * var(--u)); border-radius: 2px; }
 .gp-h .gp-red { left: calc(-34 * var(--u)); } .gp-a .gp-red { right: calc(-34 * var(--u)); }
 
 /* barra de baixo (competição) no modo extenso */
-.gp-comp { left: calc(60 * var(--u)); width: calc(260 * var(--u)); top: calc(122 * var(--u)); height: calc(26 * var(--u)); background: #0a5a1d; font-size: calc(17 * var(--u)); text-align: center; line-height: calc(26 * var(--u)); letter-spacing: .06em;
+.gp-comp { font-weight: 600; left: calc(60 * var(--u)); width: calc(260 * var(--u)); top: calc(122 * var(--u)); height: calc(26 * var(--u)); background: #0a5a1d; font-size: calc(17 * var(--u)); text-align: center; line-height: calc(26 * var(--u)); letter-spacing: .06em;
   clip-path: inset(0 100% 0 0); transition: clip-path .45s ease; }
 
 /* modo extenso: nomes completos, blocos mais largos */
