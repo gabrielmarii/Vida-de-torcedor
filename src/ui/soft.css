@@ -1,0 +1,71 @@
+/* Camada "leve": mesma identidade (noite + vinho + brasa), com mais ar, menos bordas,
+   menos brilho e animações curtas. Carregada por último. */
+
+:root {
+  --line: rgba(255, 170, 170, 0.09);
+  --line2: rgba(255, 170, 170, 0.17);
+  --shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.55);
+  --radius: 22px;
+  --radius-sm: 16px;
+  --scarf: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.018) 0 10px, transparent 10px 22px);
+}
+body {
+  background:
+    radial-gradient(900px 420px at 0% -10%, color-mix(in srgb, var(--club) 26%, transparent), transparent 65%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  animation: soft-in .22s ease backwards;
+}
+.card.flat { background: rgba(255, 255, 255, .02); box-shadow: none; }
+.card.clickable:hover { transform: none; border-color: var(--line2); box-shadow: var(--shadow); }
+.card-title { margin-bottom: 14px; }
+.card-title h3 { font-size: 19px; text-transform: none; letter-spacing: .1px; font-weight: 700; }
+.card-ico { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 0; border-radius: 12px; }
+.tile { background: rgba(255, 255, 255, .03); border-color: transparent; }
+.tile.clickable:hover { background: rgba(255, 255, 255, .06); border-color: transparent; }
+
+/* títulos de página mais calmos */
+.travel-head h2, .page-title { font-size: 28px; text-transform: none; font-style: normal; font-weight: 700; letter-spacing: .1px; line-height: 1.1; }
+
+/* respiro entre blocos */
+.stack { gap: 14px; }
+.grid { gap: 14px; }
+.content { padding-top: 20px; }
+
+/* ---------- Botões e chips ---------- */
+.btn { border-color: transparent; background: rgba(255, 255, 255, .06); border-radius: 14px; padding: 10px 16px; }
+.btn:hover { background: rgba(255, 255, 255, .1); }
+.btn.primary { background: var(--accent); box-shadow: none; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; }
+.btn.danger { border-color: transparent; background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.btn.sm { border-radius: 12px; }
+.chip { border-color: transparent; background: rgba(255, 255, 255, .06); padding: 5px 11px; }
+.chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: transparent; }
+.chip.good, .chip.bad, .chip.warn, .chip.gold { border-color: transparent; background: rgba(255, 255, 255, .06); }
+.icon-btn { border-color: transparent; background: rgba(255, 255, 255, .06); }
+
+/* ---------- Abas e navegação ---------- */
+.tabs { border-bottom-color: transparent; gap: 4px; }
+.tab { border-radius: 999px; padding: 8px 14px; border-bottom: 0; }
+.tab::after { display: none; }
+.tab.on, .tab.on:hover { border-bottom: 0 !important; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); border-bottom: 0; }
+.topbar { border-bottom-color: transparent; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.bottom-nav { border-top-color: transparent; background: color-mix(in srgb, var(--bg2) 94%, transparent); }
+.nav-item.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.side-nav { border-right-color: transparent; background: rgba(0, 0, 0, .14); }
+
+/* ---------- Movimento leve ---------- */
+@keyframes soft-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
