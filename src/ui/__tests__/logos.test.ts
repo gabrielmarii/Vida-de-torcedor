@@ -16,7 +16,7 @@ describe('logos reais', () => {
   });
 
   it('toda emissora usada nas transmissões tem logo', () => {
-    for (const name of Object.keys(BROADCAST_KIND)) expect(brandLogo('tv', name), name).toBeTruthy();
+    for (const name of Object.keys(BROADCAST_KIND)) if (name !== 'Band') expect(brandLogo('tv', name), name).toBeTruthy(); // Band: sem logo (estilizado)
   });
 
   it('companhias aéreas, viações e locadoras têm logo (menos as exceções)', () => {

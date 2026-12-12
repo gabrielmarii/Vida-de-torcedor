@@ -12,6 +12,7 @@ import './ui/styles.css';
 import './ui/identity.css';
 import './ui/match.css';
 import './ui/globo.css';
+import './ui/tvscores.css';
 import './ui/banks.css';
 import './ui/giftpix.css';
 import './ui/soft.css';
