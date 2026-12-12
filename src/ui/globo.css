@@ -86,3 +86,9 @@
 @keyframes gp-o { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35) translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .gp *, .gp { animation-duration: .01s !important; animation-delay: 0s !important; } }
 .live-board[hidden] { display: none; }
+
+/* canto do campo */
+.pitch-globo { position: absolute; left: 6px; top: 6px; z-index: 4; pointer-events: none; }
+.pitch-globo .gp { --u: 0.27px; margin: 0; }
+.pitch-globo .gp:not(.ext) { width: calc(300 * var(--u)); }
+@media (min-width: 520px) { .pitch-globo .gp { --u: 0.34px; } }
