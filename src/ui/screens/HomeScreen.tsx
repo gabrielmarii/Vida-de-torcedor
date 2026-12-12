@@ -21,6 +21,7 @@ import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
+import { PalpiteCard } from '../components/Palpite';
 import { careerView, overallOf, ageOf } from '../../engine/career';
 
 export function HomeScreen() {
@@ -115,6 +116,7 @@ export function HomeScreen() {
               <Meter label="Alimentação" value={g.needs.satiety} />
             </div>
           </Card>
+          <PalpiteCard />
           <CareerHomeCard />
         </>
       )}
