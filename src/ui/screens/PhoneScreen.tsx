@@ -14,7 +14,7 @@ import { bankById } from '../../data/banks';
 import { CAT_LABEL, budgetStatus, cardAvailable, cardHolders, mainBalance, goalsTotal, investTotal, moveSavings } from '../../engine/finance';
 import { NOW_HANGOUTS, hangoutById, whenOptions } from '../../engine/hangouts';
 import {
-  addNote, buildFeed, chatForPerson, chatMembers, chooseReply, likeFeed, markRead, momentAge, playerInvite, publishPost, quickMessages, removeNote, sendQuick,
+  addNote, buildFeed, chatForPerson, chatMembers, chooseReply, clearChats, likeFeed, markRead, momentAge, playerInvite, publishMany, publishPost, quickMessages, removeNote, sendQuick,
 } from '../../engine/phone';
 import { call } from '../../engine/actions';
 import { GiftModal, PixModal } from './GiftPix';
@@ -169,19 +169,36 @@ function GalleryApp() {
   const [f, setF] = useState<(typeof GAL_FILTERS)[number]['id']>('todas');
   const [open, setOpen] = useState<string | null>(null);
   const [post, setPost] = useState<string | null>(null);
+  const [sel, setSel] = useState<string[] | null>(null);
+  const [batch, setBatch] = useState<string[] | null>(null);
+  const run = useGame((s) => s.run);
   const all = g.phone.gallery;
   const list = all.filter((m) => f === 'todas' ? true : f === 'novas' ? !m.posted : m.kind === f);
   const m = all.find((x) => x.id === open);
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="row between"><span className="tiny muted">{all.length} foto(s) • {all.filter((x) => !x.posted).length} para postar</span></div>
+      <div className="row between">
+        <span className="tiny muted">{all.length} foto(s) • {all.filter((x) => !x.posted).length} para postar</span>
+        {all.some((x) => !x.posted) && (sel ? (
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn sm" onClick={() => setSel(list.filter((x) => !x.posted).map((x) => x.id))}>Marcar todas</button>
+            <button className="btn sm primary" disabled={!sel.length} onClick={() => setBatch(sel)}><Send size={13} /> Postar ({sel.length})</button>
+            <button className="btn sm ghost" onClick={() => setSel(null)}>Cancelar</button>
+          </div>
+        ) : (
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn sm" onClick={() => setSel([])}>Selecionar</button>
+            <button className="btn sm primary" onClick={() => setBatch(all.filter((x) => !x.posted).map((x) => x.id))}><Send size={13} /> Postar todas</button>
+          </div>
+        ))}
+      </div>
       <div className="filter-row">{GAL_FILTERS.map((x) => <button key={x.id} className={`chip ${f === x.id ? 'on' : ''}`} onClick={() => setF(x.id)}>{x.label}</button>)}</div>
       {list.length === 0 && <Empty>Sem fotos aqui. Vá ao estádio, faça passeios ou saia com a galera.</Empty>}
       <div className="photo-grid">
         {list.map((x) => (
-          <button key={x.id} className="photo-cell" onClick={() => setOpen(x.id)} aria-label={x.title}>
+          <button key={x.id} className={`photo-cell ${sel?.includes(x.id) ? 'sel' : ''}`} onClick={() => (sel && !x.posted ? setSel(sel.includes(x.id) ? sel.filter((i) => i !== x.id) : [...sel, x.id]) : sel ? undefined : setOpen(x.id))} aria-label={x.title}>
             <Photo art={x.art} hue={x.hue} />
-            <span className="photo-likes">{x.posted ? '✓ postada' : KIND_LABEL[x.kind]}</span>
+            <span className="photo-likes">{x.posted ? '✓ postada' : sel?.includes(x.id) ? '✔ marcada' : KIND_LABEL[x.kind]}</span>
           </button>
         ))}
       </div>
@@ -191,6 +208,13 @@ function GalleryApp() {
           <div className="small">📍 {m.place}</div>
           <div className="tiny muted">{KIND_LABEL[m.kind]} • {fmtDateTime(m.t)} • qualidade {'★'.repeat(Math.max(1, Math.min(5, Math.round(m.quality * 2.5))))}</div>
           {m.posted ? <div className="tiny good">Já está no seu perfil do Fotorcida.</div> : <button className="btn primary block" onClick={() => setPost(m.id)}><Send size={14} /> Postar no Fotorcida</button>}
+        </Modal>
+      )}
+      {batch && (
+        <Modal title={`Postar ${batch.length} foto(s)?`} onClose={() => setBatch(null)}>
+          <p className="small">Cada foto vira um post no seu perfil, com a legenda do lugar. Muitos posts seguidos reduzem o engajamento.</p>
+          <button className="btn primary block" onClick={() => { run((s) => publishMany(s, batch)); setBatch(null); setSel(null); }}><Send size={14} /> Postar agora</button>
+          <button className="btn block" onClick={() => setBatch(null)}>Cancelar</button>
         </Modal>
       )}
       {post && (
@@ -345,6 +369,8 @@ function ResenhaApp() {
   const [open, setOpen] = useState<string | null>(null);
   const [newChat, setNewChat] = useState(false);
   const [aiCfg, setAiCfg] = useState(false);
+  const [wipe, setWipe] = useState(false);
+  const run = useGame((s) => s.run);
   const [, setTick] = useState(0);
   useEffect(() => { const id = setInterval(() => setTick((x) => x + 1), 500); return () => clearInterval(id); }, []);
   const chats = [...g.phone.chats].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -354,8 +380,18 @@ function ResenhaApp() {
     <div className="stack" style={{ gap: 6 }}>
       <div className="row between">
         <button className="btn sm ghost" onClick={() => setAiCfg(true)} title="Frequência das mensagens e IA"><Settings size={14} /> {getChatAI().enabled ? 'IA ligada' : 'Ajustes'}</button>
-        <button className="btn sm" onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn sm ghost" onClick={() => setWipe(true)} disabled={!chats.some((c) => c.messages.length)} title="Apagar todas as mensagens"><Trash2 size={14} /> Apagar tudo</button>
+          <button className="btn sm" onClick={() => setNewChat(true)}><Plus size={14} /> Nova conversa</button>
+        </div>
       </div>
+      {wipe && (
+        <Modal title="Apagar todas as mensagens?" onClose={() => setWipe(false)}>
+          <p className="small">Todas as conversas ficam vazias. Não dá para desfazer. Amizades e convites continuam como estão.</p>
+          <button className="btn primary block" onClick={() => { run((s) => clearChats(s)); setWipe(false); }}><Trash2 size={14} /> Apagar tudo</button>
+          <button className="btn block" onClick={() => setWipe(false)}>Cancelar</button>
+        </Modal>
+      )}
       {aiCfg && <ChatAIModal onClose={() => setAiCfg(false)} />}
       {chats.length === 0 && <Empty>Nenhuma conversa ainda.</Empty>}
       {chats.map((c) => {
@@ -448,6 +484,7 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
   const [giftOpen, setGiftOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tray, setTray] = useState(false);
+  const [wipe, setWipe] = useState(false);
   const [draft, setDraft] = useState('');
   const [, setTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -499,9 +536,17 @@ function ChatView({ chatId, onBack }: { chatId: string; onBack: () => void }) {
               : members.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}
           </span>
         </div>
+        <button className="icon-btn" title="Apagar mensagens" aria-label="Apagar mensagens" onClick={() => setWipe(true)} disabled={!chat.messages.length}><Trash2 size={15} /></button>
         {person && <button className="icon-btn" title="Editar contato" aria-label="Editar contato" onClick={() => setEditing(true)}><Pencil size={15} /></button>}
         {person && <button className="icon-btn" title="Ligar" onClick={() => run((s) => call(s, person.id))}><PhoneIcon size={15} /></button>}
       </div>
+      {wipe && (
+        <Modal title="Apagar esta conversa?" onClose={() => setWipe(false)}>
+          <p className="small">Todas as mensagens de {chat.title} serão apagadas. Não dá para desfazer.</p>
+          <button className="btn primary block" onClick={() => { run((s) => clearChats(s, chatId)); setWipe(false); }}><Trash2 size={14} /> Apagar mensagens</button>
+          <button className="btn block" onClick={() => setWipe(false)}>Cancelar</button>
+        </Modal>
+      )}
       {editing && person && <PersonEditor id={person.id} onClose={() => setEditing(false)} onSaved={(saved) => { if (!saved) onBack(); }} />}
       <div className="chat-msgs">
         {visible.length === 0 && <div className="tiny muted center">Diga oi! 👋 Digite o que quiser lá embaixo.</div>}
@@ -743,6 +788,7 @@ function Compose({ onDone, initialPick }: { onDone: () => void; initialPick?: st
       )}
       <textarea className="input" rows={2} placeholder="Escreva uma legenda..." value={caption} onChange={(e) => setCaption(e.target.value)} />
       <div className="row wrap" style={{ gap: 6 }}>{sugg.map((s) => <button key={s} className="chip" onClick={() => setCaption(s)}>{s}</button>)}</div>
+      {gallery.length > 1 && <button className="btn block" onClick={() => { if (run((s) => publishMany(s))) onDone(); }}><Send size={14} /> Postar todas as {gallery.length} fotos</button>}
       <button className="btn primary block" onClick={() => { if (run((s) => publishPost(s, pick, caption, kind))) { setCaption(''); onDone(); } }}><Send size={14} /> Publicar</button>
     </div>
   );
