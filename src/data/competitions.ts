@@ -41,6 +41,7 @@ export const COMP_NAMES = {
   'serie-b': 'Série B',
   copa: 'Copa do Brasil',
   supercopa: 'Supercopa do Brasil',
+  recopa: 'Recopa Sul-Americana',
   estadual: 'Estadual',
   libertadores: 'Libertadores',
   sulamericana: 'Sul-Americana',
@@ -100,3 +101,6 @@ export const SUPERCOPA = {
   /** primeira edição jogada no jogo (2027): campeões reais de 2026 */
   initial: ['flamengo', 'palmeiras'] as [string, string],
 };
+
+/** Recopa Sul-Americana: campeão da Libertadores x campeão da Sul-Americana do ano anterior, ida e volta em fevereiro. */
+export const RECOPA = { name: 'Recopa Sul-Americana', short: 'Recopa', code: 'RC', emoji: '🏆' };

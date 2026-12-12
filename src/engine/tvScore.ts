@@ -2,13 +2,13 @@ import type { Fixture } from './types';
 import { hasGloboScore } from './globoClock';
 
 /** Qual placar de TV aparece no canto do campo (null = só o placar antigo). */
-export type TvScoreKind = 'paulista' | 'libertadores' | 'sulamericana' | 'supercopa' | 'globo' | 'sportv' | 'band';
+export type TvScoreKind = 'paulista' | 'libertadores' | 'sulamericana' | 'recopa' | 'supercopa' | 'globo' | 'sportv' | 'band';
 export type GloboLook = '2015' | '2018' | '2025';
 export const GLOBO_LOOKS: GloboLook[] = ['2015', '2018', '2025'];
 
 export function tvScoreKind(f: Pick<Fixture, 'comp' | 'group' | 'broadcast'>): TvScoreKind | null {
   if (f.comp === 'estadual' && f.group === 'SP') return 'paulista';
-  if (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'supercopa') return f.comp;
+  if (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'recopa' || f.comp === 'supercopa') return f.comp;
   const b = f.broadcast ?? [];
   if (hasGloboScore(b)) return 'globo';
   if (b.includes('Band')) return 'band';

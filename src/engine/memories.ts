@@ -78,7 +78,7 @@ export function memoryFromAchievement(s: GameState, id: string) {
 }
 
 const compLabel = (f: Fixture) =>
-  f.comp === 'intercontinental' ? `Intercontinental — ${f.stage}` : f.comp === 'mundial' ? `Mundial de Clubes${f.stage ? ` — ${f.stage}` : `, grupo ${f.group}`}` : f.comp === 'libertadores' || f.comp === 'sulamericana' ? `${f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana'}${f.stage ? ` — ${f.stage}` : `, rodada ${f.round}`}` : f.comp === 'supercopa' ? 'Supercopa do Brasil' : f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
+  f.comp === 'intercontinental' ? `Intercontinental — ${f.stage}` : f.comp === 'mundial' ? `Mundial de Clubes${f.stage ? ` — ${f.stage}` : `, grupo ${f.group}`}` : f.comp === 'libertadores' || f.comp === 'sulamericana' ? `${f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana'}${f.stage ? ` — ${f.stage}` : `, rodada ${f.round}`}` : f.comp === 'supercopa' ? 'Supercopa do Brasil' : f.comp === 'recopa' ? `Recopa Sul-Americana${f.leg ? (f.leg === 1 ? ' — ida' : ' — volta') : ''}` : f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
 
 /** Jogo assistido no estádio: primeiro jogo, clássico, final, título, estádio novo, marcos. */
 export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', newStadium: boolean) {

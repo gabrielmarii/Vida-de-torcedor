@@ -107,3 +107,7 @@
 .sc-clk { align-self: stretch; display: grid; place-items: center; flex: 1; margin-left: calc(6 * var(--u)); background: linear-gradient(#fff, #dde2dc); color: #05246b; font-family: 'Cronometro Supercopa', 'Gotham TV', sans-serif; font-variant-numeric: tabular-nums; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
 .sc-add { align-self: stretch; display: grid; place-items: center; width: calc(60 * var(--u)); background: #05246b; color: #fff; animation: tv-in .35s ease-out; }
 .sc-goal { position: absolute; left: calc(150 * var(--u)); top: calc(100 * var(--u)); padding: 0 calc(16 * var(--u)); background: #d4a63a; color: #05246b; font-size: calc(24 * var(--u)); animation: tv-in .35s ease-out; white-space: nowrap; }
+
+/* Recopa Sul-Americana 2019-2022: caixas brancas, placar preto com bola */
+.ct.recopa { --b1: #fff; --b2: #b9b9bb; --dk: #0b0b0c; }
+.ct.recopa .ct-agg { background: #000; color: #fff; }
