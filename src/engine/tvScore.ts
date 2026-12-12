@@ -12,7 +12,7 @@ export function tvScoreKind(f: Pick<Fixture, 'comp' | 'group' | 'broadcast'>): T
   const b = f.broadcast ?? [];
   if (hasGloboScore(b)) return 'globo';
   if (b.includes('Band')) return 'band';
-  if (b.includes('SporTV')) return 'sportv';
+  if (b.includes('SporTV') || b.includes('Premiere')) return 'sportv'; // Premiere usa o modelo do SporTV
   return null;
 }
 

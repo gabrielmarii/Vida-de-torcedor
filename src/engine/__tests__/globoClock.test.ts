@@ -23,6 +23,7 @@ describe('placares de TV', () => {
     expect(k(['Globo', 'Premiere'])).toBe('globo');
     expect(k(['Band'])).toBe('band');
     expect(k(['SporTV', 'Premiere'])).toBe('sportv');
+    expect(k(['Premiere'])).toBe('sportv');
     expect(k(['CazéTV'])).toBeNull();
     expect(k(['Globo'], 'estadual', 'SP')).toBe('paulista');
   });
