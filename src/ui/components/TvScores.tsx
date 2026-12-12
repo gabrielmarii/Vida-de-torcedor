@@ -4,6 +4,7 @@ import { globoClock } from '../../engine/globoClock';
 import { globo2015Color } from '../../engine/tvScore';
 import type { Fixture } from '../../engine/types';
 import type { LiveView } from '../../engine/live';
+import { useGame } from '../../store/gameStore';
 
 interface P { f: Fixture; v: LiveView; finished: boolean }
 
@@ -133,6 +134,61 @@ export function Globo2015Score({ f, v, finished }: P) {
       </div>
       {clk.extra && <div className="g15-add">+{clk.extra.add}</div>}
       {goal && <div key={goal.key} className="g15-goal">GOL! {clubById(goal.side === 'home' ? f.home : f.away).short}</div>}
+    </div>
+  );
+}
+
+/** Agregado (jogo de volta soma a ida). */
+function useAgg(f: Fixture, v: LiveView): [number, number] | null {
+  const fixtures = useGame((s) => s.game?.league.fixtures);
+  if (f.leg !== 2 || !fixtures) return null;
+  const first = fixtures.find((x) => x.id === f.id.replace(/-2$/, '-1'));
+  return first?.played ? [v.score[0] + first.ag, v.score[1] + first.hg] : null;
+}
+
+/** Placar da Libertadores (dourado/preto) e da Sul-Americana (prata/azul), 2019-2022: nomes, gols com taça no meio, relógio e +acréscimos em vermelho. */
+export function ContinentalScore({ f, v, finished, cup }: P & { cup: 'libertadores' | 'sulamericana' }) {
+  const h = clubById(f.home), a = clubById(f.away);
+  const { on, goal, bump } = useFx(f, v, 4200);
+  const agg = useAgg(f, v);
+  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
+  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.run;
+  return (
+    <div className={`ct ${cup}${on ? ' on' : ''}`} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
+      <div className="ct-bar">
+        <i className="ct-red" />
+        <span className="ct-name">{h.short}</span>
+        <b key={'h' + v.score[0]} className={`ct-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
+        <span className="ct-cup">🏆</span>
+        <b key={'a' + v.score[1]} className={`ct-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
+        <span className="ct-name">{a.short}</span>
+        <i className="ct-blue" />
+        <span className="ct-clk">{time}</span>
+        {agg && <span className="ct-agg">{agg[0]}-{agg[1]}</span>}
+      </div>
+      {clk.extra && <div className="ct-add">+{clk.extra.add}'</div>}
+      {goal && <div key={goal.key} className="ct-goal">GOOOL! {clubById(goal.side === 'home' ? f.home : f.away).short}</div>}
+    </div>
+  );
+}
+
+/** Placar da Supercopa do Brasil 2022 (azul-marinho com frisos dourados, taça em cima, relógio branco). */
+export function SupercopaScore({ f, v, finished }: P) {
+  const h = clubById(f.home), a = clubById(f.away);
+  const { on, goal, bump } = useFx(f, v, 4200);
+  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
+  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.run;
+  return (
+    <div className={`sc${on ? ' on' : ''}`} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
+      <span className="sc-cup">🏆</span>
+      <div className="sc-bar">
+        <span className="sc-name">{h.short}</span>
+        <span className="sc-score"><em key={'h' + v.score[0]} className={bump[0] ? 'bump' : ''}>{v.score[0]}</em> - <em key={'a' + v.score[1]} className={bump[1] ? 'bump' : ''}>{v.score[1]}</em></span>
+        <span className="sc-name">{a.short}</span>
+        <span className="sc-clk">{time}</span>
+        {clk.extra && <span className="sc-add">+{clk.extra.add}</span>}
+      </div>
+      {goal && <div key={goal.key} className="sc-goal">GOOOL! {clubById(goal.side === 'home' ? f.home : f.away).short}</div>}
     </div>
   );
 }

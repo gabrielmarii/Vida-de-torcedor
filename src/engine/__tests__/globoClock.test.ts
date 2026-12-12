@@ -27,3 +27,13 @@ describe('placares de TV', () => {
     expect(k(['Globo'], 'estadual', 'SP')).toBe('paulista');
   });
 });
+
+describe('placares de copas', () => {
+  it('competição manda mais que a emissora', () => {
+    const k = (comp: string) => tvScoreKind({ comp, broadcast: ['Globo'] } as never);
+    expect(k('libertadores')).toBe('libertadores');
+    expect(k('sulamericana')).toBe('sulamericana');
+    expect(k('supercopa')).toBe('supercopa');
+    expect(k('brasileirao')).toBe('globo');
+  });
+});

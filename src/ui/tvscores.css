@@ -73,3 +73,37 @@
 .look-pick { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 11px; margin: 2px 0 6px; }
 .look-pick button { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line, #8884); background: transparent; color: inherit; font: inherit; }
 .look-pick button.on { background: var(--accent, #1fa84f); color: #fff; border-color: transparent; }
+
+/* Libertadores / Sul-Americana 2019-2022 e Supercopa do Brasil 2022 */
+@font-face { font-family: 'Branding SF'; src: url('../assets/fonts/branding-sf-bold.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'Rleud Narrow'; src: url('../assets/fonts/rleud-narrow-bold.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'Cronometro Supercopa'; src: url('../assets/fonts/cronometro-supercopa.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Gotham TV'; src: url('../assets/fonts/gotham-bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+.ct, .sc { --u: 0.3px; user-select: none; position: relative; text-transform: uppercase; opacity: 0; transform: translateY(-8px); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.3,1); }
+.ct.on, .sc.on { opacity: 1; transform: none; }
+@media (min-width: 520px) { .ct, .sc { --u: 0.4px; } }
+.ct *, .sc * { box-sizing: border-box; }
+.ct .bump, .sc .bump { animation: tv-bump .6s cubic-bezier(.2,1.6,.4,1); }
+.ct { --b1: #f4f4f4; --b2: #9a9a9a; --dk: #0a1f6e; --tx: #111; width: calc(520 * var(--u)); height: calc(70 * var(--u)); font-family: 'Branding SF', var(--font-body), sans-serif; }
+.ct.libertadores { --b1: #f5dc8a; --b2: #b88a2a; --dk: #0a0a0c; }
+.ct-bar { display: flex; align-items: center; height: calc(46 * var(--u)); border-radius: calc(12 * var(--u)); overflow: hidden; background: linear-gradient(var(--b1), var(--b2)); color: var(--tx); font-size: calc(30 * var(--u)); }
+.ct-red { align-self: stretch; width: calc(10 * var(--u)); background: #e8321e; transform: skewX(-18deg); margin: 0 calc(4 * var(--u)); }
+.ct-blue { align-self: stretch; width: calc(8 * var(--u)); background: #1020ff; transform: skewX(-18deg); margin-left: calc(-6 * var(--u)); }
+.ct-name { width: calc(90 * var(--u)); text-align: center; }
+.ct-n { align-self: stretch; display: grid; place-items: center; width: calc(52 * var(--u)); background: var(--dk); color: #fff; font-size: calc(32 * var(--u)); }
+.ct-cup { align-self: stretch; display: grid; place-items: center; width: calc(44 * var(--u)); background: var(--dk); font-size: calc(26 * var(--u)); margin: 0 calc(-2 * var(--u)); }
+.ct-clk { align-self: stretch; display: grid; place-items: center; flex: 1; padding: 0 calc(12 * var(--u)); background: var(--dk); color: #fff; font-family: 'Rleud Narrow', 'Branding SF', sans-serif; font-size: calc(32 * var(--u)); font-variant-numeric: tabular-nums; }
+.ct-agg { align-self: stretch; display: grid; place-items: center; padding: 0 calc(12 * var(--u)); background: #000; color: #f5dc8a; font-size: calc(26 * var(--u)); }
+.ct.sulamericana .ct-agg { background: #0a1f6e; color: #fff; }
+.ct-add { position: absolute; right: calc(120 * var(--u)); top: calc(44 * var(--u)); width: calc(70 * var(--u)); height: calc(30 * var(--u)); display: grid; place-items: center; background: #f00; color: #fff; border-radius: 0 0 calc(10 * var(--u)) calc(10 * var(--u)); font-size: calc(22 * var(--u)); animation: tv-in .35s ease-out; }
+.ct-goal { position: absolute; left: calc(110 * var(--u)); top: calc(44 * var(--u)); padding: 0 calc(16 * var(--u)); background: #f00; color: #fff; border-radius: 0 0 calc(10 * var(--u)) calc(10 * var(--u)); font-size: calc(24 * var(--u)); animation: tv-in .35s ease-out; white-space: nowrap; }
+
+.sc { width: calc(560 * var(--u)); height: calc(104 * var(--u)); font-family: 'Gotham TV', var(--font-body), sans-serif; font-weight: 700; color: #fff; }
+.sc-cup { position: absolute; left: calc(150 * var(--u)); top: 0; font-size: calc(46 * var(--u)); filter: grayscale(1) brightness(3); }
+.sc-bar { position: absolute; left: 0; right: 0; top: calc(46 * var(--u)); height: calc(52 * var(--u)); display: flex; align-items: center; background: #05246b; clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%); border-left: calc(6 * var(--u)) solid #d4a63a; padding: 0 0 0 calc(10 * var(--u)); font-size: calc(32 * var(--u)); }
+.sc-name { width: calc(110 * var(--u)); text-align: center; }
+.sc-score { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); white-space: nowrap; width: calc(130 * var(--u)); background: #1c4a66; border-left: calc(4 * var(--u)) solid #d4a63a; border-right: calc(4 * var(--u)) solid #d4a63a; }
+.sc-score em { font-style: normal; display: inline-block; }
+.sc-clk { align-self: stretch; display: grid; place-items: center; flex: 1; margin-left: calc(6 * var(--u)); background: linear-gradient(#fff, #dde2dc); color: #05246b; font-family: 'Cronometro Supercopa', 'Gotham TV', sans-serif; font-variant-numeric: tabular-nums; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+.sc-add { align-self: stretch; display: grid; place-items: center; width: calc(60 * var(--u)); background: #05246b; color: #fff; animation: tv-in .35s ease-out; }
+.sc-goal { position: absolute; left: calc(150 * var(--u)); top: calc(100 * var(--u)); padding: 0 calc(16 * var(--u)); background: #d4a63a; color: #05246b; font-size: calc(24 * var(--u)); animation: tv-in .35s ease-out; white-space: nowrap; }
