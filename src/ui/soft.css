@@ -69,3 +69,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* barra do topo: com o botão de tema, a data encurta com reticências em vez de passar por baixo dos botões */
+.topbar-inner { gap: 8px; }
+.clock { overflow: hidden; flex: 1 1 auto; }
+.clock .date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .icon-btn, .speed .icon-btn { width: 34px; height: 34px; }

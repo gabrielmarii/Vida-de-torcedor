@@ -1,0 +1,66 @@
+/* Tema claro: troca os tokens e as superfícies que eram "branco translúcido sobre escuro". */
+:root[data-theme='light'] {
+  --bg: #fbf5f3;
+  --bg2: #f4ebe8;
+  --card: #ffffff;
+  --card2: #f7efec;
+  --line: rgba(90, 30, 40, 0.09);
+  --line2: rgba(90, 30, 40, 0.18);
+  --text: #2a1418;
+  --muted: #6e4e55;
+  --dim: #9a7c83;
+  --accent: #d83a3a;
+  --accent2: #c2342f;
+  --on-accent: #ffffff;
+  --gold: #b7791f;
+  --good: #1f9d6a;
+  --warn: #b7791f;
+  --bad: #d63647;
+  --bad-soft: #b8283a;
+  --info: #2f6fd6;
+  --shadow: 0 6px 20px -14px rgba(60, 20, 30, 0.35);
+  --shadow-lg: 0 18px 44px -22px rgba(60, 20, 30, 0.4);
+  --scarf: repeating-linear-gradient(-55deg, rgba(120, 30, 40, 0.025) 0 10px, transparent 10px 22px);
+}
+[data-theme='light'] body {
+  background: radial-gradient(900px 420px at 0% -10%, color-mix(in srgb, var(--club) 14%, transparent), transparent 65%), var(--bg);
+  background-attachment: fixed;
+}
+[data-theme='light'] .card { background: var(--card); }
+[data-theme='light'] .card.flat { background: rgba(120, 40, 50, .035); }
+[data-theme='light'] .tile { background: rgba(120, 40, 50, .045); }
+[data-theme='light'] .tile.clickable:hover { background: rgba(120, 40, 50, .08); }
+[data-theme='light'] .btn, [data-theme='light'] .chip, [data-theme='light'] .icon-btn { background: rgba(120, 40, 50, .07); color: var(--text); }
+[data-theme='light'] .btn:hover { background: rgba(120, 40, 50, .12); }
+[data-theme='light'] .btn.primary { background: var(--accent); color: #fff; }
+[data-theme='light'] .btn.danger { color: var(--bad-soft); }
+[data-theme='light'] .chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+[data-theme='light'] .icon-btn.on { background: var(--accent); color: #fff; }
+[data-theme='light'] .tab.on, [data-theme='light'] .tab.on:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+[data-theme='light'] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+[data-theme='light'] .bottom-nav { background: color-mix(in srgb, #ffffff 94%, transparent); box-shadow: 0 -8px 24px -18px rgba(60, 20, 30, .4); }
+[data-theme='light'] .nav-item.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+[data-theme='light'] .side-nav { background: rgba(120, 40, 50, .04); }
+[data-theme='light'] input, [data-theme='light'] select, [data-theme='light'] textarea, [data-theme='light'] .input { background: #fff; color: var(--text); border-color: var(--line2); }
+[data-theme='light'] ::placeholder { color: var(--dim); }
+[data-theme='light'] .page-title, [data-theme='light'] .card-title h3 { color: var(--text); }
+[data-theme='light'] .card-title svg { color: var(--accent); }
+/* "ilhas escuras": cabeçalhos com a cor do clube, celular, aviso de agora, jogo ao vivo e avisos
+   continuam escuros, com os tokens escuros de volta. */
+[data-theme='light'] .hero, [data-theme='light'] .club-banner, [data-theme='light'] .profile-hero,
+[data-theme='light'] .phone, [data-theme='light'] .toast, [data-theme='light'] .now-widget,
+[data-theme='light'] .live-sheet, [data-theme='light'] .tickets-hero {
+  --bg: #100509; --bg2: #18080e; --card: #231016; --card2: #2e141d;
+  --line: rgba(255, 170, 170, 0.09); --line2: rgba(255, 170, 170, 0.17);
+  --text: #f8ecee; --muted: #c9a7ad; --dim: #94737a;
+  --accent: #ff5f57; --accent2: #ff9277; --on-accent: #2a0710;
+  --gold: #ffc94d; --good: #36d399; --warn: #ffb547; --bad: #ff5d6c; --bad-soft: #ffb3ba; --info: #6aa6ff;
+  color: var(--text);
+}
+[data-theme='light'] .hero .btn, [data-theme='light'] .phone .btn, [data-theme='light'] .now-widget .btn, [data-theme='light'] .live-sheet .btn,
+[data-theme='light'] .phone .chip, [data-theme='light'] .live-sheet .chip, [data-theme='light'] .phone .icon-btn { background: rgba(255, 255, 255, .06); color: var(--text); }
+[data-theme='light'] .phone input, [data-theme='light'] .phone textarea, [data-theme='light'] .live-sheet textarea { background: rgba(255, 255, 255, .06); color: var(--text); }
+[data-theme='light'] .phone ::placeholder { color: var(--dim); }
+/* janelas ficam claras */
+[data-theme='light'] .modal { background: var(--bg); color: var(--text); }
+[data-theme='light'] .modal-head { background: var(--bg); }
