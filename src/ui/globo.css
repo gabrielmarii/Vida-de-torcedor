@@ -1,0 +1,87 @@
+/* ===== Placar da Globo 2025 (só jogos transmitidos pela Globo) ===== */
+@font-face { font-family: 'Globotipo UI'; src: url('../assets/fonts/globotipo-ui-semibold.ttf') format('truetype'); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: 'Kuunari'; src: url('../assets/fonts/kuunari-bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+
+.gp { --u: 0.46px; --hc: #0a6b2c; --ac: #555; font-family: 'Globotipo UI', var(--font-body), sans-serif; font-weight: 600; color: #fff;
+  position: relative; width: calc(480 * var(--u)); height: calc(150 * var(--u)); margin: 6px auto 2px; text-transform: uppercase; user-select: none; }
+.gp * { box-sizing: border-box; }
+@media (min-width: 520px) { .gp { --u: 0.56px; } }
+.gp > * { position: absolute; }
+
+.gp-time { left: calc(84 * var(--u)); top: 0; height: calc(46 * var(--u)); display: flex; font-size: calc(30 * var(--u)); line-height: calc(46 * var(--u)); transition: left .45s cubic-bezier(.2,.8,.2,1); }
+.gp-time > span { padding: 0 calc(8 * var(--u)); white-space: nowrap; }
+.gp-ph { background: color-mix(in srgb, var(--hc) 45%, #0b3d17); font-weight: 800; }
+.gp-clk { background: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
+.gp-add { background: #fff; color: #000; font-weight: 800; animation: gp-pop .35s ease-out; }
+.gp-xclk { background: #d6f58b; color: #000; font-variant-numeric: tabular-nums; min-width: calc(92 * var(--u)); text-align: center; }
+
+.gp-team { top: calc(50 * var(--u)); height: calc(68 * var(--u)); width: calc(156 * var(--u)); display: flex; align-items: center; overflow: hidden;
+  transition: width .5s cubic-bezier(.2,.8,.2,1), left .5s cubic-bezier(.2,.8,.2,1); }
+.gp-team::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(12 * var(--u)); background: var(--stripe, #fff); }
+.gp-h { left: calc(2 * var(--u)); background: linear-gradient(90deg, var(--hc) 0%, color-mix(in srgb, var(--hc) 40%, #000) 55%, #000 100%); }
+.gp-a { left: calc(160 * var(--u)); background: linear-gradient(90deg, #000 0%, color-mix(in srgb, var(--ac) 40%, #000) 45%, var(--ac) 100%); flex-direction: row-reverse; }
+.gp-name { font-size: calc(30 * var(--u)); font-weight: 800; letter-spacing: .01em; padding: 0 calc(14 * var(--u)); white-space: nowrap; overflow: hidden; flex: 1; text-align: left; margin-bottom: calc(8 * var(--u)); }
+.gp-a .gp-name { text-align: right; }
+.gp-n { font-family: 'Kuunari', 'Globotipo UI', sans-serif; font-weight: 700; font-size: calc(58 * var(--u)); line-height: 1; padding: 0 calc(6 * var(--u)); margin-bottom: calc(10 * var(--u)); min-width: calc(40 * var(--u)); text-align: center; }
+.gp-n.bump { animation: gp-bump .6s cubic-bezier(.2,1.6,.4,1); }
+.gp-long { display: none; }
+.gp-red { position: absolute; top: calc(60 * var(--u)); width: calc(28 * var(--u)); height: calc(36 * var(--u)); background: #e11; color: #fff; font-size: calc(24 * var(--u)); text-align: center; line-height: calc(36 * var(--u)); border-radius: 2px; }
+.gp-h .gp-red { left: calc(-34 * var(--u)); } .gp-a .gp-red { right: calc(-34 * var(--u)); }
+
+/* barra de baixo (competição) no modo extenso */
+.gp-comp { left: calc(60 * var(--u)); width: calc(260 * var(--u)); top: calc(122 * var(--u)); height: calc(26 * var(--u)); background: #0a5a1d; font-size: calc(17 * var(--u)); text-align: center; line-height: calc(26 * var(--u)); letter-spacing: .06em;
+  clip-path: inset(0 100% 0 0); transition: clip-path .45s ease; }
+
+/* modo extenso: nomes completos, blocos mais largos */
+.gp.ext { width: calc(740 * var(--u)); }
+.gp.ext .gp-time { left: calc(270 * var(--u)); }
+.gp.ext .gp-team { width: calc(366 * var(--u)); }
+.gp.ext .gp-a { left: calc(372 * var(--u)); }
+.gp.ext .gp-short { display: none; } .gp.ext .gp-long { display: inline; }
+.gp.ext .gp-comp { clip-path: inset(0 0 0 0); left: calc(240 * var(--u)); width: calc(260 * var(--u)); }
+.gp-h .gp-name { order: 0; } .gp-h .gp-n { order: 1; } .gp-a .gp-n { order: 1; }
+
+/* entrada: escudos descem, barras abrem do centro, depois textos e tempo */
+.gp-crest { top: calc(54 * var(--u)); z-index: 3; width: calc(60 * var(--u)); height: calc(60 * var(--u)); display: none; align-items: center; justify-content: center; }
+.gp.in .gp-crest { display: flex; }
+.gp.in .gp-h { animation: gp-open-h .55s .35s cubic-bezier(.2,.8,.2,1) both; }
+.gp.in .gp-a { animation: gp-open-a .55s .35s cubic-bezier(.2,.8,.2,1) both; }
+.gp.in .gp-name, .gp.in .gp-n { animation: gp-fade .3s .8s both; }
+.gp.in .gp-time { animation: gp-drop .4s 1s cubic-bezier(.2,1.4,.4,1) both; }
+.gp.in .gp-h .gp-crest-w { animation: gp-crest .6s cubic-bezier(.3,1.5,.5,1) both; }
+.gp.in .gp-a .gp-crest-w { animation: gp-crest .6s .08s cubic-bezier(.3,1.5,.5,1) both; }
+.gp-crest-w { position: absolute; top: calc(4 * var(--u)); display: none; }
+.gp.in .gp-crest-w { display: block; }
+.gp-h .gp-crest-w { right: calc(8 * var(--u)); } .gp-a .gp-crest-w { left: calc(8 * var(--u)); }
+.gp.in .gp-comp { opacity: 0; }
+
+/* saída: o contrário */
+.gp.out .gp-time { animation: gp-rise .35s both; }
+.gp.out .gp-name, .gp.out .gp-n { animation: gp-fade .25s .25s reverse both; }
+.gp.out .gp-h { animation: gp-open-h .5s .45s cubic-bezier(.6,0,.8,.2) reverse both; }
+.gp.out .gp-a { animation: gp-open-a .5s .45s cubic-bezier(.6,0,.8,.2) reverse both; }
+.gp.out .gp-comp { clip-path: inset(0 100% 0 0); }
+
+/* GOOOOL */
+.gp-goal { left: 0; top: calc(46 * var(--u)); width: 100%; height: calc(80 * var(--u)); z-index: 5; display: flex; align-items: center; animation: gp-goal-in .35s ease-out both; pointer-events: none; }
+.gp-goal .gp-gbar { position: absolute; left: calc(40 * var(--u)); right: 0; top: calc(14 * var(--u)); height: calc(54 * var(--u)); background: linear-gradient(90deg, var(--gc), color-mix(in srgb, var(--gc) 35%, #000)); animation: gp-wipe .5s ease-out both; }
+.gp-goal .gp-gcrest { position: relative; z-index: 2; margin-left: calc(2 * var(--u)); animation: gp-crest .6s cubic-bezier(.3,1.5,.5,1) both; }
+.gp-goal .gp-gtxt { position: relative; z-index: 2; margin-left: calc(14 * var(--u)); font-family: 'Kuunari', 'Globotipo UI', sans-serif; font-weight: 700; font-size: calc(70 * var(--u)); letter-spacing: .02em; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.35); white-space: nowrap; }
+.gp-goal .gp-gtxt i { font-style: normal; display: inline-block; animation: gp-o 1.6s ease-in-out infinite; }
+.gp-goal .gp-gtxt i:nth-child(3) { animation-delay: .1s; } .gp-goal .gp-gtxt i:nth-child(4) { animation-delay: .2s; } .gp-goal .gp-gtxt i:nth-child(5) { animation-delay: .3s; }
+.gp-goal .gp-gtxt i:nth-child(6) { animation-delay: .4s; }
+.gp-goal.leave { animation: gp-goal-out .35s ease-in both; }
+
+@keyframes gp-open-h { from { clip-path: inset(0 0 0 100%); transform: translateX(calc(40 * var(--u))); opacity: 0; } to { clip-path: inset(0); transform: none; opacity: 1; } }
+@keyframes gp-open-a { from { clip-path: inset(0 100% 0 0); transform: translateX(calc(-40 * var(--u))); opacity: 0; } to { clip-path: inset(0); transform: none; opacity: 1; } }
+@keyframes gp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gp-drop { from { opacity: 0; transform: translateY(calc(-30 * var(--u))); } to { opacity: 1; transform: none; } }
+@keyframes gp-rise { to { opacity: 0; transform: translateY(calc(-30 * var(--u))); } }
+@keyframes gp-crest { 0% { opacity: 0; transform: translateY(calc(-60 * var(--u))) scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes gp-pop { from { transform: scaleX(0); transform-origin: left; } to { transform: none; } }
+@keyframes gp-bump { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes gp-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes gp-goal-in { from { opacity: 0; transform: translateX(calc(-30 * var(--u))); } to { opacity: 1; transform: none; } }
+@keyframes gp-goal-out { to { opacity: 0; transform: translateX(calc(30 * var(--u))); } }
+@keyframes gp-o { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .gp *, .gp { animation-duration: .01s !important; animation-delay: 0s !important; } }
