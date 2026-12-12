@@ -55,6 +55,9 @@ const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string; d
   { id: 'notas', name: 'Notas', icon: '📝', bg: 'linear-gradient(135deg,#f6d365,#d9a400)', desc: 'Lembretes' },
 ];
 
+/** apps do dia a dia ficam na grade; o resto (que já existe nas abas do jogo) fica em "Mais apps" */
+const SECONDARY: AppId[] = ['viagens', 'socio', 'agenda', 'saude', 'notas'];
+
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function PhoneScreen() {
@@ -62,6 +65,7 @@ export function PhoneScreen() {
   const nav = useNav();
   const [app, setApp] = useState<AppId | null>((APPS.some((a) => a.id === nav.sub) ? (nav.sub as AppId) : null));
   const [q, setQ] = useState('');
+  const [more, setMore] = useState(false);
   const md = minuteOfDay(g.now);
   const club = clubById(g.character.clubId);
   const badges = phoneBadges(g);
@@ -72,7 +76,8 @@ export function PhoneScreen() {
   const nextEv = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay && i.start > g.now).sort((a, b) => a.start - b.start)[0];
   const unread = badges.resenha ?? 0;
   const term = q.trim().toLowerCase();
-  const list = term ? APPS.filter((a) => (a.name + ' ' + a.desc).toLowerCase().includes(term)) : APPS.filter((a) => !a.dock);
+  const list = term ? APPS.filter((a) => (a.name + ' ' + a.desc).toLowerCase().includes(term)) : APPS.filter((a) => !a.dock && !SECONDARY.includes(a.id));
+  const extra = term ? [] : APPS.filter((a) => !a.dock && SECONDARY.includes(a.id));
   const dock = APPS.filter((a) => a.dock);
   const icon = (a: (typeof APPS)[number]) => (
     <button key={a.id} className="app-icon" onClick={() => { setApp(a.id); setQ(''); }} title={a.desc} aria-label={`${a.name}${badges[a.id] ? `, ${badges[a.id]} aviso(s)` : ''}`}>
@@ -123,6 +128,12 @@ export function PhoneScreen() {
             <div className="app-grid">
               {list.map(icon)}
             </div>
+            {extra.length > 0 && (
+              <>
+                <button className="btn sm ghost block" onClick={() => setMore((x) => !x)} aria-expanded={more}>{more ? 'Menos apps ▴' : `Mais apps (${extra.length}) ▾`}</button>
+                {more && <div className="app-grid">{extra.map(icon)}</div>}
+              </>
+            )}
             {term && list.length === 0 && <div className="tiny muted center">Nenhum app com “{q}”.</div>}
             {!term && <div className="phone-dock">{dock.map(icon)}</div>}
           </div>
@@ -212,7 +223,7 @@ function GalleryApp() {
       )}
       {batch && (
         <Modal title={`Postar ${batch.length} foto(s)?`} onClose={() => setBatch(null)}>
-          <p className="small">Cada foto vira um post no seu perfil, com a legenda do lugar. Muitos posts seguidos reduzem o engajamento.</p>
+          <p className="small">Cada foto vira um post no seu perfil, com a legenda do lugar.</p>
           <button className="btn primary block" onClick={() => { run((s) => publishMany(s, batch)); setBatch(null); setSel(null); }}><Send size={14} /> Postar agora</button>
           <button className="btn block" onClick={() => setBatch(null)}>Cancelar</button>
         </Modal>
@@ -743,7 +754,7 @@ function MyProfile({ onPost }: { onPost: () => void }) {
         </div>
       </div>
       <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
-      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Postar demais no mesmo dia cansa o público. Zoar rival dá engajamento, mas pode virar polêmica.</p>
+      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Zoar rival dá engajamento, mas pode virar polêmica.</p>
       {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
       <div className="photo-grid">
         {ph.posts.map((p) => (
