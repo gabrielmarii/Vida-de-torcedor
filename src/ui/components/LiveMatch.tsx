@@ -16,6 +16,7 @@ import { finalThemeFor } from '../../engine/finalDay';
 import { LivePitch, LineupPreview, LineupTabs, useFields, useMatchSetup, type MatchTab } from './MatchViews';
 import { useNav } from '../nav';
 import { GloboScore } from './GloboScore';
+import { PaulistaScore } from './PaulistaScore';
 import { hasGloboScore } from '../../engine/globoClock';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
@@ -133,7 +134,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 </div>
               )}
               <LivePitch f={f} v={v} m={m} fields={fields} live={!finished}>
-                {hasGloboScore(f.broadcast) && <div className="pitch-globo"><GloboScore f={f} v={v} finished={finished} /></div>}
+                {f.comp === 'estadual' && f.group === 'SP' ? <div className="pitch-globo"><PaulistaScore f={f} v={v} finished={finished} /></div> : hasGloboScore(f.broadcast) && <div className="pitch-globo"><GloboScore f={f} v={v} finished={finished} /></div>}
                 {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
               </LivePitch>
               {v.feed[0] && <div className={`last-ev k-${v.feed[0].kind}`}><span>{ICON[v.feed[0].kind]}</span><span className="ellipsis2">{v.feed[0].text}</span></div>}
