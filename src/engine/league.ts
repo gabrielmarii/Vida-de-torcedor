@@ -11,8 +11,8 @@ import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, 
 import { R, clamp, uid } from './util';
 
 const POS_PLAN: [SquadPlayer['pos'], number][] = [['GOL', 3], ['ZAG', 4], ['LAT', 4], ['VOL', 3], ['MEI', 4], ['ATA', 5]];
-const BROADCASTS = [['Globo', 'Premiere'], ['SporTV', 'Premiere'], ['CazéTV'], ['Amazon Prime Video'], ['Record', 'CazéTV'], ['Premiere']];
-export const BROADCAST_KIND: Record<string, string> = { Globo: 'TV aberta', Record: 'TV aberta', SporTV: 'TV paga', Premiere: 'Pay-per-view', CazéTV: 'YouTube', 'Amazon Prime Video': 'streaming', ESPN: 'TV paga', 'Disney+': 'streaming', 'Paramount+': 'streaming', DAZN: 'streaming' };
+const BROADCASTS = [['Globo', 'Premiere'], ['SporTV', 'Premiere'], ['CazéTV'], ['Amazon Prime Video'], ['Record', 'CazéTV'], ['Band'], ['Premiere']];
+export const BROADCAST_KIND: Record<string, string> = { Globo: 'TV aberta', Record: 'TV aberta', Band: 'TV aberta', SporTV: 'TV paga', Premiere: 'Pay-per-view', CazéTV: 'YouTube', 'Amazon Prime Video': 'streaming', ESPN: 'TV paga', 'Disney+': 'streaming', 'Paramount+': 'streaming', DAZN: 'streaming' };
 const CONT_BROADCASTS: Record<ContinentalComp, string[][]> = { libertadores: [['Globo', 'ESPN'], ['ESPN', 'Disney+'], ['Paramount+']], sulamericana: [['ESPN', 'Disney+'], ['Paramount+']] };
 
 function playerName(rng: Rng) {

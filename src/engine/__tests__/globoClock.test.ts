@@ -15,3 +15,15 @@ describe('placar da Globo', () => {
     expect(hasGloboScore(['SporTV'])).toBe(false);
   });
 });
+
+import { tvScoreKind } from '../tvScore';
+describe('placares de TV', () => {
+  it('escolhe o placar pela emissora', () => {
+    const k = (broadcast: string[], comp = 'brasileirao', group?: string) => tvScoreKind({ comp, group, broadcast } as never);
+    expect(k(['Globo', 'Premiere'])).toBe('globo');
+    expect(k(['Band'])).toBe('band');
+    expect(k(['SporTV', 'Premiere'])).toBe('sportv');
+    expect(k(['CazéTV'])).toBeNull();
+    expect(k(['Globo'], 'estadual', 'SP')).toBe('paulista');
+  });
+});

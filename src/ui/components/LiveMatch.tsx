@@ -17,7 +17,8 @@ import { LivePitch, LineupPreview, LineupTabs, useFields, useMatchSetup, type Ma
 import { useNav } from '../nav';
 import { GloboScore } from './GloboScore';
 import { PaulistaScore } from './PaulistaScore';
-import { hasGloboScore } from '../../engine/globoClock';
+import { GLOBO_LOOKS, getGloboLook, setGloboLook, tvScoreKind, type GloboLook } from '../../engine/tvScore';
+import { SporTVScore, BandScore, Globo2018Score, Globo2015Score } from './TvScores';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
@@ -64,6 +65,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const setStage = useGame((s) => s.setLiveStage);
   const { go } = useNav();
   const [tab, setTab] = useState<MatchTab>('cond');
+  const [look, setLook] = useState<GloboLook>(getGloboLook);
+  const tvKind = tvScoreKind(f);
   const v = liveView(f, now)!;
   const m = useMatchSetup(f);
   const fields = useFields(f, v, m);
@@ -133,8 +136,13 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                   {result === 'V' ? '🎉 Vitória! O dia ficou bem melhor.' : result === 'E' ? '😐 Empate. Fica a sensação de que dava para mais.' : '😞 Derrota. Vai ser difícil dormir hoje.'}
                 </div>
               )}
+              {tvKind === 'globo' && (
+                <div className="look-pick">Placar da Globo:
+                  {GLOBO_LOOKS.map((x) => <button key={x} className={look === x ? 'on' : ''} onClick={() => { setLook(x); setGloboLook(x); }}>{x}</button>)}
+                </div>
+              )}
               <LivePitch f={f} v={v} m={m} fields={fields} live={!finished}>
-                {f.comp === 'estadual' && f.group === 'SP' ? <div className="pitch-globo"><PaulistaScore f={f} v={v} finished={finished} /></div> : hasGloboScore(f.broadcast) && <div className="pitch-globo"><GloboScore f={f} v={v} finished={finished} /></div>}
+                {tvKind && <div className="pitch-globo">{tvKind === 'paulista' ? <PaulistaScore f={f} v={v} finished={finished} /> : tvKind === 'sportv' ? <SporTVScore f={f} v={v} finished={finished} /> : tvKind === 'band' ? <BandScore f={f} v={v} finished={finished} /> : look === '2015' ? <Globo2015Score f={f} v={v} finished={finished} /> : look === '2018' ? <Globo2018Score f={f} v={v} finished={finished} /> : <GloboScore f={f} v={v} finished={finished} />}</div>}
                 {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
               </LivePitch>
               {v.feed[0] && <div className={`last-ev k-${v.feed[0].kind}`}><span>{ICON[v.feed[0].kind]}</span><span className="ellipsis2">{v.feed[0].text}</span></div>}
