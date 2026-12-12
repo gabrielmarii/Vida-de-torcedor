@@ -42,6 +42,8 @@ import { dayTripsDaily } from './dayTrip';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
+import { careerDaily, runCareerCommitment } from './career';
+import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { finalDayStep } from './finalDay';
@@ -388,6 +390,7 @@ function onKickoff(s: GameState, f: Fixture) {
 function onFullTime(s: GameState, f: Fixture) {
   const my = s.character.clubId;
   simulateFixture(s, f);
+  careerOnFullTime(s, f);
   if (f.home !== my && f.away !== my) {
     // torcedor no estádio num jogo de outros times (ingresso do pacote do Mundial)
     const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
@@ -509,6 +512,10 @@ function processCommitments(s: GameState, t0: number, t1: number) {
       runLifeCommitment(s, c);
       continue;
     }
+    if (c.payload?.career) {
+      runCareerCommitment(s, c);
+      continue;
+    }
     if (c.payload?.spotId) {
       runScheduledVisit(s, c);
       continue;
@@ -560,6 +567,7 @@ function daily(s: GameState) {
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
   lifeDaily(s);
+  careerDaily(s);
   phoneDaily(s);
   lotteryDaily(s);
   socioDaily(s);
