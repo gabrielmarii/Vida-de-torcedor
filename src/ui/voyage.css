@@ -5,7 +5,7 @@
 .vy-passport .vy-name { font-size: 20px; font-weight: 700; margin: 4px 0; }
 .vy-passport .vy-num { font-family: ui-monospace, monospace; letter-spacing: .08em; opacity: .9; font-size: 13px; }
 .vy-stamps { display: flex; flex-wrap: wrap; gap: 8px; }
-.vy-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 78px; height: 78px; border-radius: 50%; border: 2px dashed var(--accent2); text-align: center; font-size: 10.5px; line-height: 1.15; transform: rotate(-6deg); }
+.vy-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 78px; height: 78px; border-radius: 50%; border: 2px dashed var(--accent2); text-align: center; font-size: var(--fs-xs); line-height: 1.15; transform: rotate(-6deg); }
 .vy-stamp:nth-child(even) { transform: rotate(5deg); }
 .vy-stamp .flag { font-size: 26px; }
 .vy-stamp.off { opacity: .28; border-color: var(--line2); filter: grayscale(1); }

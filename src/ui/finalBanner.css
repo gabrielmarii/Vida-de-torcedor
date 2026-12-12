@@ -24,7 +24,7 @@
 .fb-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
 .fb-vs .team { display: grid; justify-items: center; gap: 3px; font-family: var(--font-display); font-weight: 700; font-size: 15px; }
 .fb-vs .mid { font-family: var(--font-display); font-weight: 800; font-size: 26px; color: var(--fb-ac); min-width: 56px; }
-.fb-vs .mid small { display: block; font-size: 10px; letter-spacing: .12em; opacity: .85; color: var(--fb-ink); }
+.fb-vs .mid small { display: block; font-size: var(--fs-xs); letter-spacing: .12em; opacity: .85; color: var(--fb-ink); }
 .fb-info { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; opacity: .92; justify-content: center; }
 .fb-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .fb-chip { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--fb-ac) 50%, transparent); background: rgba(0,0,0,.28); }

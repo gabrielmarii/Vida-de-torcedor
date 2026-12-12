@@ -2,7 +2,7 @@
 .life-stats .tile .value { font-size: 17px; }
 .life-course { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; background: rgba(0,0,0,.16); margin-bottom: 10px; }
 .life-course b.good, .life-course .good { color: var(--good, #3ddc84); }
-.life-course b.bad, .life-course .bad { color: var(--bad, #ff5d6c); }
+.life-course b.bad, .life-course .bad { color: var(--bad, var(--bad)); }
 .life-emoji { font-size: 22px; width: 30px; text-align: center; }
 .life-pick { text-align: left; cursor: pointer; color: inherit; font: inherit; display: flex; flex-direction: column; gap: 3px; }
 .life-pick.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
