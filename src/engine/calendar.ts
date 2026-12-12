@@ -104,7 +104,7 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
   }
   for (const c of s.commitments) {
     if (c.end < from || c.start > to) continue;
-    items.push({ id: 'c-' + c.id, kind: c.kind === 'passeio' ? 'passeio' : 'compromisso', title: c.title, start: c.start, end: c.end, blocking: c.blocking, ref: c.id });
+    items.push({ id: 'c-' + c.id, kind: c.kind === 'passeio' ? 'passeio' : 'compromisso', title: c.title, start: c.start, end: c.end, blocking: c.blocking, ref: c.payload?.career ? undefined : c.id });
   }
   for (const bl of s.finance.bills) {
     if (bl.paid || bl.due < from || bl.due > to) continue;

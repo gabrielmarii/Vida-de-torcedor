@@ -17,6 +17,7 @@ import { resolveBagEvent } from './voyage';
 import { resolveHoldEvent } from './groupPay';
 import { resolveRoadStopEvent } from './roadStopsRun';
 import { resolveLifeEvent } from './life';
+import { resolveCareerEvent } from './careerPlay';
 import { resolveCarEvent } from './carUse';
 import { resolveMatchDayEvent } from './matchDay';
 import { resolveFinalEvent } from './finalDay';
@@ -188,6 +189,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (stopRes !== null) return stopRes;
   const lifeRes = resolveLifeEvent(s, action, ev.data, startActivity);
   if (lifeRes !== null) return lifeRes;
+  const careerRes = resolveCareerEvent(s, action, ev.data);
+  if (careerRes !== null) return careerRes;
   const carRes = resolveCarEvent(s, action, ev.data);
   if (carRes !== null) return carRes;
   const mdRes = resolveMatchDayEvent(s, action, ev.data, startActivity);

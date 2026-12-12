@@ -21,6 +21,7 @@ import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
+import { careerView, overallOf, ageOf } from '../../engine/career';
 
 export function HomeScreen() {
   const g = useGame((s) => s.game)!;
@@ -114,6 +115,7 @@ export function HomeScreen() {
               <Meter label="Alimentação" value={g.needs.satiety} />
             </div>
           </Card>
+          <CareerHomeCard />
         </>
       )}
 
@@ -244,6 +246,39 @@ function UpcomingCard() {
           </div>
         ))}
       </div>
+    </Card>
+  );
+}
+
+const CAREER_STAGE: Record<string, string> = { amador: 'Amador', base: 'Base', pro: 'Profissional', livre: 'Agente livre' };
+
+/** Atalho do Modo Carreira no Início. */
+function CareerHomeCard() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const c = careerView(g);
+  if (c.stage === 'aposentado') return null;
+  if (c.stage === 'nenhum') {
+    const age = ageOf(g);
+    if (age < 13 || age > 34) return null;
+    return (
+      <Card title="Quer virar jogador? ⚽" icon={<CircleDot size={20} />} aside={<button className="btn sm primary" onClick={() => go('perfil', 'carreira')}>Começar</button>}>
+        <p className="small muted" style={{ margin: 0 }}>Treine, encare peneiras, entre numa base e assine seu primeiro contrato profissional. Modo Carreira em Perfil.</p>
+      </Card>
+    );
+  }
+  const k = c.contract;
+  const offers = c.offers.filter((o) => g.now <= o.expires).length;
+  const next = g.commitments.filter((x) => !x.done && x.payload?.career && x.start > g.now).sort((a, b) => a.start - b.start)[0];
+  return (
+    <Card title={`Carreira: ${CAREER_STAGE[c.stage]} ⚽`} icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil', 'carreira')}>Abrir</button>}>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <span className="chip on">Nota {overallOf(c.attrs, c.pos)}</span>
+        {k && <span className="chip">{clubById(k.clubId).name}</span>}
+        <span className="chip">Fama {Math.round(c.fame)}</span>
+        {offers > 0 && <span className="chip on">📬 {offers} proposta(s)</span>}
+      </div>
+      {next && <div className="tiny muted mt">Próximo: {next.title} • {fmtDateTime(next.start)}</div>}
     </Card>
   );
 }
