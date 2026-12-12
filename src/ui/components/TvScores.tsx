@@ -147,7 +147,7 @@ function useAgg(f: Fixture, v: LiveView): [number, number] | null {
 }
 
 /** Placar da Libertadores (dourado/preto) e da Sul-Americana (prata/azul), 2019-2022: nomes, gols com taça no meio, relógio e +acréscimos em vermelho. */
-export function ContinentalScore({ f, v, finished, cup }: P & { cup: 'libertadores' | 'sulamericana' }) {
+export function ContinentalScore({ f, v, finished, cup }: P & { cup: 'libertadores' | 'sulamericana' | 'recopa' }) {
   const h = clubById(f.home), a = clubById(f.away);
   const { on, goal, bump } = useFx(f, v, 4200);
   const agg = useAgg(f, v);
@@ -159,7 +159,7 @@ export function ContinentalScore({ f, v, finished, cup }: P & { cup: 'libertador
         <i className="ct-red" />
         <span className="ct-name">{h.short}</span>
         <b key={'h' + v.score[0]} className={`ct-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
-        <span className="ct-cup">🏆</span>
+        <span className="ct-cup">{cup === 'recopa' ? '⚽' : '🏆'}</span>
         <b key={'a' + v.score[1]} className={`ct-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
         <span className="ct-name">{a.short}</span>
         <i className="ct-blue" />

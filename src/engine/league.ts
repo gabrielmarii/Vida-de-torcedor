@@ -1,5 +1,5 @@
 import { ALL_CLUBS, CLUBS, SERIE_B_CLUBS, SERIE_C_POOL, clubById, isRival } from '../data/clubs';
-import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, SUPERCOPA, isContinental } from '../data/competitions';
+import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, RECOPA, SUPERCOPA, isContinental } from '../data/competitions';
 import { finalInfo } from './finals';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST, NICK } from '../data/names';
@@ -196,6 +196,34 @@ export function cupClubsFor(strength: Record<string, number>, d: { a: string[]; 
   const ranked = [...d.a, ...d.b].sort((x, y) => strength[y] - strength[x]);
   const cup = ranked.slice(0, 16);
   return cup.includes(myClub) ? cup : [...cup.slice(0, 15), myClub];
+}
+
+// ---------- Recopa Sul-Americana ----------
+
+/** Ida (Sul-Americana em casa) e volta (Libertadores em casa), duas quartas-feiras de fevereiro. */
+export function addRecopa(s: GameState, pair: [string, string]) {
+  const L = s.league;
+  const id = `${RECOPA.code}${L.season}`;
+  if (L.fixtures.some((f) => f.id === `${id}-1`)) return;
+  const ida = weekdayOnOrAfter(L.season, 2, 11, 3) + 21 * HOUR;
+  const l1 = koFixture(s, 'recopa', `${id}-1`, 'Final', 1, pair[1], pair[0], ida, { leg: 1, broadcast: ['SporTV', 'ESPN'] });
+  fitKickoff(L.fixtures, l1);
+  const l2 = koFixture(s, 'recopa', `${id}-2`, 'Final', 2, pair[0], pair[1], startOfDay(l1.kickoff) + 14 * DAY + 21 * HOUR, { leg: 2, broadcast: ['SporTV', 'ESPN'] });
+  fitKickoff(L.fixtures, l2);
+  L.recopa = pair;
+}
+
+/** Saves antigos: cria a Recopa da temporada a partir dos campeões continentais do ano anterior (joga o que já passou). */
+export function ensureRecopa(s: GameState) {
+  const L = s.league;
+  if (L.seasonClosed || L.fixtures.some((f) => f.comp === 'recopa')) return;
+  const h = L.history[0];
+  const pair = L.recopa ?? (h?.libertadores && h?.sulamericana ? [h.libertadores, h.sulamericana] as [string, string] : null);
+  if (!pair || pair.some((c) => L.strength[c] == null)) return;
+  addRecopa(s, pair);
+  for (const f of L.fixtures.filter((x) => x.comp === 'recopa').sort((a, b) => a.kickoff - b.kickoff)) {
+    if (f.kickoff + 2 * HOUR < s.now) applyOutcome(s, f, rollOutcome(s, f));
+  }
 }
 
 // ---------- Supercopa do Brasil ----------
@@ -614,7 +642,7 @@ export function serieBPromoted(L: LeagueState): string[] {
 
 /** Rótulo da competição de uma partida (ex.: "Paulistão • Semifinal"). */
 export function compLabel(f: Fixture, short = false) {
-  const name = isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'intercontinental' ? INTERCONTINENTAL.name : f.comp === 'mundial' ? (short ? 'Mundial' : MUNDIAL.name) : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : f.comp === 'supercopa' ? (short ? SUPERCOPA.short : SUPERCOPA.name) : 'Brasileirão';
+  const name = isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'intercontinental' ? INTERCONTINENTAL.name : f.comp === 'mundial' ? (short ? 'Mundial' : MUNDIAL.name) : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : f.comp === 'supercopa' ? (short ? SUPERCOPA.short : SUPERCOPA.name) : f.comp === 'recopa' ? (short ? RECOPA.short : RECOPA.name) : 'Brasileirão';
   const group = (isContinental(f.comp) || f.comp === 'mundial') && !f.stage ? (short ? `Gr. ${f.group} ` : `Grupo ${f.group}, `) : '';
   const phase = f.stage ? `${f.stage}${f.leg ? ` (${f.leg === 1 ? 'ida' : 'volta'})` : ''}` : `${group}${short ? 'R' : group ? 'rodada ' : 'Rodada '}${f.round}`;
   return `${name} • ${phase}`;
@@ -655,6 +683,9 @@ export function closeSeason(s: GameState, attended: number) {
   const scFinal = L.fixtures.find((f) => f.comp === 'supercopa' && f.stage === 'Final');
   const sc = scFinal?.played ? matchWinner(scFinal) : null;
   if (sc) (L.titles[sc] ??= []).push(`${SUPERCOPA.name} ${L.season}`);
+  const rcLeg2 = L.fixtures.find((f) => f.comp === 'recopa' && f.leg === 2);
+  const rc = rcLeg2?.played ? tieWinner(L, rcLeg2) : null;
+  if (rc) (L.titles[rc] ??= []).push(`${RECOPA.name} ${L.season}`);
   const nextSupercopa = supercopaPair(champion, cup, table[1]?.clubId ?? champion);
   const itc = intercontinentalChampion(L);
   const cwc = mundialChampion(L);
@@ -663,7 +694,7 @@ export function closeSeason(s: GameState, attended: number) {
   const myWorld = mundialRun(L, my);
   const myRun = [continentalRun(L, my), myWorld && `Mundial • ${myWorld}`, itc === my ? 'Intercontinental • Campeão' : null].filter(Boolean).join(' / ') || null;
   const qualified = continentalQualifiers(table.map((r) => r.clubId), cup, lib, sula);
-  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, supercopa: sc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
+  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, supercopa: sc, recopa: rc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
   (L.titles[champion] ??= []).push(`Brasileirão ${L.season}`);
   if (tableB[0]) (L.titles[tableB[0].clubId] ??= []).push(`Série B ${L.season}`);
   if (cup) (L.titles[cup] ??= []).push(`Copa ${L.season}`);
@@ -705,6 +736,8 @@ export function closeSeason(s: GameState, attended: number) {
   L.fixtures = addSupercopa(withContinental(seasonFixtures(L.season, s.createdAt, L.divisions), cont.fixtures), L.season, s.createdAt, nextSupercopa);
   L.cupClubs = cupClubsFor(L.strength, L.divisions, my);
   L.seasonClosed = false;
+  delete L.recopa;
+  if (lib && sula) { addRecopa(s, [lib, sula]); addNews(s, null, `${RECOPA.name} ${L.season}: ${clubById(sula).name} x ${clubById(lib).name}`, 'Ida e volta em fevereiro: campeão da Sul-Americana contra o campeão da Libertadores.', 'geral'); }
   delete L.intercontinental;
   delete L.mundial;
   if (isMundialYear(L.season)) mundialSetup(s);

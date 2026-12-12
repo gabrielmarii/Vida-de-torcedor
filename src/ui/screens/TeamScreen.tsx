@@ -88,7 +88,7 @@ function Fixtures() {
   const my = g.character.clubId;
   const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && f.comp === 'supercopa') || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && f.comp === 'supercopa') || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'recopa' || f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
     <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
