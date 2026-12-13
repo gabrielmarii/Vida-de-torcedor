@@ -3,6 +3,7 @@
 // Os jogos oficiais saem dos mesmos jogos já simulados do campeonato (s.league.fixtures):
 // o resultado do time não muda, mas o que VOCÊ fez dentro dele (minutos, nota, gols) é seu.
 
+import { autoOn } from './careerAuto';
 import { drillById, posDef, venueById, type AttrId, type Pos } from '../data/career';
 import { clubById, CLUBS, SERIE_B_CLUBS } from '../data/clubs';
 import { condDef } from '../data/health';
@@ -56,6 +57,7 @@ export function careerPlayCommitment(s: GameState, cm: Commitment, kind: string)
       startActivity(s, 'dm', 'Departamento médico (jogo)', Math.max(60, (cm.end - cm.start) / MIN - 60));
       return;
     }
+    if (away && autoOn(s) && !(c.leaveUntil && s.now < c.leaveUntil)) return; // dispensa automática
     if (away && !(c.leaveUntil && s.now < c.leaveUntil)) {
       c.trust = clamp(c.trust - 14);
       c.fame = clamp(c.fame - 2);
@@ -83,6 +85,7 @@ function clubTraining(s: GameState, cm: Commitment) {
     startActivity(s, 'dm', 'Departamento médico', Math.min(mins, 90));
     return;
   }
+  if (away && autoOn(s)) return; // dispensa automática
   if (away) {
     c.missed += 1;
     c.trust = clamp(c.trust - 5);

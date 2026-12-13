@@ -28,7 +28,8 @@ import { pushEvent } from './events';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDate, hourOf, mk, startOfDay, weekday } from './time';
 import type { Commitment, GameState, Person } from './types';
 import { R, brl, clamp, notify, uid } from './util';
-import { careerPlayCommitment, maybeShadyAgent } from './careerPlay';
+import { careerPlayCommitment, maybeShadyAgent, resolveCareerEvent } from './careerPlay';
+import { autoDaily, autoOn } from './careerAuto';
 import { condDef } from '../data/health';
 
 export type { Pos, AttrId, Tier, Role };
@@ -587,7 +588,7 @@ export function salaryNet(gross: number, agentFee = 0) {
   return { tax, fee, net: gross - tax - fee };
 }
 
-function nearBy(s: GameState, clubId: string) {
+export function nearBy(s: GameState, clubId: string) {
   const a = cityById(clubById(clubId).cityId);
   const b = cityById(s.character.homeCityId);
   const dx = (a.lat - b.lat) * 111;
@@ -647,11 +648,27 @@ export function cancelPeneira(s: GameState, id: string): Res {
 }
 
 function runPeneira(s: GameState, cm: Commitment) {
+  const home = s.location.cityId;
+  const back: { v?: string } = {};
+  runPeneiraCore(s, cm, home, back);
+  if (back.v) s.location.cityId = back.v;
+}
+
+function runPeneiraCore(s: GameState, cm: Commitment, home: string, back: { v?: string }) {
   const c = ensureCareer(s);
   const p = c.peneiras.find((x) => x.id === cm.payload?.peneiraId);
   if (!p) return;
   const club = clubById(p.clubId);
   c.peneiras = c.peneiras.filter((x) => x.id !== p.id);
+  if (autoOn(s) && !s.location.transit && s.location.cityId !== club.cityId && c.auto?.peneiras !== false) {
+    // viagem automática: ida e volta de ônibus até a peneira
+    const fare = Math.round(60 + nearBy(s, p.clubId) * 0.28);
+    if (charge(s, fare, 'transporte', `Viagem à peneira: ${club.name}`).ok) {
+      s.location.cityId = club.cityId;
+      back.v = home;
+      notify(s, 'Viagem automática 🚌', `Você foi ao ${club.name} para a peneira (passagens ${brl(fare)}).`, 'info');
+    }
+  }
   if (s.location.transit || s.location.cityId !== club.cityId) {
     notify(s, 'Peneira perdida 😞', `Você não estava em ${cityById(club.cityId).name} para a peneira do ${club.name}.`, 'alerta');
     clog(s, '⏰', `Perdeu a peneira do ${club.name} (não chegou).`);
@@ -1191,6 +1208,7 @@ function eveEvents(s: GameState) {
   const friends = s.people.filter((p) => p.role === 'amigo' && p.affinity >= 45);
   if (!friends.length || !R(s).chance(0.28) || s.pendingEvents.length) return;
   const p = R(s).pick(friends);
+  if (autoOn(s)) { resolveCareerEvent(s, 'car-balada:recusar', { personId: p.id, fixtureId: f.id, kickoff: f.kickoff }); return; }
   pushEvent(s, {
     title: 'Convite na véspera do jogo 🍻', emoji: '🍻',
     body: `${p.name} chama você para uma balada hoje à noite. Amanhã tem jogo do ${clubById(k.clubId).name}. E aí?`,
@@ -1303,6 +1321,7 @@ export function careerDaily(s: GameState) {
     scheduleWeek(s);
     eveEvents(s);
   }
+  autoDaily(s);
 }
 
 export const roleLabel = (r: Role) => ROLE_NAME[r];
