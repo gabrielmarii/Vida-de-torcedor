@@ -14,6 +14,7 @@ import estadual3 from '../assets/audio/estadual3.mp3';
 import estadual4 from '../assets/audio/estadual4.mp3';
 import estadual5 from '../assets/audio/estadual5.mp3';
 import estadual6 from '../assets/audio/estadual6.mp3';
+import hino from '../assets/audio/hino.mp3';
 
 export type TrackId = 'estadual1' | 'estadual2' | 'estadual3' | 'estadual4' | 'estadual5' | 'estadual6' | 'paulistao' | 'libertadores' | 'sulamericana' | 'recopa' | 'intercontinental' | 'mundial' | 'brasil';
 
@@ -33,14 +34,14 @@ export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undef
   }
 }
 
-export interface SoundPrefs { on: boolean; volume: number }
+export interface SoundPrefs { on: boolean; volume: number; anthem: boolean }
 const KEY = 'minha-vida-meu-futebol:trilha';
-const DEFAULT: SoundPrefs = { on: false, volume: 0.25 };
+const DEFAULT: SoundPrefs = { on: false, volume: 0.25, anthem: true };
 
 export function loadPrefs(): SoundPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (p && typeof p === 'object') return { on: p.on === true, volume: Math.min(1, Math.max(0, Number(p.volume) || 0)) };
+    if (p && typeof p === 'object') return { on: p.on === true, volume: Math.min(1, Math.max(0, Number(p.volume) || 0)), anthem: p.anthem !== false };
   } catch { /* sem armazenamento */ }
   return { ...DEFAULT };
 }
@@ -52,6 +53,7 @@ let wanted: TrackId | undefined;
 let current: { id: TrackId; el: HTMLAudioElement } | undefined;
 let unlocked = false; // só toca depois de um gesto do usuário
 let hidden = false;
+let anthemEl: HTMLAudioElement | undefined; // hino tocando: a trilha pausa
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -69,7 +71,7 @@ function fade(el: HTMLAudioElement, to: number, done?: () => void) {
 }
 
 function sync() {
-  const should = prefs.on && unlocked && !hidden ? wanted : undefined;
+  const should = prefs.on && unlocked && !hidden && !anthemEl ? wanted : undefined;
   if (current && current.id !== should) {
     const old = current; current = undefined;
     fade(old.el, 0, () => { old.el.pause(); });
@@ -80,6 +82,28 @@ function sync() {
   el.loop = true; el.volume = 0;
   current = { id: should, el };
   el.play().then(() => { if (current?.el === el) fade(el, prefs.volume); }).catch(() => { if (current?.el === el) current = undefined; });
+}
+
+/** Jogo de mata-mata (fase eliminatória ou final). Pontos corridos e fase de grupos não têm. */
+export const hasAnthem = (f: { stage?: string }) => !!f.stage;
+
+/** Toca o hino (se ligado nas preferências). A trilha pausa e volta ao fim. Devolve a função que o interrompe. */
+export function playAnthem(onEnd: () => void): () => void {
+  if (!prefs.anthem || anthemEl) { return () => {}; }
+  const el = new Audio(hino);
+  el.volume = prefs.volume;
+  anthemEl = el;
+  let over = false;
+  const finish = () => {
+    if (over) return; over = true;
+    el.pause();
+    if (anthemEl === el) anthemEl = undefined;
+    sync(); onEnd();
+  };
+  sync();
+  el.addEventListener('ended', finish);
+  el.play().catch(finish); // sem gesto do usuário: segue sem som
+  return finish;
 }
 
 /** Campeonato da semana atual (muda ao trocar de jogo/competição). */
@@ -102,4 +126,4 @@ export function initSoundtrack() {
 }
 
 /** Só para testes. */
-export function _resetForTests() { prefs = loadPrefs(); wanted = undefined; current = undefined; unlocked = false; hidden = false; }
+export function _resetForTests() { anthemEl = undefined; prefs = loadPrefs(); wanted = undefined; current = undefined; unlocked = false; hidden = false; }
