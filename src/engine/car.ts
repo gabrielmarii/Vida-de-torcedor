@@ -120,6 +120,133 @@ export interface GarageState {
   log: GarageLog[];
   /** dias de pátio pagos ao retirar */
   lastCommute?: string;
+  /** outros veículos guardados (o ativo fica em s.car) */
+  stash?: StoredVehicle[];
+  /** vagas de estacionamento alugadas (R$ por mês cada) */
+  extraSpots?: number;
+}
+
+/** Veículo parado na garagem: leva junto financiamento, seguro e anúncio. */
+export interface StoredVehicle {
+  car: Car;
+  loan: CarLoan | null;
+  policy: CarPolicy | null;
+  ad: SaleAd | null;
+  warrantyVoid?: boolean;
+  lastFuel?: import('../data/cars').FuelKind;
+  cityId: string;
+}
+
+export const SPOT_RENT = 250;
+export const MAX_EXTRA_SPOTS = 6;
+
+/** Vagas de acordo com a moradia (carro = 1, moto = 0,5, van grande = 2). */
+export function spotCapacity(s: GameState) {
+  const d = s.home?.dwelling;
+  const base = !d ? 2 : d.type === 'sobrado' ? 4 : d.type === 'casa' ? 3 : d.garage ? 2 : 1;
+  return base + (s.garage?.extraSpots ?? 0);
+}
+
+export function spotsOf(modelId: string) {
+  const m = carModel(modelId);
+  if (!m) return 1;
+  return m.segment === 'moto' ? 0.5 : m.seats >= 9 ? 2 : 1;
+}
+
+export function spotsUsed(s: GameState, includeOrder = true) {
+  const g = s.garage;
+  let n = s.car ? spotsOf(s.car.modelId) : 0;
+  for (const v of g?.stash ?? []) n += spotsOf(v.car.modelId);
+  if (includeOrder && g?.order) n += spotsOf(g.order.modelId);
+  return n;
+}
+
+export const fleetSize = (s: GameState) => (s.car ? 1 : 0) + (s.garage?.stash?.length ?? 0);
+
+/** Guarda o veículo ativo na garagem (s.car fica livre para o novo). */
+export function stashActive(s: GameState) {
+  const g = ensureGarage(s);
+  if (!s.car) return;
+  (g.stash ??= []).push({ car: s.car, loan: g.loan, policy: g.policy, ad: g.ad, warrantyVoid: g.warrantyVoid, lastFuel: g.lastFuel, cityId: g.cityId });
+  s.car = null;
+  g.loan = null; g.policy = null; g.ad = null; g.warrantyVoid = undefined; g.lastFuel = undefined;
+}
+
+function pack(s: GameState): StoredVehicle | null {
+  const g = ensureGarage(s);
+  return s.car ? { car: s.car, loan: g.loan, policy: g.policy, ad: g.ad, warrantyVoid: g.warrantyVoid, lastFuel: g.lastFuel, cityId: g.cityId } : null;
+}
+
+function load(s: GameState, v: StoredVehicle | null) {
+  const g = ensureGarage(s);
+  s.car = v?.car ?? null;
+  g.loan = v?.loan ?? null; g.policy = v?.policy ?? null; g.ad = v?.ad ?? null;
+  g.warrantyVoid = v?.warrantyVoid; g.lastFuel = v?.lastFuel;
+  if (v) g.cityId = v.cityId;
+}
+
+function swapWith(s: GameState, idx: number) {
+  const g = ensureGarage(s);
+  const cur = pack(s);
+  const st = g.stash!.splice(idx, 1)[0];
+  load(s, st);
+  if (cur) g.stash!.splice(idx, 0, cur);
+}
+
+/** Passa a usar outro veículo da garagem (precisa estar onde ele está estacionado). */
+export function switchVehicle(s: GameState, idx: number) {
+  const g = ensureGarage(s);
+  const st = g.stash?.[idx];
+  if (!st) return fail('Veículo não encontrado.');
+  if (s.location.transit) return fail('Você está em viagem.');
+  if (st.cityId !== s.location.cityId) return fail(`${st.car.name} está em ${cityById(st.cityId).name}: vá até lá para pegar.`);
+  if (s.car?.impoundedAt) return fail('O veículo atual está no pátio do Detran.');
+  const name = st.car.name;
+  swapWith(s, idx);
+  log(s, `Passou a usar ${name}`);
+  return ok(`Agora você usa ${name}.`);
+}
+
+/** Roda uma tarefa diária sobre cada veículo guardado (contas, financiamento, seguro). */
+export function forEachStored(s: GameState, fn: () => void) {
+  const g = s.garage;
+  if (!g?.stash?.length) return;
+  for (let i = g.stash.length - 1; i >= 0; i--) {
+    const saved = pack(s);
+    const cityKeep = g.cityId;
+    const entry = g.stash.splice(i, 1)[0];
+    load(s, entry);
+    fn();
+    const after = pack(s);
+    load(s, saved);
+    g.cityId = cityKeep;
+    if (after) g.stash.splice(i, 0, after);
+  }
+}
+
+/** Aluga mais uma vaga de estacionamento. */
+export function rentSpot(s: GameState) {
+  const g = ensureGarage(s);
+  if ((g.extraSpots ?? 0) >= MAX_EXTRA_SPOTS) return fail('Limite de vagas alugadas atingido.');
+  g.extraSpots = (g.extraSpots ?? 0) + 1;
+  log(s, `Alugou uma vaga de estacionamento (${brl(SPOT_RENT)}/mês)`);
+  return ok(`Vaga alugada: ${brl(SPOT_RENT)} por mês. Capacidade: ${spotCapacity(s)} vagas.`);
+}
+
+export function releaseSpot(s: GameState) {
+  const g = ensureGarage(s);
+  if (!g.extraSpots) return fail('Sem vaga alugada.');
+  if (spotsUsed(s) > spotCapacity(s) - 1) return fail('Todas as vagas estão ocupadas: venda ou troque um veículo antes.');
+  g.extraSpots -= 1;
+  return ok('Vaga devolvida.');
+}
+
+export function spotsCheck(s: GameState, modelId: string, replacing: boolean) {
+  const used = spotsUsed(s) - (replacing && s.car ? spotsOf(s.car.modelId) : 0);
+  if (used + spotsOf(modelId) > spotCapacity(s) + 1e-9) {
+    return `Sem vaga: a garagem tem ${spotCapacity(s)} vaga(s) e ${used.toLocaleString('pt-BR')} em uso (carro = 1, moto = 0,5). Alugue uma vaga (Garagem › Vagas) ou venda um veículo.`;
+  }
+  return null;
 }
 
 // ---------- Estado ----------
@@ -211,14 +338,18 @@ export function carValue(s: GameState, c: Car | null = s.car, t = s.now) {
 
 /** Quanto falta para quitar o financiamento (com desconto dos juros futuros). */
 export function loanPayoff(s: GameState) {
-  const l = s.garage?.loan;
+  return payoffOf(s.garage?.loan);
+}
+
+function payoffOf(l: CarLoan | null | undefined) {
   if (!l) return 0;
   const pv = l.monthly * (1 - Math.pow(1 + l.rate, -l.remaining)) / l.rate;
   return Math.round(pv * 100) / 100;
 }
 
 /** Patrimônio no carro: tabela menos o financiamento. */
-export const carEquity = (s: GameState) => (s.car ? carValue(s) - loanPayoff(s) : 0);
+export const carEquity = (s: GameState) =>
+  (s.car ? carValue(s) - loanPayoff(s) : 0) + (s.garage?.stash ?? []).reduce((a, v) => a + carValue(s, v.car) - payoffOf(v.loan), 0);
 
 // ---------- Mercado ----------
 
@@ -265,7 +396,7 @@ export function usedListings(s: GameState): CarListing[] {
     const year = r.int(mdl.years[0], last);
     const regAt = mk(year - 1, r.int(7, 12), r.int(1, 28));
     const age = Math.max(0.2, (s.now - regAt) / YEAR);
-    const perYear = mdl.segment === 'moto' ? 9000 : 13000;
+    const perYear = mdl.segment === 'moto' ? 9000 : mdl.segment === 'classico' ? 2500 : 13000;
     const km = Math.round(clamp(r.normal(age * perYear, age * 3000), 3000, age * perYear * 1.5) / 100) * 100;
     const condition = Math.round(clamp(100 - age * 4.5 - km / 12000 + r.int(-8, 8), 35, 98));
     const body = Math.round(clamp(100 - age * 2 + r.int(-12, 4), 55, 100));
@@ -376,6 +507,8 @@ export function orderNewCar(s: GameState, modelId: string, color: string, plan: 
   const mdl = carModel(modelId);
   if (!mdl || !mdl.onSale) return fail('Modelo indisponível 0 km.');
   if (g.order) return fail('Você já tem um 0 km a caminho.');
+  const noSpot = spotsCheck(s, modelId, !!(plan.tradeIn && s.car));
+  if (noSpot) return fail(noSpot);
   if (plan.tradeIn && g.loan && tradeInNet(s) < 0) return fail('O financiamento atual vale mais que o carro: quite a diferença antes da troca.');
   const trade = plan.tradeIn && s.car ? tradeInNet(s) : 0;
   const price = mdl.price;
@@ -413,7 +546,7 @@ export function deliverOrder(s: GameState) {
     g.loan = null;
     log(s, `${s.car.name} entregue na troca (${brl(o.tradeIn)})`);
     clearCarLinks(s, false);
-  }
+  } else if (s.car) stashActive(s);
   const { y } = dateParts(s.now);
   const plate = makePlate(hashSeed('placa', s.idSeq, s.now));
   s.car = newCarFrom(mdl, { year: y, plate, color: o.color, regAt: s.now, km: 0, condition: 100, body: 100, paid: o.price, zeroKm: true, now: s.now });
@@ -437,7 +570,8 @@ export function buyUsedCar(s: GameState, listingId: string, plan: BuyPlan) {
   if (plan.tradeIn && l.seller === 'particular') return fail('Particular não aceita carro na troca: venda o seu antes.');
   if (plan.tradeIn && g.loan && tradeInNet(s) < 0) return fail('O financiamento atual vale mais que o carro: quite a diferença antes da troca.');
   const trade = plan.tradeIn && s.car ? tradeInNet(s) : 0;
-  if (!plan.tradeIn && s.car) return fail('Você já tem um carro: venda o seu ou dê na troca (só em loja).');
+  const noSpot = spotsCheck(s, l.modelId, !!(plan.tradeIn && s.car));
+  if (noSpot) return fail(noSpot);
   let loan: CarLoan | null = null;
   if (plan.kind === 'financiado') {
     if (l.seller === 'particular') return fail('Financiamento só para carros de loja.');
@@ -454,11 +588,11 @@ export function buyUsedCar(s: GameState, listingId: string, plan: BuyPlan) {
     if (trade > l.price) earn(s, trade - l.price, 'outros', `Diferença da troca paga por ${l.sellerName}`);
   }
   payDown(s, DOCS_USED, 'Transferência e vistoria do Detran', plan.pay);
-  if (s.car) {
+  if (s.car && plan.tradeIn) {
     log(s, `${s.car.name} entregue na troca`);
     clearCarLinks(s, false);
     g.loan = null;
-  }
+  } else if (s.car) stashActive(s);
   const plate = makePlate(hashSeed('placa-u', l.id, l.km));
   s.car = newCarFrom(mdl, { year: l.year, plate, color: l.color, regAt: l.regAt, km: l.km, condition: l.condition, body: l.body, paid: l.price, zeroKm: false, now: s.now });
   if (l.seller === 'loja') s.car.warrantyUntil = s.now + 90 * DAY;

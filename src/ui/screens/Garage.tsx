@@ -8,12 +8,12 @@ import {
 } from '../../data/cars';
 import { cityById } from '../../data/cities';
 import {
-  DOCS_NEW, DOCS_USED, INSPECTION_PRICE, advertiseCar, buyUsedCar, cancelAd, carName, carValue, ensureGarage, financeQuote, homeState, loanPayoff, modelOf, orderNewCar, payOffCarLoan,
+  DOCS_NEW, DOCS_USED, MAX_EXTRA_SPOTS, SPOT_RENT, fleetSize, releaseSpot, rentSpot, spotCapacity, spotsCheck, spotsOf, spotsUsed, switchVehicle, INSPECTION_PRICE, advertiseCar, buyUsedCar, cancelAd, carName, carValue, ensureGarage, financeQuote, homeState, loanPayoff, modelOf, orderNewCar, payOffCarLoan,
   plateFinal, sellToStore, storeOffer, tradeInNet, usedListings, inspectListing, type CarListing,
 } from '../../engine/car';
 import {
   appealFine, buyInsurance, cancelInsurance, cnhPoints, driveBlock, finePrice, insuranceActive, insuranceQuote, ipvaFor, ipvaStatus, licenseCar, licensed, licensingBlockers, licensingDeadline,
-  licensingIrregular, monthlyCarCost, payFine, recycleCourse, retrieveCar, yardCost,
+  licensingIrregular, monthlyCarCost, fleetMonthlyCost, payFine, recycleCourse, retrieveCar, yardCost,
 } from '../../engine/carCosts';
 import { carHere, chosenFuel, commuteKm, fuelKindsOf, fuelPrice, rangeKm, refuelCar, revisionDue, rodizioDay, serviceCar, serviceQuote, unitOf, warrantyOn, type ShopPlace } from '../../engine/carUse';
 import { HOME_KWH } from '../../data/cars';
@@ -23,7 +23,7 @@ import type { GameState } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, Seg, SimTag, Stat } from '../components/ui';
 import '../garage.css';
 
-type Tab = 'carro' | 'comprar' | 'docs' | 'seguro' | 'vender' | 'ajustes';
+type Tab = 'carro' | 'frota' | 'comprar' | 'docs' | 'seguro' | 'vender' | 'ajustes';
 
 export function Garage() {
   const g = useGame((s) => s.game)!;
@@ -32,7 +32,8 @@ export function Garage() {
   const gar = g.garage;
   const openFines = (gar?.fines ?? []).filter((f) => f.status === 'aberta').length;
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'carro', label: 'Meu carro' },
+    { id: 'carro', label: 'Meu veículo' },
+    { id: 'frota', label: `Garagem (${fleetSize(g)})` },
     { id: 'comprar', label: 'Comprar' },
     { id: 'docs', label: `Documentos${openFines ? ` (${openFines})` : ''}` },
     { id: 'seguro', label: 'Seguro' },
@@ -45,7 +46,8 @@ export function Garage() {
       <div className="pill-tabs" role="tablist">
         {tabs.map((t) => <button key={t.id} role="tab" className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
       </div>
-      {tab === 'carro' && (has ? <><FuelCard /><ShopCard /><LogCard /></> : <Card><Empty>Sem carro. Veja a aba Comprar.</Empty></Card>)}
+      {tab === 'carro' && (has ? <><FuelCard /><ShopCard /><LogCard /></> : <Card><Empty>Sem veículo ativo. Veja Garagem ou Comprar.</Empty></Card>)}
+      {tab === 'frota' && <FleetTab />}
       {tab === 'comprar' && <BuyTab />}
       {tab === 'docs' && <DocsTab />}
       {tab === 'seguro' && <InsuranceTab />}
@@ -213,7 +215,7 @@ function BuyTab() {
   const [seg, setSeg] = useState<CarSegment | 'todos'>('todos');
   const [target, setTarget] = useState<BuyTarget | null>(null);
   const listings = useMemo(() => usedListings(structuredClone(g)), [g.now - (g.now % (7 * 86400000)), g.garage?.sold.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const segs: (CarSegment | 'todos')[] = ['todos', 'moto', 'compacto', 'hatch', 'sedan', 'suv', 'picape'];
+  const segs: (CarSegment | 'todos')[] = ['todos', 'moto', 'compacto', 'hatch', 'sedan', 'suv', 'picape', 'van', 'esportivo', 'classico'];
   const news = CAR_MODELS.filter((m) => m.onSale && (seg === 'todos' || m.segment === seg));
   const used = listings.filter((l) => seg === 'todos' || carModel(l.modelId)!.segment === seg);
   return (
@@ -265,7 +267,7 @@ function BuyModal({ target, onClose }: { target: BuyTarget; onClose: () => void 
   const price = l ? l.price : mdl.price;
   const store = !l || l.seller === 'loja';
   const [plan, setPlan] = useState<'avista' | 'financiado'>('avista');
-  const [trade, setTrade] = useState(!!g.car && store);
+  const [trade, setTrade] = useState(false);
   const tradeVal = trade && g.car ? tradeInNet(g) : 0;
   const [downPct, setDownPct] = useState(30);
   const [months, setMonths] = useState(48);
@@ -301,6 +303,8 @@ function BuyModal({ target, onClose }: { target: BuyTarget; onClose: () => void 
         {g.car && store && (
           <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={trade} onChange={(e) => setTrade(e.target.checked)} /> Dar meu {g.car.name} na troca ({brl(storeOffer(g))}{loanPayoff(g) ? ` − ${brl(loanPayoff(g))} do financiamento` : ''})</label>
         )}
+        {spotsCheck(g, mdl.id, trade && !!g.car) && <Notice tone="bad">{spotsCheck(g, mdl.id, trade && !!g.car)}</Notice>}
+        {g.car && !trade && !spotsCheck(g, mdl.id, false) && <p className="tiny muted">Seu {g.car.name} fica guardado na garagem (vaga {spotsOf(g.car.modelId) === 0.5 ? '1/2' : '1'}).</p>}
         {plan === 'financiado' && (
           <>
             <div className="field"><label>Entrada: {brl(down)} ({downPct}%){tradeVal ? ` + troca ${brl(tradeVal)}` : ''}</label><input type="range" min={0} max={80} step={5} value={downPct} onChange={(e) => setDownPct(Number(e.target.value))} /></div>
@@ -324,6 +328,52 @@ function BuyModal({ target, onClose }: { target: BuyTarget; onClose: () => void 
         <button className="btn primary block" disabled={plan === 'financiado' && !q?.ok} onClick={() => { if (buy()) onClose(); }}>{l ? 'Fechar negócio' : 'Fazer pedido'}</button>
       </div>
     </Modal>
+  );
+}
+
+// ---------- Frota ----------
+
+function FleetTab() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const gar = g.garage;
+  const list = [
+    ...(g.car ? [{ car: g.car, loan: gar?.loan ?? null, cityId: gar?.cityId ?? g.location.cityId, idx: -1 }] : []),
+    ...(gar?.stash ?? []).map((v, idx) => ({ car: v.car, loan: v.loan, cityId: v.cityId, idx })),
+  ];
+  const cap = spotCapacity(g);
+  const used = spotsUsed(g);
+  const d = g.home?.dwelling;
+  return (
+    <>
+      <Card title="Vagas" icon={<Car size={20} />}>
+        <Bar value={used} max={cap} tone={used >= cap ? 'bad' : 'good'} thin />
+        <p className="small muted">{used.toLocaleString('pt-BR')} de {cap} vagas ocupadas (carro = 1, moto = 0,5, van grande = 2). {d ? `Sua moradia (${d.garage ? 'com' : 'sem'} garagem) dá ${cap - (gar?.extraSpots ?? 0)}.` : 'Na casa dos pais cabem 2.'}</p>
+        <div className="row wrap" style={{ gap: 6 }}>
+          <button className="btn sm" disabled={(gar?.extraSpots ?? 0) >= MAX_EXTRA_SPOTS} onClick={() => run((s) => rentSpot(s))}>+ Alugar vaga ({brl(SPOT_RENT)}/mês)</button>
+          {!!gar?.extraSpots && <button className="btn sm" onClick={() => run((s) => releaseSpot(s))}>Devolver vaga ({gar.extraSpots} alugada{gar.extraSpots > 1 ? 's' : ''})</button>}
+        </div>
+      </Card>
+      <Card title="Meus veículos" icon={<Car size={20} />} aside={<span className="tiny muted">{list.length} na garagem</span>}>
+        {list.length === 0 && <Empty>Nenhum veículo. Veja a aba Comprar.</Empty>}
+        {list.map((v) => {
+          const mdl = carModel(v.car.modelId);
+          const active = v.idx < 0;
+          return (
+            <div key={v.car.plate ?? v.idx} className="list-item car-row">
+              <span className="car-emoji sm">{mdl?.emoji ?? '🚗'}</span>
+              <div className="grow">
+                <div className="bold small">{v.car.name} {v.car.year}{active ? ' • em uso' : ''}</div>
+                <div className="row wrap" style={{ gap: 6 }}><Plate plate={v.car.plate} /><span className="tiny muted">📍 {cityById(v.cityId).name} • {Math.round(v.car.km).toLocaleString('pt-BR')} km</span></div>
+                <div className="tiny muted">Tabela {brl(carValue(g, v.car))}{v.loan ? ` • 🏦 ${v.loan.remaining}x de ${brl(v.loan.monthly)}` : ''}</div>
+              </div>
+              {!active && <button className="btn sm" onClick={() => run((s) => switchVehicle(s, v.idx))}>Usar este</button>}
+            </div>
+          );
+        })}
+        <p className="tiny muted">Só o veículo em uso entra nas viagens, no trabalho e nas corridas. Os parados continuam pagando IPVA, seguro e parcelas. Para vender, dar na troca ou abastecer outro, passe a usá-lo antes (precisa estar na cidade onde ele está).</p>
+      </Card>
+    </>
   );
 }
 
@@ -497,6 +547,7 @@ function SettingsTab() {
   const gar = g.garage ?? ensureGarage(structuredClone(g));
   const set = (fn: (s: GameState) => void, msg: string) => run((s) => { ensureGarage(s); fn(s); return { ok: true, msg }; });
   const cost = monthlyCarCost(g);
+  const fleet = fleetMonthlyCost(g);
   const flex = g.car && modelOf(g.car)?.fuel === 'flex';
   const rod = rodizioDay(g);
   const nextYear = dateParts(g.now).y + 1;
@@ -534,6 +585,7 @@ function SettingsTab() {
             <div className="list-item small"><span className="grow">Licenciamento + tag</span><span>{brl(cost.licenca + cost.tag)}</span></div>
             <div className="list-item"><b className="grow">Fixo por mês (sem combustível e oficina)</b><b className="gold">{brl(cost.total)}</b></div>
           </div>
+          {fleet > 0 && <p className="small">Veículos parados + vagas alugadas: <b className="gold">{brl(fleet)}</b>/mês.</p>}
           <p className="tiny dim">Desvalorização: o carro perde valor todo mês na tabela (veja em Meu carro).</p>
         </Card>
       )}

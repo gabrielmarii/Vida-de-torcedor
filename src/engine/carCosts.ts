@@ -137,7 +137,7 @@ export function insuranceQuote(s: GameState, insurerId: string, coverage: Covera
   if (!c || !mdl || !ins) return null;
   const value = carValue(s);
   const g = ensureGarage(s);
-  const seg = { moto: 0.075, compacto: 0.046, hatch: 0.045, sedan: 0.04, suv: 0.038, picape: 0.04 }[mdl.segment];
+  const seg = { moto: 0.075, compacto: 0.046, hatch: 0.045, sedan: 0.04, suv: 0.038, picape: 0.04, classico: 0.05, van: 0.04, esportivo: 0.07 }[mdl.segment];
   const age = ageAt(s.character.birth, s.now);
   const ageF = age < 22 ? 1.75 : age < 26 ? 1.4 : age < 36 ? 1.1 : age < 60 ? 1 : 1.12;
   const city = cityById(s.character.homeCityId);
@@ -422,3 +422,16 @@ export function monthlyCarCost(s: GameState) {
   return { ipva, seguro, parcela, licenca, tag, total: ipva + seguro + parcela + licenca + tag };
 }
 
+
+/** Custo mensal aproximado dos veículos parados na garagem (sem trocar o ativo). */
+export function fleetMonthlyCost(s: GameState) {
+  const g = ensureGarage(s);
+  const { y } = dateParts(s.now);
+  let total = 0;
+  for (const v of g.stash ?? []) {
+    const mdl = carModel(v.car.modelId);
+    const ipva = carValue(s, v.car, mk(y, 1, 1)) * ipvaRate(homeState(s), mdl?.segment ?? 'hatch') / 12;
+    total += ipva + (v.policy && v.policy.end > s.now ? v.policy.premium / 12 : 0) + (v.loan?.monthly ?? 0) + LICENSING_FEE / 12;
+  }
+  return total + (g.extraSpots ?? 0) * 250;
+}

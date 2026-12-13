@@ -7,7 +7,7 @@ import {
   ETANOL_STATE, ETANOL_YIELD, FUEL_BASE, FUEL_STATE, HOME_KWH, INFRACTIONS, RODIZIO_DAY, SERVICES, TOLL_TAGS, type FuelKind,
 } from '../data/cars';
 import { cityById } from '../data/cities';
-import { acceptOffer, adDaily, carValue, deliverOrder, ensureGarage, fail, loanDaily, loanPayoff, log, modelOf, ok, plateFinal, clearCarLinks } from './car';
+import { SPOT_RENT, acceptOffer, adDaily, forEachStored, carValue, deliverOrder, ensureGarage, fail, loanDaily, loanPayoff, log, modelOf, ok, plateFinal, clearCarLinks } from './car';
 import { addFine, carCostsDaily, covers, driveBlock, impound, insuranceActive, licensingIrregular } from './carCosts';
 import { pushEvent } from './events';
 import { charge, earn } from './finance';
@@ -531,10 +531,33 @@ export function carDaily(s: GameState, yesterday = s.now - DAY) {
   deliverOrder(s);
   loanDaily(s);
   carCostsDaily(s);
+  // veículos parados na garagem: financiamento, IPVA, licenciamento, seguro
+  forEachStored(s, () => { loanDaily(s); carCostsDaily(s); });
+  { const { d } = dateParts(s.now);
+  if (d === 5 && g.extraSpots) {
+    if (!charge(s, SPOT_RENT * g.extraSpots, 'transporte', `Aluguel de ${g.extraSpots} vaga(s) de estacionamento`).ok) {
+      g.extraSpots = 0;
+      notify(s, 'Vagas alugadas devolvidas', 'Sem saldo para o aluguel das vagas.', 'alerta');
+    }
+  }
+  }
   const c = s.car;
   if (!c) return;
   const r = R(s);
   const { d } = dateParts(s.now);
+  if (d === 5 && g.extraSpots) {
+    if (!charge(s, SPOT_RENT * g.extraSpots, 'transporte', `Aluguel de ${g.extraSpots} vaga(s) de estacionamento`).ok) {
+      g.extraSpots = 0;
+      notify(s, 'Vagas alugadas devolvidas', 'Sem saldo para o aluguel das vagas.', 'alerta');
+    }
+  }
+  if (d === 1 && g.tag) {
+    const tag = TOLL_TAGS.find((x) => x.id === g.tag);
+    if (tag && tag.monthly > 0 && !charge(s, tag.monthly, 'transporte', `Mensalidade da tag ${tag.name}`).ok) {
+      g.tag = null;
+      notify(s, 'Tag de pedágio cancelada', 'Sem saldo para a mensalidade: a tag foi bloqueada.', 'alerta');
+    }
+  }
   if (d === 1 && g.tag) {
     const tag = TOLL_TAGS.find((x) => x.id === g.tag);
     if (tag && tag.monthly > 0 && !charge(s, tag.monthly, 'transporte', `Mensalidade da tag ${tag.name}`).ok) {
