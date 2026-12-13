@@ -417,7 +417,7 @@ function NewPlanModal({ onClose }: { onClose: () => void }) {
           <div className="field grow"><label>Ida</label><input type="date" className="input" value={start} min={dayKey(g.now + DAY)} onChange={(e) => e.target.value && setStart(e.target.value)} /></div>
           <div className="field grow"><label>Volta</label><input type="date" className="input" value={end} min={start} onChange={(e) => e.target.value && setEnd(e.target.value)} /></div>
         </div>
-        <div><div className="upper tiny muted" style={{ marginBottom: 6 }}>Quem você convida</div><PeoplePicker value={people} onChange={setPeople} max={12} /></div>
+        <div><div className="upper tiny muted" style={{ marginBottom: 6 }}>Quem você convida</div><PeoplePicker value={people} onChange={setPeople} /></div>
         <label className="vy-check"><input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} /> Dividir os gastos no Pix com quem topar</label>
         <div className="buy-bar"><span className="tiny muted">Cada convidado responde em algumas horas pelo Resenha.</span><button className="btn primary" onClick={() => { if (run((s) => createPlan(s, { title, cityId: city, fixtureId: fixtureId || undefined, start: s0, end: e0, personIds: people, split }))) onClose(); }}>Criar plano</button></div>
       </div>

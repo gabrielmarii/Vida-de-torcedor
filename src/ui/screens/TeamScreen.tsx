@@ -604,7 +604,7 @@ function BarModal({ fixtureId, onClose, onConfirm }: { fixtureId: string; onClos
   return (
     <Modal title="Assistir no bar com amigos" onClose={onClose}>
       <p className="small muted">{clubById(f.home).name} x {clubById(f.away).name} às {fmtTime(f.kickoff)}. Custo: R$ 70 (consumo).</p>
-      <PeoplePicker value={ids} onChange={setIds} max={6} />
+      <PeoplePicker value={ids} onChange={setIds} />
       <button className="btn primary block mt" onClick={() => onConfirm(ids)}>Reservar mesa</button>
     </Modal>
   );
@@ -650,6 +650,11 @@ function BuyTicketModal({ fixtureId, initialCompanions, planId, onClose }: { fix
     setCompanions(companions.slice(0, n - 1));
     if (block) setSeats(bestSeats(block, avail[block.id].taken, n));
   };
+  const changeCompanions = (v: string[]) => {
+    setCompanions(v);
+    setGp((x) => ({ ...x, with: v }));
+    if (v.length + 1 > qty) { const n = Math.min(MAX_TICKETS, v.length + 1); setQty(n); if (block) setSeats(bestSeats(block, avail[block.id].taken, Math.min(n, avail[block.id].free))); }
+  };
   const toggleSeat = (id: string) => setSeats(seats.includes(id) ? seats.filter((x) => x !== id) : [...seats, id].slice(-qty));
 
   return (
@@ -685,7 +690,8 @@ function BuyTicketModal({ fixtureId, initialCompanions, planId, onClose }: { fix
             </div>
             <div className="field"><label>2. Quantos ingressos?</label>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                {Array.from({ length: MAX_TICKETS }, (_, i) => i + 1).map((n) => <button key={n} className={`btn sm ${qty === n ? 'primary' : ''}`} disabled={n > states[block.id].free} onClick={() => changeQty(n)}>{n}</button>)}
+                {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => <button key={n} className={`btn sm ${qty === n ? 'primary' : ''}`} disabled={n > states[block.id].free} onClick={() => changeQty(n)}>{n}</button>)}
+                <input className="input" type="number" min={1} max={Math.min(MAX_TICKETS, states[block.id].free)} value={qty} style={{ width: 90 }} onChange={(e) => changeQty(Math.max(1, Math.min(MAX_TICKETS, states[block.id].free, Math.floor(Number(e.target.value)) || 1)))} aria-label="Quantidade de ingressos" />
               </div>
             </div>
             <div className="field"><label>3. Escolha os lugares ({seats.length}/{qty})</label>
@@ -696,7 +702,7 @@ function BuyTicketModal({ fixtureId, initialCompanions, planId, onClose }: { fix
               {seats.length > 0 && <div className="small">🎟️ {describeSeats(seats)}</div>}
             </div>
             {groupPlan && <div className="tiny" style={{ color: 'var(--gold)' }}>👥 {groupPlan.title}: {initialIds.length} amigo(s) que toparam já selecionados.</div>}
-            {qty > 1 && <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={(v) => { setCompanions(v); setGp((x) => ({ ...x, with: v })); }} max={qty - 1} /></div>}
+            <div className="field"><label>Acompanhantes (opcional)</label><PeoplePicker value={companions} onChange={changeCompanions} /></div>
             <div className="field"><label>Ida ao estádio</label>
               <select className="input" value={urban} onChange={(e) => setUrban(e.target.value as UrbanMode)}>
                 {URBAN_MODES.filter((u) => (u.id !== 'metro' || city.metro) && (u.id !== 'carro' || g.car || rentalAvailableIn(g, city.id, f.kickoff))).map((u) => <option key={u.id} value={u.id}>{u.name} — {brl(urbanCost(u.id, STADIUM_BASE_MIN).price)} • ~{urbanCost(u.id, STADIUM_BASE_MIN).minutes} min</option>)}

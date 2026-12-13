@@ -790,6 +790,8 @@ export interface GameState {
   euroTrips?: import('./eurotrip').EuroPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
   dayTrips?: import('./dayTrip').DayTrip[];
+  /** passes de temporada (engine/seasonPass.ts) */
+  seasonPasses?: import('./seasonPass').SeasonPass[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
   /** galera chamada para o pacote do Mundial (engine/mundialCrew.ts) */
@@ -829,6 +831,8 @@ export interface GameState {
   dream?: DreamState;
   /** Dono de clube: fatia comprada, caixa e decisões de diretoria (engine/ownership.ts; ensureOwnership). */
   ownership?: import('./ownership').OwnershipState;
+  /** Alto padrão: bens de luxo, experiências e projetos (engine/luxury.ts; ensureLuxury migra). */
+  luxury?: import('./luxury').LuxuryState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
