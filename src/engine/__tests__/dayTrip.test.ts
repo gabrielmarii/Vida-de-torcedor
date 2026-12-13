@@ -161,8 +161,8 @@ describe('imperdíveis', () => {
     }
     const tap = searchFlights('sao-paulo', 'paris', t, s.now).filter((o) => o.company === 'TAP Air Portugal');
     for (const o of tap) expect(o.legs[0].to).toBe('LIS');
-    // nada de ônibus brasileiro na Europa
-    expect(searchBuses('madri', 'barcelona-esp', t, s.now)).toEqual([]);
+    // nada de ônibus brasileiro na Europa (só trem e FlixBus)
+    expect(searchBuses('madri', 'barcelona-esp', t, s.now).some((o) => /Gontijo|Cometa|1001|Águia/.test(o.company))).toBe(false);
     expect(searchBuses('itapetininga', 'gramado', t, s.now).length).toBeGreaterThan(0);
   });
 

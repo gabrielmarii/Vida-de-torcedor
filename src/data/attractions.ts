@@ -377,10 +377,12 @@ export const SPOTS: Spot[] = [
   ]),
   // cidades turísticas dos Imperdíveis (Brasil e mundo)
   ...DEST_SPOTS,
+  ...EURO_SPOTS,
 ];
 
 // (import no fim de propósito: o módulo de destinos usa só o tipo Spot daqui)
 import { DEST_SPOTS } from './attractionsDest';
+import { EURO_SPOTS } from './attractionsEuro';
 
 export const spotById = (id: string) => SPOTS.find((x) => x.id === id);
 export const spotsIn = (cityId: string) => SPOTS.filter((x) => x.cityId === cityId);

@@ -14,6 +14,8 @@ export interface Airline {
   intl?: { gateways: string[]; dest: string[]; via?: Record<string, string> };
   /** voos domésticos fora do Brasil (ex.: dentro dos EUA) */
   local?: string[];
+  /** baixo custo: tarifas curtas na Europa (sem taxa internacional) */
+  lowcost?: boolean;
 }
 
 export const AIRLINES: Airline[] = [
@@ -28,11 +30,17 @@ export const AIRLINES: Airline[] = [
   { id: 'qatar', name: 'Qatar Airways', code: 'QR', color: '#5c0632', hubs: ['DOH'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU'], dest: ['DOH'] } },
   { id: 'american', name: 'American Airlines', code: 'AA', color: '#0078d2', hubs: ['MIA', 'JFK'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['MIA', 'JFK'] }, local: ['JFK', 'EWR', 'MIA', 'MCO'] },
   // Europa e Oriente Médio (imperdíveis do mundo)
-  { id: 'tap', name: 'TAP Air Portugal', code: 'TP', color: '#00a651', hubs: ['LIS'], serves: [], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'CNF', 'REC', 'FOR', 'SSA', 'NAT', 'POA', 'FLN', 'BEL', 'MCZ'], dest: ['LIS', 'CDG', 'FCO', 'MAD', 'BCN', 'LHR'], via: { CDG: 'LIS', FCO: 'LIS', MAD: 'LIS', BCN: 'LIS', LHR: 'LIS' } } },
-  { id: 'airfrance', name: 'Air France', code: 'AF', color: '#002157', hubs: ['CDG'], serves: [], priceMult: 1.1, intl: { gateways: ['GRU', 'GIG', 'FOR'], dest: ['CDG', 'FCO', 'MAD', 'BCN', 'LIS', 'LHR'], via: { FCO: 'CDG', MAD: 'CDG', BCN: 'CDG', LIS: 'CDG', LHR: 'CDG' } } },
-  { id: 'britishairways', name: 'British Airways', code: 'BA', color: '#075aaa', hubs: ['LHR'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU', 'GIG'], dest: ['LHR'] } },
+  { id: 'tap', name: 'TAP Air Portugal', code: 'TP', color: '#00a651', hubs: ['LIS'], serves: [], priceMult: 1.0, intl: { gateways: ['GRU', 'GIG', 'BSB', 'CNF', 'REC', 'FOR', 'SSA', 'NAT', 'POA', 'FLN', 'BEL', 'MCZ'], dest: ['LIS', 'OPO', 'CDG', 'FCO', 'MAD', 'BCN', 'LHR', 'AMS', 'BRU', 'MUC', 'BER', 'VIE', 'PRG', 'MXP', 'VCE', 'FLR', 'MAN'], via: { CDG: 'LIS', FCO: 'LIS', MAD: 'LIS', BCN: 'LIS', LHR: 'LIS', AMS: 'LIS', BRU: 'LIS', MUC: 'LIS', BER: 'LIS', VIE: 'LIS', PRG: 'LIS', MXP: 'LIS', VCE: 'LIS', FLR: 'LIS', MAN: 'LIS' } } },
+  { id: 'airfrance', name: 'Air France', code: 'AF', color: '#002157', hubs: ['CDG'], serves: [], priceMult: 1.1, intl: { gateways: ['GRU', 'GIG', 'FOR'], dest: ['CDG', 'FCO', 'MAD', 'BCN', 'LIS', 'LHR', 'AMS', 'BRU', 'MXP', 'OPO'], via: { FCO: 'CDG', MAD: 'CDG', BCN: 'CDG', LIS: 'CDG', LHR: 'CDG', AMS: 'CDG', BRU: 'CDG', MXP: 'CDG', OPO: 'CDG' } } },
+  { id: 'britishairways', name: 'British Airways', code: 'BA', color: '#075aaa', hubs: ['LHR'], serves: [], priceMult: 1.12, intl: { gateways: ['GRU', 'GIG'], dest: ['LHR', 'MAN'], via: { MAN: 'LHR' } } },
   { id: 'iberia', name: 'Iberia', code: 'IB', color: '#d7192d', hubs: ['MAD'], serves: [], priceMult: 1.02, intl: { gateways: ['GRU', 'GIG'], dest: ['MAD', 'BCN', 'FCO', 'LIS'], via: { BCN: 'MAD', FCO: 'MAD', LIS: 'MAD' } } },
-  { id: 'ita', name: 'ITA Airways', code: 'AZ', color: '#0a2d6e', hubs: ['FCO'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['FCO'] } },
+  { id: 'ita', name: 'ITA Airways', code: 'AZ', color: '#0a2d6e', hubs: ['FCO'], serves: [], priceMult: 1.05, intl: { gateways: ['GRU', 'GIG'], dest: ['FCO', 'MXP', 'VCE', 'FLR'], via: { MXP: 'FCO', VCE: 'FCO', FLR: 'FCO' } } },
+  // Europa: voos longos (KLM, Lufthansa) e baixo custo entre as cidades da Eurotrip
+  { id: 'klm', name: 'KLM', code: 'KL', color: '#00a1de', hubs: ['AMS'], serves: [], priceMult: 1.08, intl: { gateways: ['GRU', 'GIG'], dest: ['AMS', 'BRU', 'BER', 'MUC', 'VIE', 'PRG', 'CDG', 'LHR', 'MAN'], via: { BRU: 'AMS', BER: 'AMS', MUC: 'AMS', VIE: 'AMS', PRG: 'AMS', CDG: 'AMS', LHR: 'AMS', MAN: 'AMS' } } },
+  { id: 'lufthansa', name: 'Lufthansa', code: 'LH', color: '#05164d', hubs: ['MUC'], serves: [], priceMult: 1.1, intl: { gateways: ['GRU', 'GIG'], dest: ['MUC', 'BER', 'VIE', 'PRG', 'BRU', 'MXP', 'AMS', 'FCO'], via: { BER: 'MUC', VIE: 'MUC', PRG: 'MUC', BRU: 'MUC', MXP: 'MUC', AMS: 'MUC', FCO: 'MUC' } }, local: ['MUC', 'BER'] },
+  { id: 'ryanair', name: 'Ryanair', code: 'FR', color: '#073590', hubs: [], serves: [], priceMult: 0.85, lowcost: true, intl: { gateways: [], dest: ['LIS', 'OPO', 'MAD', 'BCN', 'CDG', 'LHR', 'MAN', 'FCO', 'MXP', 'VCE', 'FLR', 'AMS', 'BRU', 'BER', 'MUC', 'VIE', 'PRG'] }, local: ['LIS', 'OPO', 'MAD', 'BCN', 'CDG', 'LHR', 'MAN', 'FCO', 'MXP', 'VCE', 'FLR', 'AMS', 'BRU', 'BER', 'MUC', 'VIE', 'PRG'] },
+  { id: 'easyjet', name: 'easyJet', code: 'U2', color: '#ff6600', hubs: [], serves: [], priceMult: 0.95, lowcost: true, intl: { gateways: [], dest: ['LIS', 'OPO', 'MAD', 'BCN', 'CDG', 'LHR', 'MAN', 'FCO', 'MXP', 'VCE', 'FLR', 'AMS', 'BRU', 'BER', 'MUC', 'VIE', 'PRG'] }, local: ['LIS', 'OPO', 'MAD', 'BCN', 'CDG', 'LHR', 'MAN', 'FCO', 'MXP', 'VCE', 'FLR', 'AMS', 'BRU', 'BER', 'MUC', 'VIE', 'PRG'] },
+  { id: 'vueling', name: 'Vueling', code: 'VY', color: '#ffcc00', hubs: [], serves: [], priceMult: 1.0, lowcost: true, intl: { gateways: [], dest: ['BCN', 'MAD', 'LIS', 'OPO', 'CDG', 'FCO', 'MXP', 'AMS', 'BRU', 'LHR', 'MUC', 'FLR', 'VCE'] }, local: ['BCN', 'MAD', 'FCO', 'MXP', 'FLR', 'VCE', 'LIS', 'OPO'] },
   { id: 'emirates', name: 'Emirates', code: 'EK', color: '#c8102e', hubs: ['DXB'], serves: [], priceMult: 1.15, intl: { gateways: ['GRU', 'GIG'], dest: ['DXB'] } },
 ];
 
@@ -42,6 +50,8 @@ export const BUS_CATEGORIES = [
   { id: 'semi-leito', name: 'Semi-leito', mult: 1.5, seats: 42, comfort: 2 },
   { id: 'leito', name: 'Leito', mult: 2.0, seats: 28, comfort: 3 },
   { id: 'leito-cama', name: 'Leito-cama', mult: 2.6, seats: 24, comfort: 4 },
+  { id: 'trem-2a', name: 'Trem 2ª classe', mult: 1, seats: 200, comfort: 2 },
+  { id: 'trem-1a', name: 'Trem 1ª classe', mult: 1.6, seats: 80, comfort: 3 },
 ] as const;
 
 export interface BusCompany {
@@ -54,6 +64,8 @@ export interface BusCompany {
   cities?: string[];
   /** faz linhas internacionais (para os países em `states`) */
   intl?: boolean;
+  /** trem (estação do centro, rápido, sem postos de estrada) */
+  rail?: boolean;
 }
 
 export const BUS_COMPANIES: BusCompany[] = [
@@ -68,6 +80,18 @@ export const BUS_COMPANIES: BusCompany[] = [
   { id: 'ega', name: 'EGA', color: '#0f4c81', states: ['SP', 'PR', 'SC', 'RS', 'URU'], categories: ['semi-leito', 'leito'], intl: true },
   // Estados Unidos (deslocamento entre as sedes do Mundial de Clubes)
   { id: 'greyhound', name: 'Greyhound', color: '#0a3d91', states: ['EUA'], categories: ['convencional', 'executivo'] },
+  // Europa: ônibus e trem entre as cidades da Eurotrip (Schengen sem fronteira)
+  { id: 'flixbus', name: 'FlixBus', color: '#73d700', states: ['POR', 'ESP', 'FRA', 'ITA', 'HOL', 'ALE', 'AUT', 'TCH', 'BEL', 'ING'], categories: ['convencional', 'executivo'], intl: true },
+  { id: 'flixbus-nac', name: 'FlixBus (linhas nacionais)', color: '#73d700', states: ['POR', 'ESP', 'FRA', 'ITA', 'HOL', 'ALE', 'AUT', 'TCH', 'BEL', 'ING'], categories: ['convencional', 'executivo'] },
+  { id: 'eurostar', name: 'Eurostar', color: '#00a3e0', states: ['ING', 'FRA', 'BEL', 'HOL', 'ALE'], categories: ['trem-2a', 'trem-1a'], intl: true, rail: true },
+  { id: 'tgv', name: 'SNCF TGV inOui', color: '#8e1537', states: ['FRA', 'ESP', 'ITA', 'ALE', 'BEL', 'HOL'], categories: ['trem-2a', 'trem-1a'], intl: true, rail: true },
+  { id: 'italo', name: 'Italo', color: '#a30d2d', states: ['ITA'], categories: ['trem-2a', 'trem-1a'], rail: true },
+  { id: 'renfe', name: 'Renfe AVE', color: '#7c0a4b', states: ['ESP'], categories: ['trem-2a', 'trem-1a'], rail: true },
+  { id: 'cp', name: 'CP Comboios de Portugal', color: '#1a6b3a', states: ['POR'], categories: ['trem-2a', 'trem-1a'], rail: true },
+  { id: 'db', name: 'Deutsche Bahn ICE', color: '#ec0016', states: ['ALE'], categories: ['trem-2a', 'trem-1a'], rail: true },
+  { id: 'railjet', name: 'ÖBB Railjet', color: '#d4001f', states: ['AUT', 'ALE', 'TCH', 'ITA'], categories: ['trem-2a', 'trem-1a'], intl: true, rail: true },
+  { id: 'ns', name: 'NS International', color: '#003082', states: ['HOL', 'BEL', 'ALE'], categories: ['trem-2a', 'trem-1a'], intl: true, rail: true },
+  { id: 'avanti', name: 'Avanti West Coast', color: '#005a7a', states: ['ING'], categories: ['trem-2a', 'trem-1a'], rail: true },
   { id: 'catarinense', name: 'Catarinense', color: '#0074c8', states: ['SC', 'PR', 'RS', 'SP'], categories: ['convencional', 'executivo', 'semi-leito', 'leito-cama'] },
 ];
 
