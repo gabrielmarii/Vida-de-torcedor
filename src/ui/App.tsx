@@ -92,6 +92,9 @@ function GameShell() {
   const inMore = !PRIMARY.includes(tab);
   const moreTab = NAV.find((n) => n.id === tab && inMore);
   const cbn = useGame((s) => (s.game ? menuBackdropId(s.game) : undefined));
+  useEffect(() => {
+    if (cbn) document.documentElement.dataset.cbn = cbn; else delete document.documentElement.dataset.cbn;
+  }, [cbn]);
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
