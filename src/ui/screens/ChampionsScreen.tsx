@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { CHAMPIONS, CHAMPIONS_KO_ORDER } from '../../data/champions';
-import { championsChampion, championsFinalInfo, championsRun, championsTable, toggleTvPick } from '../../engine/champions';
+import { championsPackageDraft, championsPackageOk, championsChampion, championsFinalInfo, championsRun, championsTable, toggleTvPick } from '../../engine/champions';
 import { BROADCAST_KIND } from '../../engine/league';
 import { salesOpen } from '../../engine/actions';
 import { fmtDate, fmtTime, fmtWeekdayDate } from '../../engine/time';
@@ -11,7 +11,11 @@ import { FULL_TIME } from '../../engine/live';
 import type { Fixture } from '../../engine/types';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
-import { BrandMark, Card, CompMark, Crest, Empty, Notice, Seg, SimTag, hasBrandLogo } from '../components/ui';
+import { bookEuro, estimateEuro } from '../../engine/eurotrip';
+import type { PayMethod } from '../../engine/finance';
+import type { StayChoice } from '../../engine/tripPlanner';
+import { brl } from '../../engine/util';
+import { BrandMark, Modal, PayPicker, PeoplePicker, Card, CompMark, Crest, Empty, Notice, Seg, SimTag, hasBrandLogo } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
 type Tab = 'jogos' | 'tabela' | 'mata' | 'campeoes';
@@ -28,7 +32,33 @@ function Row({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   );
 }
 
+function PackageModal({ f, onClose }: { f: Fixture; onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const [stay, setStay] = useState<StayChoice>('hotel');
+  const [companions, setCompanions] = useState<string[]>([]);
+  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
+  const draft = useMemo(() => championsPackageDraft(g, f, { stay, companions }), [g, f, stay, companions]);
+  const est = useMemo(() => estimateEuro(g, draft), [g, draft]);
+  return (
+    <Modal title={`Pacote: ${clubById(f.home).short} x ${clubById(f.away).short}`} onClose={onClose} wide>
+      <p className="small muted">{f.stage ?? `Rodada ${f.round}`} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}. Voo de ida e volta, 3 noites, comida, transporte local, 1 passeio e o ingresso.</p>
+      <div className="field"><label>Hospedagem</label>
+        <Seg<StayChoice> value={stay} onChange={setStay} options={[{ id: 'hostel', label: 'Hostel' }, { id: 'hotel', label: 'Hotel' }, { id: 'apartamento', label: 'Apto' }]} />
+      </div>
+      <div className="field"><label>Quem vai com você</label><PeoplePicker value={companions} onChange={setCompanions} /></div>
+      <div className="list">{est.lines.map((l) => <div key={l.id} className="list-item small"><span>{l.icon}</span><span className="grow">{l.label} <span className="tiny muted">{l.detail}</span></span><b>{brl(l.amount)}</b></div>)}</div>
+      <div className="row between bold" style={{ margin: '8px 0' }}><span>Total ({est.travelers} {est.travelers > 1 ? 'pessoas' : 'pessoa'})</span><span className="gold">{brl(est.total)}</span></div>
+      {est.blockers.map((b) => <Notice key={b} tone="bad">{b}</Notice>)}
+      {est.warnings.map((w) => <Notice key={w} tone="warn">{w}</Notice>)}
+      <PayPicker value={pay} onChange={setPay} amount={est.upfront} />
+      <button className="btn primary block mt" disabled={est.blockers.length > 0} onClick={() => { if (run((s) => bookEuro(s, draft, pay))) onClose(); }}>✈️ Reservar pacote</button>
+    </Modal>
+  );
+}
+
 function GameCard({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
+  const [pkg, setPkg] = useState(false);
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const skipTo = useGame((s) => s.skipTo);
@@ -62,8 +92,10 @@ function GameCard({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
           : travel ? <button className="btn sm" disabled={!salesOpen(g, f)} title={salesOpen(g, f) ? '' : 'Vendas ainda não abriram'} onClick={() => go('time', 'ingressos', { fixture: f.id })}>🎟️ Ingresso</button>
             : <span className="chip tiny">Sem voos para {city.name} no jogo</span>}
         {travel && <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>✈️ Planejar viagem</button>}
+        {championsPackageOk(f, g.now) && <button className="btn sm primary" onClick={() => setPkg(true)}>🎫 Pacote completo</button>}
         {travel && <button className="btn sm" onClick={() => go('viagens', 'eurotrip')}>🌍 Eurotrip</button>}
       </div>
+      {pkg && <PackageModal f={f} onClose={() => setPkg(false)} />}
     </div>
   );
 }
