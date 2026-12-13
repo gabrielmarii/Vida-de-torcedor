@@ -17,6 +17,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** Tempo restante em formato curto ("1h20", "35min"). */
 import { getTheme, setTheme, type Theme } from '../theme';
+import { SoundButton } from './SoundPanel';
 export const left = (ms: number) => fmtDuration(Math.max(0, Math.round(ms / MIN)));
 
 // ---------- Barra superior ----------
@@ -60,6 +61,7 @@ export function TopBar({ onBell }: { onBell: () => void }) {
           </button>
           <button className="icon-btn" title="Pular tempo" onClick={() => setSheet(true)}><SkipForward size={16} /></button>
           <button className="icon-btn" title={theme === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = theme === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{theme === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
+          <SoundButton />
           <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
         </div>
       </div>
