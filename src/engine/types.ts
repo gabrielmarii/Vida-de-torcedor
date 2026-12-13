@@ -827,6 +827,8 @@ export interface GameState {
   dream?: DreamState;
   /** Dono de clube: fatia comprada, caixa e decisões de diretoria (engine/ownership.ts; ensureOwnership). */
   ownership?: import('./ownership').OwnershipState;
+  /** Alto padrão: bens de luxo, experiências e projetos (engine/luxury.ts; ensureLuxury migra). */
+  luxury?: import('./luxury').LuxuryState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
