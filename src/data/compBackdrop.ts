@@ -19,8 +19,11 @@ export function backdropProps(f: Pick<Fixture, 'comp' | 'group'>) {
 }
 
 /** Fundo do menu: campeonato do próximo jogo do clube (ou o último, se acabou a temporada). */
-export function menuBackdropId(g: GameState): BackdropId | undefined {
+export function menuFixture(g: GameState): Fixture | undefined {
   const my = g.character.clubId;
-  const f = nextFixtureOf(g.league, my, g.now) ?? [...g.league.fixtures].reverse().find((x) => x.home === my || x.away === my);
+  return nextFixtureOf(g.league, my, g.now) ?? [...g.league.fixtures].reverse().find((x) => x.home === my || x.away === my);
+}
+export function menuBackdropId(g: GameState): BackdropId | undefined {
+  const f = menuFixture(g);
   return f ? backdropIdFor(f) : undefined;
 }
