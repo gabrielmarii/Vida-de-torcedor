@@ -51,8 +51,9 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   // torneios da FIFA: preço de evento internacional, sem setor de visitante
-  const base = f.venue ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
-  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : f.venue ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
+  const intl = !!f.venue || f.comp === 'champions';
+  const base = intl ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
+  const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : intl ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
   const discount = sector === 'arquibancada' ? 1 - torcidaTicketOff(s) : 1;
   return Math.round(base * mult * sec.mult * discount);
@@ -65,7 +66,7 @@ export function sectorsFor(s: GameState, f: Fixture) {
 }
 
 /** Abertura das vendas: 20 dias antes, ou antes disso na pré-venda de sócio. */
-export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - ((f.venue ? 60 : 20) + presaleDays(s, f)) * DAY;
+export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - ((f.venue ? 60 : f.comp === 'champions' ? 40 : 20) + presaleDays(s, f)) * DAY;
 export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && s.now >= salesOpenAt(s, f);
 
 /** Preço de um lugar num setor específico do mapa do estádio. */

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { createGame, type NewGameInput } from '../newGame';
+import { applyOutcome, closeSeason, progressCompetitions, rollOutcome } from '../league';
+import { championsChampion, championsFinalInfo, championsTable, toggleTvPick } from '../champions';
+import { CHAMPIONS_FIELD } from '../../data/champions';
+import { tvScoreKind } from '../tvScore';
+import { hasAnthem } from '../../audio/soundtrack';
+import { mk } from '../time';
+
+const input: NewGameInput = {
+  firstName: 'Teste', lastName: 'Silva', birth: mk(1998, 5, 20), homeCityId: 'sao-paulo', country: 'Brasil',
+  avatar: { skin: 1, hair: 1, emoji: '🧑' }, gender: 'm', clubId: 'corinthians', financial: 'confortavel', jobId: null,
+  personality: 'equilibrado', education: 'medio',
+};
+
+function playAll(s: ReturnType<typeof createGame>) {
+  for (let guard = 0; guard < 80; guard++) {
+    const left = s.league.fixtures.filter((f) => !f.played).sort((a, b) => a.kickoff - b.kickoff);
+    if (!left.length) return;
+    for (const f of left) applyOutcome(s, f, rollOutcome(s, f));
+    progressCompetitions(s);
+  }
+}
+
+describe('Champions League', () => {
+  it('fase de liga: 36 clubes, 144 jogos, 8 por clube (4 em casa), 1 por rodada', () => {
+    const s = createGame(input);
+    const L = s.league;
+    expect(L.champions?.clubs).toHaveLength(36);
+    expect(new Set(CHAMPIONS_FIELD).size).toBe(36);
+    const g = L.fixtures.filter((f) => f.comp === 'champions');
+    expect(g).toHaveLength(144);
+    for (const c of CHAMPIONS_FIELD) {
+      const mine = g.filter((f) => f.home === c || f.away === c);
+      expect(mine).toHaveLength(8);
+      expect(mine.filter((f) => f.home === c)).toHaveLength(4);
+      expect(new Set(mine.map((f) => f.round)).size).toBe(8);
+      expect(new Set(mine.map((f) => (f.home === c ? f.away : f.home))).size).toBe(8);
+    }
+    expect(g.every((f) => [2, 3].includes(new Date(f.kickoff).getUTCDay()))).toBe(true);
+    expect(g.some((f) => f.home === 'corinthians' || f.away === 'corinthians')).toBe(false);
+  });
+
+  it('mata-mata até a final única; campeão alimenta a Intercontinental; título e histórico', () => {
+    const s = createGame(input);
+    playAll(s);
+    const L = s.league;
+    const stages = ['Playoff', 'Oitavas', 'Quartas', 'Semifinal', 'Final'];
+    const counts = stages.map((st) => L.fixtures.filter((f) => f.comp === 'champions' && f.stage === st).length);
+    expect(counts).toEqual([16, 16, 8, 4, 1]);
+    const fin = L.fixtures.find((f) => f.comp === 'champions' && f.stage === 'Final')!;
+    expect(fin.venue).toBe(championsFinalInfo(L.season, s.createdAt).venue.id);
+    expect(new Date(fin.kickoff).getUTCDay()).toBe(6);
+    const champ = championsChampion(L)!;
+    expect(champ).toBeTruthy();
+    // (o campeão só entra na Intercontinental quando a final da Champions sai antes da final da Libertadores, o que o calendário garante)
+    expect(CHAMPIONS_FIELD).toContain(L.intercontinental!.uefa);
+    expect(championsTable(L)).toHaveLength(36);
+    const season = L.season;
+    closeSeason(s, 0);
+    expect(L.history[0].champions).toBe(champ);
+    expect(L.titles[champ]).toContain(`Champions League ${season}`);
+    expect(L.season).toBe(season + 1);
+    expect(L.fixtures.filter((f) => f.comp === 'champions')).toHaveLength(144);
+  });
+
+  it('marcar jogo para a TV, placar e hino', () => {
+    const s = createGame(input);
+    const f = s.league.fixtures.find((x) => x.comp === 'champions')!;
+    expect(toggleTvPick(s, f).ok).toBe(true);
+    expect(s.tvPicks).toContain(f.id);
+    expect(toggleTvPick(s, f).ok).toBe(true);
+    expect(s.tvPicks).not.toContain(f.id);
+    expect(tvScoreKind(f)).toBe('champions');
+    expect(hasAnthem(f)).toBe(true);
+  });
+});

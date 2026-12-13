@@ -19,6 +19,8 @@ import type { Res } from './actions';
 import type { GameState } from './types';
 import { clamp, notify, uid } from './util';
 import { voyageOnStadium } from './voyage';
+import { ticketPrice } from './actions';
+import { venueOf } from './world';
 
 export type EuroMode = 'auto' | 'aviao' | 'trem' | 'bus';
 export interface EuroStop { cityId: string; nights: number }
@@ -128,7 +130,17 @@ export function euroLegs(s: GameState, d: EuroDraft): EuroLeg[] {
 export function euroMatches(s: GameState, d: EuroDraft): EuroMatch[] {
   const out: EuroMatch[] = [];
   for (const leg of euroLegs(s, d)) {
-    for (let t = leg.start + DAY; t <= leg.start + (leg.stop.nights - 1) * DAY; t += DAY) out.push(...matchesOn(leg.stop.cityId, t));
+    for (let t = leg.start + DAY; t <= leg.start + (leg.stop.nights - 1) * DAY; t += DAY) out.push(...matchesOn(leg.stop.cityId, t).filter((m) => !s.league.champions || m.comp !== 'Champions League'));
+    // Champions League de verdade (calendário do jogo): jogos em casa na cidade durante a estadia
+    for (const f of s.league.fixtures) {
+      if (f.comp !== 'champions' || f.played) continue;
+      const v = venueOf(f);
+      if (v.cityId !== leg.stop.cityId || f.kickoff < leg.start + DAY || f.kickoff >= leg.start + leg.stop.nights * DAY) continue;
+      out.push({
+        key: `ucl-${f.id}`, clubId: f.home, club: clubById(f.home).name, opponent: clubById(f.away).name, comp: `Champions League${f.stage ? ` • ${f.stage}` : ''}`,
+        cityId: v.cityId, stadium: v.stadium, t: f.kickoff, unit: ticketPrice(s, f, 'arquibancada'), currency: 'EUR',
+      });
+    }
   }
   return out.sort((a, b) => a.t - b.t);
 }

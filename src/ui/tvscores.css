@@ -80,3 +80,30 @@
 /* Recopa Sul-Americana 2019-2022: caixas brancas, placar preto com bola */
 .ct.recopa { --b1: #fff; --b2: #b9b9bb; --dk: #0b0b0c; }
 .ct.recopa .ct-agg { background: #000; color: #fff; }
+
+/* ===== Champions League (modelo atual: relógio cinza, barra azul, acréscimos azul/cinza) ===== */
+@font-face { font-family: 'Champions TV'; src: url('../assets/fonts/champions-bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Champions TV'; src: url('../assets/fonts/champions-regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+.uc { --u: 0.55px; user-select: none; position: relative; font-family: 'Champions TV', var(--font-body), sans-serif; opacity: 0; transform: translateX(calc(-24 * var(--u))); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.3,1); }
+.uc.on { opacity: 1; transform: none; }
+@media (min-width: 520px) { .uc { --u: 0.72px; } }
+.uc *, .uc *::before { box-sizing: border-box; }
+.uc-row { display: flex; align-items: stretch; height: calc(31 * var(--u)); }
+.uc-clock { display: flex; align-items: center; gap: calc(7 * var(--u)); width: calc(117 * var(--u)); padding: 0 calc(6 * var(--u)); background: #e9ecec; color: #0b1033; font-weight: 400; font-size: calc(22 * var(--u)); font-variant-numeric: tabular-nums; }
+.uc-clock b { font-weight: 400; flex: 1; text-align: center; }
+.uc-ball { width: calc(21 * var(--u)); height: calc(21 * var(--u)); flex: none; }
+.uc-sep { width: calc(11 * var(--u)); background: #050505; border-left: calc(2 * var(--u)) solid #fff; }
+.uc-bar { display: flex; align-items: center; width: calc(225 * var(--u)); background: #0a1a48; color: #fff; font-weight: 700; font-size: calc(21 * var(--u)); position: relative; }
+.uc-t { flex: 1; height: 100%; display: grid; place-items: center; background: linear-gradient(90deg, #0a1590, #1a34d6); }
+.uc-t.h { clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); padding-right: calc(8 * var(--u)); max-width: calc(88 * var(--u)); }
+.uc-t.a { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12% 50%); padding-left: calc(8 * var(--u)); max-width: calc(88 * var(--u)); background: linear-gradient(270deg, #0a1590, #1a34d6); }
+.uc-n { width: calc(32 * var(--u)); text-align: center; font-size: calc(23 * var(--u)); }
+.uc-div { width: calc(2 * var(--u)); height: 60%; background: #28407f; }
+.uc-t.hot { animation: tv-pulse .5s ease-in-out infinite alternate; }
+.uc-red { width: calc(8 * var(--u)); background: #e1001a; }
+.uc-add { display: flex; margin-top: calc(3 * var(--u)); height: calc(31 * var(--u)); width: calc(117 * var(--u)); animation: tv-in .35s ease-out; }
+.uc-add b { flex: 1.65; display: grid; place-items: center; background: #0f3cf0; color: #fff; font-weight: 400; font-size: calc(22 * var(--u)); font-variant-numeric: tabular-nums; }
+.uc-add i { flex: 1; display: grid; place-items: center; background: #e9ecec; color: #0b1033; font-style: normal; font-weight: 400; font-size: calc(22 * var(--u)); }
+.uc-agg { margin-top: calc(3 * var(--u)); display: inline-block; padding: 0 calc(10 * var(--u)); height: calc(24 * var(--u)); line-height: calc(24 * var(--u)); background: #050505; color: #fff; font-size: calc(15 * var(--u)); font-weight: 700; }
+.uc-goal { position: absolute; left: calc(128 * var(--u)); top: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); height: calc(26 * var(--u)); line-height: calc(26 * var(--u)); background: linear-gradient(90deg, #1a34d6, #b43cff); color: #fff; font-weight: 700; font-size: calc(17 * var(--u)); white-space: nowrap; animation: tv-in .35s ease-out; }
+.pitch-globo .uc { margin: 0; }

@@ -16,7 +16,7 @@ export function SoundButton() {
       </button>
       {open && (
         <Modal title="🎵 Trilha sonora" onClose={() => setOpen(false)}>
-          <p className="muted small">Cada campeonato tem o seu som na semana dele (Paulistão, Libertadores, Sul-Americana, Recopa, Intercontinental, Mundial e Brasileiro/Copa do Brasil/Supercopa). Os outros estaduais têm 6 trilhas, uma por estado. Fica desligada até você ligar.</p>
+          <p className="muted small">Cada campeonato tem o seu som na semana dele (Paulistão, Libertadores, Sul-Americana, Recopa, Intercontinental, Mundial, Champions League e Brasileiro/Copa do Brasil/Supercopa). Os outros estaduais têm 6 trilhas, uma por estado. Fica desligada até você ligar.</p>
           <label className="row" style={{ gap: 8, margin: '12px 0' }}>
             <input type="checkbox" checked={p.on} onChange={(e) => setPrefs({ on: e.target.checked })} /> Tocar trilha sonora
           </label>

@@ -209,7 +209,7 @@ export function nextMyKickoff(s: GameState): number | null {
   const my = s.character.clubId;
   let best: number | null = null;
   for (const f of s.league.fixtures) {
-    if (f.played || (f.home !== my && f.away !== my) || f.kickoff <= s.now) continue;
+    if (f.played || (f.home !== my && f.away !== my && !s.tvPicks?.includes(f.id) && !s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido')) || f.kickoff <= s.now) continue;
     if (best === null || f.kickoff < best) best = f.kickoff;
   }
   return best;

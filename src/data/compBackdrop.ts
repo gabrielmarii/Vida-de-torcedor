@@ -3,7 +3,7 @@
 import type { Fixture, GameState } from '../engine/types';
 import { nextFixtureOf } from '../engine/league';
 
-export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial';
+export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions';
 
 export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group'>): BackdropId {
   switch (f.comp) {
@@ -25,5 +25,8 @@ export function menuFixture(g: GameState): Fixture | undefined {
 }
 export function menuBackdropId(g: GameState): BackdropId | undefined {
   const f = menuFixture(g);
+  // semana da Champions: dia de rodada (hoje e amanhã) e nenhum jogo do seu time perto
+  const ucl = g.league.fixtures.some((x) => x.comp === 'champions' && x.kickoff > g.now - 12 * 3600_000 && x.kickoff < g.now + 36 * 3600_000);
+  if (ucl && !(f && !f.played && f.kickoff - g.now < 12 * 3600_000)) return 'champions';
   return f ? backdropIdFor(f) : undefined;
 }

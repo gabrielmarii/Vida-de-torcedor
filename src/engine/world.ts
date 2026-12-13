@@ -6,6 +6,7 @@ import { ALL_CLUBS, clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST } from '../data/names';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, WORLD_CLUBS, confedOf, isMundialYear, nextMundialYear, type Confed } from '../data/world';
+import { championsChampion, ensureChampions } from './champions';
 import { addNews, generateSquad, koFixture, matchWinner, roundRobin, standings } from './league';
 import { createRng, hashSeed, type Rng } from './rng';
 import { DAY, HOUR, mk, startOfDay, weekday } from './time';
@@ -70,6 +71,7 @@ export function ensureWorld(s: GameState) {
   }
   // save no ano do Mundial e antes da abertura: monta o torneio
   if (isMundialYear(L.season) && !L.mundial && s.now < mundialStart(L.season) - DAY) mundialSetup(s);
+  ensureChampions(s);
 }
 
 // ---------- Copa Intercontinental ----------
@@ -88,7 +90,7 @@ function intercontinentalSides(s: GameState) {
   if (L.intercontinental) return L.intercontinental;
   const rng = createRng(hashSeed(INTERCONTINENTAL.code, L.season, s.createdAt));
   const p = INTERCONTINENTAL.pools;
-  L.intercontinental = { concacaf: pickByStrength(rng, L, p.concacaf), challenger: pickByStrength(rng, L, p.challenger), uefa: pickByStrength(rng, L, p.uefa) };
+  L.intercontinental = { concacaf: pickByStrength(rng, L, p.concacaf), challenger: pickByStrength(rng, L, p.challenger), uefa: championsChampion(L) ?? pickByStrength(rng, L, p.uefa) };
   const { concacaf, challenger, uefa } = L.intercontinental;
   addNews(s, null, `${clubById(uefa).name} é o campeão europeu`, `Na Intercontinental, espera o vencedor da Copa Challenger. ${clubById(concacaf).name} (Concacaf) e ${clubById(challenger).name} (playoff África-Ásia-Pacífico) também estão no Catar.`, 'geral');
   return L.intercontinental;

@@ -3,6 +3,7 @@
 // Composição baseada na Série A do Brasileirão 2026.
 
 import { WORLD_CLUBS } from './world';
+import { CHAMPIONS_CLUBS } from './champions';
 
 export interface ClubDef {
   id: string;
@@ -105,7 +106,7 @@ export const FOREIGN_CLUBS: ClubDef[] = [
   { id: 'bolivar', name: 'Bolívar', short: 'BOL', cityId: 'la-paz', stadium: 'Hernando Siles', capacity: 41143, colors: ['#6cace4', '#ffffff'], strength: 70, rivals: [] },
 ];
 
-export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...WORLD_CLUBS];
+export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS];
 const BY_ID = new Map(ALL_CLUBS.map((c) => [c.id, c]));
 export const clubById = (id: string) => BY_ID.get(id)!;
 export const isRival = (a: string, b: string) => clubById(a).rivals.includes(b) || clubById(b).rivals.includes(a);

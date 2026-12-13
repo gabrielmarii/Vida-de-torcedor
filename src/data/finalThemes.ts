@@ -67,6 +67,11 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     tagline: 'O melhor do planeta', kicker: 'A FINAL DO MUNDIAL', c1: '#0b0a1c', c2: '#33135c', accent: '#f6d46a', ink: '#fff8ea',
     pattern: 'hexagonos', anthem: 'A final de todos os continentes, com o mundo de olho em uma única bola.', fanTag: 'o planeta', parade: 'Desfile mundial', finalName: 'Final do Mundial de Clubes',
   },
+  champions: {
+    id: 'champions', name: 'Champions League', short: 'Champions', trophy: 'Taça da Champions League', emoji: '⭐',
+    tagline: 'A noite das estrelas', kicker: 'A FINAL DA CHAMPIONS', c1: '#060b3a', c2: '#2a1a9a', accent: '#d58bff', ink: '#f2f0ff',
+    pattern: 'estrelas', anthem: 'A bola de estrelas, o hino e o maior palco do futebol europeu em jogo único.', fanTag: 'a Europa', parade: 'Desfile europeu', finalName: 'Final da Champions League',
+  },
   estadual: {
     id: 'estadual', name: 'Estadual', short: 'Estadual', trophy: 'Taça do Estadual', emoji: '🏆',
     tagline: 'Quem manda no estado', kicker: 'A FINAL DO ESTADUAL', c1: '#2a0508', c2: '#8a1620', accent: '#ffcf4a', ink: '#fff4ee',

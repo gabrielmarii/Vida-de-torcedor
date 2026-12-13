@@ -6,6 +6,8 @@ import { FIRST_M, LAST, NICK } from '../data/names';
 import { createRng, hashSeed, poisson, type Rng } from './rng';
 import { DAY, HOUR, MIN, mk, startOfDay, weekday, weekdayOnOrAfter } from './time';
 import { INTERCONTINENTAL, MUNDIAL, isMundialYear } from '../data/world';
+import { championsChampion, championsSetup, progressChampions } from './champions';
+import { CHAMPIONS } from '../data/champions';
 import { intercontinentalChampion, libRankingPoints, mundialChampion, mundialRun, mundialSetup, progressWorld, venueOf } from './world';
 import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
 import { R, clamp, uid } from './util';
@@ -468,9 +470,9 @@ export interface StandingRow {
 }
 
 /** Classificação da fase de pontos corridos (Série A por padrão; Série B; estadual pela UF). */
-export function standings(L: LeagueState, comp: 'brasileirao' | 'serie-b' | 'estadual' | ContinentalComp | 'mundial' = 'brasileirao', uf?: string): StandingRow[] {
+export function standings(L: LeagueState, comp: 'brasileirao' | 'serie-b' | 'estadual' | ContinentalComp | 'mundial' | 'champions' = 'brasileirao', uf?: string): StandingRow[] {
   const d = divisionsOf(L);
-  const clubs = comp === 'brasileirao' ? d.a : comp === 'serie-b' ? d.b : isContinental(comp) ? (L.continental?.[comp]?.groups[uf ?? ''] ?? []) : comp === 'mundial' ? (L.mundial?.groups[uf ?? ''] ?? []) : (ESTADUAIS.find((e) => e.uf === uf)?.clubs ?? []);
+  const clubs = comp === 'brasileirao' ? d.a : comp === 'serie-b' ? d.b : isContinental(comp) ? (L.continental?.[comp]?.groups[uf ?? ''] ?? []) : comp === 'mundial' ? (L.mundial?.groups[uf ?? ''] ?? []) : comp === 'champions' ? (L.champions?.clubs ?? []) : (ESTADUAIS.find((e) => e.uf === uf)?.clubs ?? []);
   const rows: Record<string, StandingRow> = {};
   for (const id of clubs) rows[id] = { clubId: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
   const played = L.fixtures.filter((f) => f.comp === comp && !f.stage && f.played && (!uf || f.group === uf) && rows[f.home] && rows[f.away]).sort((a, b) => a.kickoff - b.kickoff);
@@ -485,7 +487,7 @@ export function standings(L: LeagueState, comp: 'brasileirao' | 'serie-b' | 'est
   }
   return Object.values(rows)
     .map((r) => ({ ...r, form: r.form.slice(-5) }))
-    .sort((x, y) => y.pts - x.pts || y.w - x.w || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+    .sort((x, y) => comp === 'champions' ? y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || y.w - x.w : y.pts - x.pts || y.w - x.w || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
 }
 
 export function addNews(s: GameState, clubId: string | null, title: string, body: string, kind: LeagueState['news'][number]['kind']) {
@@ -623,6 +625,7 @@ export function progressCompetitions(s: GameState) {
   progressEstaduais(s);
   progressSerieB(s);
   progressContinental(s);
+  progressChampions(s);
   progressWorld(s);
 }
 
@@ -642,7 +645,7 @@ export function serieBPromoted(L: LeagueState): string[] {
 
 /** Rótulo da competição de uma partida (ex.: "Paulistão • Semifinal"). */
 export function compLabel(f: Fixture, short = false) {
-  const name = isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'intercontinental' ? INTERCONTINENTAL.name : f.comp === 'mundial' ? (short ? 'Mundial' : MUNDIAL.name) : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : f.comp === 'supercopa' ? (short ? SUPERCOPA.short : SUPERCOPA.name) : f.comp === 'recopa' ? (short ? RECOPA.short : RECOPA.name) : 'Brasileirão';
+  const name = isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'intercontinental' ? INTERCONTINENTAL.name : f.comp === 'mundial' ? (short ? 'Mundial' : MUNDIAL.name) : f.comp === 'champions' ? (short ? CHAMPIONS.short : CHAMPIONS.name) : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : f.comp === 'supercopa' ? (short ? SUPERCOPA.short : SUPERCOPA.name) : f.comp === 'recopa' ? (short ? RECOPA.short : RECOPA.name) : 'Brasileirão';
   const group = (isContinental(f.comp) || f.comp === 'mundial') && !f.stage ? (short ? `Gr. ${f.group} ` : `Grupo ${f.group}, `) : '';
   const phase = f.stage ? `${f.stage}${f.leg ? ` (${f.leg === 1 ? 'ida' : 'volta'})` : ''}` : `${group}${short ? 'R' : group ? 'rodada ' : 'Rodada '}${f.round}`;
   return `${name} • ${phase}`;
@@ -689,12 +692,14 @@ export function closeSeason(s: GameState, attended: number) {
   const nextSupercopa = supercopaPair(champion, cup, table[1]?.clubId ?? champion);
   const itc = intercontinentalChampion(L);
   const cwc = mundialChampion(L);
+  const ucl = championsChampion(L);
+  if (ucl) (L.titles[ucl] ??= []).push(`Champions League ${L.season}`);
   if (itc) (L.titles[itc] ??= []).push(`Intercontinental ${L.season}`);
   if (cwc) (L.titles[cwc] ??= []).push(`Mundial de Clubes ${L.season}`);
   const myWorld = mundialRun(L, my);
   const myRun = [continentalRun(L, my), myWorld && `Mundial • ${myWorld}`, itc === my ? 'Intercontinental • Campeão' : null].filter(Boolean).join(' / ') || null;
   const qualified = continentalQualifiers(table.map((r) => r.clubId), cup, lib, sula);
-  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, supercopa: sc, recopa: rc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
+  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, champions: ucl, supercopa: sc, recopa: rc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
   (L.titles[champion] ??= []).push(`Brasileirão ${L.season}`);
   if (tableB[0]) (L.titles[tableB[0].clubId] ??= []).push(`Série B ${L.season}`);
   if (cup) (L.titles[cup] ??= []).push(`Copa ${L.season}`);
@@ -740,6 +745,7 @@ export function closeSeason(s: GameState, attended: number) {
   if (lib && sula) { addRecopa(s, [lib, sula]); addNews(s, null, `${RECOPA.name} ${L.season}: ${clubById(sula).name} x ${clubById(lib).name}`, 'Ida e volta em fevereiro: campeão da Sul-Americana contra o campeão da Libertadores.', 'geral'); }
   delete L.intercontinental;
   delete L.mundial;
+  championsSetup(s);
   if (isMundialYear(L.season)) mundialSetup(s);
   addNews(s, null, `${SUPERCOPA.name} ${L.season}: ${clubById(nextSupercopa[0]).name} x ${clubById(nextSupercopa[1]).name}`, `Jogo único em ${new Date(L.fixtures.find((f) => f.comp === 'supercopa')!.kickoff).toISOString().slice(8, 10)}/01, no ${venueOf(L.fixtures.find((f) => f.comp === 'supercopa')!).stadium}.`, 'geral');
   addNews(s, null, `Sorteio da Libertadores ${L.season}`, `Brasileiros: ${qualified.libertadores.map((c) => clubById(c).name).join(', ')}. Na Sul-Americana: ${qualified.sulamericana.map((c) => clubById(c).name).join(', ')}.`, 'geral');
