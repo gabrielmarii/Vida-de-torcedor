@@ -11,6 +11,7 @@ import { ageAt, fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { LEISURE, conflictsWithWork, leisure, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
+import { StatsScreen } from './StatsScreen';
 import { LifeEvents } from './LifeEvents';
 import { CareerScreen } from './CareerScreen';
 import { FoodScreen } from './FoodScreen';
@@ -22,16 +23,17 @@ import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'memorias' | 'eventos' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'eventos' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'carreira', label: '⚽ Carreira' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'moradia', label: 'Moradia' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'carreira', label: '⚽ Carreira' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'moradia', label: 'Moradia' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'carreira' && <CareerScreen />}
+      {sub === 'stats' && <StatsScreen />}
       {sub === 'memorias' && <Memories />}
       {sub === 'eventos' && <LifeEvents />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} onHealth={() => setSub('saude')} />}

@@ -1,0 +1,11 @@
+.stats-hero { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 720px) { .stats-hero { grid-template-columns: repeat(3, 1fr); } }
+.stats-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.stats-pill { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2, #333); }
+.stats-pill.good { background: #1f8a4c; color: #fff; }
+.stats-pill.warn { background: #b58a1b; color: #fff; }
+.stats-pill.bad { background: #b3342f; color: #fff; }
+.stats-rows { display: flex; flex-direction: column; }
+.stats-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.stats-row:last-child { border-bottom: 0; }
+.stats-row b { text-align: right; max-width: 55%; word-break: break-word; }
