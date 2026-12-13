@@ -18,7 +18,7 @@ import { FoodScreen } from './FoodScreen';
 import { HealthScreen } from './HealthScreen';
 import { HousingScreen } from './HousingScreen';
 import { useNav } from '../nav';
-import { Bar, Card, Crest, Meter, Modal, Stat, Tabs } from '../components/ui';
+import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
@@ -30,7 +30,15 @@ export function ProfileScreen() {
   const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'perfil');
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'perfil', label: 'Perfil' }, { id: 'carreira', label: '⚽ Carreira' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'memorias', label: 'Memórias' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'moradia', label: 'Moradia' }, { id: 'comida', label: 'Alimentação' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'config', label: 'Jogo' }]} />
+      <GroupTabs value={sub} onChange={setSub} groups={[
+        { id: 'perfil', label: 'Perfil', items: [{ id: 'perfil', label: 'Perfil' }] },
+        { id: 'carreira', label: '⚽ Carreira', items: [{ id: 'carreira', label: 'Carreira' }] },
+        { id: 'stats', label: '📊 Estatísticas', items: [{ id: 'stats', label: 'Estatísticas' }] },
+        { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
+        { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'memorias', label: 'Memórias' }] },
+        { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
+      ]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'carreira' && <CareerScreen />}
       {sub === 'stats' && <StatsScreen />}

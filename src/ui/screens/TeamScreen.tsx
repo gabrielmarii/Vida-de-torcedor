@@ -25,7 +25,7 @@ import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, UrbanMode } from '../../engine/types';
-import { Card, CompMark, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, Tabs } from '../components/ui';
+import { Card, CompMark, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, GroupTabs, Seg, SimTag, Stat } from '../components/ui';
 import { TicketStub } from '../components/TicketStub';
 import { stubOf } from '../../engine/ticketStub';
 import { MatchDetail } from '../components/MatchDetail';
@@ -36,7 +36,7 @@ import { themeForComp } from '../../data/finalThemes';
 import { countdownTo, myFinals } from '../../engine/finalDay';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'noticias' | 'ingressos' | 'socio' | 'historico' | 'estante';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -53,9 +53,12 @@ export function TeamScreen() {
           <div className="small banner-meta">{club.stadium} • Técnico: {g.league.coaches[club.id]} <SimTag /></div>
         </div>
       </div>
-      <Tabs value={sub} onChange={setSub} tabs={[
-        { id: 'jogos', label: 'Jogos' }, { id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }, { id: 'torcida', label: 'Torcida' }, { id: 'decisoes', label: 'Decisões' }, { id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' },
-        { id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'noticias', label: 'Notícias' }, { id: 'estante', label: '🏆 Estante' }, { id: 'historico', label: 'Histórico' },
+      <GroupTabs value={sub} onChange={setSub} groups={[
+        { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
+        { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }] },
+        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }] },
+        { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
+        { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'historico', label: 'Histórico' }] },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets key={nav.params.plan ?? 'livre'} initialFixture={nav.params.fixture} initialCompanions={nav.params.companions} planId={nav.params.plan} />}
@@ -69,7 +72,6 @@ export function TeamScreen() {
       {sub === 'mundial' && <WorldCups />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
-      {sub === 'noticias' && <News />}
       {sub === 'estante' && <Estante />}
       {sub === 'historico' && <History />}
     </div>
@@ -489,29 +491,6 @@ function Club() {
         <div className="info-line">🏆 Títulos no jogo: {(L.titles[c.id] ?? []).join(', ') || 'nenhum ainda'}</div>
       </Card>
     </div>
-  );
-}
-
-function News() {
-  const g = useGame((s) => s.game)!;
-  const [mine, setMine] = useState(true);
-  const list = g.league.news.filter((n) => !mine || n.clubId === g.character.clubId || n.kind === 'titulo');
-  return (
-    <Card title="Notícias, contratações e transferências" aside={<Seg value={mine ? 'meu' : 'todos'} onChange={(v) => setMine(v === 'meu')} options={[{ id: 'meu', label: 'Meu time' }, { id: 'todos', label: 'Geral' }]} />}>
-      {list.length === 0 && <Empty>Sem notícias ainda. Avance o tempo.</Empty>}
-      <div className="list">
-        {list.slice(0, 60).map((n) => (
-          <div key={n.id} className="list-item">
-            {n.clubId ? <Crest clubId={n.clubId} size={26} /> : <span>📰</span>}
-            <div className="grow">
-              <div className="small bold">{n.kind === 'contratacao' ? '✍️ ' : n.kind === 'saida' ? '👋 ' : n.kind === 'titulo' ? '🏆 ' : ''}{n.title}</div>
-              <div className="small muted">{n.body}</div>
-              <div className="tiny dim">{fmtDateTime(n.t)}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
   );
 }
 

@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { AGENDA_COLORS, agenda, type AgendaItem } from '../../engine/calendar';
 import { DAY, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtTime, mk, startOfDay, weekday, MIN } from '../../engine/time';
-import { addCommitment, removeCommitment } from '../../engine/actions';
+import { addCommitment, editCommitment, removeCommitment } from '../../engine/actions';
 import { Card, Modal, Seg } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
-type View = 'mes' | 'semana' | 'dia';
+type View = 'prox' | 'mes' | 'semana' | 'dia';
+type Edit = { id: string; title: string; start: number; dur: number };
+const NOISE = ['contas', 'feriado', 'aniversario', 'hospedagem'];
 
 const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
   ['jogo', 'Jogo do time'], ['jogo-ingresso', 'Jogo com ingresso'], ['trabalho', 'Trabalho'], ['viagem', 'Viagem'],
@@ -18,9 +20,11 @@ export function CalendarScreen() {
   const g = useGame((s) => s.game)!;
   const skipTo = useGame((s) => s.skipTo);
   const run = useGame((s) => s.run);
-  const [view, setView] = useState<View>('mes');
+  const [view, setView] = useState<View>('prox');
   const [sel, setSel] = useState(startOfDay(g.now));
   const [adding, setAdding] = useState(false);
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const [onlyKey, setOnlyKey] = useState(true);
   const [match, setMatch] = useState<string | null>(null);
   const { y, m } = dateParts(sel);
 
@@ -34,29 +38,39 @@ export function CalendarScreen() {
       const start = sel - weekday(sel) * DAY;
       return [start, start + 7 * DAY] as const;
     }
+    if (view === 'prox') return [startOfDay(g.now), startOfDay(g.now) + 30 * DAY] as const;
     return [sel, sel + DAY] as const;
-  }, [view, sel, y, m]);
+  }, [g.now, view, sel, y, m]);
   const items = useMemo(() => agenda(g, range[0], range[1]), [g, range]);
   const dayItems = (d: number) => items.filter((i) => i.start < d + DAY && i.end > d);
   const today = startOfDay(g.now);
 
   const shift = (dir: number) => {
+    if (view === 'prox') return;
     if (view === 'mes') setSel(mk(y, m + dir, 1));
     else setSel(sel + dir * (view === 'semana' ? 7 : 1) * DAY);
   };
 
+  const upcoming = useMemo(() => items.filter((i) => i.end > g.now && (!onlyKey || !NOISE.includes(i.kind))).sort((a, b) => a.start - b.start), [items, g.now, onlyKey]);
+  const nextGame = useMemo(() => agenda(g, g.now, g.now + 120 * DAY).filter((i) => i.kind.startsWith('jogo') && i.end > g.now).sort((a, b) => a.start - b.start)[0], [g]);
+  const nextTrip = useMemo(() => agenda(g, g.now, g.now + 120 * DAY).filter((i) => i.kind === 'viagem' && i.end > g.now).sort((a, b) => a.start - b.start)[0], [g]);
+  const openEdit = (it: AgendaItem) => {
+    const c = g.commitments.find((x) => x.id === it.ref);
+    if (c) setEdit({ id: c.id, title: c.title, start: c.start, dur: Math.round((c.end - c.start) / MIN) });
+  };
+  const jump = (it: AgendaItem) => { setSel(startOfDay(it.start)); setView('dia'); };
   const conflicts = items.filter((i) => i.conflict && i.end > g.now);
 
   return (
     <div className="stack">
       <div className="row between wrap">
         <h2 className="page-title">Calendário</h2>
-        <Seg value={view} onChange={setView} options={[{ id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
+        <Seg value={view} onChange={setView} options={[{ id: 'prox', label: 'Próximos' }, { id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
       </div>
-      <div className="row between">
+      <div className="row between" style={view === 'prox' ? { display: 'none' } : undefined}>
         <button className="icon-btn" onClick={() => shift(-1)} aria-label="Anterior"><ChevronLeft size={18} /></button>
         <div className="bold center">
-          {view === 'mes' ? `${MONTHS[m - 1]} de ${y}` : view === 'semana' ? `Semana de ${fmtDate(range[0])}` : `${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}
+          {view === 'prox' ? 'Próximos 30 dias' : view === 'mes' ? `${MONTHS[m - 1]} de ${y}` : view === 'semana' ? `Semana de ${fmtDate(range[0])}` : `${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}
         </div>
         <button className="icon-btn" onClick={() => shift(1)} aria-label="Próximo"><ChevronRight size={18} /></button>
       </div>
@@ -68,6 +82,28 @@ export function CalendarScreen() {
 
       {conflicts.length > 0 && (
         <div className="notice bad"><span>⚠️</span><div className="small">{conflicts.length} compromisso(s) em conflito neste período. Ex.: {conflicts[0].title} em {fmtDate(conflicts[0].start)}. Negocie folga na aba Trabalho ou ajuste a viagem.</div></div>
+      )}
+
+      {view === 'prox' && (
+        <>
+          <div className="grid g2 collapse">
+            <button className="agenda-item" style={{ textAlign: 'left' }} disabled={!nextGame} onClick={() => nextGame && jump(nextGame)}>
+              <span className="stripe" style={{ background: AGENDA_COLORS[nextGame?.kind ?? 'jogo'] }} />
+              <div className="grow"><div className="tiny muted">⚽ Próximo jogo</div><div className="bold small">{nextGame ? nextGame.title : 'Sem jogo marcado'}</div>{nextGame && <div className="tiny muted">{fmtDate(nextGame.start)} {fmtTime(nextGame.start)}</div>}</div>
+            </button>
+            <button className="agenda-item" style={{ textAlign: 'left' }} disabled={!nextTrip} onClick={() => nextTrip && jump(nextTrip)}>
+              <span className="stripe" style={{ background: AGENDA_COLORS.viagem }} />
+              <div className="grow"><div className="tiny muted">✈️ Próxima viagem</div><div className="bold small">{nextTrip ? nextTrip.title : 'Nenhuma viagem'}</div>{nextTrip && <div className="tiny muted">{fmtDate(nextTrip.start)} {fmtTime(nextTrip.start)}</div>}</div>
+            </button>
+          </div>
+          <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={onlyKey} onChange={(e) => setOnlyKey(e.target.checked)} /> Esconder contas, feriados e aniversários</label>
+          {upcoming.length === 0 && <p className="muted small">Nada nos próximos 30 dias.</p>}
+          {Array.from(new Set(upcoming.map((i) => startOfDay(Math.max(i.start, g.now))))).map((d) => (
+            <Card key={d} title={d === today ? `Hoje, ${fmtDate(d)}` : d === today + DAY ? `Amanhã, ${fmtDate(d)}` : `${WEEKDAYS[weekday(d)]}, ${fmtDate(d)}`}>
+              <DayTimeline items={upcoming.filter((i) => startOfDay(Math.max(i.start, g.now)) === d)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} onEdit={openEdit} />
+            </Card>
+          ))}
+        </>
       )}
 
       {view === 'mes' && (
@@ -108,9 +144,9 @@ export function CalendarScreen() {
         </div>
       )}
 
-      <Card title={`${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}>
-        <DayTimeline items={dayItems(sel)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} />
-      </Card>
+      {view !== 'prox' && <Card title={`${WEEKDAYS[weekday(sel)]}, ${fmtDate(sel)}`}>
+        <DayTimeline items={dayItems(sel)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} onEdit={openEdit} />
+      </Card>}
 
       <Card>
         <div className="row wrap" style={{ gap: 10 }}>
@@ -120,6 +156,7 @@ export function CalendarScreen() {
       </Card>
 
       {adding && <AddCommitment day={sel} onClose={() => setAdding(false)} />}
+      {edit && <AddCommitment day={startOfDay(edit.start)} edit={edit} onClose={() => setEdit(null)} />}
       {match && <MatchDetail fixtureId={match} onClose={() => setMatch(null)} />}
     </div>
   );
@@ -137,7 +174,7 @@ function MiniItem({ it, onClick }: { it: AgendaItem; onClick?: () => void }) {
   );
 }
 
-function DayTimeline({ items, onMatch, onRemove }: { items: AgendaItem[]; onMatch: (id: string) => void; onRemove: (id: string) => void }) {
+function DayTimeline({ items, onMatch, onRemove, onEdit }: { items: AgendaItem[]; onMatch: (id: string) => void; onRemove: (id: string) => void; onEdit: (it: AgendaItem) => void }) {
   if (!items.length) return <p className="muted small">Dia livre. Que tal marcar algo com os amigos?</p>;
   return (
     <div className="col">
@@ -149,6 +186,7 @@ function DayTimeline({ items, onMatch, onRemove }: { items: AgendaItem[]; onMatc
             {it.subtitle && <div className="tiny muted">{it.subtitle}</div>}
           </div>
           <div className="right tiny muted">{it.allDay ? 'dia todo' : `${fmtTime(it.start)} – ${fmtTime(it.end)}`}</div>
+          {it.kind === 'compromisso' && it.ref && <button className="icon-btn" onClick={(e) => { e.stopPropagation(); onEdit(it); }} aria-label="Editar"><Pencil size={14} /></button>}
           {(it.kind === 'compromisso' || it.kind === 'passeio') && it.ref && <button className="icon-btn" onClick={(e) => { e.stopPropagation(); onRemove(it.ref!); }} aria-label="Remover"><Trash2 size={14} /></button>}
         </div>
       ))}
@@ -156,23 +194,27 @@ function DayTimeline({ items, onMatch, onRemove }: { items: AgendaItem[]; onMatc
   );
 }
 
-function AddCommitment({ day, onClose }: { day: number; onClose: () => void }) {
+function AddCommitment({ day, edit, onClose }: { day: number; edit?: Edit; onClose: () => void }) {
   const run = useGame((s) => s.run);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(edit?.title ?? '');
   const [kind, setKind] = useState<'pessoal' | 'consulta' | 'familia' | 'social'>('pessoal');
-  const [date, setDate] = useState(dayKey(day));
-  const [time, setTime] = useState('10:00');
-  const [dur, setDur] = useState(60);
+  const [date, setDate] = useState(dayKey(edit ? edit.start : day));
+  const [time, setTime] = useState(edit ? fmtTime(edit.start) : '10:00');
+  const [dur, setDur] = useState(edit?.dur ?? 60);
   const submit = () => {
     const [hh, mm] = time.split(':').map(Number);
     const start = Date.parse(date + 'T00:00:00Z') + (hh * 60 + mm) * MIN;
+    if (edit) { if (run((s) => editCommitment(s, edit.id, title, start, dur))) onClose(); return; }
     if (run((s) => addCommitment(s, title || (kind === 'consulta' ? 'Consulta médica' : 'Compromisso'), kind, start, dur))) onClose();
   };
   return (
-    <Modal title="Novo compromisso" onClose={onClose}>
+    <Modal title={edit ? 'Editar compromisso' : 'Novo compromisso'} onClose={onClose}>
       <div className="stack">
         <div className="field"><label>Título</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Dentista, aniversário da avó..." /></div>
-        <div className="field"><label>Tipo</label>
+        {!edit && <div className="row wrap" style={{ gap: 6 }}>
+          {[['Dentista', 'consulta'], ['Almoço em família', 'familia'], ['Churrasco', 'social'], ['Academia', 'pessoal']].map(([n, k]) => <button key={n} className="btn sm" onClick={() => { setTitle(n); setKind(k as typeof kind); }}>{n}</button>)}
+        </div>}
+        <div className="field" style={edit ? { display: 'none' } : undefined}><label>Tipo</label>
           <Seg value={kind} onChange={setKind} options={[{ id: 'pessoal', label: 'Pessoal' }, { id: 'consulta', label: 'Consulta (R$ 150)' }, { id: 'familia', label: 'Família' }, { id: 'social', label: 'Social' }]} />
         </div>
         <div className="grid g3 collapse">
@@ -185,7 +227,7 @@ function AddCommitment({ day, onClose }: { day: number; onClose: () => void }) {
           </div>
         </div>
         <p className="tiny dim" style={{ margin: 0 }}>Compromissos ocupam o personagem: se cair no horário de trabalho, conta como falta.</p>
-        <button className="btn primary" onClick={submit}>Agendar</button>
+        <button className="btn primary" onClick={submit}>{edit ? 'Salvar' : 'Agendar'}</button>
       </div>
     </Modal>
   );
