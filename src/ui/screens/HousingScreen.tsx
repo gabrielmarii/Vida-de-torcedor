@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, STATES, cityById } from '../../data/cities';
-import { DWELLINGS, FURNITURE, dwellingDef, hoodById, issueDef } from '../../data/housing';
+import { DWELLINGS, FURNITURE, HOME_ITEMS, ITEM_CATS, dwellingDef, hoodById, issueDef } from '../../data/housing';
 import {
   backToParents, buyFurniture, buyHome, buyQuote, callLandlord, comfort, comfortLabel, effFurn, ensureHome, estimateListingCost, findListing,
   fixIssue, guarantorAvailable, homeIncome, homeValue, issueCost, leaveRented, listingsFor, monthlyHousingCost, moveOutPreview, payMortgageExtra,
   renovate, renovateCost, rentHome, rentQuote, sellHome, toggleInsurance, hoodName, type DepositMode, type Listing,
 } from '../../engine/housing';
+import {
+  MAX_PROPERTIES, buyItem, buyProperty, itemReason, itemSellValue, makePrimary, marketRent, propertiesEquity, propertiesOf, propertyMonthlyCost, propertyValue,
+  rentProperty, rentalIncome, returnProperty, sellItem, sellProperty, sellQuote, setLeasing,
+} from '../../engine/properties';
 import { conflictsWithWork } from '../../engine/actions';
 import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { Bar, Card, Meter, Modal, Notice, Seg, Tabs } from '../components/ui';
 
-type Sub = 'casa' | 'alugar' | 'comprar' | 'mobilia';
+type Sub = 'casa' | 'imoveis' | 'alugar' | 'comprar' | 'mobilia' | 'itens';
 
 export function HousingScreen() {
   const g = useGame((s) => s.game)!;
@@ -20,8 +24,10 @@ export function HousingScreen() {
   const h = g.home ?? ensureHome(structuredClone(g));
   return (
     <div className="stack">
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'casa', label: 'Minha casa' }, { id: 'alugar', label: 'Alugar' }, { id: 'comprar', label: 'Comprar' }, { id: 'mobilia', label: 'Mobília' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'casa', label: 'Minha casa' }, { id: 'imoveis', label: 'Meus imóveis' }, { id: 'alugar', label: 'Alugar' }, { id: 'comprar', label: 'Comprar' }, { id: 'mobilia', label: 'Mobília' }, { id: 'itens', label: 'Itens' }]} />
       {sub === 'casa' && <MyHome h={h} />}
+      {sub === 'imoveis' && <Properties />}
+      {sub === 'itens' && <Items />}
       {sub === 'alugar' && <Search mode="aluguel" />}
       {sub === 'comprar' && <Search mode="venda" />}
       {sub === 'mobilia' && <Furniture />}
@@ -239,7 +245,7 @@ function RentModal({ l, onClose, go }: { l: Listing; onClose: () => void; go: Go
       </div>
       {q.reason && <Notice tone="warn">{q.reason}</Notice>}
       <p className="tiny muted">Contrato de 30 meses, reajuste anual de 4 a 8%. Quebrar antes paga multa proporcional.</p>
-      <div className="row"><button className="btn primary" onClick={() => { go((s) => rentHome(s, l.id, mode), 360); onClose(); }}>Assinar contrato</button><button className="btn" onClick={onClose}>Voltar</button></div>
+      <div className="row"><button className="btn primary" onClick={() => { go((s) => rentHome(s, l.id, mode), 360); onClose(); }}>Assinar e morar aqui</button><button className="btn" onClick={() => { go((s) => rentProperty(s, l.id)); onClose(); }}>Alugar como imóvel extra</button><button className="btn" onClick={onClose}>Voltar</button></div>
     </Modal>
   );
 }
@@ -266,7 +272,7 @@ function BuyModal({ l, onClose, go }: { l: Listing; onClose: () => void; go: Go 
       </div>
       {q.financed > 0 && <p className="tiny muted">O banco exige parcela (com outras dívidas) até 35% da renda e score ≥ 500. {q.incomeOk ? 'Sua renda comporta.' : 'Sua renda não comporta essa parcela.'}</p>}
       {!q.incomeOk && <Notice tone="warn">Parcela alta demais para a renda de {brl(homeIncome(g))}. Aumente a entrada ou o prazo.</Notice>}
-      <div className="row"><button className="btn primary" onClick={() => { go((s) => buyHome(s, l.id, down, months), 360); onClose(); }}>{q.financed > 0 ? 'Fechar financiamento' : 'Comprar à vista'}</button><button className="btn" onClick={onClose}>Voltar</button></div>
+      <div className="row"><button className="btn primary" onClick={() => { go((s) => buyHome(s, l.id, down, months), 360); onClose(); }}>{q.financed > 0 ? 'Financiar e morar aqui' : 'Comprar e morar aqui'}</button><button className="btn" onClick={() => { go((s) => buyProperty(s, l.id, down, months)); onClose(); }}>Comprar como imóvel extra</button><button className="btn" onClick={onClose}>Voltar</button></div>
     </Modal>
   );
 }
@@ -299,6 +305,96 @@ function Furniture() {
           </Card>
         );
       })}
+    </>
+  );
+}
+
+function Properties() {
+  const g = useGame((s) => s.game)!;
+  const { go, ui } = useDo();
+  const list = propertiesOf(g);
+  const [sell, setSell] = useState<string | null>(null);
+  const sel = list.find((p) => p.id === sell);
+  const inc = rentalIncome(g);
+  return (
+    <>
+      {ui}
+      <Card title="Meus imóveis" icon={<span>🏘️</span>} aside={`${list.length}/${MAX_PROPERTIES} extras`}>
+        <div className="grid auto-sm">
+          <div className="tile"><div className="label">Patrimônio líquido extra</div><div className="value">{brl(propertiesEquity(g))}</div></div>
+          <div className="tile"><div className="label">Aluguel recebido/mês</div><div className="value">{brl(inc)}</div></div>
+        </div>
+        <p className="tiny muted mt">Compre ou alugue em <b>Comprar</b>/<b>Alugar</b> (botão “imóvel extra”) em qualquer cidade do Brasil. Contas, parcelas e aluguéis são cobrados no dia 5. Três meses sem pagar = perde o imóvel. Imóvel próprio pode ser alugado para inquilinos (renda extra, entra no IR).</p>
+        {g.home?.dwelling && <p className="tiny muted">Moradia principal: {dwellingDef(g.home.dwelling.type).emoji} {dwellingDef(g.home.dwelling.type).name} em {cityById(g.home.dwelling.cityId).name}.</p>}
+      </Card>
+      {list.length === 0 && <p className="small muted">Você ainda não tem imóveis extras. Que tal uma casa de praia, um apê para renda ou uma chácara?</p>}
+      {list.map((p) => {
+        const def = dwellingDef(p.type);
+        const city = cityById(p.cityId);
+        return (
+          <Card key={p.id} title={`${def.emoji} ${def.name}`} aside={`${city.name} – ${city.state}`}>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <span className="chip">{p.owned ? '🔑 Próprio' : '📄 Alugado'}</span>
+              <span className="chip">{hoodName(p.hood)}</span>
+              <span className="chip">{p.area} m²</span>
+              <span className="chip">estado {Math.round(p.condition)}</span>
+              {p.tenant ? <span className="chip good">🧑‍🤝‍🧑 {p.tenant.name} • {brl(p.tenant.rent)}</span> : p.listed ? <span className="chip">📢 anunciado</span> : <span className="chip">vazio</span>}
+              {p.late > 0 && <span className="chip bad">⚠️ {p.late} mês(es) atrasado</span>}
+            </div>
+            <div className="grid auto-sm mt">
+              <div className="tile"><div className="label">{p.owned ? 'Valor de mercado' : 'Aluguel'}</div><div className="value">{brl(p.owned ? propertyValue(g, p) : p.rent)}</div></div>
+              <div className="tile"><div className="label">Custo mensal</div><div className="value">{brl(propertyMonthlyCost(p))}</div></div>
+              {p.owned && <div className="tile"><div className="label">Aluguel de mercado</div><div className="value">{brl(marketRent(g, p))}</div></div>}
+              {p.mortgage && <div className="tile"><div className="label">Saldo devedor</div><div className="value">{brl(p.mortgage.balance)}</div></div>}
+            </div>
+            {p.earned > 0 && <p className="tiny muted">Já rendeu {brl(p.earned)} de aluguel.</p>}
+            <div className="row wrap mt">
+              <button className="btn sm" onClick={() => go((s) => makePrimary(s, p.id), 480)}>Morar aqui</button>
+              {p.owned && (p.listed || p.tenant ? <button className="btn sm" onClick={() => go((s) => setLeasing(s, p.id, false))}>Parar de alugar</button> : <button className="btn sm" onClick={() => go((s) => setLeasing(s, p.id, true))}>Alugar para inquilino</button>)}
+              {p.owned ? <button className="btn sm danger" onClick={() => setSell(p.id)}>Vender</button> : <button className="btn sm danger" onClick={() => go((s) => returnProperty(s, p.id))}>Devolver</button>}
+            </div>
+          </Card>
+        );
+      })}
+      {sel && (() => {
+        const q = sellQuote(g, sel);
+        return (
+          <Modal title="Vender imóvel?" onClose={() => setSell(null)}>
+            <p className="small">Valor {brl(q.gross)} − comissão {brl(q.fees)}{q.debt ? ` − saldo devedor ${brl(q.debt)}` : ''} = <b>{brl(q.net)}</b>.</p>
+            <div className="row"><button className="btn danger" onClick={() => { go((s) => sellProperty(s, sel.id)); setSell(null); }}>Vender</button><button className="btn" onClick={() => setSell(null)}>Cancelar</button></div>
+          </Modal>
+        );
+      })()}
+    </>
+  );
+}
+
+function Items() {
+  const g = useGame((s) => s.game)!;
+  const { go, ui } = useDo();
+  const [cat, setCat] = useState<string>('eletro');
+  const own = g.home?.items ?? [];
+  return (
+    <>
+      {ui}
+      {!g.home?.dwelling && <Notice tone="warn">Na casa dos pais a decoração é da família. Alugue ou compre um lugar para montar sua casa.</Notice>}
+      <Card title="Itens para a casa" icon={<span>🛍️</span>} aside={`${own.length}/${HOME_ITEMS.length} comprados • conforto ${comfort(g)}`}>
+        <Seg value={cat} onChange={setCat} options={ITEM_CATS.map((c) => ({ id: c.id, label: `${c.emoji} ${c.name}` }))} />
+        <div className="list mt">
+          {HOME_ITEMS.filter((i) => i.cat === cat).map((i) => {
+            const has = own.includes(i.id);
+            const why = has ? null : itemReason(g, i.id);
+            const fx = [i.comfort ? `conforto +${i.comfort}` : '', i.happy ? `humor +${i.happy}` : '', i.calm ? 'menos estresse' : '', i.safety ? `segurança +${i.safety}` : '', i.energy ? `luz ${i.energy < 0 ? '' : '+'}${Math.round(i.energy * 100)}%` : '', i.prevents ? `evita ${i.prevents}` : ''].filter(Boolean).join(' • ');
+            return (
+              <div key={i.id} className="list-item">
+                <div className="grow"><div className="small bold">{i.emoji} {i.name}</div><div className="tiny muted">{i.desc} {fx}</div>{why && <div className="tiny muted">🔒 {why}</div>}</div>
+                {has ? <div className="row"><span className="chip good">tenho</span><button className="btn sm" onClick={() => go((s) => sellItem(s, i.id))}>Vender {brl(itemSellValue(i.id))}</button></div>
+                  : <div className="row"><button className="btn sm" disabled={!!why} onClick={() => go((s) => buyItem(s, i.id))}>{brl(i.price)}</button>{i.price >= 1500 && <button className="btn sm" disabled={!!why} onClick={() => go((s) => buyItem(s, i.id, 6))}>6x</button>}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
     </>
   );
 }

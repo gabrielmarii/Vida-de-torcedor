@@ -1,6 +1,6 @@
 // Moradia: tipos de imóvel, bairros e mobília. Preços e anúncios são simulados.
 
-export type DwellingType = 'quarto' | 'kitnet' | 'apto1' | 'apto2' | 'casa' | 'sobrado';
+export type DwellingType = 'quarto' | 'republica' | 'kitnet' | 'loft' | 'apto1' | 'apto2' | 'cobertura' | 'casa' | 'casacond' | 'sobrado' | 'chacara';
 
 export interface DwellingDef {
   id: DwellingType;
@@ -23,11 +23,16 @@ export interface DwellingDef {
 
 export const DWELLINGS: DwellingDef[] = [
   { id: 'quarto', name: 'Quarto alugado', emoji: '🛏️', legacy: 'quarto', area: [10, 16], rooms: [1, 1], priceFactor: 1.15, sale: false, furnishable: true, rest: 2, happiness: -2 },
+  { id: 'republica', name: 'Vaga em república', emoji: '🛋️', legacy: 'quarto', area: [9, 14], rooms: [1, 1], priceFactor: 0.9, sale: false, furnishable: true, rest: 2, happiness: 0 },
   { id: 'kitnet', name: 'Kitnet / studio', emoji: '🚪', legacy: 'kitnet', area: [20, 32], rooms: [1, 1], priceFactor: 1.1, sale: true, furnishable: true, rest: 4, happiness: 2 },
+  { id: 'loft', name: 'Loft moderno', emoji: '🏬', legacy: 'apto', area: [38, 60], rooms: [1, 1], priceFactor: 1.3, sale: true, furnishable: true, rest: 6, happiness: 5 },
   { id: 'apto1', name: 'Apartamento 1 quarto', emoji: '🏢', legacy: 'apto', area: [34, 46], rooms: [1, 1], priceFactor: 1, sale: true, furnishable: true, rest: 5, happiness: 3 },
   { id: 'apto2', name: 'Apartamento 2 quartos', emoji: '🏙️', legacy: 'apto', area: [54, 76], rooms: [2, 2], priceFactor: 1, sale: true, furnishable: true, rest: 6, happiness: 5 },
+  { id: 'cobertura', name: 'Cobertura', emoji: '🌆', legacy: 'apto', area: [110, 190], rooms: [3, 4], priceFactor: 1.5, sale: true, furnishable: false, rest: 8, happiness: 9 },
   { id: 'casa', name: 'Casa com quintal', emoji: '🏡', legacy: 'casa', area: [85, 140], rooms: [2, 3], priceFactor: 0.82, sale: true, furnishable: false, rest: 8, happiness: 8 },
+  { id: 'casacond', name: 'Casa em condomínio', emoji: '🏘️', legacy: 'casa', area: [120, 220], rooms: [3, 4], priceFactor: 1.05, sale: true, furnishable: false, rest: 8, happiness: 10 },
   { id: 'sobrado', name: 'Sobrado', emoji: '🏠', legacy: 'casa', area: [130, 200], rooms: [3, 4], priceFactor: 0.8, sale: true, furnishable: false, rest: 8, happiness: 9 },
+  { id: 'chacara', name: 'Chácara / sítio', emoji: '🌳', legacy: 'casa', area: [1000, 5000], rooms: [2, 4], priceFactor: 0.07, sale: true, furnishable: false, rest: 8, happiness: 10 },
 ];
 export const dwellingDef = (id: DwellingType) => DWELLINGS.find((d) => d.id === id)!;
 
@@ -121,3 +126,86 @@ export const ISSUES: IssueDef[] = [
   { id: 'furto', title: 'Tentativa de furto', emoji: '🥷', structural: false, cost: [500, 2400], claim: true, comfort: 5 },
 ];
 export const issueDef = (id: string) => ISSUES.find((i) => i.id === id)!;
+
+// ---------- Itens da casa (eletro, móveis, decoração, lazer, torcedor, segurança) ----------
+
+export type ItemCat = 'eletro' | 'moveis' | 'decor' | 'lazer' | 'torcedor' | 'seguranca';
+export const ITEM_CATS: { id: ItemCat; name: string; emoji: string }[] = [
+  { id: 'eletro', name: 'Eletrodomésticos', emoji: '🔌' },
+  { id: 'moveis', name: 'Móveis', emoji: '🛋️' },
+  { id: 'decor', name: 'Decoração', emoji: '🖼️' },
+  { id: 'lazer', name: 'Lazer', emoji: '🎮' },
+  { id: 'torcedor', name: 'Cantinho do torcedor', emoji: '⚽' },
+  { id: 'seguranca', name: 'Segurança e tecnologia', emoji: '🛡️' },
+];
+
+export interface HomeItemDef {
+  id: string;
+  cat: ItemCat;
+  name: string;
+  emoji: string;
+  price: number;
+  desc: string;
+  /** pontos de conforto (soma limitada) */
+  comfort: number;
+  /** humor diário (soma limitada) */
+  happy: number;
+  /** muda a conta de energia (ex.: -0.3 = 30% menor) */
+  energy?: number;
+  /** pontos de segurança */
+  safety?: number;
+  /** evita esse problema da casa */
+  prevents?: string;
+  /** reduz o estresse todo dia (pontos/dia) */
+  calm?: number;
+  /** exige tipo de imóvel */
+  need?: 'casa' | 'proprio';
+}
+
+const I = (id: string, cat: ItemCat, emoji: string, name: string, price: number, desc: string, comfort: number, happy: number, x: Partial<HomeItemDef> = {}): HomeItemDef =>
+  ({ id, cat, emoji, name, price, desc, comfort, happy, ...x });
+
+export const HOME_ITEMS: HomeItemDef[] = [
+  I('fogao', 'eletro', '🔥', 'Fogão 5 bocas', 1300, 'Cozinhar de verdade.', 2, 0),
+  I('micro', 'eletro', '📟', 'Micro-ondas', 480, 'Esquenta a marmita em 2 minutos.', 1, 0),
+  I('maqlavar', 'eletro', '🧺', 'Máquina de lavar', 1900, 'Chega de lavanderia.', 3, 0),
+  I('lavalouca', 'eletro', '🍽️', 'Lava-louças', 3200, 'Sobra tempo e paciência.', 2, 0, { calm: 0.3 }),
+  I('robo', 'eletro', '🤖', 'Robô aspirador', 1800, 'Casa limpa sozinha.', 3, 0, { calm: 0.2 }),
+  I('cafe', 'eletro', '☕', 'Cafeteira expresso', 650, 'Manhã mais feliz.', 1, 0.3),
+  I('airfryer', 'eletro', '🍟', 'Air fryer', 480, 'Petisco de jogo em 10 minutos.', 1, 0.3),
+  I('adega', 'eletro', '🍺', 'Cervejeira', 1700, 'Cerveja gelada para a resenha.', 1, 0.4),
+  I('guarda', 'moveis', '🚪', 'Guarda-roupa', 1500, 'Roupa e camisas organizadas.', 3, 0),
+  I('estante', 'moveis', '📚', 'Estante e rack', 900, 'Lugar para tudo.', 2, 0),
+  I('mesa', 'moveis', '🪑', 'Mesa de jantar 4 lugares', 1400, 'Receber a galera sentado.', 3, 0.2),
+  I('poltrona', 'moveis', '💺', 'Poltrona reclinável', 1600, 'Soneca depois do almoço.', 2, 0.3, { calm: 0.2 }),
+  I('sofacama', 'moveis', '🛏️', 'Sofá-cama', 2400, 'Amigo dorme em casa.', 2, 0.2),
+  I('escriv', 'moveis', '🖥️', 'Escrivaninha gamer', 1700, 'Setup bonito.', 2, 0.3),
+  I('tapete', 'decor', '🟫', 'Tapete', 380, 'Sala mais aconchegante.', 2, 0),
+  I('cortina', 'decor', '🪟', 'Cortinas blackout', 520, 'Dorme até mais tarde.', 2, 0),
+  I('quadros', 'decor', '🖼️', 'Quadros e porta-retratos', 450, 'Cara de lar.', 1, 0.4),
+  I('plantas', 'decor', '🪴', 'Plantas', 260, 'Verde dentro de casa.', 1, 0.4, { calm: 0.2 }),
+  I('luz', 'decor', '💡', 'Iluminação em LED', 700, 'Clima bom à noite.', 2, 0.2, { energy: -0.04 }),
+  I('espelho', 'decor', '🪞', 'Espelho grande', 350, 'Ajuda na hora de sair.', 1, 0.1),
+  I('reforma', 'decor', '🎨', 'Pintura premium', 2800, 'Paredes novas.', 3, 0.4),
+  I('video', 'lazer', '🎮', 'Videogame', 3800, 'FIFA com a galera.', 1, 1),
+  I('som', 'lazer', '🔊', 'Caixa de som / soundbar', 1200, 'Música e jogo no talo.', 1, 0.6),
+  I('rede', 'lazer', '🏝️', 'Rede de descanso', 220, 'Preguiça na varanda.', 1, 0.3, { calm: 0.3 }),
+  I('sinuca', 'lazer', '🎱', 'Mesa de sinuca', 5200, 'Diversão em casa.', 1, 1.2, { need: 'casa' }),
+  I('churras', 'lazer', '🥩', 'Churrasqueira', 2600, 'Churrasco antes do jogo.', 2, 1.2, { need: 'casa' }),
+  I('piscina', 'lazer', '🏊', 'Piscina', 28000, 'Fim de semana de resort.', 4, 2, { need: 'casa' }),
+  I('horta', 'lazer', '🥬', 'Horta e pomar', 900, 'Tempero fresco.', 1, 0.5, { need: 'casa', calm: 0.3 }),
+  I('bandeira', 'torcedor', '🏴', 'Bandeira do time', 180, 'Paixão na parede.', 0, 0.8),
+  I('camisa', 'torcedor', '👕', 'Camisa emoldurada', 650, 'Camisa de jogo histórica.', 1, 1),
+  I('taca', 'torcedor', '🏆', 'Sala de troféus', 1800, 'Estante só dos seus títulos.', 1, 1.4),
+  I('neon', 'torcedor', '✨', 'Painel de neon do clube', 900, 'Brilha no escuro.', 1, 0.9),
+  I('estadiomini', 'torcedor', '🏟️', 'Maquete do estádio', 1400, 'Réplica em escala.', 0, 1.1),
+  I('barzinho', 'torcedor', '🍻', 'Barzinho do time', 4200, 'Boteco temático em casa.', 2, 1.6),
+  I('telao', 'torcedor', '📽️', 'Projetor 120"', 5200, 'Jogo no tamanho do estádio.', 1, 1.8),
+  I('camera', 'seguranca', '📹', 'Câmeras de segurança', 1200, 'Olho em tudo.', 0, 0, { safety: 8, prevents: 'furto' }),
+  I('alarme', 'seguranca', '🚨', 'Alarme monitorado', 1600, 'Dorme tranquilo.', 0, 0.2, { safety: 10, prevents: 'furto' }),
+  I('cerca', 'seguranca', '⚡', 'Cerca elétrica e portão', 2800, 'Casa blindada.', 0, 0.2, { safety: 10, need: 'casa' }),
+  I('solar', 'seguranca', '☀️', 'Energia solar', 18000, 'Conta de luz cai 70%.', 0, 0.3, { energy: -0.7, need: 'proprio' }),
+  I('cisterna', 'seguranca', '💧', 'Calhas e cisterna', 2400, 'Evita alagamento.', 1, 0, { prevents: 'alagamento', need: 'casa' }),
+  I('smart', 'seguranca', '📱', 'Casa inteligente', 3000, 'Luz e ar no celular.', 1, 0.5, { energy: -0.08 }),
+];
+export const itemById = (id: string) => HOME_ITEMS.find((i) => i.id === id)!;

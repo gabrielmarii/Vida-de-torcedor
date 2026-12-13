@@ -5,12 +5,13 @@ import { cityById } from '../data/cities';
 import { COUNTRIES } from '../data/international';
 import { housingById } from '../data/lifestyle';
 import {
-  DWELLINGS, FURNITURE, HOODS, ISSUES, dwellingDef, furnSlot, hoodById, issueDef,
+  HOME_ITEMS, DWELLINGS, FURNITURE, HOODS, ISSUES, dwellingDef, furnSlot, hoodById, issueDef,
   type DwellingType, type FurnSlot,
 } from '../data/housing';
 import { MOVE_CITY_COST, moveCity } from './actions';
 import { charge, earn } from './finance';
 import { isFamilyRole } from './people';
+import { propertiesDaily } from './properties';
 import { createRng } from './rng';
 import { doTimedAction } from './sim';
 import { DAY, dateParts, mk, startOfDay, weekday } from './time';
@@ -103,6 +104,10 @@ export interface HomeState {
   furniture: Record<FurnSlot, number>;
   issues: HomeIssue[];
   insured: boolean;
+  /** itens comprados para a casa (data/housing HOME_ITEMS) */
+  items?: string[];
+  /** outros imóveis (engine/properties.ts) */
+  extras?: import('./properties').Property[];
   /** índice de preços dos imóveis (1 = início) */
   index: number;
   log: string[];
@@ -129,7 +134,7 @@ export function ensureHome(s: GameState): HomeState {
     const def = dwellingDef(type);
     const hood = hoodById('residencial');
     h.dwelling = {
-      type, cityId: s.character.homeCityId, hood: hood.id, area: Math.round((def.area[0] + def.area[1]) / 2), rooms: def.rooms[0], furnished: false, garage: type === 'casa',
+      type, cityId: s.character.homeCityId, hood: hood.id, area: Math.round((def.area[0] + def.area[1]) / 2), rooms: def.rooms[0], furnished: false, garage: isHouseType(type),
       owned: false, rent: leg.rent, condo: 0, iptu: 0, util: leg.utilities, price: 0, condition: 78, condition0: 78, indexAtBuy: 1,
       commute: hood.commute, stadium: hood.stadium, safety: hood.safety, since: s.now, lastAdjust: s.now, contractEnd: mkMonths(s.now, 6), deposit: { mode: 'seguro', amount: 0 },
     };
@@ -164,8 +169,10 @@ function hash(str: string) {
   return h >>> 0;
 }
 
-const RENT_TYPES: DwellingType[] = ['quarto', 'kitnet', 'kitnet', 'apto1', 'apto1', 'apto2', 'apto2', 'casa', 'casa', 'sobrado'];
-const SALE_TYPES: DwellingType[] = ['kitnet', 'apto1', 'apto1', 'apto2', 'apto2', 'casa', 'casa', 'sobrado'];
+const RENT_TYPES: DwellingType[] = ['quarto', 'republica', 'kitnet', 'kitnet', 'loft', 'apto1', 'apto1', 'apto2', 'apto2', 'cobertura', 'casa', 'casa', 'casacond', 'sobrado', 'chacara'];
+const SALE_TYPES: DwellingType[] = ['kitnet', 'loft', 'apto1', 'apto1', 'apto2', 'apto2', 'cobertura', 'casa', 'casa', 'casacond', 'sobrado', 'sobrado', 'chacara'];
+const HOUSE_TYPES: DwellingType[] = ['casa', 'casacond', 'sobrado', 'chacara'];
+export const isHouseType = (t: DwellingType) => HOUSE_TYPES.includes(t);
 
 /** Cidades onde dá para morar (Brasil). */
 export const housingCity = (cityId: string) => cityById(cityId).country === 'Brasil';
@@ -187,11 +194,11 @@ export function listingsFor(s: GameState, cityId: string): Listing[] {
     const m2 = base * (0.92 + r.next() * 0.2);
     const value = Math.round((area * m2 * def.priceFactor * hood.priceFactor * (0.85 + 0.15 * condition / 100)) / 1000) * 1000;
     const furnished = mode === 'aluguel' && def.furnishable && r.chance(0.45);
-    const garage = type === 'casa' || type === 'sobrado' ? true : (type === 'apto1' || type === 'apto2') && r.chance(0.45);
-    const gated = (type === 'casa' || type === 'sobrado') && hood.id === 'nobre';
-    const condo = type === 'quarto' ? 0 : (type === 'casa' || type === 'sobrado') ? (gated ? 380 : 0) : Math.round((area * 8 + 60 + (garage ? 60 : 0)) * (city.metro ? 1.35 : 1));
-    const iptu = type === 'quarto' ? 0 : Math.round((value * 0.005) / 12);
-    const rent = Math.round(((value * 0.0075 + (type === 'quarto' ? 150 : 0)) * (furnished ? 1.18 : 1)) / 10) * 10;
+    const garage = isHouseType(type) ? true : (type === 'apto1' || type === 'apto2' || type === 'loft' || type === 'cobertura') && r.chance(type === 'cobertura' ? 0.95 : 0.45);
+    const gated = type === 'casacond' || ((type === 'casa' || type === 'sobrado') && hood.id === 'nobre');
+    const condo = type === 'quarto' || type === 'republica' || type === 'chacara' ? 0 : isHouseType(type) ? (gated ? 380 : 0) : Math.round((area * 8 + 60 + (garage ? 60 : 0)) * (city.metro ? 1.35 : 1));
+    const iptu = type === 'quarto' || type === 'republica' ? 0 : Math.round((value * 0.005) / 12);
+    const rent = Math.round(((value * 0.0075 + (type === 'quarto' || type === 'republica' ? 150 : 0)) * (furnished ? 1.18 : 1)) / 10) * 10;
     out.push({
       id: `${key}|${cityId}|${mode}${i}`, mode, type, cityId, hood: hood.id, area, rooms: r.int(def.rooms[0], def.rooms[1]),
       price: value, rent, condo, iptu, furnished, garage, condition, age: r.int(1, 40),
@@ -226,6 +233,16 @@ export function effFurn(s: GameState, slot: FurnSlot): number {
   return Math.max(base, provided);
 }
 
+/** Soma de um efeito dos itens da casa, limitada. */
+export function itemSum(s: GameState, key: 'comfort' | 'happy' | 'calm' | 'safety', cap: number): number {
+  const own = ensureHome(s).items ?? [];
+  let n = 0;
+  for (const id of own) { const it = HOME_ITEMS.find((x) => x.id === id); if (it) n += (it[key] as number | undefined) ?? 0; }
+  return Math.min(cap, n);
+}
+export const hasItem = (s: GameState, id: string) => (ensureHome(s).items ?? []).includes(id);
+export const itemEnergy = (s: GameState) => Math.max(0.3, 1 + (ensureHome(s).items ?? []).reduce((a, id) => a + (HOME_ITEMS.find((x) => x.id === id)?.energy ?? 0), 0));
+
 export function comfort(s: GameState): number {
   const h = ensureHome(s);
   const d = h.dwelling;
@@ -234,7 +251,7 @@ export function comfort(s: GameState): number {
   const maxSum = FURNITURE.reduce((a, f) => a + f.levels.length - 1, 0);
   const sum = FURNITURE.reduce((a, f) => a + effFurn(s, f.id), 0);
   const issues = Math.min(30, h.issues.reduce((a, i) => a + issueDef(i.kind).comfort, 0));
-  return Math.round(clamp(0.3 * typeScore + 0.4 * (sum / maxSum) * 100 + 0.3 * d.condition - issues));
+  return Math.round(clamp(0.3 * typeScore + 0.4 * (sum / maxSum) * 100 + 0.3 * d.condition - issues + itemSum(s, 'comfort', 25)));
 }
 
 export const comfortLabel = (c: number) => (c >= 80 ? 'Aconchego total' : c >= 60 ? 'Confortável' : c >= 40 ? 'Dá para viver' : 'Casa precisando de carinho');
@@ -251,7 +268,7 @@ export function homeRest(s: GameState): number {
 export function homeHappy(s: GameState): number {
   const d = ensureHome(s).dwelling;
   if (!d) return housingById('pais').happiness;
-  return dwellingDef(d.type).happiness + (comfort(s) - 60) / 10 + (d.safety - 60) / 20 + (effFurn(s, 'sala') >= 2 ? 1 : 0);
+  return dwellingDef(d.type).happiness + (comfort(s) - 60) / 10 + (Math.min(100, d.safety + itemSum(s, 'safety', 28)) - 60) / 20 + itemSum(s, 'happy', 6) + (effFurn(s, 'sala') >= 2 ? 1 : 0);
 }
 
 /** Geladeira melhor = comida dura mais. */
@@ -275,7 +292,7 @@ export function housingBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
   if (d.iptu > 0) list.push({ kind: 'iptu', name: 'IPTU (rateio mensal)', amount: d.iptu });
   const clima = effFurn(s, 'clima');
   list.push({ kind: 'agua', name: 'Água e esgoto', amount: Math.round((45 + 20 * family) * d.util) });
-  list.push({ kind: 'energia', name: 'Energia elétrica', amount: Math.round((110 + 35 * family) * d.util * (clima === 2 ? 1.3 : clima === 1 ? 1.05 : 1) * (0.85 + r.next() * 0.35)) });
+  list.push({ kind: 'energia', name: 'Energia elétrica', amount: Math.round((110 + 35 * family) * d.util * itemEnergy(s) * (clima === 2 ? 1.3 : clima === 1 ? 1.05 : 1) * (0.85 + r.next() * 0.35)) });
   list.push({ kind: 'internet', name: 'Internet fibra', amount: 109.9 });
   if (h.insured) list.push({ kind: 'seguro', name: 'Seguro residencial', amount: d.owned ? 89 : 39 });
   return list;
@@ -404,7 +421,7 @@ function applyLeave(s: GameState, info: LeaveInfo) {
 /** Dinheiro líquido necessário na hora para sair da casa atual. */
 const netLeave = (i: LeaveInfo) => i.fine - i.refund - (i.proceeds - i.debt);
 
-function movePrecheck(s: GameState, cityId: string): string | null {
+export function movePrecheck(s: GameState, cityId: string): string | null {
   if (!housingCity(cityId)) return 'Só dá para morar em cidades do Brasil.';
   if (s.location.transit) return 'Termine a viagem antes de fazer a mudança.';
   if (s.location.cityId !== s.character.homeCityId) return 'Volte para casa antes de fazer a mudança.';
@@ -657,7 +674,8 @@ function spawnIssue(s: GameState) {
   const h = ensureHome(s);
   const d = h.dwelling!;
   const r = R(s);
-  const pool = ISSUES.filter((i) => (i.id === 'furto' ? d.safety < 75 : true) && (i.id === 'alagamento' ? d.type !== 'apto1' && d.type !== 'apto2' : true) && (i.id === 'telhado' ? d.type === 'casa' || d.type === 'sobrado' : true));
+  const owned = new Set(h.items ?? []);
+  const pool = ISSUES.filter((i) => !(HOME_ITEMS.some((it) => owned.has(it.id) && it.prevents === i.id)) && (i.id === 'furto' ? d.safety < 75 : true) && (i.id === 'alagamento' ? isHouseType(d.type) : true) && (i.id === 'telhado' ? isHouseType(d.type) : true));
   const def = r.pick(pool);
   if (h.issues.some((i) => i.kind === def.id)) return;
   const cost = Math.round(r.int(def.cost[0], def.cost[1]) / 10) * 10;
@@ -674,6 +692,7 @@ export function housingDaily(s: GameState) {
     const drift = R(s).normal(0.004, 0.006);
     h.index = Math.max(0.6, Math.round(h.index * (1 + drift) * 10000) / 10000);
   }
+  propertiesDaily(s);
   if (!d) return;
   // reajuste anual do aluguel e dos encargos
   if (!d.owned && s.now - d.lastAdjust >= 365 * DAY) {
@@ -709,6 +728,7 @@ export function housingDaily(s: GameState) {
     s.needs.energy = clamp(s.needs.energy - ((d.commute * 2) / 15) * k);
     s.needs.stress = clamp(s.needs.stress + (d.commute / 20) * k - effFurn(s, 'escritorio') * 0.6);
   }
+  if (itemSum(s, 'calm', 1.2) > 0) s.needs.stress = clamp(s.needs.stress - itemSum(s, 'calm', 1.2));
 }
 
 // ---------- Texto auxiliar ----------
