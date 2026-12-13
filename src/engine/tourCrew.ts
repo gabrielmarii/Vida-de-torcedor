@@ -53,7 +53,7 @@ export function taste(p: Person, kind: SpotKind): Taste {
 export const tasteLabel = (p: Person, kind: SpotKind) => { const t = taste(p, kind); return t === 'ama' ? `adora ${GROUP_LABEL[GROUP[kind]]}` : t === 'enjoa' ? `não curte ${GROUP_LABEL[GROUP[kind]]}` : ''; };
 
 /** A pessoa está ocupada (trabalho/estudo) nesse horário? Estável por dia. */
-function busy(p: Person, t: number): boolean {
+export function busy(p: Person, t: number): boolean {
   const wd = weekday(t), h = hourOf(t) - 3; // UTC → horário local aproximado
   if (wd === 0 || wd === 6) return hashSeed(p.id, dayKey(t)) % 100 < 15;
   if (h >= 8 && h < 18) return hashSeed(p.id, dayKey(t)) % 100 < (isFamily(p) ? 35 : 60);

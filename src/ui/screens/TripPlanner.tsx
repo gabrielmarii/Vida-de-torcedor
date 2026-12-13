@@ -12,8 +12,9 @@ import {
   removePlan, resizeLocal, savePlan, ticketUnit, travelersOf, tripEnd, type LocalMode, type PlanEstimate, type TripDraft, type TripPackage, type TripPlan,
   topSpots,
 } from '../../engine/tripPlanner';
+import { TripCrewBox } from '../components/TripCrewBox';
 import { MundialCard } from './MundialPackage';
-import { Empty, Modal, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat } from '../components/ui';
+import { Empty, Modal, Notice, PayPicker, Seg, SimTag, Stat } from '../components/ui';
 import type { RentPrefill } from './CarRental';
 import '../planner.css';
 
@@ -206,7 +207,7 @@ function Builder({ initial, planId, onRent, onTours, onSaved }: { initial: TripD
         </div>
         <div className="field">
           <label>Quem vai junto ({travelersOf(d)} pessoa{travelersOf(d) > 1 ? 's' : ''})</label>
-          <PeoplePicker value={d.companions} onChange={(companions) => set({ companions })} max={11} />
+          <TripCrewBox ctx={{ start: d.start, end: d.start + d.nights * DAY, cityId: d.cityId, perHead: Math.round(est.total / travelersOf(d)), split: false }} value={d.companions} onChange={(companions) => set({ companions })} max={11} />
         </div>
       </div>
 
