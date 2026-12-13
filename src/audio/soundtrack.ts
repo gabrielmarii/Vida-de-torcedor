@@ -8,15 +8,25 @@ import recopa from '../assets/audio/recopa.mp3';
 import intercontinental from '../assets/audio/intercontinental.mp3';
 import mundial from '../assets/audio/mundial.mp3';
 import brasil from '../assets/audio/brasil.mp3';
+import estadual1 from '../assets/audio/estadual1.mp3';
+import estadual2 from '../assets/audio/estadual2.mp3';
+import estadual3 from '../assets/audio/estadual3.mp3';
+import estadual4 from '../assets/audio/estadual4.mp3';
+import estadual5 from '../assets/audio/estadual5.mp3';
+import estadual6 from '../assets/audio/estadual6.mp3';
 
-export type TrackId = 'paulistao' | 'libertadores' | 'sulamericana' | 'recopa' | 'intercontinental' | 'mundial' | 'brasil';
+export type TrackId = 'estadual1' | 'estadual2' | 'estadual3' | 'estadual4' | 'estadual5' | 'estadual6' | 'paulistao' | 'libertadores' | 'sulamericana' | 'recopa' | 'intercontinental' | 'mundial' | 'brasil';
 
-export const TRACK_URL: Record<TrackId, string> = { paulistao, libertadores, sulamericana, recopa, intercontinental, mundial, brasil };
+export const TRACK_URL: Record<TrackId, string> = { estadual1, estadual2, estadual3, estadual4, estadual5, estadual6, paulistao, libertadores, sulamericana, recopa, intercontinental, mundial, brasil };
 
-/** Brasileirão A/B, Copa do Brasil e Supercopa dividem o mesmo áudio; outros estaduais usam o do Paulistão. */
-export function trackFor(id: BackdropId | undefined): TrackId | undefined {
+/** Brasileirão A/B, Copa do Brasil e Supercopa dividem o mesmo áudio. Outros estaduais sorteiam uma das 6 trilhas (fixa por estado, pela semente). */
+export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undefined {
   switch (id) {
-    case 'paulistao': case 'estaduais': return 'paulistao';
+    case 'paulistao': return 'paulistao';
+    case 'estaduais': {
+      let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return `estadual${(h % 6) + 1}` as TrackId;
+    }
     case 'brasileirao': case 'copa': case 'supercopa': return 'brasil';
     case 'libertadores': case 'sulamericana': case 'recopa': case 'intercontinental': case 'mundial': return id;
     default: return undefined;
