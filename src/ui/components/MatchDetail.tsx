@@ -10,13 +10,15 @@ import { finalThemeFor } from '../../engine/finalDay';
 const EV_ICON = { gol: '⚽', penalti: '⚽ (pên.)', amarelo: '🟨', vermelho: '🟥' };
 const HOW = { estadio: '🏟️ Você estava no estádio', tv: '📺 Você assistiu pela TV', bar: '🍻 Você assistiu no bar', radio: '📻 Você acompanhou pelo rádio/celular', perdeu: '❌ Você não acompanhou' };
 
+import { backdropIdFor } from '../../data/compBackdrop';
+
 export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
   const f = g.league.fixtures.find((x) => x.id === fixtureId);
   if (!f) return null;
   const log = g.matchLog.find((e) => e.fixtureId === f.id);
   return (
-    <Modal title={compLabel(f)} onClose={onClose}>
+    <Modal title={compLabel(f)} onClose={onClose} backdrop={backdropIdFor(f)}>
       {finalThemeFor(g, f) && <div className="ev-poster"><FinalBanner f={f} variant="wide" /></div>}
       <div className="center"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={34} /></div>
       <div className="match">

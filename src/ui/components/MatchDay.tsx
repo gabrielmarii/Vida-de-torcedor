@@ -1,5 +1,6 @@
 // Dia de jogo completo: card na tela inicial, planejador do dia, mini-mapa
 // animado do caminho até o estádio e diários dos dias de jogo.
+import { backdropIdFor } from '../../data/compBackdrop';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -156,7 +157,7 @@ export function MatchDayPlanner({ f, onClose }: { f: Fixture; onClose: () => voi
 
   if (started && existing) {
     return (
-      <Modal title={<span>📖 Dia de jogo • {clubById(f.home).short} x {clubById(f.away).short}</span>} onClose={onClose} wide>
+      <Modal title={<span>📖 Dia de jogo • {clubById(f.home).short} x {clubById(f.away).short}</span>} onClose={onClose} wide backdrop={backdropIdFor(f)}>
         {existing.watch === 'estadio' && <RouteMap f={f} p={existing} />}
         <div className="md-log full">
           {existing.log.map((l, i) => <LogRow key={i} l={l} />)}

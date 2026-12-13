@@ -12,6 +12,7 @@ import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
 import { CompMark, Crest, useSheetOpen } from './ui';
 import { FinalPoster, themeStyle } from './FinalBanner';
+import { backdropIdFor } from '../../data/compBackdrop';
 import { finalThemeFor } from '../../engine/finalDay';
 import { LivePitch, LineupPreview, LineupTabs, useFields, useMatchSetup, type MatchTab } from './MatchViews';
 import { useNav } from '../nav';
@@ -85,7 +86,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
 
   return createPortal(
     <div className="overlay live-overlay" onClick={onClose}>
-      <div className={`live-sheet${theme ? ' themed' : ''}`} style={theme ? themeStyle(theme) : undefined} data-theme={theme?.id} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
+      <div className={`live-sheet${theme ? ' themed' : ''}`} style={theme ? themeStyle(theme) : undefined} data-theme={theme?.id} data-cb={backdropIdFor(f)} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Jogo ao vivo">
         <div className="live-top">
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
           <CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={20} />

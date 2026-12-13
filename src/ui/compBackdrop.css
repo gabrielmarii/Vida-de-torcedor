@@ -1,0 +1,36 @@
+/* Fundo por campeonato: [data-cb] em janelas de jogo (ao vivo, detalhe, evento).
+   Cada id define --cb1/--cb2 (base), --cb-ac (destaque) e --cb-pat (desenho do topo). */
+[data-cb] { --cb-pat: none; position: relative; isolation: isolate; }
+[data-cb]::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1; pointer-events: none; background: var(--cb-pat); opacity: .9;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
+[data-cb].live-sheet, [data-cb].modal { background: linear-gradient(180deg, var(--cb1), color-mix(in srgb, var(--cb2) 45%, var(--bg2)) 220px, var(--bg2) 520px); border: 1px solid color-mix(in srgb, var(--cb-ac) 45%, transparent); }
+[data-theme='light'] [data-cb].modal { background: linear-gradient(180deg, color-mix(in srgb, var(--cb2) 16%, #fff), var(--bg) 320px); }
+[data-theme='light'] [data-cb].modal::before { opacity: .35; }
+[data-theme='light'] [data-cb].modal .modal-head { background: transparent; }
+[data-cb].live-sheet .live-board .minute { color: var(--cb-ac); }
+[data-cb].live-sheet .live-board { border-color: color-mix(in srgb, var(--cb-ac) 50%, transparent); box-shadow: 0 6px 24px color-mix(in srgb, var(--cb-ac) 16%, transparent); }
+/* finais mantêm o cartaz próprio por cima (themed) */
+.live-sheet.themed[data-cb] { background: linear-gradient(180deg, var(--fb-c1), color-mix(in srgb, var(--fb-c2) 55%, var(--bg2)) 38%, var(--bg2)); }
+
+[data-cb='estaduais'] { --cb1: #0b4a1c; --cb2: #168a45; --cb-ac: #7be08a;
+  --cb-pat: radial-gradient(circle at 0 70%, #fff 0 14%, transparent 15%), repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 2px, transparent 2px 18px), linear-gradient(180deg, transparent 38%, rgba(255,255,255,.1) 38% 62%, transparent 62%); }
+[data-cb='paulistao'] { --cb1: #0b1a8a; --cb2: #1c2fc4; --cb-ac: #ff8a3d;
+  --cb-pat: radial-gradient(120px 90px at 100% 30%, rgba(255,120,40,.75), transparent 70%), radial-gradient(140px 90px at 0 75%, rgba(220,60,90,.5), transparent 70%), radial-gradient(160px 60px at 0 5%, rgba(60,120,255,.5), transparent 70%); }
+[data-cb='brasileirao'] { --cb1: #151f6e; --cb2: #27338f; --cb-ac: #c8f23a;
+  --cb-pat: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 26px), radial-gradient(180px 120px at 85% 0, rgba(200,242,58,.28), transparent 70%); }
+[data-cb='copa'] { --cb1: #0f3b21; --cb2: #1f8f44; --cb-ac: #ffc93a;
+  --cb-pat: conic-gradient(from 90deg at 50% 50%, #ffc93a 0 25%, transparent 0 50%, #1fb4c9 0 75%, transparent 0) 0 0 / 56px 56px, conic-gradient(from 0deg at 100% 100%, #5a4632 0 25%, transparent 0) 28px 28px / 56px 56px, radial-gradient(circle at 20% 40%, rgba(32,190,80,.7) 0 30px, transparent 31px); }
+[data-cb='supercopa'] { --cb1: #0a0a0a; --cb2: #2a2112; --cb-ac: #d4a944;
+  --cb-pat: radial-gradient(220px 160px at 50% 0, rgba(212,169,68,.3), transparent 70%), radial-gradient(1px 1px at 20% 30%, #d4a944 0 1px, transparent 2px), radial-gradient(1px 1px at 75% 55%, #d4a944 0 1px, transparent 2px); }
+[data-cb='recopa'] { --cb1: #04407a; --cb2: #0a68b8; --cb-ac: #c9d4e2;
+  --cb-pat: radial-gradient(200px 140px at 70% 0, rgba(190,215,255,.45), transparent 70%), radial-gradient(circle at 15% 25%, rgba(255,255,255,.12) 0 38px, transparent 39px), radial-gradient(circle at 85% 40%, rgba(255,255,255,.08) 0 26px, transparent 27px); }
+[data-cb='libertadores'] { --cb1: #050403; --cb2: #3a2810; --cb-ac: #e0b252;
+  --cb-pat: radial-gradient(60px 260px at 0 40%, rgba(224,178,82,.55), transparent 80%), radial-gradient(60px 260px at 100% 40%, rgba(224,178,82,.55), transparent 80%), radial-gradient(220px 120px at 50% 0, rgba(224,178,82,.22), transparent 75%); }
+[data-cb='sulamericana'] { --cb1: #0b2a96; --cb2: #1648c8; --cb-ac: #f4cf58;
+  --cb-pat: radial-gradient(70px 50px at 8% 22%, rgba(244,207,88,.6), transparent 70%), radial-gradient(60px 44px at 92% 42%, rgba(244,207,88,.5), transparent 70%), radial-gradient(180px 120px at 50% 0, rgba(190,200,230,.28), transparent 75%); }
+[data-cb='intercontinental'] { --cb1: #07122e; --cb2: #0b2a55; --cb-ac: #e0bf6a;
+  --cb-pat: repeating-conic-gradient(from 0deg at 50% 0, rgba(25,200,175,.5) 0 5deg, transparent 5deg 10deg); }
+[data-cb='mundial'] { --cb1: #030303; --cb2: #251a05; --cb-ac: #e6b94d;
+  --cb-pat: radial-gradient(200px 140px at 50% 0, rgba(230,185,77,.32), transparent 72%), radial-gradient(circle at 50% -30%, transparent 0 120px, rgba(230,185,77,.35) 121px 123px, transparent 124px); }
+[data-cb='copa']::before { opacity: .38; }
+[data-cb='intercontinental']::before { opacity: .45; }

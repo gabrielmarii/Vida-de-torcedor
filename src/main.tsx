@@ -17,6 +17,7 @@ import './ui/banks.css';
 import './ui/giftpix.css';
 import './ui/soft.css';
 import './ui/light.css';
+import './ui/compBackdrop.css';
 import { applyTheme } from './ui/theme';
 import { App } from './ui/App';
 
