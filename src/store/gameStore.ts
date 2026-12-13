@@ -153,7 +153,7 @@ export const useGame = create<Store>((set, get) => ({
     if (skip) {
       if (skip.target <= game.now) { set({ skip: null }); return; }
       const total = (skip.target - skip.from) / MIN;
-      minutes = Math.min((skip.target - game.now) / MIN, Math.max(15, Math.ceil(total / 14)));
+      minutes = Math.min((skip.target - game.now) / MIN, Math.max(15, Math.ceil(total / 4)));
     } else {
       if (speed === 0) return;
       if (liveFixture(game)) {
@@ -170,7 +170,18 @@ export const useGame = create<Store>((set, get) => ({
       minutes = Math.max(1, Math.round((kick - game.now) / MIN));
       kickoffHit = true;
     }
-    get().act((s) => advance(s, minutes));
+    if (skip) {
+      // Pulo de tempo: copia o estado uma vez e avança em lotes com orçamento de tempo,
+      // sem os proxies do immer (10x mais lentos). O resultado é idêntico.
+      const work = structuredClone(game) as GameState;
+      const end = work.now + minutes * MIN;
+      const t0 = performance.now();
+      while (work.now < end && !work.pendingEvents.length && performance.now() - t0 < 45) {
+        advance(work, Math.min(60, (end - work.now) / MIN));
+      }
+      const sk = autoSkip(game, work);
+      set(sk ? { game: work, skip: sk } : { game: work });
+    } else get().act((s) => advance(s, minutes));
     const g2 = get().game!;
     if (kickoffHit && liveFixture(g2)) {
       liveAcc = 0;
