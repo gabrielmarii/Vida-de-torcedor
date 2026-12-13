@@ -38,6 +38,7 @@ import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { tripPlansDaily } from './tripPlanner';
+import { tripCrewDaily } from './tripCrew';
 import { dayTripsDaily } from './dayTrip';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
@@ -576,6 +577,7 @@ function daily(s: GameState) {
   torcidaDaily(s);
   docsDaily(s);
   voyageDaily(s);
+  tripCrewDaily(s);
   dreamSync(s);
   tripPlansDaily(s);
   dayTripsDaily(s);

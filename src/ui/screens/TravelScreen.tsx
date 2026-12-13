@@ -38,6 +38,7 @@ import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
 import { CAR_KMH, CAR_STOP_KINDS, TIRING_STRETCH_MIN, carRoadStops, carStopKind, carStopSlots, longestStretchMin, nextRoadStop, stopsMinutes, type CarStopPick } from '../../engine/roadStops';
 import { BUS_STOP_MENU } from '../../engine/roadStopsRun';
 import { TripMap, TripMapModal } from '../components/TripMap';
+import { TripCrewBox } from '../components/TripCrewBox';
 import { GroupPayBox, effectiveGroup, groupPayNow, initialGroupPay } from '../components/GroupPay';
 import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
@@ -319,7 +320,7 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
         </div>
         {backDate && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setBackDate('')}>Remover volta</button>}
         {plan && <div className="tiny" style={{ color: 'var(--gold)' }}>👥 Plano em grupo: {plan.title} • {companions.length} amigo(s) que toparam já selecionados.</div>}
-        {pax > 1 && <div className="field"><label>Quem vai com você</label><PeoplePicker value={companions} onChange={setCompanions} max={pax - 1} /></div>}
+        <div className="field"><label>Quem vai com você</label><TripCrewBox ctx={{ start: goTs, end: backTs, cityId: to, perHead: Math.round(roadKm(from, to) * (mode === 'aviao' ? 0.5 : 0.22) + 80), split: true, fixtureId: fixtureId || null }} value={companions} onChange={(v) => { setCompanions(v); setPax(Math.max(1, 1 + v.length)); }} max={MAX_PAX - 1} /></div>
       </div>
 
       {from === to && <Notice tone="warn">Origem e destino iguais. Para ir ao estádio na mesma cidade, escolha o transporte urbano na compra do ingresso.</Notice>}
