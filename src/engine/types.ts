@@ -786,6 +786,8 @@ export interface GameState {
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */
   tripPlans?: import('./tripPlanner').TripPlan[];
+  /** Eurotrips: roteiros por várias cidades da Europa (engine/eurotrip.ts) */
+  euroTrips?: import('./eurotrip').EuroPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
   dayTrips?: import('./dayTrip').DayTrip[];
   /** passes de temporada (engine/seasonPass.ts) */

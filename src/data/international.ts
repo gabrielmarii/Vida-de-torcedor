@@ -42,8 +42,17 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   Inglaterra: { name: 'Inglaterra', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', currency: 'GBP', currencyName: 'libra esterlina', symbol: '£', perBrl: 0.135, costLevel: 2.3, tip: 'Passaporte e a autorização eletrônica (ETA) do Reino Unido, pedida pelo app antes de embarcar. Metrô (Tube) com cartão por aproximação.', passportOnly: true, prep: 'na Inglaterra' },
   Itália: { name: 'Itália', flag: '🇮🇹', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.8, tip: 'Passaporte e seguro-viagem (Schengen). No Coliseu e no Vaticano, ingresso com hora marcada evita horas de fila.', passportOnly: true, prep: 'na Itália' },
   Espanha: { name: 'Espanha', flag: '🇪🇸', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.7, tip: 'Passaporte e seguro-viagem (Schengen). Jantar antes das 21h é coisa de turista.', passportOnly: true, prep: 'na Espanha' },
+  Holanda: { name: 'Holanda', flag: '🇳🇱', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.9, tip: 'Passaporte e seguro-viagem (Schengen). Aluguel de bicicleta é o meio de transporte; cuidado com as ciclovias.', passportOnly: true, prep: 'na Holanda' },
+  Alemanha: { name: 'Alemanha', flag: '🇩🇪', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.7, tip: 'Passaporte e seguro-viagem (Schengen). Trens pontuais, cerveja no estádio e domingo com lojas fechadas.', passportOnly: true, prep: 'na Alemanha' },
+  Áustria: { name: 'Áustria', flag: '🇦🇹', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.8, tip: 'Passaporte e seguro-viagem (Schengen). Café vienense, palácios e ópera.', passportOnly: true, prep: 'na Áustria' },
+  Tchéquia: { name: 'Tchéquia', flag: '🇨🇿', currency: 'CZK', currencyName: 'coroa tcheca', symbol: 'Kč', perBrl: 4.1, costLevel: 1.1, tip: 'Passaporte e seguro-viagem (Schengen). A cerveja é mais barata que a água.', passportOnly: true, prep: 'na Tchéquia' },
+  Bélgica: { name: 'Bélgica', flag: '🇧🇪', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.8, tip: 'Passaporte e seguro-viagem (Schengen). Waffles, chocolate, batata frita e cerveja trapista.', passportOnly: true, prep: 'na Bélgica' },
   'Emirados Árabes': { name: 'Emirados Árabes', flag: '🇦🇪', currency: 'AED', currencyName: 'dirham', symbol: 'AED', perBrl: 0.68, costLevel: 2, tip: 'Passaporte; brasileiro recebe o visto de turista na chegada. Fuso de +7h e calor de 45 °C no verão.', passportOnly: true, prep: 'nos Emirados Árabes' },
 };
+
+/** Países do Espaço Schengen que o jogo usa (sem fila de fronteira entre eles). */
+export const SCHENGEN = ['Portugal', 'Espanha', 'França', 'Itália', 'Holanda', 'Alemanha', 'Áustria', 'Tchéquia', 'Bélgica'];
+export const schengenPair = (a: string, b: string) => SCHENGEN.includes(a) && SCHENGEN.includes(b);
 
 export const countryOf = (name: string): CountryInfo => COUNTRIES[name] ?? COUNTRIES.Brasil;
 

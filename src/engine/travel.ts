@@ -4,7 +4,8 @@
 import { styleSpeed, tripFuelEstimate } from './carUse';
 import { venueOf } from './world';
 import { AIRLINES, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '../data/companies';
-import { cityById, crossesBorder, roadKm, haversineKm } from '../data/cities';
+import { cityById, crossesBorder, roadKm, haversineKm, TRAIN_STATIONS } from '../data/cities';
+import { schengenPair } from '../data/international';
 import { clubById } from '../data/clubs';
 import { torcidaById } from '../data/torcidas';
 import { torcidaActive, torcidaCaravanOff } from './torcida';
@@ -95,7 +96,8 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
         legs.push({ from: o.code, to: d.code, depart, arrive: depart + dur * MIN, flight: `${al.code} ${rng.int(1000, 9999)}` });
       }
       // internacional: tarifa maior, taxa de embarque internacional e fila da imigração na chegada
-      if (intl) price = price * 1.3 + 95;
+      if (al.lowcost) price = (75 + Math.min(dist, 2600) * 0.26) * al.priceMult * (0.85 + rng.next() * 0.4);
+      else if (intl) price = price * 1.3 + 95;
       if (depMin < 7 * 60 || depMin > 20 * 60) price *= 0.88;
       else if (depMin > 16 * 60 && depMin < 19 * 60) price *= 1.15;
       const taken = Array.from({ length: rng.int(40, 150) }, () => rng.int(1, 174));
@@ -127,6 +129,9 @@ export function searchFlights(fromCityId: string, toCityId: string, date: number
 
 // ---------- Ônibus ----------
 
+/** Fronteira com fila e aduana (dentro do Schengen não tem). */
+const hasBorder = (a: string, b: string) => crossesBorder(a, b) && !schengenPair(cityById(a).country, cityById(b).country);
+
 export function busCompaniesFor(fromCityId: string, toCityId: string) {
   const a = cityById(fromCityId).state;
   const b = cityById(toCityId).state;
@@ -147,21 +152,28 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
   const day = startOfDay(date);
   const out: TransportOption[] = [];
   for (const co of busCompaniesFor(fromCityId, toCityId)) {
+    // trem: só até ~1.300 km e entre cidades com estação
+    const rail = !!co.rail;
+    if (rail && (km > 1300 || !TRAIN_STATIONS[fromCityId] || !TRAIN_STATIONS[toCityId])) continue;
     const rng = createRng(hashSeed(co.id, fromCityId, toCityId, day));
-    const count = km < 500 ? rng.int(3, 6) : rng.int(1, 3);
+    const count = rail ? rng.int(3, 7) : km < 500 ? rng.int(3, 6) : rng.int(1, 3);
     for (let i = 0; i < count; i++) {
       const catId = rng.pick(co.categories);
       const cat = BUS_CATEGORIES.find((c) => c.id === catId)!;
       const depMin = r5(rng.int(5 * 60, 23 * 60 + 30));
       const depart = day + depMin * MIN;
-      const border = crossesBorder(fromCityId, toCityId);
+      const border = hasBorder(fromCityId, toCityId);
       // viagens longas param em postos de estrada (1, 2 ou 3 conforme a distância); curtas vão direto
-      const roadStops = busRoadStops(`${co.id}-${fromCityId}-${toCityId}-${day}-${i}`, km, (km / BUS_KMH) * 60);
-      const dur = r5((km / BUS_KMH) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
+      const roadStops = rail ? [] : busRoadStops(`${co.id}-${fromCityId}-${toCityId}-${day}-${i}`, km, (km / BUS_KMH) * 60);
+      const dur = rail ? r5((km / 165) * 60 + 25 + (border ? 30 : 0)) : r5((km / BUS_KMH) * 60 + stopsMinutes(roadStops) + (border ? BORDER_MIN : 0));
       const stops = roadStops.map(roadStopLabel);
       if (border) stops.splice(Math.floor(stops.length / 2), 0, 'Aduana na fronteira (documentos de todos)');
       const taken = Array.from({ length: rng.int(5, cat.seats - 3) }, () => rng.int(1, cat.seats));
-      const price = (22 + km * 0.21) * (border ? 1.25 : 1) * cat.mult * (0.9 + rng.next() * 0.25) * (advanceMult(now, depart) > 2 ? 1.15 : 1);
+      const eur = !!TRAIN_STATIONS[fromCityId] && !!TRAIN_STATIONS[toCityId];
+      const base = rail ? 40 + km * 0.62 : eur ? 12 + km * 0.14 : 22 + km * 0.21;
+      const price = base * (border && !eur ? 1.25 : 1) * cat.mult * (0.9 + rng.next() * 0.25) * (advanceMult(now, depart) > 2 ? 1.15 : 1);
+      const fromTerm = rail ? TRAIN_STATIONS[fromCityId] : from.busStation;
+      const toTerm = rail ? TRAIN_STATIONS[toCityId] : to.busStation;
       out.push({
         id: `B-${co.id}-${day}-${i}`,
         mode: 'onibus',
@@ -169,18 +181,18 @@ export function searchBuses(fromCityId: string, toCityId: string, date: number, 
         code: `${co.id.toUpperCase().slice(0, 3)}-${rng.int(100, 999)}`,
         fromCity: fromCityId,
         toCity: toCityId,
-        fromTerminal: from.busStation,
-        toTerminal: to.busStation,
+        fromTerminal: fromTerm,
+        toTerminal: toTerm,
         depart,
         arrive: depart + dur * MIN,
-        legs: [{ from: from.busStation, to: to.busStation, depart, arrive: depart + dur * MIN }],
+        legs: [{ from: fromTerm, to: toTerm, depart, arrive: depart + dur * MIN }],
         price: Math.round(price),
         category: cat.name,
         stops,
         seatsTotal: cat.seats,
         seatsTaken: Array.from(new Set(taken)),
-        transferMin: 25,
-        fromTransferMin: 25,
+        transferMin: rail ? 20 : 25,
+        fromTransferMin: rail ? 20 : 25,
         distanceKm: km,
         roadStops,
       });

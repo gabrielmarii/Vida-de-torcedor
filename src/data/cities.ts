@@ -21,6 +21,14 @@ export interface City {
   altitude?: number;
 }
 
+/** Estação de trem do centro (cidades da Europa com linhas ferroviárias). */
+export const TRAIN_STATIONS: Record<string, string> = {
+  lisboa: 'Estação Santa Apolónia', porto: 'Estação de São Bento', madri: 'Estación de Atocha', 'barcelona-esp': 'Barcelona Sants',
+  paris: 'Gare du Nord', londres: 'St Pancras International', roma: 'Roma Termini', milao: 'Milano Centrale', florenca: 'Santa Maria Novella',
+  veneza: 'Venezia Santa Lucia', amsterda: 'Amsterdam Centraal', bruxelas: 'Bruxelles-Midi', berlim: 'Berlin Hauptbahnhof',
+  munique: 'München Hauptbahnhof', viena: 'Wien Hauptbahnhof', praga: 'Praha hlavní nádraží', manchester: 'Manchester Piccadilly',
+};
+
 export const CITIES: City[] = [
   { id: 'sao-paulo', name: 'São Paulo', state: 'SP', country: 'Brasil', lat: -23.55, lon: -46.63, airports: [{ code: 'GRU', name: 'Guarulhos', transferMin: 70 }, { code: 'CGH', name: 'Congonhas', transferMin: 40 }], busStation: 'Terminal Rodoviário Tietê', metro: true },
   { id: 'rio', name: 'Rio de Janeiro', state: 'RJ', country: 'Brasil', lat: -22.91, lon: -43.17, airports: [{ code: 'GIG', name: 'Galeão', transferMin: 50 }, { code: 'SDU', name: 'Santos Dumont', transferMin: 30 }], busStation: 'Rodoviária Novo Rio', metro: true },
@@ -108,13 +116,24 @@ export const CITIES: City[] = [
   { id: 'barcelona-esp', name: 'Barcelona', state: 'ESP', country: 'Espanha', lat: 41.39, lon: 2.17, airports: [{ code: 'BCN', name: 'El Prat', transferMin: 35 }], busStation: 'Estació del Nord', metro: true },
   { id: 'cusco', name: 'Cusco (Machu Picchu)', state: 'PER', country: 'Peru', lat: -13.53, lon: -71.97, airports: [{ code: 'CUZ', name: 'Alejandro Velasco Astete', transferMin: 20 }], busStation: 'Terminal Terrestre de Cusco', metro: false, altitude: 3400 },
   { id: 'dubai', name: 'Dubai', state: 'EAU', country: 'Emirados Árabes', lat: 25.2, lon: 55.27, airports: [{ code: 'DXB', name: 'Dubai International', transferMin: 25 }], busStation: 'Estação Al Ghubaiba', metro: true },
+  // Eurotrip: mais cidades europeias (só de avião, trem ou ônibus; passaporte)
+  { id: 'porto', name: 'Porto', state: 'POR', country: 'Portugal', lat: 41.15, lon: -8.61, airports: [{ code: 'OPO', name: 'Francisco Sá Carneiro', transferMin: 30 }], busStation: 'Terminal de Campanhã', metro: true },
+  { id: 'amsterda', name: 'Amsterdã', state: 'HOL', country: 'Holanda', lat: 52.37, lon: 4.9, airports: [{ code: 'AMS', name: 'Schiphol', transferMin: 30 }], busStation: 'Estação Sloterdijk (ônibus)', metro: true },
+  { id: 'berlim', name: 'Berlim', state: 'ALE', country: 'Alemanha', lat: 52.52, lon: 13.4, airports: [{ code: 'BER', name: 'Brandemburgo', transferMin: 40 }], busStation: 'Terminal ZOB Berlin', metro: true },
+  { id: 'munique', name: 'Munique', state: 'ALE', country: 'Alemanha', lat: 48.14, lon: 11.58, airports: [{ code: 'MUC', name: 'Franz Josef Strauß', transferMin: 45 }], busStation: 'Terminal ZOB München', metro: true },
+  { id: 'milao', name: 'Milão', state: 'ITA', country: 'Itália', lat: 45.46, lon: 9.19, airports: [{ code: 'MXP', name: 'Malpensa', transferMin: 55 }], busStation: 'Terminal Lampugnano', metro: true },
+  { id: 'florenca', name: 'Florença', state: 'ITA', country: 'Itália', lat: 43.77, lon: 11.26, airports: [{ code: 'FLR', name: 'Peretola (Amerigo Vespucci)', transferMin: 25 }], busStation: 'Autostazione di Firenze', metro: false },
+  { id: 'veneza', name: 'Veneza', state: 'ITA', country: 'Itália', lat: 45.44, lon: 12.32, airports: [{ code: 'VCE', name: 'Marco Polo', transferMin: 40 }], busStation: 'Piazzale Roma', metro: false },
+  { id: 'viena', name: 'Viena', state: 'AUT', country: 'Áustria', lat: 48.21, lon: 16.37, airports: [{ code: 'VIE', name: 'Schwechat', transferMin: 35 }], busStation: 'Vienna International Busterminal', metro: true },
+  { id: 'praga', name: 'Praga', state: 'TCH', country: 'Tchéquia', lat: 50.08, lon: 14.44, airports: [{ code: 'PRG', name: 'Václav Havel', transferMin: 35 }], busStation: 'Terminal Florenc', metro: true },
+  { id: 'bruxelas', name: 'Bruxelas', state: 'BEL', country: 'Bélgica', lat: 50.85, lon: 4.35, airports: [{ code: 'BRU', name: 'Zaventem', transferMin: 30 }], busStation: 'Terminal Bruxelles-Nord', metro: true },
+  { id: 'manchester', name: 'Manchester', state: 'ING', country: 'Inglaterra', lat: 53.48, lon: -2.24, airports: [{ code: 'MAN', name: 'Manchester Airport', transferMin: 30 }], busStation: 'Chorlton Street Coach Station', metro: true },
 ];
 
 /** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
 export const WORLD_HOMES: City[] = ([
-  ['munique', 'Munique', 'Alemanha', 48.14, 11.58],
-  ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47], ['manchester', 'Manchester', 'Inglaterra', 53.48, -2.24],
-  ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98], ['milao', 'Milão', 'Itália', 45.46, 9.19],
+  ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47],
+  ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98],
   ['turim', 'Turim', 'Itália', 45.07, 7.69], ['toluca', 'Toluca', 'México', 19.29, -99.66], ['cidade-do-mexico', 'Cidade do México', 'México', 19.43, -99.13],
   ['monterrey', 'Monterrey', 'México', 25.69, -100.32], ['seattle', 'Seattle', 'Estados Unidos', 47.61, -122.33], ['cairo', 'Cairo', 'Egito', 30.04, 31.24],
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],

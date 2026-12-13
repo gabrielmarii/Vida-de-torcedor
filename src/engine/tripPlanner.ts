@@ -58,6 +58,11 @@ export interface TripDraft {
   skipOut?: boolean;
   /** para onde volta no fim (padrão: cidade de saída) */
   returnTo?: string;
+  /** por terra: só trem ou só ônibus (Eurotrip); padrão = o mais barato */
+  via?: 'trem' | 'bus';
+  /** meio da volta, se diferente da ida (Eurotrip: chega de trem, volta de avião) */
+  backGo?: GoMode;
+  backVia?: 'trem' | 'bus';
 }
 
 export interface TripPlan {
@@ -209,17 +214,19 @@ function pickTransport(s: GameState, d: TripDraft, end: number) {
     const backAt = Math.max(d.nights === 0 ? out.arrive + 8 * HOUR : end + 12 * HOUR, afterGame);
     return { out, back: carTrip(s, to, from, backAt).option };
   }
-  const search = d.go === 'aviao' ? searchFlights : searchBuses;
+  const land = (via?: 'trem' | 'bus') => (a: string, b: string, t: number, now: number) => searchBuses(a, b, t, now).filter((o) => (via === 'trem' ? o.category.startsWith('Trem') : via === 'bus' ? !o.category.startsWith('Trem') : true));
+  const search = d.go === 'aviao' ? searchFlights : land(d.via);
+  const searchBack = (d.backGo ?? d.go) === 'aviao' ? searchFlights : land(d.backGo ? d.backVia : d.via);
   const outList = d.skipOut ? [] : search(from, to, startOfDay(d.start), s.now);
   // ida: chegar até 16h (para dar tempo do check-in e de curtir o dia)
   const okDep = (o: TransportOption) => o.depart > s.now + HOUR && o.depart >= startOfDay(d.start) + 5 * HOUR;
   const out = cheapest(outList, n, (o) => okDep(o) && o.arrive <= startOfDay(d.start) + (d.nights === 0 ? 13 : 21) * HOUR)
     ?? cheapest(outList, n, (o) => o.depart > s.now + HOUR);
   if (d.oneWay) return { out, back: null };
-  const backList = search(to, home, end, s.now);
+  const backList = searchBack(to, home, end, s.now);
   // volta: depois do check-out (11h) ou, no bate-volta, 6h depois de chegar; nunca antes do fim do jogo
   const minBack = Math.max(d.nights === 0 ? (out ? out.arrive + 6 * HOUR : end + 17 * HOUR) : end + 11 * HOUR, afterGame);
-  const back = cheapest(backList, n, (o) => o.depart >= minBack) ?? cheapest(search(to, home, end + DAY, s.now), n, (o) => o.depart >= minBack && o.depart < end + DAY + 9 * HOUR);
+  const back = cheapest(backList, n, (o) => o.depart >= minBack) ?? cheapest(searchBack(to, home, end + DAY, s.now), n, (o) => o.depart >= minBack && o.depart < end + DAY + 9 * HOUR);
   return { out, back };
 }
 
@@ -273,9 +280,11 @@ export function estimatePlan(s: GameState, d: TripDraft): PlanEstimate {
   };
   if (!out && !d.skipOut) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de ida disponível nessa data.`);
   if (!back && !d.oneWay) blockers.push(`Sem ${d.go === 'aviao' ? 'voo' : d.go === 'onibus' ? 'ônibus' : 'rota'} de volta disponível na data de volta.`);
-  const goLabel = d.go === 'carro' ? 'Combustível e pedágios' : d.go === 'aviao' ? 'Voo' : 'Ônibus';
+  const labelOf = (go: GoMode, via?: 'trem' | 'bus') => (go === 'carro' ? 'Combustível e pedágios' : go === 'aviao' ? 'Voo' : via === 'trem' ? 'Trem' : 'Ônibus');
+  const goLabel = labelOf(d.go, d.via);
+  const backLabel = d.backGo ? labelOf(d.backGo, d.backVia) : goLabel;
   if (out) lines.push({ id: 'ida', label: `Ida — ${goLabel}`, detail: `${out.company} • ${fmtDate(out.depart)}${d.go !== 'carro' ? ` • ${n} passageiro(s)` : ''}${off ? ` • sócio -${Math.round(off * 100)}%` : ''}`, amount: fare(out) });
-  if (back) lines.push({ id: 'volta', label: `Volta — ${goLabel}`, detail: `${back.company} • ${fmtDate(back.depart)}`, amount: fare(back) });
+  if (back) lines.push({ id: 'volta', label: `Volta — ${backLabel}`, detail: `${back.company} • ${fmtDate(back.depart)}`, amount: fare(back) });
   // paradas de estrada (ônibus: lanche nos postos; carro: as paradas sugeridas, que você pode trocar ao reservar o carro)
   const stopList = [out, back].flatMap((o) => (o && (o.mode === 'onibus' || o.mode === 'carro') ? o.roadStops ?? [] : []));
   if (stopList.length) {

@@ -24,6 +24,7 @@ import { Sightseeing } from './Sightseeing';
 import { DayTrips, Highlights } from './Destinations';
 import { DreamStadiums } from './DreamStadiums';
 import { TripPlanner } from './TripPlanner';
+import { Eurotrip } from './Eurotrip';
 import { SeasonPassScreen } from './SeasonPassScreen';
 import { activePass } from '../../engine/seasonPass';
 import { Abroad, IntlNotice } from './Abroad';
@@ -46,7 +47,7 @@ import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
-type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe';
+type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe' | 'eurotrip';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -72,7 +73,7 @@ export function TravelScreen() {
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
     { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'passe', 'batevolta', 'minhas', 'grupo'] },
-    { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'imperdiveis', 'sonhos', 'passeios', 'mapa'] },
+    { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'eurotrip', 'imperdiveis', 'sonhos', 'passeios', 'mapa'] },
     { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
     { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
   ];
@@ -83,6 +84,7 @@ export function TravelScreen() {
     { id: 'imperdiveis', label: 'Imperdíveis', icon: Landmark },
     { id: 'sonhos', label: 'Estádio dos sonhos', icon: Star, badge: ensureDream(g).wishes.length },
     { id: 'roteiro', label: 'Planejar viagem', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
+    { id: 'eurotrip', label: 'Eurotrip', icon: Globe2, badge: (g.euroTrips ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
     { id: 'mapa', label: 'Meu mapa', icon: MapIcon },
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
@@ -111,6 +113,7 @@ export function TravelScreen() {
       {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}
       {sub === 'sonhos' && <DreamStadiums onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} onGame={openGame} />}
       {sub === 'roteiro' && <TripPlanner key={planFor ? `${planFor.cityId}-${planFor.nights}` : 'livre'} initialCity={planFor} onRent={openRent} onTours={openTours} />}
+      {sub === 'eurotrip' && <Eurotrip />}
       {sub === 'mapa' && <Suspense fallback={<div className="small muted">Carregando mapa…</div>}><PlacesMapScreen /></Suspense>}
       {sub === 'minhas' && <MyTrips onTours={openTours} onRent={openRent} />}
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}

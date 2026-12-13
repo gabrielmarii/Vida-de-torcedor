@@ -27,7 +27,7 @@ export const COUNTRY_GEO: Record<string, string> = {
   'Emirados Árabes': 'United Arab Emirates', Equador: 'Ecuador', Espanha: 'Spain', 'Estados Unidos': 'United States of America',
   'França': 'France', Inglaterra: 'United Kingdom', 'Itália': 'Italy', Paraguai: 'Paraguay', Peru: 'Peru', Portugal: 'Portugal', Uruguai: 'Uruguay',
   Alemanha: 'Germany', 'México': 'Mexico', Egito: 'Egypt', 'África do Sul': 'South Africa', 'Tunísia': 'Tunisia', 'Arábia Saudita': 'Saudi Arabia',
-  'Japão': 'Japan', 'Coreia do Sul': 'South Korea', 'Nova Zelândia': 'New Zealand',
+  'Japão': 'Japan', Holanda: 'Netherlands', 'Áustria': 'Austria', 'Tchéquia': 'Czechia', 'Bélgica': 'Belgium', 'Coreia do Sul': 'South Korea', 'Nova Zelândia': 'New Zealand',
 };
 
 export interface PlaceStadium { stadium: string; clubId: string; crest: string; visits: number; w: number; d: number; l: number; first: number; last: number; rating?: number }
