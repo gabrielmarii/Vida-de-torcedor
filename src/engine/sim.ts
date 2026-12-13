@@ -43,6 +43,7 @@ import { dayTripsDaily } from './dayTrip';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
+import { ownershipMonthly } from './ownership';
 import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
 import { palpiteOnFullTime } from './palpite';
@@ -567,6 +568,7 @@ function daily(s: GameState) {
   workFlexDaily(s, yesterday);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
+  if (d === 1) ownershipMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
   lifeDaily(s);
