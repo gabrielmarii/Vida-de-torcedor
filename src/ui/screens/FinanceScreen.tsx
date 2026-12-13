@@ -9,9 +9,10 @@ import { INVEST_INFO, addGoal, budgetStatus, cardAvailable, cardHolders, cardNam
 import { fmtDate, fmtShortDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { InvestKind, TxCategory } from '../../engine/types';
+import { ClubOwner } from './ClubOwner';
 import { Bar, Card, Empty, Seg, Stat, Tabs } from '../components/ui';
 
-type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'imposto' | 'extrato';
+type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'imposto' | 'extrato' | 'clube';
 
 const CAT_NAMES: Record<TxCategory, string> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
@@ -25,7 +26,7 @@ export function FinanceScreen() {
   return (
     <div className="stack">
       <h2 className="page-title">Finanças</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'bancos', label: 'Bancos' }, { id: 'loteria', label: 'Mega-Sena' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'extrato', label: 'Extrato' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'bancos', label: 'Bancos' }, { id: 'loteria', label: 'Mega-Sena' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'clube', label: '🏢 Meu clube' }, { id: 'extrato', label: 'Extrato' }]} />
       {sub === 'resumo' && <><Summary /><FriendDebts /></>}
       {sub === 'bancos' && <Banks />}
       {sub === 'loteria' && <Lottery />}
@@ -35,6 +36,7 @@ export function FinanceScreen() {
       {sub === 'investir' && <Invest />}
       {sub === 'emprestimo' && <Loans />}
       {sub === 'imposto' && <Tax />}
+      {sub === 'clube' && <ClubOwner />}
       {sub === 'extrato' && <Statement />}
     </div>
   );

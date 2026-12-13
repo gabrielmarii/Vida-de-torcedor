@@ -2,6 +2,7 @@ import { bankById } from '../data/banks';
 import { clubById } from '../data/clubs';
 import { banksMonthly } from './banks';
 import { carEquity } from './car';
+import { myShare as clubEquity } from './ownership';
 import { planById, planPrice } from './socio';
 import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
@@ -718,5 +719,5 @@ function recordMonth(s: GameState) {
 export function netWorth(s: GameState) {
   const f = s.finance;
   const debt = cardUsed(s) + f.loans.reduce((a, l) => a + l.monthly * l.remaining, 0) + f.bills.filter((b) => !b.paid).reduce((a, b) => a + b.amount + b.fine, 0);
-  return f.balance + f.savings + investTotal(s) + goalsTotal(s) + carEquity(s) - debt;
+  return f.balance + f.savings + investTotal(s) + goalsTotal(s) + carEquity(s) + clubEquity(s) - debt;
 }

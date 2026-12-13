@@ -825,6 +825,8 @@ export interface GameState {
   voyage?: VoyageState;
   /** Estádio dos sonhos: desejos e selos de estádios (engine/dream.ts; ensureDream migra). */
   dream?: DreamState;
+  /** Dono de clube: fatia comprada, caixa e decisões de diretoria (engine/ownership.ts; ensureOwnership). */
+  ownership?: import('./ownership').OwnershipState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
