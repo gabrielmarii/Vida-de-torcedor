@@ -16,6 +16,7 @@ import {
   type CareerOffer, type CareerState, type MatchRow,
 } from '../../engine/career';
 import { playVarzea } from '../../engine/careerPlay';
+import { autoCfg, setAuto, type AutoFocus, type AutoMoves } from '../../engine/careerAuto';
 import { active as activeConds } from '../../engine/health';
 import { conflictsWithWork } from '../../engine/actions';
 import { DAY, fmtDate, fmtDateTime, fmtShortDate, fmtTime } from '../../engine/time';
@@ -166,6 +167,7 @@ function Summary({ go }: { go: (s: Sub) => void }) {
         </div>
         {k && <Crest clubId={k.clubId} size={54} />}
       </section>
+      <AutoCard />
       {inj && <Notice tone="bad" icon={<span>🩼</span>}>{condDef(inj.defId).name}: sem treino e sem jogo até {fmtDate(inj.until)}. Cuide em Perfil › Saúde.</Notice>}
       {c.suspended > 0 && <Notice tone="warn" icon={<span>🟥</span>}>Suspenso por {c.suspended} jogo(s).</Notice>}
       {pending.length > 0 && <Notice tone="good" icon={<span>📬</span>}><b>{pending.length} proposta(s)</b> à espera. <button className="btn sm" onClick={() => go('clubes')}>Ver propostas</button></Notice>}
@@ -196,6 +198,32 @@ function Summary({ go }: { go: (s: Sub) => void }) {
         <button className="btn primary" onClick={() => go('clubes')}>Ver peneiras e propostas</button>
       </Card>}
     </div>
+  );
+}
+
+function AutoCard() {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const c = careerView(g);
+  const a = c.auto ?? { on: true, focus: 'equilibrado' as AutoFocus, moves: 'melhor' as AutoMoves, peneiras: true };
+  const set = (p: Parameters<typeof setAuto>[1]) => run((s) => { autoCfg(s.career!); return setAuto(s, p); });
+  return (
+    <Card title="Automático" icon={<span>🤖</span>} aside={<button className={`btn sm ${a.on ? 'primary' : ''}`} onClick={() => set({ on: !a.on })}>{a.on ? 'Ligado' : 'Desligado'}</button>}>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        {a.on ? 'Treinos, propostas, peneiras e jogos rolam sozinhos. Você só decide nos lances importantes (lesão grave, empresário duvidoso).' : 'Você cuida de tudo à mão: treinos, propostas e peneiras.'}
+      </p>
+      {a.on && (
+        <div className="stack" style={{ gap: 8 }}>
+          <div><div className="tiny muted">Foco do treino</div>
+            <Seg value={a.focus} onChange={(v) => set({ focus: v })} options={[{ id: 'equilibrado', label: 'Equilibrado' }, { id: 'posicao', label: 'Posição' }, { id: 'fisico', label: 'Físico' }, { id: 'tecnico', label: 'Técnico' }]} /></div>
+          <div><div className="tiny muted">Propostas</div>
+            <Seg value={a.moves} onChange={(v) => set({ moves: v })} options={[{ id: 'melhor', label: 'Aceitar as melhores' }, { id: 'ficar', label: 'Ficar onde estou' }]} /></div>
+          <div><div className="tiny muted">Peneiras (sem clube)</div>
+            <Seg value={a.peneiras ? 1 : 0} onChange={(v) => set({ peneiras: v === 1 })} options={[{ id: 1, label: 'Inscrever sozinho' }, { id: 0, label: 'Eu escolho' }]} /></div>
+          {a.last && <div className="small"><b>Última semana:</b> {a.last.text}</div>}
+        </div>
+      )}
+    </Card>
   );
 }
 

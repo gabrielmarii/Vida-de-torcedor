@@ -27,6 +27,7 @@ function game(o: Partial<NewGameInput> = {}, noJob = true): GameState {
   s.finance.balance = 50000;
   s.needs = { energy: 90, sleep: 85, satiety: 70, health: 90, happiness: 65, stress: 25 };
   ensureHealth(s);
+  ensureCareer(s).auto = { on: false, focus: 'equilibrado', moves: 'melhor', peneiras: false }; // testes antigos: modo manual
   return s;
 }
 
