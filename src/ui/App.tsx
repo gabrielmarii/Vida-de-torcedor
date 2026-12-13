@@ -1,4 +1,5 @@
 import { menuBackdropId } from '../data/compBackdrop';
+import { setWanted, trackFor } from '../audio/soundtrack';
 import { useEffect, useState } from 'react';
 import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
 import { Brand } from './brand';
@@ -95,6 +96,7 @@ function GameShell() {
   useEffect(() => {
     if (cbn) document.documentElement.dataset.cbn = cbn; else delete document.documentElement.dataset.cbn;
   }, [cbn]);
+  useEffect(() => { setWanted(trackFor(cbn)); return () => setWanted(undefined); }, [cbn]);
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,

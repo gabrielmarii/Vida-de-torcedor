@@ -19,9 +19,11 @@ import './ui/soft.css';
 import './ui/light.css';
 import './ui/compBackdrop.css';
 import { applyTheme } from './ui/theme';
+import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
 
 applyTheme();
+initSoundtrack();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
