@@ -1,3 +1,4 @@
+import { menuBackdropId } from '../data/compBackdrop';
 import { useEffect, useState } from 'react';
 import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
 import { Brand } from './brand';
@@ -90,6 +91,7 @@ function GameShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const inMore = !PRIMARY.includes(tab);
   const moreTab = NAV.find((n) => n.id === tab && inMore);
+  const cbn = useGame((s) => (s.game ? menuBackdropId(s.game) : undefined));
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
@@ -97,7 +99,7 @@ function GameShell() {
   }[tab];
   return (
     <div className="app">
-      <nav className="side-nav">
+      <nav className="side-nav" data-cbn={cbn}>
         <div className="brand"><Brand size="md" logo={40} /></div>
         {NAV.map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
@@ -111,7 +113,7 @@ function GameShell() {
           <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Screen /></ErrorBoundary>
         </main>
       </div>
-      <nav className="bottom-nav" aria-label="Menu principal">
+      <nav className="bottom-nav" aria-label="Menu principal" data-cbn={cbn}>
         {NAV.filter((n) => PRIMARY.includes(n.id)).map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} aria-current={tab === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
             <span className="nav-ico"><n.icon size={21} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
@@ -124,8 +126,8 @@ function GameShell() {
         </button>
       </nav>
       {moreOpen && (
-        <Modal title="Menu" onClose={() => setMoreOpen(false)}>
-          <div className="more-grid">
+        <Modal title="Menu" onClose={() => setMoreOpen(false)} backdrop={cbn}>
+          <div className="more-grid" data-cbn={cbn}>
             {NAV.map((n) => (
               <button key={n.id} className={`more-item ${tab === n.id ? 'on' : ''}`} onClick={() => { setMoreOpen(false); go(n.id); }}>
                 <span className="mi-ico"><n.icon size={22} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
