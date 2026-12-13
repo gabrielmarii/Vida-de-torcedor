@@ -93,7 +93,7 @@ export function useSheetOpen() {
  * assim nenhum ancestral com transform/animação vira referência do position: fixed e ela
  * sempre cobre a tela toda, acima do menu inferior e da janelinha "Agora".
  */
-export function Modal({ title, onClose, children, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide, backdrop }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; backdrop?: string }) {
   useSheetOpen();
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -102,7 +102,7 @@ export function Modal({ title, onClose, children, wide }: { title: ReactNode; on
   }, [onClose]);
   return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div className={`modal ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div className={`modal ${wide ? 'wide' : ''}`} data-cb={backdrop} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-head">
           <h2 className="grow">{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
