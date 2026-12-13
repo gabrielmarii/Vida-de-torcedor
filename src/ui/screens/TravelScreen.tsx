@@ -1,7 +1,7 @@
 import { venueOf } from '../../engine/world';
 import { Suspense, lazy, useMemo, useState } from 'react';
 const PlacesMapScreen = lazy(() => import('./PlacesMap').then((m) => ({ default: m.PlacesMapScreen })));
-import { AlertTriangle, ArrowLeftRight, Landmark, Repeat, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, Map as MapIcon, MapPin, Minus, Plane, Plus, Route, Star, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Landmark, Repeat, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, Map as MapIcon, MapPin, Minus, Plane, Plus, Route, Star, Ticket, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -24,6 +24,8 @@ import { Sightseeing } from './Sightseeing';
 import { DayTrips, Highlights } from './Destinations';
 import { DreamStadiums } from './DreamStadiums';
 import { TripPlanner } from './TripPlanner';
+import { SeasonPassScreen } from './SeasonPassScreen';
+import { activePass } from '../../engine/seasonPass';
 import { Abroad, IntlNotice } from './Abroad';
 import { AccessPicker, GroupScreen, MilesScreen, PassportScreen, TerminalsScreen } from './Voyage';
 import { ensureDream } from '../../engine/dream';
@@ -44,7 +46,7 @@ import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
-type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa';
+type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -69,13 +71,14 @@ export function TravelScreen() {
   const openGame = (fixtureId: string) => { setGameFix(fixtureId); setSub('planejar'); window.scrollTo({ top: 0 }); };
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
-    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'batevolta', 'minhas', 'grupo'] },
+    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'passe', 'batevolta', 'minhas', 'grupo'] },
     { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'imperdiveis', 'sonhos', 'passeios', 'mapa'] },
     { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
     { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
   ];
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
+    { id: 'passe', label: 'Passe e lote', icon: Ticket, badge: activePass(g) ? 1 : 0 },
     { id: 'batevolta', label: 'Bate e volta', icon: Repeat, badge: dayTrips },
     { id: 'imperdiveis', label: 'Imperdíveis', icon: Landmark },
     { id: 'sonhos', label: 'Estádio dos sonhos', icon: Star, badge: ensureDream(g).wishes.length },
@@ -103,6 +106,7 @@ export function TravelScreen() {
       </div>
       <GroupTabs value={sub} onChange={(v) => setSub(v)} groups={TRAVEL_GROUPS.map((g) => ({ id: g.id, label: g.label, items: g.ids.map((id) => { const t = tabs.find((x) => x.id === id)!; return { id, label: t.label, badge: t.badge }; }) }))} />
       {sub === 'planejar' && <Planner key={`${nav.params.plan ?? 'livre'}-${gameFix ?? ''}`} initialFixture={gameFix} initialCompanion={nav.params.companion} planId={nav.params.plan} />}
+      {sub === 'passe' && <SeasonPassScreen />}
       {sub === 'batevolta' && <DayTrips key={dayCity ?? 'livre'} initialCity={dayCity} onTours={openTours} onPlan={openPlan} />}
       {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}
       {sub === 'sonhos' && <DreamStadiums onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} onGame={openGame} />}

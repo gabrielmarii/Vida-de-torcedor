@@ -13,6 +13,7 @@ import { cityFoodFactor, mealDailyCost as foodDailyCost } from './food';
 import { carStopKind } from './roadStops';
 import { BUS_STOP_MENU } from './roadStopsRun';
 import { IOF_CARD } from '../data/international';
+import { passCovers } from './seasonPass';
 import { bookStay, bookTransport, buyTicket, salesOpen, sectorsFor, transportTotal, type Res, MAX_TICKETS } from './actions';
 import { canPay, charge, cardAvailable, type PayMethod } from './finance';
 import { searchStays } from './lodging';
@@ -241,6 +242,7 @@ export function draftFixtures(s: GameState, d: TripDraft) {
 }
 
 export function ticketUnit(s: GameState, f: Fixture) {
+  if (passCovers(s, f.id)) return 0;
   const sec = sectorsFor(s, f);
   return sec.length ? Math.min(...sec.map((x) => x.price)) : 0;
 }
@@ -561,6 +563,7 @@ export function bookPlan(s: GameState, d: TripDraft, pay: PayMethod, opts: { pla
   // ingressos
   for (const f of est.fixtures) {
     if (s.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido')) continue;
+    if (passCovers(s, f.id)) { msgs.push(`Ingresso de ${fmtDate(f.kickoff)}: coberto pelo passe de temporada.`); continue; }
     if (!salesOpen(s, f)) { msgs.push(`Ingresso de ${fmtDate(f.kickoff)}: vendas ainda fechadas (compre em Meu Time quando abrir).`); continue; }
     const sec = sectorsFor(s, f).sort((a, b) => a.price - b.price)[0];
     const r = sec ? buyTicket(s, f, sec.id, Math.min(MAX_TICKETS, n), d.companions, d.local[0] === 'metro' ? 'metro' : 'uber', pay) : fail('Sem setor disponível.');

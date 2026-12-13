@@ -788,6 +788,8 @@ export interface GameState {
   tripPlans?: import('./tripPlanner').TripPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
   dayTrips?: import('./dayTrip').DayTrip[];
+  /** passes de temporada (engine/seasonPass.ts) */
+  seasonPasses?: import('./seasonPass').SeasonPass[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
   mundialPasses?: import('./mundialTrip').MundialPass[];
   /** galera chamada para o pacote do Mundial (engine/mundialCrew.ts) */
