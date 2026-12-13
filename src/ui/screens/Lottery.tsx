@@ -106,7 +106,7 @@ export function Lottery() {
         <div className="small mt">Escolha de {MIN_PICKS} a {MAX_PICKS} números. {cost ? <>Aposta de {picks.length} números: <b>{brl(cost, true)}</b> ({brl(6)} por jogo × combinações).</> : 'Selecione os números.'}</div>
         <div className="row between mt small"><span>Concursos seguidos (teimosinha)</span><Seg<number> value={draws} onChange={setDraws} options={[1, 2, 4, 8].map((n) => ({ id: n, label: `${n}x` }))} /></div>
         <div className="upper tiny muted mt">Bolão com amigos (opcional)</div>
-        <PeoplePicker value={friends} onChange={setFriends} max={6} />
+        <PeoplePicker value={friends} onChange={setFriends} />
         {friends.length > 0 && cost > 0 && <div className="tiny muted">Com taxa de 10% do bolão, sua cota seria ~{brl(crewShare, true)} se todos topassem. Cada amigo decide. Prêmio dividido igualmente.</div>}
         <button className="btn primary mt" disabled={cost <= 0} onClick={() => { if (run((s) => placeBet(s, { numbers: picks, draws, friends }))) { setPicks([]); } }}>
           Apostar • {brl((friends.length ? crewShare : cost) * draws, true)}

@@ -245,15 +245,13 @@ export function carCityAt(s: GameState, t: number) {
 }
 
 /** Bloqueios de uma viagem de carro (próprio ou alugado). */
-export function carTripBlock(s: GameState, o: TransportOption, passengers: number): string | null {
+export function carTripBlock(s: GameState, o: TransportOption, _passengers?: number): string | null {
   const block = driveBlock(s);
   if (block) return block;
   if (o.rentalId) return null;
   const c = s.car;
   if (!c) return 'Você não tem carro.';
   if (c.impoundedAt) return 'Seu carro está no pátio do Detran: retire antes (Garagem).';
-  const mdl = modelOf(c);
-  if (mdl && passengers > mdl.seats) return `Na ${mdl.name} cabem ${mdl.seats} pessoas.`;
   const where = carCityAt(s, o.depart);
   if (where !== o.fromCity) return `Seu carro vai estar em ${cityById(where).name}, não em ${cityById(o.fromCity).name}. Vá de outro jeito ou leve o carro antes.`;
   return null;

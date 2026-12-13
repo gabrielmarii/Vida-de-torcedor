@@ -253,10 +253,23 @@ export function PeoplePicker({ value, onChange, max }: { value: string[]; onChan
   const g = useGame((s) => s.game)!;
   // quem já está marcado (ex.: colega que topou o plano em grupo) aparece mesmo fora dos papéis de convite
   const people = g.people.filter((p) => p.role === 'amigo' || p.role === 'parceiro' || p.role === 'conhecido' || isFamilyRole(p.role) || value.includes(p.id));
+  const [q, setQ] = useState('');
   if (!people.length) return <span className="small muted">Você ainda não tem amigos para convidar.</span>;
+  const many = people.length > 8;
+  const shown = q.trim() ? people.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())) : people;
+  const room = max ? Math.max(0, max - value.length) : Infinity;
+  const addAll = (list: Person[]) => { const add = list.filter((p) => !value.includes(p.id)).slice(0, room === Infinity ? undefined : room).map((p) => p.id); if (add.length) onChange([...value, ...add]); };
+  const fam = people.filter((p) => isFamilyRole(p.role) || p.role === 'parceiro');
   return (
-    <div className="row wrap" style={{ gap: 6 }}>
-      {people.map((p) => {
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="chip" onClick={() => addAll(people)}>👥 Toda a galera ({people.length})</button>
+        {fam.length > 0 && <button className="chip" onClick={() => addAll(fam)}>👨‍👩‍👧 Toda a família ({fam.length})</button>}
+        {value.length > 0 && <button className="chip" onClick={() => onChange([])}>Limpar ({value.length})</button>}
+        {many && <input className="input" style={{ flex: 1, minWidth: 110, padding: '4px 8px' }} placeholder="Buscar pessoa…" value={q} onChange={(e) => setQ(e.target.value)} />}
+      </div>
+    <div className="row wrap" style={{ gap: 6, maxHeight: many ? 220 : undefined, overflowY: many ? 'auto' : undefined }}>
+      {shown.map((p) => {
         const on = value.includes(p.id);
         return (
           <button key={p.id} className={`chip ${on ? 'on' : ''}`} onClick={() => {
@@ -267,6 +280,7 @@ export function PeoplePicker({ value, onChange, max }: { value: string[]; onChan
           </button>
         );
       })}
+    </div>
     </div>
   );
 }

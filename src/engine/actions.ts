@@ -1,6 +1,7 @@
 // Ações do jogador. Todas mutam o estado e retornam { ok, msg }.
 import { cookMeal, eatOut, orderDelivery } from './food';
 import { venueOf } from './world';
+import { modelOf } from './car';
 import { CARS, FUEL_PRICE, HOUSING, MEALS, SHOP, housingById } from '../data/lifestyle';
 import { BAGGAGE } from '../data/companies';
 import { clubById, isRival } from '../data/clubs';
@@ -91,7 +92,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
     sector = block.type;
     unit = blockPrice(s, f, block);
   }
-  if (qty < 1 || qty > MAX_TICKETS) return fail(`Quantidade inválida (1 a ${MAX_TICKETS}).`);
+  if (qty < 1 || qty > MAX_TICKETS) return fail(`Quantidade inválida.`);
   const gErr = groupPayError(s, group, f.kickoff);
   if (gErr) return fail(gErr);
   const socioOff = socioTicketDiscount(s, f, unit);
@@ -114,7 +115,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
 }
 
 /** Máximo de ingressos por compra (grupo grande vai junto). */
-export const MAX_TICKETS = 10;
+export const MAX_TICKETS = 5000;
 
 // ---------- Transporte ----------
 
@@ -166,7 +167,12 @@ export function bookTransport(s: GameState, o: TransportOption, opts: { passenge
   let total = o.mode === 'carro' ? o.price : transportTotal(o, opts.passengers, opts.travelClass, opts.baggage, opts.seats);
   // carro próprio: só os pedágios agora; o combustível é pago nos postos durante a viagem
   const ownCar = o.mode === 'carro' && !!s.car && !o.rentalId;
-  if (ownCar) total = o.tolls ?? Math.max(0, Math.round(o.price - tripFuelEstimate(s, o.distanceKm, o.fromCity).cost));
+  if (ownCar) {
+    total = o.tolls ?? Math.max(0, Math.round(o.price - tripFuelEstimate(s, o.distanceKm, o.fromCity).cost));
+    // lotação: sem limite de gente, vão mais veículos (pedágio de cada um)
+    const seatsOwn = modelOf(s.car)?.seats ?? 5;
+    total *= Math.max(1, Math.ceil(opts.passengers / seatsOwn));
+  }
   total = Math.max(0, total - bagPerkDiscount(s, o, opts.passengers, opts.travelClass, opts.baggage));
   const off = o.mode === 'carro' ? 0 : travelOff(s, opts.tripTag);
   if (off) total = Math.round(total * (1 - off));
@@ -247,11 +253,12 @@ export function bookRentalTrip(s: GameState, q: RentalQuote, o: RentalBookOpts, 
     if (t.depart < o.pickupAt) return fail('A saída precisa ser depois da retirada do carro.');
     if (t.arrive > o.returnAt) return fail('A viagem termina depois da devolução do carro.');
   }
+  const nCars = Math.max(1, o.cars ?? 1);
   const price = rentalPrice(q, o.pickup, o);
-  const fuel = trips.reduce((a, t) => a + t.price, 0);
+  const fuel = trips.reduce((a, t) => a + t.price, 0) * nCars;
   const pay = canPay(s, price.total + fuel, o.pay);
   if (!pay.ok) return fail(pay.error!);
-  if (!depositSource(s, q.deposit, price.total + fuel, o.pay)) return fail(`Sem limite no cartão nem saldo para a caução de ${brl(q.deposit)}.`);
+  if (!depositSource(s, q.deposit * nCars, price.total + fuel, o.pay)) return fail(`Sem limite no cartão nem saldo para a caução de ${brl(q.deposit * nCars)}.`);
   const r = bookRental(s, q, o);
   if (!r.ok || !r.rentalId) return r;
   const rental = s.rentals.find((x) => x.id === r.rentalId)!;

@@ -93,7 +93,7 @@ function Buy({ onDone }: { onDone: () => void }) {
   const [gift, setGift] = useState<string[]>([]);
   const crew = j && g.mundialCrew?.year === j.year ? g.mundialCrew.members : [];
   const topou = crew.filter((m) => m.status === 'topou').map((m) => m.personId);
-  const companions = topou.filter((id) => !excluded.includes(id)).slice(0, 5);
+  const companions = topou.filter((id) => !excluded.includes(id));
   const oo: PassOpts = { ...o, companions, split: companions.filter((id) => !gift.includes(id)) };
   const selected = sel ?? (j ? defaultSelection(j) : []);
   const est = useMemo(() => (j ? estimateMundial(g, j, selected, oo) : null), [g, j, selected.join(), JSON.stringify(oo)]);
@@ -250,7 +250,7 @@ function CrewInvite({ j, start, end, city, quote, hint }: { j: MundialJourney; s
   const [who, setWho] = useState<string[]>([]);
   const crew = g.mundialCrew?.year === j.year ? g.mundialCrew.members : [];
   const asked = new Set(crew.map((m) => m.personId));
-  const cands = crewCandidates(g).filter((p) => !asked.has(p.id)).slice(0, 14);
+  const cands = crewCandidates(g).filter((p) => !asked.has(p.id));
   if (!cands.length) return <div className="tiny muted">{crew.length ? 'Todo mundo já foi chamado.' : 'Você ainda não tem amigos ou família para chamar.'}</div>;
   return (
     <>
