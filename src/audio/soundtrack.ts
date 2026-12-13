@@ -15,10 +15,11 @@ import estadual4 from '../assets/audio/estadual4.mp3';
 import estadual5 from '../assets/audio/estadual5.mp3';
 import estadual6 from '../assets/audio/estadual6.mp3';
 import hino from '../assets/audio/hino.mp3';
+import champions from '../assets/audio/champions.mp3';
 
-export type TrackId = 'estadual1' | 'estadual2' | 'estadual3' | 'estadual4' | 'estadual5' | 'estadual6' | 'paulistao' | 'libertadores' | 'sulamericana' | 'recopa' | 'intercontinental' | 'mundial' | 'brasil';
+export type TrackId = 'estadual1' | 'estadual2' | 'estadual3' | 'estadual4' | 'estadual5' | 'estadual6' | 'paulistao' | 'libertadores' | 'sulamericana' | 'recopa' | 'intercontinental' | 'mundial' | 'brasil' | 'champions';
 
-export const TRACK_URL: Record<TrackId, string> = { estadual1, estadual2, estadual3, estadual4, estadual5, estadual6, paulistao, libertadores, sulamericana, recopa, intercontinental, mundial, brasil };
+export const TRACK_URL: Record<TrackId, string> = { estadual1, estadual2, estadual3, estadual4, estadual5, estadual6, paulistao, libertadores, sulamericana, recopa, intercontinental, mundial, brasil, champions };
 
 /** Brasileirão A/B, Copa do Brasil e Supercopa dividem o mesmo áudio. Outros estaduais sorteiam uma das 6 trilhas (fixa por estado, pela semente). */
 export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undefined {
@@ -29,7 +30,7 @@ export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undef
       return `estadual${(h % 6) + 1}` as TrackId;
     }
     case 'brasileirao': case 'copa': case 'supercopa': return 'brasil';
-    case 'libertadores': case 'sulamericana': case 'recopa': case 'intercontinental': case 'mundial': return id;
+    case 'libertadores': case 'sulamericana': case 'recopa': case 'intercontinental': case 'mundial': case 'champions': return id;
     default: return undefined;
   }
 }
@@ -85,12 +86,12 @@ function sync() {
 }
 
 /** Jogo de mata-mata (fase eliminatória ou final). Pontos corridos e fase de grupos não têm. */
-export const hasAnthem = (f: { stage?: string }) => !!f.stage;
+export const hasAnthem = (f: { stage?: string; comp?: string }) => !!f.stage || f.comp === 'champions';
 
 /** Toca o hino (se ligado nas preferências). A trilha pausa e volta ao fim. Devolve a função que o interrompe. */
-export function playAnthem(onEnd: () => void): () => void {
+export function playAnthem(onEnd: () => void, which: 'nacional' | 'champions' = 'nacional'): () => void {
   if (!prefs.anthem || anthemEl) { return () => {}; }
-  const el = new Audio(hino);
+  const el = new Audio(which === 'champions' ? champions : hino);
   el.volume = prefs.volume;
   anthemEl = el;
   let over = false;

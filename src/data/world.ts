@@ -7,6 +7,7 @@
 // junho e julho, no formato de 32 clubes.
 
 import type { ClubDef } from './clubs';
+import { CHAMPIONS_FINAL_VENUES } from './champions';
 
 export type Confed = 'UEFA' | 'CONMEBOL' | 'CONCACAF' | 'CAF' | 'AFC' | 'OFC';
 
@@ -63,6 +64,7 @@ export const confedOf = (clubId: string): Confed => CONFED_OF[clubId] ?? 'CONMEB
 export interface Venue { id: string; stadium: string; cityId: string; capacity: number }
 
 export const VENUES: Record<string, Venue> = {
+  ...CHAMPIONS_FINAL_VENUES,
   'jassim-bin-hamad': { id: 'jassim-bin-hamad', stadium: 'Estádio Jassim bin Hamad (Al Sadd)', cityId: 'doha', capacity: 12946 },
   'ahmad-bin-ali': { id: 'ahmad-bin-ali', stadium: 'Estádio Ahmad bin Ali (Al Rayyan)', cityId: 'doha', capacity: 45032 },
   metlife: { id: 'metlife', stadium: 'MetLife Stadium (East Rutherford)', cityId: 'nova-york', capacity: 82500 },

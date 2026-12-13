@@ -142,3 +142,35 @@ export function SupercopaScore({ f, v, finished }: P) {
     </div>
   );
 }
+
+/** Placar da Champions League (reprodução em CSS do modelo atual): relógio cinza com a bola de estrelas, barra azul com siglas e gols, caixa de acréscimos e agregado. */
+export function ChampionsScore({ f, v, finished }: P) {
+  const h = clubById(f.home), a = clubById(f.away);
+  const { on, goal, bump } = useFx(f, v, 4200);
+  const agg = useAgg(f, v);
+  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
+  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.main;
+  const gs = goal ? clubById(goal.side === 'home' ? f.home : f.away).short : null;
+  return (
+    <div className={`uc${on ? ' on' : ''}`} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
+      <div className="uc-row">
+        <div className="uc-clock">
+          <svg viewBox="0 0 24 24" className="uc-ball" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#10163f" strokeWidth="1.6" /><path d="M12 6.2l3.6 2.6-1.4 4.3H9.8L8.4 8.8z" fill="#10163f" /><path d="M12 1.6v4.6M20.6 8l-5 .8M17.6 19.4l-3.4-6.3M6.4 19.4l3.4-6.3M3.4 8l5 .8" stroke="#10163f" strokeWidth="1.4" fill="none" /></svg>
+          <b>{time}</b>
+        </div>
+        <i className="uc-sep" />
+        <div className="uc-bar">
+          <span className={`uc-t h${goal?.side === 'home' ? ' hot' : ''}`}>{h.short}</span>
+          <b key={'h' + v.score[0]} className={`uc-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
+          <i className="uc-div" />
+          <b key={'a' + v.score[1]} className={`uc-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
+          <span className={`uc-t a${goal?.side === 'away' ? ' hot' : ''}`}>{a.short}</span>
+        </div>
+        <i className="uc-red" />
+      </div>
+      {clk.extra && <div className="uc-add"><b>{clk.extra.clock.replace(/^0/, '')}</b><i>+{clk.extra.add}</i></div>}
+      {agg && <div className="uc-agg">AGG {agg[0]}–{agg[1]}</div>}
+      {gs && <div key={goal!.key} className="uc-goal">GOOOL! {gs}</div>}
+    </div>
+  );
+}

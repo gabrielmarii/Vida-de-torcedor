@@ -394,6 +394,7 @@ function onKickoff(s: GameState, f: Fixture) {
 
 function onFullTime(s: GameState, f: Fixture) {
   const my = s.character.clubId;
+  if (s.tvPicks?.includes(f.id)) s.tvPicks = s.tvPicks.filter((id) => id !== f.id);
   simulateFixture(s, f);
   careerOnFullTime(s, f);
   if (f.home !== my && f.away !== my) {
@@ -405,7 +406,7 @@ function onFullTime(s: GameState, f: Fixture) {
       s.fan.gamesAttended += 1;
       if (!s.fan.stadiums.includes(stadium)) s.fan.stadiums.push(stadium);
       if (isFinal(f)) s.fan.finalsAttended += 1;
-      if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'jogo-fifa');
+      if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions') unlock(s, 'jogo-fifa');
       s.needs.happiness = clamp(s.needs.happiness + (isFinal(f) ? 8 : 5));
       s.needs.energy = clamp(s.needs.energy - 10);
       addXp(s, 40 + (isFinal(f) ? 100 : 0));
@@ -448,7 +449,7 @@ function onFullTime(s: GameState, f: Fixture) {
     dreamSync(s);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
-    if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'jogo-fifa');
+    if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions') unlock(s, 'jogo-fifa');
     memoriesOnStadiumGame(s, f, result, newStadium);
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));
@@ -548,7 +549,7 @@ function processMatches(s: GameState, t0: number, t1: number) {
   for (const f of s.league.fixtures) {
     if (f.played) continue;
     // jogos do seu time e jogos de outros times em que você tem ingresso (ex.: final do Mundial como torcedor)
-    if ((f.home === my || f.away === my || s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido')) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
+    if ((f.home === my || f.away === my || s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido') || s.tvPicks?.includes(f.id)) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
     const end = f.kickoff + 115 * MIN;
     if (end > t0 && end <= t1) onFullTime(s, f);
     else if (end <= t0) onFullTime(s, f); // segurança: partidas esquecidas

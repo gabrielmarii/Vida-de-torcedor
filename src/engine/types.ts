@@ -388,7 +388,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -498,6 +498,8 @@ export interface SeasonRecord {
   myContinental?: string;
   intercontinental?: string | null;
   mundial?: string | null;
+  /** campeão da Champions League da temporada */
+  champions?: string | null;
   /** campeão da Recopa Sul-Americana da temporada */
   recopa?: string | null;
   /** campeão da Supercopa do Brasil da temporada */
@@ -531,6 +533,8 @@ export interface LeagueState {
   supercopa?: [string, string];
   /** Recopa Sul-Americana da temporada: [campeão da Libertadores, campeão da Sul-Americana] do ano anterior. */
   recopa?: [string, string];
+  /** Champions League da temporada: os 36 participantes (saves antigos ganham em ensureChampions). */
+  champions?: { clubs: string[] };
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';
@@ -782,6 +786,8 @@ export interface GameState {
   groups: Group[];
   league: LeagueState;
   tickets: Ticket[];
+  /** jogos de outros times (Champions) que você marcou para assistir pela TV */
+  tvPicks?: string[];
   bookings: TravelBooking[];
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */

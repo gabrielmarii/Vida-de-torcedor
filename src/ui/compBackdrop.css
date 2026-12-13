@@ -32,6 +32,9 @@
   --cb-pat: repeating-conic-gradient(from 0deg at 50% 0, rgba(25,200,175,.5) 0 5deg, transparent 5deg 10deg); }
 [data-cb='mundial'], [data-cbn='mundial'] { --cb1: #030303; --cb2: #251a05; --cb-ac: #e6b94d;
   --cb-pat: radial-gradient(200px 140px at 50% 0, rgba(230,185,77,.32), transparent 72%), radial-gradient(circle at 50% -30%, transparent 0 120px, rgba(230,185,77,.35) 121px 123px, transparent 124px); }
+[data-cb='champions'], [data-cbn='champions'] { --cb1: #060b3a; --cb2: #1a1a7a; --cb-ac: #c25cff;
+  --cb-pat: radial-gradient(220px 160px at 12% 20%, rgba(70,120,255,.5), transparent 70%), radial-gradient(200px 140px at 80% 95%, rgba(210,70,255,.55), transparent 70%); }
+[data-cb='champions']::before { background: url('../assets/champions-bg.webp') center top / cover no-repeat, var(--cb-pat); opacity: .55; }
 [data-cb='copa']::before { opacity: .38; }
 [data-cb='intercontinental']::before { opacity: .45; }
 
@@ -57,6 +60,7 @@ html[data-cbn='recopa']:not([data-theme='light']) { --bg: #031f3d; --bg2: #05294
 html[data-cbn='libertadores']:not([data-theme='light']) { --bg: #040302; --bg2: #0b0805; --card: #181109; --card2: #231a0e; --accent: #e0b252; --accent2: #f0d28c; --wine: #5a3d10; --on-accent: #1f1400; --line: color-mix(in srgb, #e0b252 16%, transparent); --line2: color-mix(in srgb, #e0b252 30%, transparent); }
 html[data-cbn='sulamericana']:not([data-theme='light']) { --bg: #061a5e; --bg2: #0a2478; --card: #12308f; --card2: #1a3fb0; --accent: #f4cf58; --accent2: #ffe596; --wine: #1648c8; --on-accent: #2a2000; --line: color-mix(in srgb, #f4cf58 16%, transparent); --line2: color-mix(in srgb, #f4cf58 30%, transparent); }
 html[data-cbn='intercontinental']:not([data-theme='light']) { --bg: #040a1c; --bg2: #07122e; --card: #0e1f45; --card2: #14295a; --accent: #e0bf6a; --accent2: #f2dc9c; --wine: #0f6e66; --on-accent: #2a1e00; --line: color-mix(in srgb, #e0bf6a 16%, transparent); --line2: color-mix(in srgb, #e0bf6a 30%, transparent); }
+html[data-cbn='champions']:not([data-theme='light']) { --bg: #03062a; --bg2: #070c4a; --card: #0e1668; --card2: #161f86; --accent: #c25cff; --accent2: #e1a8ff; --wine: #3a1a8a; --on-accent: #12002a; --line: color-mix(in srgb, #c25cff 16%, transparent); --line2: color-mix(in srgb, #c25cff 30%, transparent); }
 html[data-cbn='mundial']:not([data-theme='light']) { --bg: #020202; --bg2: #0a0803; --card: #15110a; --card2: #201a0e; --accent: #e6b94d; --accent2: #f5d58a; --wine: #5c4410; --on-accent: #241800; --line: color-mix(in srgb, #e6b94d 16%, transparent); --line2: color-mix(in srgb, #e6b94d 30%, transparent); }
 html[data-cbn]:not([data-theme='light']) body { background: radial-gradient(900px 480px at 0% -10%, color-mix(in srgb, var(--cb2) 55%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
 html[data-cbn]:not([data-theme='light']) .topbar { background: color-mix(in srgb, var(--cb1) 82%, transparent); }

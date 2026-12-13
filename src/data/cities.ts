@@ -1,6 +1,8 @@
 // Cidades, aeroportos e rodoviárias reais. Coordenadas aproximadas,
 // usadas para calcular distâncias (linha reta + fator de estrada).
 
+import { CHAMPIONS_HOMES } from './champions';
+
 export interface Airport {
   code: string;
   name: string;
@@ -139,7 +141,7 @@ export const WORLD_HOMES: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
-] as const).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
+] as const).concat(CHAMPIONS_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
 
 const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));
 export const cityById = (id: string) => CITY_MAP.get(id)!;
