@@ -12,3 +12,13 @@ describe('trilha sonora', () => {
   });
   it('padrão desligado', () => { expect(loadPrefs().on).toBe(false); });
 });
+
+import { hasAnthem } from '../../audio/soundtrack';
+describe('hino nacional', () => {
+  it('só em mata-mata', () => {
+    expect(hasAnthem({ stage: 'Oitavas' })).toBe(true);
+    expect(hasAnthem({ stage: 'Final' })).toBe(true);
+    expect(hasAnthem({})).toBe(false);
+  });
+  it('padrão ligado', () => { expect(loadPrefs().anthem).toBe(true); });
+});

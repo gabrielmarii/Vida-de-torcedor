@@ -11,6 +11,8 @@ import { ticketPlace } from '../../engine/stadium';
 import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
 import { CompMark, Crest, useSheetOpen } from './ui';
+import { AnthemScene } from './AnthemScene';
+import { hasAnthem } from '../../audio/soundtrack';
 import { FinalPoster, themeStyle } from './FinalBanner';
 import { backdropIdFor } from '../../data/compBackdrop';
 import { finalThemeFor } from '../../engine/finalDay';
@@ -115,6 +117,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
 
         {pre ? (
           <div className="live-body">
+            {hasAnthem(f) && f.kickoff - now <= 3600_000 && <AnthemScene f={f} />}
             <LineupPreview f={f} now={now} actions={
               <>
                 <button className="btn primary" onClick={() => { setStage('play'); setSpeed(1); }}>▶ Jogar</button>
