@@ -2,7 +2,7 @@
 // mas TODOS os preços, consumos e valores de tabela são simulados pelo jogo
 // (inspirados no mercado de 2026, sem integração com FIPE, Detran ou seguradoras).
 
-export type CarSegment = 'compacto' | 'hatch' | 'sedan' | 'suv' | 'picape' | 'moto';
+export type CarSegment = 'compacto' | 'hatch' | 'sedan' | 'suv' | 'picape' | 'moto' | 'classico' | 'van' | 'esportivo';
 export type CarFuel = 'flex' | 'diesel' | 'eletrico';
 
 export interface CarModel {
@@ -37,7 +37,7 @@ export interface CarModel {
 
 const m = (x: Omit<CarModel, 'onSale' | 'emoji'> & { onSale?: boolean; emoji?: string }): CarModel => ({
   onSale: true,
-  emoji: x.segment === 'moto' ? '🏍️' : x.segment === 'picape' ? '🛻' : x.segment === 'suv' ? '🚙' : '🚗',
+  emoji: x.segment === 'moto' ? '🏍️' : x.segment === 'picape' ? '🛻' : x.segment === 'van' ? '🚐' : x.segment === 'esportivo' ? '🏎️' : x.segment === 'classico' ? '🚙' : x.segment === 'suv' ? '🚙' : '🚗',
   ...x,
 });
 
@@ -74,12 +74,61 @@ export const CAR_MODELS: CarModel[] = [
   // ---------- Picapes ----------
   m({ id: 'fiat-strada', brand: 'Fiat', name: 'Strada', version: 'Freedom 1.3 CD', segment: 'picape', fuel: 'flex', price: 114990, kmPerL: 12.2, tank: 55, seats: 5, keep: 0.95, theft: 1.4, tires: 2100, service: 820, years: [2014, 2026] }),
   m({ id: 'toyota-hilux', brand: 'Toyota', name: 'Hilux', version: 'SRV 2.8 Diesel 4x4', segment: 'picape', fuel: 'diesel', price: 289990, kmPerL: 10.2, tank: 80, seats: 5, keep: 0.95, theft: 1.8, tires: 4200, service: 1400, years: [2012, 2026] }),
+  // ---------- Mais motos ----------
+  m({ id: 'honda-pop110', brand: 'Honda', name: 'Pop 110i', version: 'ES', segment: 'moto', fuel: 'flex', price: 12990, kmPerL: 47, tank: 4.2, seats: 2, keep: 0.93, theft: 1.5, tires: 380, service: 250, years: [2016, 2026] }),
+  m({ id: 'honda-bros160', brand: 'Honda', name: 'NXR 160 Bros', version: 'ESDD', segment: 'moto', fuel: 'flex', price: 21990, kmPerL: 35, tank: 12.5, seats: 2, keep: 0.93, theft: 1.8, tires: 560, service: 350, years: [2015, 2026] }),
+  m({ id: 'yamaha-factor150', brand: 'Yamaha', name: 'Factor 150', version: 'UBS', segment: 'moto', fuel: 'flex', price: 16990, kmPerL: 41, tank: 12, seats: 2, keep: 0.93, theft: 1.5, tires: 440, service: 290, years: [2016, 2026] }),
+  m({ id: 'yamaha-nmax160', brand: 'Yamaha', name: 'NMAX 160', version: 'ABS (scooter)', segment: 'moto', fuel: 'flex', price: 22990, kmPerL: 40, tank: 7.1, seats: 2, keep: 0.92, theft: 1.2, tires: 600, service: 360, years: [2017, 2026] }),
+  m({ id: 'honda-cb300f', brand: 'Honda', name: 'CB 300F Twister', version: 'ABS', segment: 'moto', fuel: 'flex', price: 28990, kmPerL: 29, tank: 15.6, seats: 2, keep: 0.93, theft: 1.4, tires: 880, service: 450, years: [2022, 2026] }),
+  m({ id: 'honda-cb500x', brand: 'Honda', name: 'CB 500X', version: 'Adventure', segment: 'moto', fuel: 'flex', price: 49900, kmPerL: 24, tank: 17.5, seats: 2, keep: 0.93, theft: 1.2, tires: 1300, service: 720, years: [2014, 2026] }),
+  m({ id: 'bmw-g310gs', brand: 'BMW', name: 'G 310 GS', version: 'Adventure', segment: 'moto', fuel: 'flex', price: 38900, kmPerL: 27, tank: 11, seats: 2, keep: 0.91, theft: 1.0, tires: 1100, service: 780, years: [2018, 2026] }),
+  m({ id: 'royal-meteor350', brand: 'Royal Enfield', name: 'Meteor 350', version: 'Fireball (custom)', segment: 'moto', fuel: 'flex', price: 26990, kmPerL: 30, tank: 15, seats: 2, keep: 0.92, theft: 0.9, tires: 780, service: 480, years: [2021, 2026] }),
+  m({ id: 'harley-street750', brand: 'Harley-Davidson', name: 'Street 750', version: 'Custom', segment: 'moto', fuel: 'flex', price: 59900, kmPerL: 20, tank: 13.1, seats: 2, keep: 0.9, theft: 1.1, tires: 1500, service: 1100, onSale: false, years: [2015, 2021] }),
+  m({ id: 'bmw-r1250gs', brand: 'BMW', name: 'R 1250 GS', version: 'Premium', segment: 'moto', fuel: 'flex', price: 119900, kmPerL: 17, tank: 20, seats: 2, keep: 0.93, theft: 1.3, tires: 2600, service: 1800, years: [2019, 2026] }),
+  m({ id: 'yamaha-xtz150', brand: 'Yamaha', name: 'XTZ 150 Crosser', version: 'Z', segment: 'moto', fuel: 'flex', price: 20490, kmPerL: 36, tank: 11.5, seats: 2, keep: 0.93, theft: 1.7, tires: 540, service: 340, years: [2014, 2026] }),
+  m({ id: 'eletrica-shineray', brand: 'Voltz', name: 'EV1', version: 'Sport (moto elétrica)', segment: 'moto', fuel: 'eletrico', price: 19990, kmPerL: 60, tank: 3, seats: 2, keep: 0.88, theft: 0.8, tires: 520, service: 180, years: [2022, 2026] }),
+  // ---------- Mais compactos e hatches ----------
+  m({ id: 'citroen-c3', brand: 'Citroën', name: 'C3', version: 'Live 1.0', segment: 'compacto', fuel: 'flex', price: 79990, kmPerL: 13.4, tank: 47, seats: 5, keep: 0.89, theft: 0.8, tires: 1500, service: 640, years: [2022, 2026] }),
+  m({ id: 'peugeot-208', brand: 'Peugeot', name: '208', version: 'Like 1.0', segment: 'hatch', fuel: 'flex', price: 94990, kmPerL: 13.0, tank: 47, seats: 5, keep: 0.89, theft: 0.8, tires: 1800, service: 760, years: [2021, 2026] }),
+  m({ id: 'renault-sandero', brand: 'Renault', name: 'Sandero', version: 'Zen 1.0', segment: 'hatch', fuel: 'flex', price: 78990, kmPerL: 13.5, tank: 50, seats: 5, keep: 0.9, theft: 1.0, tires: 1500, service: 640, onSale: false, years: [2010, 2024] }),
+  m({ id: 'ford-ka', brand: 'Ford', name: 'Ka', version: 'SE 1.0', segment: 'hatch', fuel: 'flex', price: 69990, kmPerL: 13.9, tank: 51, seats: 5, keep: 0.89, theft: 1.2, tires: 1400, service: 620, onSale: false, years: [2015, 2021] }),
+  m({ id: 'toyota-yaris', brand: 'Toyota', name: 'Yaris', version: 'XL 1.3', segment: 'hatch', fuel: 'flex', price: 99990, kmPerL: 13.1, tank: 44, seats: 5, keep: 0.94, theft: 0.9, tires: 1900, service: 800, years: [2018, 2026] }),
+  m({ id: 'honda-fit', brand: 'Honda', name: 'Fit', version: 'EX 1.5', segment: 'hatch', fuel: 'flex', price: 105000, kmPerL: 12.6, tank: 45, seats: 5, keep: 0.93, theft: 1.0, tires: 1900, service: 850, onSale: false, years: [2010, 2021] }),
+  m({ id: 'gwm-ora03', brand: 'GWM', name: 'Ora 03', version: 'Skin (elétrico)', segment: 'hatch', fuel: 'eletrico', price: 169990, kmPerL: 6.6, tank: 48, seats: 5, keep: 0.86, theft: 0.7, tires: 2400, service: 520, years: [2023, 2026] }),
+  m({ id: 'renault-kwid-etech', brand: 'Renault', name: 'Kwid E-Tech', version: 'Zen (elétrico)', segment: 'compacto', fuel: 'eletrico', price: 99990, kmPerL: 8.3, tank: 26.8, seats: 4, keep: 0.87, theft: 0.7, tires: 1400, service: 380, years: [2023, 2026] }),
+  // ---------- Mais sedãs, SUVs e picapes ----------
+  m({ id: 'byd-seal', brand: 'BYD', name: 'Seal', version: 'Dynamic (elétrico)', segment: 'sedan', fuel: 'eletrico', price: 289990, kmPerL: 6.2, tank: 82, seats: 5, keep: 0.86, theft: 0.9, tires: 3000, service: 620, years: [2024, 2026] }),
+  m({ id: 'byd-dolphin', brand: 'BYD', name: 'Dolphin', version: 'GS (elétrico)', segment: 'hatch', fuel: 'eletrico', price: 149990, kmPerL: 7.0, tank: 60, seats: 5, keep: 0.87, theft: 0.8, tires: 2200, service: 480, years: [2023, 2026] }),
+  m({ id: 'byd-song-plus', brand: 'BYD', name: 'Song Plus', version: 'Premium (híbrido)', segment: 'suv', fuel: 'flex', price: 249990, kmPerL: 16, tank: 60, seats: 5, keep: 0.88, theft: 0.9, tires: 3000, service: 900, years: [2022, 2026] }),
+  m({ id: 'nissan-kicks', brand: 'Nissan', name: 'Kicks', version: 'Advance 1.6', segment: 'suv', fuel: 'flex', price: 139990, kmPerL: 12.4, tank: 41, seats: 5, keep: 0.9, theft: 1.0, tires: 2300, service: 880, years: [2017, 2026] }),
+  m({ id: 'honda-hrv', brand: 'Honda', name: 'HR-V', version: 'EXL 1.5', segment: 'suv', fuel: 'flex', price: 189990, kmPerL: 11.8, tank: 50, seats: 5, keep: 0.93, theft: 1.1, tires: 2800, service: 1000, years: [2015, 2026] }),
+  m({ id: 'chevrolet-s10', brand: 'Chevrolet', name: 'S10', version: 'LTZ 2.8 Diesel 4x4', segment: 'picape', fuel: 'diesel', price: 289990, kmPerL: 9.8, tank: 76, seats: 5, keep: 0.93, theft: 1.7, tires: 4000, service: 1300, years: [2012, 2026] }),
+  m({ id: 'fiat-toro', brand: 'Fiat', name: 'Toro', version: 'Freedom 1.3 T270', segment: 'picape', fuel: 'flex', price: 169990, kmPerL: 11.2, tank: 60, seats: 5, keep: 0.92, theft: 1.3, tires: 2900, service: 1000, years: [2016, 2026] }),
+  m({ id: 'ford-ranger', brand: 'Ford', name: 'Ranger', version: 'XLS 2.2 Diesel', segment: 'picape', fuel: 'diesel', price: 259990, kmPerL: 10.0, tank: 80, seats: 5, keep: 0.93, theft: 1.5, tires: 3900, service: 1250, years: [2012, 2026] }),
+  m({ id: 'vw-saveiro', brand: 'Volkswagen', name: 'Saveiro', version: 'Robust 1.6', segment: 'picape', fuel: 'flex', price: 98990, kmPerL: 12.6, tank: 55, seats: 2, keep: 0.94, theft: 1.8, tires: 1800, service: 760, years: [2012, 2026] }),
+  // ---------- Utilitários e vans ----------
+  m({ id: 'fiat-fiorino', brand: 'Fiat', name: 'Fiorino', version: 'Endurance (furgão)', segment: 'van', fuel: 'flex', price: 118990, kmPerL: 11.4, tank: 50, seats: 2, keep: 0.95, theft: 1.4, tires: 2000, service: 800, years: [2014, 2026] }),
+  m({ id: 'fiat-ducato', brand: 'Fiat', name: 'Ducato', version: 'Minibus 16 lugares', segment: 'van', fuel: 'diesel', price: 389990, kmPerL: 8.2, tank: 90, seats: 16, keep: 0.94, theft: 1.2, tires: 5200, service: 1700, years: [2012, 2026] }),
+  m({ id: 'renault-master', brand: 'Renault', name: 'Master', version: 'Minibus 16 lugares', segment: 'van', fuel: 'diesel', price: 359990, kmPerL: 8.6, tank: 80, seats: 16, keep: 0.93, theft: 1.1, tires: 4800, service: 1600, years: [2013, 2026] }),
+  m({ id: 'vw-kombi', brand: 'Volkswagen', name: 'Kombi', version: 'Last Edition', segment: 'van', fuel: 'flex', price: 138000, kmPerL: 9.5, tank: 50, seats: 9, keep: 0.985, theft: 1.9, tires: 1800, service: 760, onSale: false, years: [2005, 2014] }),
+  // ---------- Esportivos e premium ----------
+  m({ id: 'bmw-320i', brand: 'BMW', name: '320i', version: 'M Sport', segment: 'esportivo', fuel: 'flex', price: 329990, kmPerL: 11.0, tank: 59, seats: 5, keep: 0.89, theft: 1.2, tires: 4200, service: 2200, years: [2016, 2026] }),
+  m({ id: 'ford-mustang', brand: 'Ford', name: 'Mustang', version: 'GT 5.0 V8', segment: 'esportivo', fuel: 'flex', price: 559990, kmPerL: 6.8, tank: 61, seats: 4, keep: 0.93, theft: 1.8, tires: 5500, service: 2800, years: [2015, 2026] }),
+  m({ id: 'chevrolet-camaro', brand: 'Chevrolet', name: 'Camaro', version: 'SS 6.2 V8', segment: 'esportivo', fuel: 'flex', price: 459990, kmPerL: 6.5, tank: 72, seats: 4, keep: 0.92, theft: 1.9, tires: 5200, service: 2600, onSale: false, years: [2012, 2023] }),
+  m({ id: 'porsche-911', brand: 'Porsche', name: '911', version: 'Carrera S', segment: 'esportivo', fuel: 'flex', price: 1190000, kmPerL: 8.0, tank: 64, seats: 4, keep: 0.95, theft: 1.6, tires: 9500, service: 5500, years: [2012, 2026] }),
+  // ---------- Clássicos ----------
+  m({ id: 'vw-fusca', brand: 'Volkswagen', name: 'Fusca', version: '1300 (clássico)', segment: 'classico', fuel: 'flex', price: 58000, kmPerL: 9.0, tank: 40, seats: 4, keep: 0.99, theft: 1.7, tires: 1200, service: 480, onSale: false, years: [1965, 1986] }),
+  m({ id: 'chevrolet-opala', brand: 'Chevrolet', name: 'Opala', version: 'Comodoro (clássico)', segment: 'classico', fuel: 'flex', price: 82000, kmPerL: 6.5, tank: 70, seats: 5, keep: 0.99, theft: 1.5, tires: 1500, service: 620, onSale: false, years: [1969, 1992] }),
+  m({ id: 'chevrolet-chevette', brand: 'Chevrolet', name: 'Chevette', version: 'SL (clássico)', segment: 'classico', fuel: 'flex', price: 36000, kmPerL: 10.0, tank: 50, seats: 5, keep: 0.99, theft: 1.3, tires: 1000, service: 420, onSale: false, years: [1973, 1993] }),
+  m({ id: 'ford-maverick', brand: 'Ford', name: 'Maverick', version: 'GT V8 (clássico)', segment: 'classico', fuel: 'flex', price: 165000, kmPerL: 5.2, tank: 62, seats: 5, keep: 0.99, theft: 1.9, tires: 1800, service: 900, onSale: false, years: [1974, 1979] }),
+  m({ id: 'vw-passat', brand: 'Volkswagen', name: 'Passat', version: 'Pointer GTS (clássico)', segment: 'classico', fuel: 'flex', price: 48000, kmPerL: 9.5, tank: 55, seats: 5, keep: 0.99, theft: 1.4, tires: 1100, service: 520, onSale: false, years: [1974, 1988] }),
+  m({ id: 'puma-gte', brand: 'Puma', name: 'GTE', version: 'Esportivo nacional (clássico)', segment: 'classico', fuel: 'flex', price: 95000, kmPerL: 9.0, tank: 48, seats: 2, keep: 0.99, theft: 1.2, tires: 1300, service: 700, onSale: false, years: [1970, 1985] }),
 ];
 
 export const carModel = (id: string) => CAR_MODELS.find((x) => x.id === id);
 
 export const SEGMENT_LABEL: Record<CarSegment, string> = {
-  compacto: 'Compacto', hatch: 'Hatch', sedan: 'Sedã', suv: 'SUV', picape: 'Picape', moto: 'Moto',
+  compacto: 'Compacto', hatch: 'Hatch', sedan: 'Sedã', suv: 'SUV', picape: 'Picape', moto: 'Moto', classico: 'Clássico', van: 'Van/Utilitário', esportivo: 'Esportivo',
 };
 
 /** Modelos antigos do jogo (antes da garagem) → modelos reais. */
@@ -116,6 +165,7 @@ export const IPVA_RATE: Record<string, number> = {
 };
 export const ipvaRate = (state: string, segment: CarSegment) => {
   const base = IPVA_RATE[state] ?? 0.03;
+  if (segment === 'classico') return Math.max(0.005, base * 0.15); // veículo antigo: quase isento
   return segment === 'moto' ? Math.max(0.01, base / 2) : base;
 };
 
