@@ -751,6 +751,17 @@ export function addCommitment(s: GameState, title: string, kind: 'pessoal' | 'co
   return ok(`Compromisso agendado para ${fmtDate(start)}.`);
 }
 
+export function editCommitment(s: GameState, id: string, title: string, start: number, minutes: number): Res {
+  const c = s.commitments.find((x) => x.id === id);
+  if (!c) return fail('Compromisso não encontrado.');
+  if (!title.trim()) return fail('Dê um título ao compromisso.');
+  if (start <= s.now) return fail('Escolha um horário no futuro.');
+  c.title = title.trim();
+  c.start = start;
+  c.end = start + minutes * 60000;
+  return ok('Compromisso atualizado.');
+}
+
 export function removeCommitment(s: GameState, id: string): Res {
   s.commitments = s.commitments.filter((c) => c.id !== id);
   return ok('Compromisso removido.');

@@ -58,6 +58,16 @@ const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string; d
 /** apps do dia a dia ficam na grade; o resto (que já existe nas abas do jogo) fica em "Mais apps" */
 const SECONDARY: AppId[] = ['viagens', 'socio', 'agenda', 'saude', 'notas'];
 
+const FAV_KEY = 'mvmf-phone-favs';
+const DEFAULT_FAVS: AppId[] = ['resenha', 'fotorcida', 'banco', 'carteira'];
+function loadFavs(): AppId[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(FAV_KEY) ?? 'null');
+    if (Array.isArray(v)) { const ok = v.filter((x) => APPS.some((a) => a.id === x)); if (ok.length) return ok.slice(0, 4); }
+  } catch { /* ignora */ }
+  return DEFAULT_FAVS;
+}
+
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function PhoneScreen() {
@@ -66,6 +76,13 @@ export function PhoneScreen() {
   const [app, setApp] = useState<AppId | null>((APPS.some((a) => a.id === nav.sub) ? (nav.sub as AppId) : null));
   const [q, setQ] = useState('');
   const [more, setMore] = useState(false);
+  const [favs, setFavs] = useState<AppId[]>(loadFavs);
+  const [editing, setEditing] = useState(false);
+  const toggleFav = (id: AppId) => setFavs((f) => {
+    const n = f.includes(id) ? f.filter((x) => x !== id) : f.length >= 4 ? [...f.slice(1), id] : [...f, id];
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(n)); } catch { /* ignora */ }
+    return n;
+  });
   const md = minuteOfDay(g.now);
   const club = clubById(g.character.clubId);
   const badges = phoneBadges(g);
@@ -76,12 +93,12 @@ export function PhoneScreen() {
   const nextEv = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay && i.start > g.now).sort((a, b) => a.start - b.start)[0];
   const unread = badges.resenha ?? 0;
   const term = q.trim().toLowerCase();
-  const list = term ? APPS.filter((a) => (a.name + ' ' + a.desc).toLowerCase().includes(term)) : APPS.filter((a) => !a.dock && !SECONDARY.includes(a.id));
-  const extra = term ? [] : APPS.filter((a) => !a.dock && SECONDARY.includes(a.id));
-  const dock = APPS.filter((a) => a.dock);
+  const list = term ? APPS.filter((a) => (a.name + ' ' + a.desc).toLowerCase().includes(term)) : APPS.filter((a) => !favs.includes(a.id) && !SECONDARY.includes(a.id));
+  const extra = term ? [] : APPS.filter((a) => !favs.includes(a.id) && SECONDARY.includes(a.id));
+  const dock = favs.map((id) => APPS.find((a) => a.id === id)!);
   const icon = (a: (typeof APPS)[number]) => (
-    <button key={a.id} className="app-icon" onClick={() => { setApp(a.id); setQ(''); }} title={a.desc} aria-label={`${a.name}${badges[a.id] ? `, ${badges[a.id]} aviso(s)` : ''}`}>
-      <span className="app-ico" style={{ background: a.bg }}>{a.icon}{badges[a.id] ? <i className="app-badge">{badges[a.id]! > 99 ? '99+' : badges[a.id]}</i> : null}</span>
+    <button key={a.id} className="app-icon" onClick={() => { if (editing) { toggleFav(a.id); return; } setApp(a.id); setQ(''); }} title={a.desc} aria-label={`${a.name}${badges[a.id] ? `, ${badges[a.id]} aviso(s)` : ''}`}>
+      <span className="app-ico" style={{ background: a.bg }}>{a.icon}{editing && <i className="app-badge" style={{ background: favs.includes(a.id) ? '#f5c842' : '#555' }}>{favs.includes(a.id) ? '★' : '☆'}</i>}{!editing && badges[a.id] ? <i className="app-badge">{badges[a.id]! > 99 ? '99+' : badges[a.id]}</i> : null}</span>
       <span className="app-name">{a.name}</span>
     </button>
   );
@@ -135,6 +152,7 @@ export function PhoneScreen() {
               </>
             )}
             {term && list.length === 0 && <div className="tiny muted center">Nenhum app com “{q}”.</div>}
+            {!term && <button className="btn sm ghost block" onClick={() => setEditing((x) => !x)}>{editing ? '✔ Pronto (toque num app para fixar ★ na base, máx. 4)' : '★ Editar favoritos'}</button>}
             {!term && <div className="phone-dock">{dock.map(icon)}</div>}
           </div>
         )}
@@ -887,10 +905,12 @@ function WalletApp() {
 
 function AgendaApp() {
   const g = useGame((s) => s.game)!;
+  const nav = useNav();
   const items = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay || i.kind !== 'contas').sort((a, b) => a.start - b.start).slice(0, 30);
   let lastDay = '';
   return (
     <div className="stack" style={{ gap: 4 }}>
+      <button className="btn sm" onClick={() => nav.go('calendario')}>📅 Abrir calendário completo / novo compromisso</button>
       {items.length === 0 && <Empty>Semana livre!</Empty>}
       {items.map((i) => {
         const d = fmtWeekdayDate(i.start);
