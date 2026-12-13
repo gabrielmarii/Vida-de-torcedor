@@ -18,7 +18,7 @@ import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
-import { BrandMark, Card, Empty, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import { BrandMark, Card, Empty, GroupTabs, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
 import { DayTrips, Highlights } from './Destinations';
@@ -68,6 +68,12 @@ export function TravelScreen() {
   const [gameFix, setGameFix] = useState<string | undefined>(nav.params.fixture);
   const openGame = (fixtureId: string) => { setGameFix(fixtureId); setSub('planejar'); window.scrollTo({ top: 0 }); };
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
+  const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
+    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'batevolta', 'minhas', 'grupo'] },
+    { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'imperdiveis', 'sonhos', 'passeios', 'mapa'] },
+    { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
+    { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
+  ];
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
     { id: 'batevolta', label: 'Bate e volta', icon: Repeat, badge: dayTrips },
@@ -95,13 +101,7 @@ export function TravelScreen() {
         </div>
         <SimTag>companhias reais • preços simulados</SimTag>
       </div>
-      <div className="pill-tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" className={sub === t.id ? 'on' : ''} onClick={() => setSub(t.id)}>
-            <t.icon size={16} /> {t.label}{t.badge ? <span className="pill-badge">{t.badge}</span> : null}
-          </button>
-        ))}
-      </div>
+      <GroupTabs value={sub} onChange={(v) => setSub(v)} groups={TRAVEL_GROUPS.map((g) => ({ id: g.id, label: g.label, items: g.ids.map((id) => { const t = tabs.find((x) => x.id === id)!; return { id, label: t.label, badge: t.badge }; }) }))} />
       {sub === 'planejar' && <Planner key={`${nav.params.plan ?? 'livre'}-${gameFix ?? ''}`} initialFixture={gameFix} initialCompanion={nav.params.companion} planId={nav.params.plan} />}
       {sub === 'batevolta' && <DayTrips key={dayCity ?? 'livre'} initialCity={dayCity} onTours={openTours} onPlan={openPlan} />}
       {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}

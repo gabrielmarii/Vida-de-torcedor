@@ -61,6 +61,36 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
   );
 }
 
+export interface TabGroup<T extends string> { id: string; label: ReactNode; items: { id: T; label: ReactNode; badge?: number }[]; badge?: number }
+
+/** Abas em dois níveis, sem rolagem lateral: grupos (quebram linha) e, abaixo, as abas do grupo ativo. */
+export function GroupTabs<T extends string>({ groups, value, onChange }: { groups: TabGroup<T>[]; value: T; onChange: (v: T) => void }) {
+  const active = groups.find((g) => g.items.some((i) => i.id === value)) ?? groups[0];
+  return (
+    <div className="gtabs">
+      <div className="gtabs-main" role="tablist">
+        {groups.map((g) => {
+          const badge = g.badge ?? g.items.reduce((n, i) => n + (i.badge ?? 0), 0);
+          return (
+            <button key={g.id} role="tab" aria-selected={g === active} className={g === active ? 'on' : ''} onClick={() => g !== active && onChange(g.items[0].id)}>
+              {g.label}{badge ? <span className="pill-badge">{badge}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      {active.items.length > 1 && (
+        <div className="gtabs-sub" role="tablist">
+          {active.items.map((i) => (
+            <button key={i.id} role="tab" aria-selected={value === i.id} className={value === i.id ? 'on' : ''} onClick={() => onChange(i.id)}>
+              {i.label}{i.badge ? <span className="pill-badge">{i.badge}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Seg<T extends string | number>({ options, value, onChange }: { options: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="seg">

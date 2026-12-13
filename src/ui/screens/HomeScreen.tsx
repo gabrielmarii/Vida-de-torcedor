@@ -14,7 +14,7 @@ import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { FinalBanner } from '../components/FinalBanner';
 import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
-import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Stat, Tabs, hasBrandLogo } from '../components/ui';
+import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
@@ -28,7 +28,7 @@ export function HomeScreen() {
   const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
   const { go } = useNav();
-  const [tab, setTab] = useState<'jogo' | 'agenda' | 'indicadores' | 'noticias'>('jogo');
+  const [tab, setTab] = useState<'jogo' | 'agenda'>('jogo');
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
   const inA = divisionsOf(g.league).a.includes(club.id);
@@ -76,7 +76,7 @@ export function HomeScreen() {
         </Notice>
       )}
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }, { id: 'indicadores', label: 'Indicadores' }, { id: 'noticias', label: 'Notícias' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
 
       {tab === 'jogo' && (
         <>
@@ -116,50 +116,18 @@ export function HomeScreen() {
             </div>
           </Card>
           <CareerHomeCard />
+          <Card title="Como você está" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil</button>}>
+            <div className="grid g2 collapse">
+              <Meter label="Saúde" value={g.needs.health} />
+              <Meter label="Energia" value={g.needs.energy} />
+              <Meter label="Felicidade" value={g.needs.happiness} />
+              <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
+            </div>
+          </Card>
         </>
       )}
 
       {tab === 'agenda' && <UpcomingCard />}
-
-      {tab === 'indicadores' && (
-        <Card title="Indicadores do personagem" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil completo</button>}>
-          <div className="grid g2 collapse">
-            <Meter label="Saúde" value={g.needs.health} />
-            <Meter label="Energia" value={g.needs.energy} />
-            <Meter label="Felicidade" value={g.needs.happiness} />
-            <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
-            <Meter label="Paixão pelo time" value={g.fan.passion} tone="gold" />
-            <Meter label="Reputação de torcedor" value={g.fan.reputation} tone="gold" />
-          </div>
-          <div className="grid g4 mt">
-            <Stat label="Jogos no estádio" value={g.fan.gamesAttended} />
-            <Stat label="Jogos na TV" value={g.fan.gamesTV} />
-            <Stat label="Viagens" value={g.fan.trips} />
-            <Stat label="Amizades" value={g.people.filter((p) => p.role === 'amigo').length} />
-          </div>
-          <div className="mt">
-            <div className="row between small"><span>{lvl.name}</span><span className="muted">{g.fan.xp} XP{lvl.next ? ` / ${lvl.next.xp}` : ''}</span></div>
-            <Bar value={lvl.progress * 100} tone="gold" />
-          </div>
-        </Card>
-      )}
-
-      {tab === 'noticias' && (
-        <Card title="Notícias" icon={<Landmark size={20} />}>
-          <div className="list">
-            {g.league.news.slice(0, 12).map((n) => (
-              <div key={n.id} className="list-item">
-                {n.clubId ? <Crest clubId={n.clubId} size={28} /> : <span>📰</span>}
-                <div className="grow">
-                  <div className="bold small">{n.title}</div>
-                  <div className="small muted">{n.body}</div>
-                  <div className="tiny dim">{fmtDateTime(n.t)}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
 
     </div>
   );
