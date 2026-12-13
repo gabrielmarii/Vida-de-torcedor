@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -51,5 +55,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete apk-latest --cleanup-tag -y || true
-          gh release create apk-latest minha-vida-meu-futebol.apk --title "APK mais recente" --notes "Gerado da main (${GITHUB_SHA::7}). Baixe e instale direto." --latest
+          # Nunca apaga a Release: atualiza o asset no lugar (evita 404 se o passo falhar).
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest minha-vida-meu-futebol.apk --clobber
+            gh release edit apk-latest --notes "Gerado da main (${GITHUB_SHA::7}). Baixe e instale direto." --draft=false --latest
+          else
+            gh release create apk-latest minha-vida-meu-futebol.apk --title "APK mais recente" --notes "Gerado da main (${GITHUB_SHA::7}). Baixe e instale direto." --latest
+          fi
