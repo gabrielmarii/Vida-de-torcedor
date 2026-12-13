@@ -75,3 +75,11 @@ body {
 .clock { overflow: hidden; flex: 1 1 auto; }
 .clock .date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .icon-btn, .speed .icon-btn { width: 34px; height: 34px; }
+
+/* abas em grupos (sem rolagem lateral) */
+.gtabs { display: flex; flex-direction: column; gap: 8px; }
+.gtabs-main, .gtabs-sub { display: flex; flex-wrap: wrap; gap: 6px; }
+.gtabs-main button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 99px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--muted); font-weight: 700; font-size: 13.5px; flex: 1 1 auto; justify-content: center; transition: background .15s, color .15s; }
+.gtabs-main button.on { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: var(--on-accent); border-color: transparent; }
+.gtabs-sub button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.gtabs-sub button.on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
