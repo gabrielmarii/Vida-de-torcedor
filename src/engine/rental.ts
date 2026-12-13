@@ -140,12 +140,13 @@ export function searchRentals(pickup: RentalPlace, dropoff: RentalPlace, pickupA
   return out;
 }
 
-export interface RentalExtras { protection: 'basica' | 'completa'; extraDriver: boolean }
+export interface RentalExtras { protection: 'basica' | 'completa'; extraDriver: boolean; /** carros alugados (grupo grande) */ cars?: number }
 
 export function rentalPrice(q: RentalQuote, pickup: RentalPlace, x: RentalExtras) {
-  const base = q.daily * q.days;
-  const protection = x.protection === 'completa' ? FULL_PROTECTION_DAY * q.days : 0;
-  const driver = x.extraDriver ? EXTRA_DRIVER_DAY * q.days : 0;
+  const n = Math.max(1, x.cars ?? 1);
+  const base = q.daily * q.days * n;
+  const protection = x.protection === 'completa' ? FULL_PROTECTION_DAY * q.days * n : 0;
+  const driver = x.extraDriver ? EXTRA_DRIVER_DAY * q.days * n : 0;
   const airportFee = pickup.kind === 'aeroporto' ? Math.round((base + protection + driver) * AIRPORT_FEE) : 0;
   return { base, protection, driver, airportFee, oneWayFee: q.oneWayFee, total: base + protection + driver + airportFee + q.oneWayFee };
 }
@@ -182,10 +183,12 @@ export function checkRental(s: GameState, q: RentalQuote, o: RentalBookOpts): st
 export function bookRental(s: GameState, q: RentalQuote, o: RentalBookOpts): Res & { rentalId?: string } {
   const err = checkRental(s, q, o);
   if (err) return fail(err);
-  const price = rentalPrice(q, o.pickup, o);
+  const nCars = Math.max(1, o.cars ?? 1);
+  q = { ...q, deposit: q.deposit * nCars, seats: q.seats * nCars };
+  const price = rentalPrice(q, o.pickup, { ...o, cars: nCars });
   const dep = depositSource(s, q.deposit, price.total, o.pay);
   if (!dep) return fail(`Sem limite no cartão nem saldo para a caução de ${brl(q.deposit)}.`);
-  const res = charge(s, price.total, 'viagens', `Aluguel de carro — ${q.company} ${q.group} (${q.days} diária${q.days > 1 ? 's' : ''})`, o.pay);
+  const res = charge(s, price.total, 'viagens', `Aluguel de carro — ${q.company} ${q.group}${nCars > 1 ? ` x${nCars}` : ''} (${q.days} diária${q.days > 1 ? 's' : ''})`, o.pay);
   if (!res.ok) return fail(res.error!);
   if (dep === 'saldo') charge(s, q.deposit, 'viagens', `Caução do aluguel — ${q.company} (devolvida no fim)`);
   const r: CarRental = {

@@ -173,7 +173,7 @@ export function DayTrips({ initialCity, onTours, onPlan }: { initialCity?: strin
           </div>
 
           <div className="upper tiny muted"><Users size={12} /> Quem vai junto</div>
-          <PeoplePicker value={companions} onChange={setCompanions} max={mode === 'carro' ? 4 : 6} />
+          <PeoplePicker value={companions} onChange={setCompanions} />
 
           <DayTripSummary q={q} />
 
