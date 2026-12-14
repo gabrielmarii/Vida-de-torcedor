@@ -7,6 +7,7 @@ import { cityById } from '../../data/cities';
 import { torcidaById, torcidasOf } from '../../data/torcidas';
 import { fmtDate, fmtTime, fmtWeekdayDate } from '../../engine/time';
 import { brl } from '../../engine/util';
+import { bigText, h2hOf, h2hText, streakOf } from '../../engine/derby';
 import { isClassic } from '../../engine/league';
 import { goMeet } from '../../engine/actions';
 import type { PayMethod } from '../../engine/finance';
@@ -200,6 +201,24 @@ function Member() {
   );
 }
 
+function DerbyHistory({ clubId }: { clubId: string }) {
+  const g = useGame((s) => s.game)!;
+  const h = h2hOf(g, clubId);
+  const st = streakOf(h);
+  if (h.v + h.e + h.d === 0) return <div className="tiny muted">Nenhum clássico no seu histórico ainda</div>;
+  return (
+    <>
+      <div className="tiny muted">Retrospecto: {h2hText(h)}{st ? ` • ${st.n} ${st.kind === 'vitorias' ? 'vitórias seguidas' : 'derrotas seguidas'}` : ''}</div>
+      <div className="row" style={{ gap: 4, margin: '3px 0' }}>
+        {h.last.map((x, i) => <span key={i} className={`chip tiny ${x === 'V' ? 'good' : x === 'D' ? 'bad' : ''}`}>{x}</span>)}
+      </div>
+      {h.bigWin && <div className="tiny muted">Maior alegria: {bigText(h.bigWin)}</div>}
+      {h.bigLoss && <div className="tiny muted">Maior dor: {bigText(h.bigLoss)}</div>}
+      {h.atStadium > 0 && <div className="tiny muted">No estádio: {h.atStadium} {h.atStadium === 1 ? 'clássico' : 'clássicos'}</div>}
+    </>
+  );
+}
+
 function Rivalry() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
@@ -213,14 +232,14 @@ function Rivalry() {
           <Crest clubId={r.clubId} size={34} />
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="bold small">{clubById(r.clubId).name}</div>
-            <div className="tiny muted">Histórico no jogo: {r.v}V {r.e}E {r.d}D • gols {r.gf}x{r.ga}</div>
+            <DerbyHistory clubId={r.clubId} />
             <div className="heat mt" title={`Temperatura da rivalidade: ${r.heat}`}><i style={{ width: `${r.heat}%` }} /></div>
             <div className="tiny muted">{r.next ? `Próximo: ${fmtWeekdayDate(r.next.kickoff)} ${fmtTime(r.next.kickoff)} (${r.next.home === club.id ? 'em casa' : 'fora'})` : 'Sem clássico marcado'}</div>
           </div>
           <button className="btn sm" onClick={() => run((s) => provokeRival(s, r.clubId))}>😜 Resenha</button>
         </div>
       ))}
-      <p className="tiny dim">Clássico é festa: mosaico, cântico e bandeira. Briga e violência não fazem parte da torcida deste jogo.</p>
+      <p className="tiny dim">Na semana do clássico o rival provoca no Resenha: rebater rende fama se você ganhar, e cobra caro se perder. Cada clássico vira uma Memória. Briga e violência não fazem parte da torcida deste jogo.</p>
     </Card>
   );
 }
