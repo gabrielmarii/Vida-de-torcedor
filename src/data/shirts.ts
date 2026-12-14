@@ -19,6 +19,20 @@ export interface ShirtInfo {
   signedBy?: string;
   worn: number;
   lastWorn?: number;
+  /** Personalização (nome e número nas costas). */
+  printName?: string;
+  printNumber?: number;
+}
+
+export const PRINT_FEE = 90;
+
+/** Valida nome/número da personalização; devolve erro ou o texto normalizado. */
+export function checkPrint(name: string, number: number): { error?: string; name: string } {
+  const n = name.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (n.length < 2 || n.length > 12) return { error: 'O nome precisa ter de 2 a 12 letras.', name: n };
+  if (!/^[A-ZÀ-Ý][A-ZÀ-Ý '-]*$/.test(n)) return { error: 'Só letras no nome da camisa.', name: n };
+  if (!Number.isInteger(number) || number < 0 || number > 99) return { error: 'O número vai de 0 a 99.', name: n };
+  return { name: n };
 }
 
 export interface ShirtTeam { id: string; name: string; emoji: string; colors: [string, string]; national: boolean }

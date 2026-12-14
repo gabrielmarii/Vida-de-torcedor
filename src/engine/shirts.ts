@@ -1,14 +1,17 @@
 // Camisaria e coleção de camisas: compra por time/temporada/tipo/tamanho, estado, raridade, valorização e uso.
-import { SIZES, conditionLabel, rarityOf, retroCondition, shirtKey, shirtPrice, shirtTeam, signerOf, canSign, KIND_LABEL, RARITY_LABEL, type ShirtInfo, type ShirtKind, type ShirtSize } from '../data/shirts';
+import { PRINT_FEE, checkPrint, SIZES, conditionLabel, rarityOf, retroCondition, shirtKey, shirtPrice, shirtTeam, signerOf, canSign, KIND_LABEL, RARITY_LABEL, type ShirtInfo, type ShirtKind, type ShirtSize } from '../data/shirts';
 import { hashSeed } from './rng';
 import { charge, type PayMethod } from './finance';
 import { shopPrice } from './socio';
 import { addXp, checkAchievements } from './achievements';
-import { memoryOnShirt, recordMemory } from './memories';
+import { clubHue, memoryOnShirt, recordMemory } from './memories';
 import { cityById } from '../data/cities';
+import { ensureLife } from './life';
+import { giveKidShirt } from './miniFan';
+import { shortName } from './people';
 import { HOUR } from './time';
 import { brl, clamp, uid } from './util';
-import type { GameState, OwnedItem } from './types';
+import type { GameState, OwnedItem, Person } from './types';
 
 type Res = { ok: boolean; msg: string };
 const ok = (msg: string): Res => ({ ok: true, msg });
@@ -45,21 +48,54 @@ export function shirtCheck(s: GameState, teamId: string, season: number, kind: S
   return null;
 }
 
-export function buyShirt(s: GameState, teamId: string, season: number, kind: ShirtKind, size: ShirtSize, pay: PayMethod): Res {
+export interface BuyOpts { print?: { name: string; number: number }; forId?: string }
+
+/** Preço total: camisa + personalização (taxa fixa, sem desconto de sócio). */
+export const shirtTotal = (s: GameState, teamId: string, season: number, kind: ShirtKind, print?: unknown) => shirtCost(s, teamId, season, kind) + (print ? PRINT_FEE : 0);
+
+function giftShirt(s: GameState, target: Person, info: ShirtInfo, name: string): Res {
+  const first = shortName(target);
+  const print = { name: info.printName ?? first.toUpperCase(), number: info.printNumber ?? 10 };
+  const kid = target.role === 'filho' ? ensureLife(s).kids[target.id] : undefined;
+  target.affinity = clamp(target.affinity + (kid ? 6 : 8));
+  target.lastContact = s.now;
+  if (target.clubId === info.teamId) target.affinity = clamp(target.affinity + 3);
+  s.needs.happiness = clamp(s.needs.happiness + 3);
+  if (kid) giveKidShirt(s, target, kid, { ...print, teamId: info.teamId });
+  recordMemory(s, {
+    key: `camisa-presente:${target.id}:${info.teamId}:${info.season}:${info.kind}:${print.name}${print.number}`, category: 'vida', art: '🎁',
+    title: `Camisa ${print.name} ${print.number} para ${first}`, desc: `${name}. ${kid ? 'O pequeno não quis mais tirar.' : `${first} adorou o presente.`}`,
+    place: cityById(s.location.cityId).name, hue: clubHue(s), details: [{ label: 'Time', value: info.teamName }, { label: 'Nome e número', value: `${print.name} ${print.number}` }],
+  });
+  return ok(`${first} ganhou a camisa ${print.name} ${print.number}! 🎁${kid ? ' Ia dormir com ela.' : ''}`);
+}
+
+export function buyShirt(s: GameState, teamId: string, season: number, kind: ShirtKind, size: ShirtSize, pay: PayMethod, opts: BuyOpts = {}): Res {
   const bad = shirtCheck(s, teamId, season, kind);
   if (bad) return fail(bad);
+  let print: { name: string; number: number } | undefined;
+  if (opts.print) {
+    if (kind !== 'titular' && kind !== 'reserva') return fail('Só dá para personalizar camisa titular ou reserva.');
+    const c = checkPrint(opts.print.name, opts.print.number);
+    if (c.error) return fail(c.error);
+    print = { name: c.name, number: opts.print.number };
+  }
+  const target = opts.forId ? s.people.find((p) => p.id === opts.forId) : undefined;
+  if (opts.forId && !target) return fail('Pessoa não encontrada.');
   const team = shirtTeam(teamId);
   const list = shirtPrice(teamId, season, kind, nowYear(s));
-  const price = shirtCost(s, teamId, season, kind);
+  const price = shirtCost(s, teamId, season, kind) + (print ? PRINT_FEE : 0);
   const rarity = rarityOf(teamId, season, kind);
   const info: ShirtInfo = {
     teamId, teamName: team.name, season, kind, size, rarity, worn: 0,
     condition: kind === 'retro' ? retroCondition(teamId, season) : 100,
     signedBy: kind === 'autografada' ? signerOf(teamId, season) : undefined,
+    ...(print ? { printName: print.name, printNumber: print.number } : {}),
   };
-  const name = shirtTitle(info) + (info.signedBy ? ` (autógrafo de ${info.signedBy})` : '');
-  const res = charge(s, price, 'compras', name + (price < list ? ' (desconto de sócio)' : ''), pay);
+  const name = shirtTitle(info) + (info.signedBy ? ` (autógrafo de ${info.signedBy})` : '') + (print ? ` — ${print.name} ${print.number}` : '');
+  const res = charge(s, price, 'compras', name + (price < list + (print ? PRINT_FEE : 0) ? ' (desconto de sócio)' : ''), pay);
   if (!res.ok) return fail(res.error!);
+  if (target) return giftShirt(s, target, info, name);
   const mine = teamId === s.character.clubId;
   s.inventory.push({
     id: uid(s, 'i'), itemId: `camisa:${shirtKey(teamId, season, kind)}`, name, category: kind === 'autografada' ? 'autografo' : 'camisa',
@@ -92,13 +128,14 @@ export function wearShirt(s: GameState, invId: string): Res {
   sh.condition = clamp(sh.condition - wear);
   s.needs.happiness = clamp(s.needs.happiness + 2);
   if (sh.teamId === s.character.clubId) s.fan.passion = clamp(s.fan.passion + 1);
+  if (sh.printName) s.needs.happiness = clamp(s.needs.happiness + 1);
   return ok(`Vestiu a ${shirtTitle(sh)}. Estado: ${conditionLabel(sh.condition)}.`);
 }
 
 /** Valor atual de mercado da peça (estado e valorização contam). */
 export function shirtWorth(i: OwnedItem): number {
   if (!i.shirt) return i.value;
-  return Math.round(i.value * (0.55 + i.shirt.condition / 100 * 0.45));
+  return Math.round(i.value * (0.55 + i.shirt.condition / 100 * 0.45) * (i.shirt.printName ? 0.85 : 1));
 }
 
 /** Todo dia 1: peças raras/lendárias/autografadas valorizam (usada a valorização guardada em value). */

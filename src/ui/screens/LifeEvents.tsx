@@ -20,6 +20,7 @@ import { DAY, ageAt, dayKey, fmtDate, fmtDateTime, fromDayKey } from '../../engi
 import { brl } from '../../engine/util';
 import type { GameState } from '../../engine/types';
 import { Bar, Card, Empty, Modal, Notice, PersonAvatar, Seg, Stat } from '../components/ui';
+import { CustomShirtModal } from './Shirts';
 import '../life.css';
 
 type Sub = 'estudos' | 'casamento' | 'filhos' | 'marcos';
@@ -422,6 +423,7 @@ function PregnancyCard() {
 function KidCard({ id }: { id: string }) {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
+  const [shirtFor, setShirtFor] = useState(false);
   const L = lifeView(g);
   const p = g.people.find((x) => x.id === id)!;
   const k = L.kids[id];
@@ -450,8 +452,12 @@ function KidCard({ id }: { id: string }) {
         <button className="btn sm" onClick={() => run((s) => kidTime(s, id, false))}>🧸 Brincar</button>
         <button className="btn sm" onClick={() => run((s) => kidTime(s, id, true))}>📺 Ver futebol juntos</button>
         <button className="btn sm" onClick={() => run((s) => buyKidShirt(s, id))}>👕 Camisa infantil (R$ 189)</button>
+        <button className="btn sm" onClick={() => setShirtFor(true)}>✍️ Camisa com nome e número</button>
         {age < 18 && <button className="btn sm" onClick={() => run((s) => setKidPlan(s, id))}>{k.plan ? 'Cancelar plano de saúde' : '🩺 Plano de saúde (R$ 260)'}</button>}
       </div>
+      {k.shirt && <div className="tiny gold mt">👕 Veste a camisa {k.shirt.name} {k.shirt.number}</div>}
+      {!!k.moments?.length && <div className="mt"><div className="small bold">🧒 Torcedor mirim</div>{k.moments.slice(0, 4).map((m, i) => <div key={i} className="tiny dim">• {fmtDate(m.t)}: {m.text}</div>)}</div>}
+      {shirtFor && <CustomShirtModal forId={id} onClose={() => setShirtFor(false)} />}
     </Card>
   );
 }
