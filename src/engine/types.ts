@@ -856,6 +856,8 @@ export interface GameState {
   income?: IncomeState;
   /** Moradia: imóvel alugado/próprio, financiamento, mobília e manutenção (engine/housing.ts; ensureHome migra). */
   home?: import('./housing').HomeState;
+  /** Rivalidade viva: retrospecto por clássico e posturas da semana (engine/derby.ts; ensureDerby migra). */
+  derby?: import('./derby').DerbyState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */

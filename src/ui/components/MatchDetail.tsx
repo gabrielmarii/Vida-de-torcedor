@@ -2,6 +2,7 @@ import { venueOf } from '../../engine/world';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { fmtDateTime } from '../../engine/time';
+import { derbyLine } from '../../engine/derby';
 import { compLabel, isClassic } from '../../engine/league';
 import { CompMark, Crest, Modal } from './ui';
 import { FinalBanner } from './FinalBanner';
@@ -27,6 +28,7 @@ export function MatchDetail({ fixtureId, onClose }: { fixtureId: string; onClose
         <div><Crest clubId={f.away} size={60} /><div className="team-name">{clubById(f.away).name}</div></div>
       </div>
       <p className="center small muted">{fmtDateTime(f.kickoff)} • {venueOf(f).stadium}{f.attendance ? ` • público ${f.attendance.toLocaleString('pt-BR')}` : ''}{isClassic(f) ? ' • CLÁSSICO' : ''}</p>
+      {derbyLine(g, f) && <p className="center tiny bold">⚔️ {derbyLine(g, f)}</p>}
       {log && <p className="center small">{HOW[log.how]}{log.late ? ' (chegou atrasado)' : ''}</p>}
       {f.played ? (
         <div className="list">
