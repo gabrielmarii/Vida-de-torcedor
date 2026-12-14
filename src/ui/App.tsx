@@ -11,6 +11,8 @@ import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
 import { useNav, type TabId } from './nav';
 import { CharacterCreation } from './screens/CharacterCreation';
+import { SavesScreen } from './screens/SavesScreen';
+import { listSlots, useSlotsUI } from '../store/saves';
 import { HomeScreen } from './screens/HomeScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { TeamScreen } from './screens/TeamScreen';
@@ -47,6 +49,10 @@ export function App() {
   const game = useGame((s) => s.game);
   const tick = useGame((s) => s.tick);
   const clubId = game?.character.clubId;
+  const slotsOpen = useSlotsUI((st) => st.open);
+  const creating = useSlotsUI((st) => st.creating);
+  useSlotsUI((st) => st.version);
+  useEffect(() => { if (game && useSlotsUI.getState().creating) useSlotsUI.getState().setCreating(false); }, [game]);
 
   useEffect(() => {
     const id = setInterval(tick, TICK_MS);
@@ -81,6 +87,7 @@ export function App() {
     root.style.setProperty('--club2', c.colors[1]);
   }, [clubId]);
 
+  if (slotsOpen || (!game && !creating && listSlots().length > 0)) return <SavesScreen />;
   if (!game) return <CharacterCreation />;
   return <GameShell />;
 }
