@@ -1,4 +1,5 @@
 // Ações do jogador. Todas mutam o estado e retornam { ok, msg }.
+import { reserveTable } from './boteco';
 import { cookMeal, eatOut, orderDelivery } from './food';
 import { venueOf } from './world';
 import { modelOf } from './car';
@@ -645,17 +646,9 @@ export function bbq(s: GameState, groupId: string): Res {
   return ok(`Churrasco com ${g.name} por ${brl(cost)}. Todos se divertiram!`);
 }
 
+/** Reserva mesa no boteco do Seu Valdir para ver o jogo (engine/boteco.ts). */
 export function watchAtBar(s: GameState, f: Fixture, friendIds: string[]): Res {
-  if (f.kickoff - s.now > 3 * HOUR || f.kickoff < s.now - 30 * 60000) return fail('Combine o bar até 3h antes do jogo.');
-  const res = charge(s, 70, 'futebol', `Jogo no bar: ${clubById(f.home).short} x ${clubById(f.away).short}`);
-  if (!res.ok) return fail(res.error!);
-  for (const id of friendIds) {
-    const p = s.people.find((x) => x.id === id);
-    if (p) { p.affinity = clamp(p.affinity + 7); p.lastContact = s.now; }
-  }
-  recordShared(s, friendIds, 'jogo', 5);
-  s.activity = { kind: 'bar-jogo', label: 'Vendo o jogo no bar', start: s.now, until: f.kickoff + 125 * 60000 };
-  return ok('Mesa reservada no bar! Avance o tempo até o jogo.');
+  return reserveTable(s, f.id, friendIds);
 }
 
 export function familyVisit(s: GameState): Res {

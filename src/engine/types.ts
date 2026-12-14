@@ -434,7 +434,7 @@ export interface FixtureOutcome {
 
 export type LiveKind =
   | 'apito' | 'gol' | 'penalti' | 'amarelo' | 'vermelho' | 'chance' | 'trave' | 'defesa'
-  | 'escanteio' | 'falta' | 'impedimento' | 'substituicao' | 'var' | 'intervalo' | 'fim';
+  | 'escanteio' | 'falta' | 'impedimento' | 'substituicao' | 'var' | 'replay' | 'intervalo' | 'fim';
 
 export interface LiveItem {
   minute: number; // minuto de jogo (pode passar de 90 nos acréscimos)
@@ -744,6 +744,8 @@ export interface OwnedItem {
   value: number;
   /** Ingresso de lembrança: retrato do ingresso e do jogo (ver engine/ticketStub.ts). */
   stub?: import('./ticketStub').TicketStub;
+  /** Camisa da Camisaria: time, temporada, tamanho, estado, raridade (ver engine/shirts.ts). */
+  shirt?: import('../data/shirts').ShirtInfo;
 }
 
 export interface Notification {
@@ -807,6 +809,8 @@ export interface GameState {
   /** caravanas que você organiza e a reputação de organizador (engine/caravan.ts) */
   caravans?: import('./caravan').Caravan[];
   caravanOrg?: import('./caravan').CaravanOrg;
+  /** Boteco do Seu Valdir: freguesia, fiado e mesas reservadas (engine/boteco.ts) */
+  boteco?: import('./boteco').BotecoState;
   /** passes de temporada (engine/seasonPass.ts) */
   seasonPasses?: import('./seasonPass').SeasonPass[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
@@ -850,12 +854,16 @@ export interface GameState {
   ownership?: import('./ownership').OwnershipState;
   /** Alto padrão: bens de luxo, experiências e projetos (engine/luxury.ts; ensureLuxury migra). */
   luxury?: import('./luxury').LuxuryState;
+  /** Clima: roupa, capa, sequência de chuva e alertas (engine/climateLife.ts; ensureClimate migra). */
+  climate?: import('./climateLife').ClimateState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
   income?: IncomeState;
   /** Moradia: imóvel alugado/próprio, financiamento, mobília e manutenção (engine/housing.ts; ensureHome migra). */
   home?: import('./housing').HomeState;
+  /** Rivalidade viva: retrospecto por clássico e posturas da semana (engine/derby.ts; ensureDerby migra). */
+  derby?: import('./derby').DerbyState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */

@@ -23,11 +23,12 @@ import { PaulistaScore } from './PaulistaScore';
 import { tvScoreKind } from '../../engine/tvScore';
 import { SporTVScore, BandScore, ContinentalScore, SupercopaScore, ChampionsScore } from './TvScores';
 import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, standBonus, standExtraLine } from '../../engine/stand';
+import { derbyLine } from '../../engine/derby';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
   apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
-  escanteio: '🚩', falta: '✋', impedimento: '🏳️', substituicao: '🔁', var: '📺', intervalo: '⏸️', fim: '🏁',
+  escanteio: '🚩', falta: '✋', impedimento: '🏳️', substituicao: '🔁', var: '📺', replay: '🎬', intervalo: '⏸️', fim: '🏁',
 };
 
 const HOW_TEXT = {
@@ -134,6 +135,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
             <div className="live-body">
               <div className="live-how">
                 <div className="small bold">{HOW_TEXT[how](f)}{ticket ? ` • ${ticketPlace(ticket)}` : ''}</div>
+                {derbyLine(g, f) && <div className="tiny bold" style={{ color: 'var(--accent, #e8b84a)' }}>⚔️ CLÁSSICO • {derbyLine(g, f)}</div>}
                 <div key={ambient} className="small muted now-line">“{ambient}”</div>
                 {how === 'estadio' && !finished && <StandStrip f={f} elapsed={v.clock.elapsed} diff={v.score[mySide] - v.score[1 - mySide]} lastGoalMine={v.lastGoal && v.clock.elapsed - v.lastGoal.at < 4 ? (v.lastGoal.side === 'home' ? f.home : f.away) === my : null} />}
               </div>
