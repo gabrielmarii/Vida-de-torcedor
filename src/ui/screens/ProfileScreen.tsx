@@ -12,6 +12,7 @@ import { brl } from '../../engine/util';
 import { LEISURE, conflictsWithWork, leisure, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
 import { StatsScreen } from './StatsScreen';
+import { Museum } from './Museum';
 import { LifeEvents } from './LifeEvents';
 import { CareerScreen } from './CareerScreen';
 import { FoodScreen } from './FoodScreen';
@@ -23,7 +24,7 @@ import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/u
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'eventos' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'museu' | 'eventos' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -34,6 +35,7 @@ export function ProfileScreen() {
         { id: 'perfil', label: 'Perfil', items: [{ id: 'perfil', label: 'Perfil' }] },
         { id: 'carreira', label: '⚽ Carreira', items: [{ id: 'carreira', label: 'Carreira' }] },
         { id: 'stats', label: '📊 Estatísticas', items: [{ id: 'stats', label: 'Estatísticas' }] },
+        { id: 'museu', label: '🏛️ Museu', items: [{ id: 'museu', label: 'Museu' }] },
         { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
         { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
         { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'memorias', label: 'Memórias' }] },
@@ -42,6 +44,7 @@ export function ProfileScreen() {
       {sub === 'perfil' && <Profile />}
       {sub === 'carreira' && <CareerScreen />}
       {sub === 'stats' && <StatsScreen />}
+      {sub === 'museu' && <Museum />}
       {sub === 'memorias' && <Memories />}
       {sub === 'eventos' && <LifeEvents />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} onHealth={() => setSub('saude')} />}
