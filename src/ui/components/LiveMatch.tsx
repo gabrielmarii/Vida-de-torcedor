@@ -22,6 +22,7 @@ import { GloboScore } from './GloboScore';
 import { PaulistaScore } from './PaulistaScore';
 import { tvScoreKind } from '../../engine/tvScore';
 import { SporTVScore, BandScore, ContinentalScore, SupercopaScore, ChampionsScore } from './TvScores';
+import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, standBonus, standExtraLine } from '../../engine/stand';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
@@ -118,6 +119,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
 
         {pre ? (
           <div className="live-body">
+            <FlagPicker f={f} />
             {hasAnthem(f) && f.kickoff - now <= 3600_000 && <AnthemScene f={f} />}
             <LineupPreview f={f} now={now} actions={
               <>
@@ -237,17 +239,43 @@ function useGoalFlash(v: LiveView, f: Fixture, my: string) {
 }
 
 /** Faixa da arquibancada: clima do setor e o que acontece ao seu redor. */
+/** Antes do apito: escolher o que levar para a arquibancada. */
+function FlagPicker({ f }: { f: Fixture }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  if (!canPickFlag(g, f)) return null;
+  const chosen = FLAGS.find((x) => x.id === flagOf(g, f.id));
+  return (
+    <div className="md-flags">
+      <div className="small bold">🚩 O que levar para a arquibancada?</div>
+      {chosen ? <div className="small muted">{chosen.emoji} {chosen.name} garantido: clima +{chosen.clima}.</div> : (
+        <div className="row wrap gap">
+          {FLAGS.map((x) => <button key={x.id} className="btn sm" title={x.desc} onClick={() => run((s) => pickFlag(s, f.id, x.id))}>{x.emoji} {x.name} · R$ {x.cost}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StandStrip({ f, elapsed, diff, lastGoalMine }: { f: Fixture; elapsed: number; diff: number; lastGoalMine: boolean | null }) {
   const g = useGame((s) => s.game)!;
-  const base = planOf(g, f.id)?.clima ?? climaOf(g, f);
+  const run = useGame((s) => s.run);
+  const base = (planOf(g, f.id)?.clima ?? climaOf(g, f)) + standBonus(g, f.id, elapsed);
   const clima = Math.max(0, Math.min(100, Math.round(base + diff * 6 + (lastGoalMine === true ? 12 : lastGoalMine === false ? -10 : 0))));
-  const line = standLine(g, f, elapsed, diff, lastGoalMine);
+  const line = (lastGoalMine === null ? standExtraLine(g, f.id, elapsed) : null) ?? standLine(g, f, elapsed, diff, lastGoalMine);
   const bars = Math.max(3, Math.round(clima / 12));
+  const wait = chantReadyIn(g, f.id, elapsed);
   return (
     <div className="md-stand">
       <div className="md-clima"><b>{clima}</b><i>{climaLabel(clima)}</i></div>
       <div className="md-wave" aria-hidden>{Array.from({ length: bars }, (_, i) => <span key={i} style={{ animationDelay: `${(i % 4) * 0.15}s`, animationDuration: `${1.2 - clima / 150}s` }} />)}</div>
       <div key={line} className="small now-line grow">{line}</div>
+      <div className="md-chants">
+        {CHANTS.map((c) => (
+          <button key={c.id} className={`btn sm${c.fit === (diff < 0 ? 'perdendo' : diff > 0 ? 'ganhando' : 'empatando') ? ' primary' : ''}`} disabled={wait > 0 || elapsed < 1} title={c.desc} onClick={() => run((s) => singChant(s, f.id, c.id, elapsed, diff))}>{c.emoji} {c.name}</button>
+        ))}
+        {wait > 0 && <span className="tiny muted">voz descansando {wait} min</span>}
+      </div>
     </div>
   );
 }

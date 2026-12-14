@@ -30,6 +30,7 @@ import { ensureRentals, processRentals } from './rental';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
+import { standOnFullTime } from './stand';
 import { processHolds } from './groupPay';
 import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
@@ -448,6 +449,7 @@ function onFullTime(s: GameState, f: Fixture) {
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
     torcidaOnGame(s, f, result, classic, away);
+    standOnFullTime(s, f);
     voyageOnStadium(s, f, result);
     dreamSync(s);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');

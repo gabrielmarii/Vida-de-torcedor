@@ -858,6 +858,8 @@ export interface GameState {
   home?: import('./housing').HomeState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
+  /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */
+  stand?: import('./stand').StandState;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */
   life?: import('./life').LifeState;
   /** Amizades profundas: laços, dívidas, crises e zoeira (engine/friends.ts; ensureFriends migra). */
