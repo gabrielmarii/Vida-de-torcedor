@@ -58,6 +58,7 @@ import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { finalDayStep } from './finalDay';
+import { clubMoodDaily, clubMoodOnCoach, clubMoodOnFullTime, clubMoodOnSeason, clubMoodStep, isMajorTitle, titleFestStart } from './clubMood';
 import { friendsDaily, recordShared } from './friends';
 import { giftsDaily, giftsStep } from './gifts';
 import { ACCESS_RISK, accessCost, accessOptions, terminalOf } from '../data/terminals';
@@ -508,6 +509,7 @@ function onFullTime(s: GameState, f: Fixture) {
     : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
+  clubMoodOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
@@ -518,8 +520,11 @@ function onFullTime(s: GameState, f: Fixture) {
     if (f.comp === 'supercopa') unlock(s, 'campeao-supercopa');
     if (f.comp === 'intercontinental' || f.comp === 'mundial') unlock(s, 'campeao-mundial');
     n.happiness = clamp(n.happiness + 10);
+    titleFestStart(s, { key: `${f.comp}-${L.season}-${f.group ?? ''}`, name: `${compLabel(f).split(' • ')[0]} ${L.season}`, trophy: ofComp(f).replace(/^(do|da) /, ''), major: isMajorTitle(f.comp), score });
   }
+  const oldCoach = L.coaches[my];
   if (L.boardApproval[my] < 30 && maybeCoachChange(s, my)) {
+    clubMoodOnCoach(s, oldCoach, L.coaches[my]);
     notify(s, 'Troca de treinador', `${clubById(my).name} anunciou ${L.coaches[my]} como novo técnico.`, 'jogo');
   }
 }
@@ -604,6 +609,7 @@ function daily(s: GameState) {
   lotteryDaily(s);
   socioDaily(s);
   torcidaDaily(s);
+  clubMoodDaily(s);
   docsDaily(s);
   voyageDaily(s);
   tripCrewDaily(s);
@@ -650,6 +656,7 @@ function daily(s: GameState) {
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
     if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
+    if (rec) clubMoodOnSeason(s, { season: prevSeason, champion: rec.champion === s.character.clubId, serieBChampion: rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId, promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId) });
     if (followed >= 30) {
       s.achievements['temporada-completa'] ??= s.now;
       addXp(s, 300);
@@ -712,6 +719,7 @@ export function step(s: GameState, dt: number) {
   matchDayStep(s, t0, t1);
   botecoStep(s, t0, t1);
   finalDayStep(s, t0, t1);
+  clubMoodStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
   lotteryStep(s, t0, t1);

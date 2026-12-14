@@ -23,6 +23,7 @@ import { resolveCareerEvent } from './careerPlay';
 import { resolveCarEvent } from './carUse';
 import { resolveMatchDayEvent } from './matchDay';
 import { resolveFinalEvent } from './finalDay';
+import { resolveClubMoodEvent } from './clubMood';
 import { resolveFriendEvent } from './friendsEvents';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
@@ -203,6 +204,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (mdRes !== null) return mdRes;
   const fdRes = resolveFinalEvent(s, action, ev.data, startActivity);
   if (fdRes !== null) return fdRes;
+  const cmRes = resolveClubMoodEvent(s, action, ev.data, startActivity);
+  if (cmRes !== null) return cmRes;
   const wkRes = resolveWorkEvent(s, action, startActivity);
   if (wkRes !== null) return wkRes;
   const frRes = resolveFriendEvent(s, action, ev.data);

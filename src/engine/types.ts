@@ -877,6 +877,8 @@ export interface GameState {
   home?: import('./housing').HomeState;
   /** Rivalidade viva: retrospecto por clássico e posturas da semana (engine/derby.ts; ensureDerby migra). */
   derby?: import('./derby').DerbyState;
+  /** Humor do clube: festa de título e crise (engine/clubMood.ts; ensureClubMood migra). */
+  clubMood?: import('./clubMood').ClubMoodState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */

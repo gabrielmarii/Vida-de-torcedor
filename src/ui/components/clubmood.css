@@ -1,0 +1,6 @@
+.cm-card { display: grid; gap: 10px; }
+.cm-row { display: grid; gap: 6px; font-size: 14px; }
+.cm-row.fest { border-left: 3px solid var(--gold, #e8b84a); padding-left: 10px; }
+.cm-row.crisis { border-left: 3px solid var(--warn, #e0a040); padding-left: 10px; }
+.cm-row.crisis.l2, .cm-row.crisis.l3 { border-left-color: var(--bad, #d6453d); }
+@media (orientation: landscape) and (max-height: 520px) { .cm-card { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
