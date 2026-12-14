@@ -30,7 +30,7 @@ const first = (p?: Person) => shortName(p) || 'Alguém';
 // ---------- Estado ----------
 
 export function newPhone(s: Pick<GameState, 'fan'>): PhoneState {
-  return { chats: [], invites: [], posts: [], gallery: [], followers: 60 + Math.round(s.fan.reputation * 3), liked: [], notes: [] };
+  return { chats: [], invites: [], posts: [], gallery: [], followers: 60 + Math.round(s.fan.reputation * 2), liked: [], notes: [] };
 }
 
 /** Garante o celular em saves antigos e cria as conversas básicas. */
@@ -47,8 +47,24 @@ export function ensurePhone(s: GameState): PhoneState {
     s.phone.followers = Math.max(0, s.phone.followers - fake);
     delete s.phone.boost;
   }
+  if (!s.phone.fixedFollowers) {
+    // saves inflados (milhões/bilhões): reduz para a escala realista, uma vez só
+    s.phone.fixedFollowers = true;
+    const cap = followersCeiling(s.fan.reputation);
+    if (s.phone.followers > cap) s.phone.followers = cap;
+    for (const post of s.phone.posts) {
+      post.likes = Math.max(1, Math.min(post.likes, Math.round(s.phone.followers * 0.12 + 30)));
+      post.followersGained = Math.max(-50, Math.min(post.followersGained, Math.round(post.likes * 0.1)));
+    }
+  }
   return s.phone;
 }
+
+/** Teto realista de seguidores: cresce com a reputação (centenas no começo, dezenas de milhares com muito esforço). */
+export const followersCeiling = (rep: number) => Math.round(1500 + Math.max(0, rep) * 1500);
+
+/** Taxa de engajamento: poucos % e cai conforme a conta cresce. */
+const engagement = (followers: number, q: number) => (0.03 + 0.03 * q) / (1 + followers / 40_000);
 
 export function chatTitle(p: Person) {
   return p.nickname?.trim() ? `${p.nickname.trim()} (${p.name})` : p.name;
@@ -600,7 +616,8 @@ export function phoneDaily(s: GameState) {
   syncAutoGroups(s);
   // seguidores crescem devagar com a reputação
   const ph = s.phone;
-  ph.followers = Math.max(0, ph.followers + Math.round(s.fan.reputation / 25 + r.int(-1, 2)));
+  const room = Math.max(0, 1 - ph.followers / followersCeiling(s.fan.reputation));
+  ph.followers = Math.max(0, ph.followers + Math.round((s.fan.reputation / 40 + r.int(-1, 2)) * room));
   if (ph.liked.length > 300) ph.liked.splice(0, ph.liked.length - 300);
 }
 
@@ -688,8 +705,10 @@ export function publishPost(s: GameState, momentId: string | null, caption: stri
   const k = m?.kind ?? kind;
   const q = m?.quality ?? (k === 'zoeira' ? 1 : 0.6);
   const known = s.people.filter((p) => p.role !== 'conhecido').length;
-  let likes = Math.round((ph.followers * (0.05 + 0.04 * q) + known * 1.5) * (0.75 + r.next() * 0.6));
-  let gained = Math.round(likes * (0.04 + 0.05 * q) * (0.6 + s.fan.reputation / 100));
+  let likes = Math.round((ph.followers * engagement(ph.followers, q) + known * 1.5) * (0.75 + r.next() * 0.6));
+  const room = Math.max(0, 1 - ph.followers / followersCeiling(s.fan.reputation));
+  let gained = Math.round(likes * (0.03 + 0.04 * q) * (0.5 + s.fan.reputation / 100) * room);
+  if (room > 0.05 && gained < 1) gained = r.int(1, 3);
   let rep = k === 'estadio' ? 1 + q * 0.5 : k === 'viagem' || k === 'turismo' ? 1 : k === 'zoeira' ? 1 : 0.3;
   const comments: Post['comments'] = [];
   const friends = s.people.filter((p) => p.role !== 'conhecido' && p.affinity >= 35);
