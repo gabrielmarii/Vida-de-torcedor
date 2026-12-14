@@ -45,6 +45,8 @@ import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
 import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
+import { podcastsDaily, podcastsStep } from './podcasts';
+import { alarmsDaily, alarmsStep } from './roundAgenda';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
@@ -620,6 +622,8 @@ function daily(s: GameState) {
   seasonPassDaily(s);
   caravanDaily(s);
   botecoDaily(s);
+  alarmsDaily(s);
+  podcastsDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);
@@ -717,6 +721,8 @@ export function step(s: GameState, dt: number) {
   processMatches(s, t0, t1);
   matchDayStep(s, t0, t1);
   botecoStep(s, t0, t1);
+  alarmsStep(s, t0, t1);
+  podcastsStep(s, t0, t1);
   finalDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);

@@ -6,8 +6,10 @@ import { DAY, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtT
 import { addCommitment, editCommitment, removeCommitment } from '../../engine/actions';
 import { Card, Modal, Seg } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
+import { RoundAgenda } from './RoundAgenda';
+import { useNav } from '../nav';
 
-type View = 'prox' | 'mes' | 'semana' | 'dia';
+type View = 'prox' | 'rodada' | 'mes' | 'semana' | 'dia';
 type Edit = { id: string; title: string; start: number; dur: number };
 const NOISE = ['contas', 'feriado', 'aniversario', 'hospedagem'];
 
@@ -20,7 +22,8 @@ export function CalendarScreen() {
   const g = useGame((s) => s.game)!;
   const skipTo = useGame((s) => s.skipTo);
   const run = useGame((s) => s.run);
-  const [view, setView] = useState<View>('prox');
+  const nav = useNav();
+  const [view, setView] = useState<View>(nav.sub === 'rodada' ? 'rodada' : 'prox');
   const [sel, setSel] = useState(startOfDay(g.now));
   const [adding, setAdding] = useState(false);
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -61,12 +64,17 @@ export function CalendarScreen() {
   const jump = (it: AgendaItem) => { setSel(startOfDay(it.start)); setView('dia'); };
   const conflicts = items.filter((i) => i.conflict && i.end > g.now);
 
+  const head = (
+    <div className="row between wrap">
+      <h2 className="page-title">Calendário</h2>
+      <Seg value={view} onChange={setView} options={[{ id: 'prox', label: 'Próximos' }, { id: 'rodada', label: '🔔 Rodada' }, { id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
+    </div>
+  );
+  if (view === 'rodada') return <div className="stack">{head}<RoundAgenda /></div>;
+
   return (
     <div className="stack">
-      <div className="row between wrap">
-        <h2 className="page-title">Calendário</h2>
-        <Seg value={view} onChange={setView} options={[{ id: 'prox', label: 'Próximos' }, { id: 'dia', label: 'Dia' }, { id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
-      </div>
+      {head}
       <div className="row between" style={view === 'prox' ? { display: 'none' } : undefined}>
         <button className="icon-btn" onClick={() => shift(-1)} aria-label="Anterior"><ChevronLeft size={18} /></button>
         <div className="bold center">

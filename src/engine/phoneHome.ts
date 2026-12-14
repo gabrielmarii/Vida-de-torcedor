@@ -4,6 +4,7 @@
 import { agenda } from './calendar';
 import { ensureDream, nextGameAt, nextDream } from './dream';
 import { unreadCount } from './phone';
+import { freshCount } from './podcasts';
 import { DAY, HOUR, hourOf, startOfDay } from './time';
 import type { GameState } from './types';
 import { brl } from './util';
@@ -11,7 +12,7 @@ import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { dreamById } from '../data/dreamStadiums';
 
-export type PhoneAppId = 'resenha' | 'fotorcida' | 'galeria' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'viagens' | 'estadios' | 'rango' | 'saude' | 'noticias' | 'notas';
+export type PhoneAppId = 'resenha' | 'fotorcida' | 'galeria' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'viagens' | 'estadios' | 'rango' | 'saude' | 'noticias' | 'notas' | 'podcasts';
 
 export interface PhoneAlert {
   id: string;
@@ -74,6 +75,8 @@ export function phoneBadges(s: GameState): Partial<Record<PhoneAppId, number>> {
   if (ag) b.agenda = ag;
   const raw = (s.phone?.gallery ?? []).filter((m) => !m.posted).length;
   if (raw) b.galeria = raw;
+  const fresh = freshCount(s);
+  if (fresh) b.podcasts = fresh;
   const wishes = ensureDream(s).wishes.length;
   if (wishes) b.estadios = wishes;
   return b;

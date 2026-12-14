@@ -31,6 +31,8 @@ import { ensureVoyage, passportStats } from '../../engine/voyage';
 import '../dream.css';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
+import { PodcastsApp } from './Podcasts';
+import { peekAlarms, upcomingAlarms } from '../../engine/roundAgenda';
 import { SocioCard } from '../components/SocioCard';
 import { activePlan } from '../../engine/socio';
 import { BOSS, bossSuggestions, personMood, presence, sendText, typingWho } from '../../engine/conversa';
@@ -51,6 +53,7 @@ const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string; d
   { id: 'agenda', name: 'Agenda', icon: '📅', bg: 'linear-gradient(135deg,#ff5d6c,#b3122a)', desc: 'Próximos 7 dias' },
   { id: 'rango', name: 'Rango', icon: '🛵', bg: 'linear-gradient(135deg,#ffb547,#e25b00)', desc: 'Pedir comida' },
   { id: 'saude', name: 'Saúde', icon: '🩺', bg: 'linear-gradient(135deg,#ff6b81,#a31545)', desc: 'Energia, sono, humor e atalhos' },
+  { id: 'podcasts', name: 'Podcasts', icon: '🎧', bg: 'linear-gradient(135deg,#8e44ad,#3a1c71)', desc: 'Podcasts e clube de leitura do time' },
   { id: 'noticias', name: 'Notícias', icon: '📰', bg: 'linear-gradient(135deg,#4a6178,#1d2b3a)', desc: 'O que rola no futebol' },
   { id: 'notas', name: 'Notas', icon: '📝', bg: 'linear-gradient(135deg,#f6d365,#d9a400)', desc: 'Lembretes' },
 ];
@@ -176,6 +179,7 @@ export function PhoneScreen() {
               {app === 'agenda' && <AgendaApp />}
               {app === 'rango' && <RangoApp />}
               {app === 'saude' && <HealthApp />}
+              {app === 'podcasts' && <PodcastsApp />}
               {app === 'noticias' && <NewsApp />}
               {app === 'notas' && <NotesApp />}
             </div>
@@ -907,10 +911,12 @@ function AgendaApp() {
   const g = useGame((s) => s.game)!;
   const nav = useNav();
   const items = agenda(g, g.now, g.now + 7 * DAY).filter((i) => !i.allDay || i.kind !== 'contas').sort((a, b) => a.start - b.start).slice(0, 30);
+  const alarms = upcomingAlarms(g, 1);
   let lastDay = '';
   return (
     <div className="stack" style={{ gap: 4 }}>
       <button className="btn sm" onClick={() => nav.go('calendario')}>📅 Abrir calendário completo / novo compromisso</button>
+      <button className="btn sm ghost" onClick={() => nav.go('calendario', 'rodada')}>🔔 Agenda de rodada{peekAlarms(g).on ? (alarms[0] ? ` • próximo aviso ${fmtWeekdayDate(alarms[0].fireAt)} ${fmtTime(alarms[0].fireAt)}` : ' • sem alarmes') : ' • desligada'}</button>
       {items.length === 0 && <Empty>Semana livre!</Empty>}
       {items.map((i) => {
         const d = fmtWeekdayDate(i.start);
