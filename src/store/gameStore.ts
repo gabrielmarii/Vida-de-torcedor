@@ -15,6 +15,7 @@ import { ensureWorld } from '../engine/world';
 import { ensureDocs } from '../engine/abroad';
 import { ensureRentals } from '../engine/rental';
 import { ensureMemories } from '../engine/memories';
+import { ensureAlbum } from '../engine/album';
 import { ensureSocio } from '../engine/socio';
 import { ensureTorcida } from '../engine/torcida';
 import { ensureVoyage } from '../engine/voyage';
@@ -215,6 +216,7 @@ export function migrateGame(g: GameState): GameState {
   expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
   ensureTorcida(g);
   ensureMemories(g);
+  ensureAlbum(g);
   ensureVoyage(g);
   dreamSync(g);
   ensureFood(g);

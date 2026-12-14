@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
+import { nostalgiaOf, relive, postTbt } from '../../engine/nostalgia';
 import { buildMuseum, type Exhibit, type Room } from '../../engine/museum';
 import { Crest, Empty, Modal } from '../components/ui';
 import { Trophy } from '../components/Trophy';
@@ -113,35 +114,41 @@ function ExhibitModal({ ex, onClose }: { ex: Exhibit; onClose: () => void }) {
   );
 }
 
-/** Reviver o jogo: passa os gols reais gravados, minuto a minuto, com o placar subindo. */
+/** Nostalgia: relembra a final ganha com narração lance a lance, fotos do dia e #tbt. */
 function Replay({ ex }: { ex: Exhibit }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
   const m = ex.match!;
-  const ev = (ex.replay ?? []).slice().sort((a, b) => a.minute - b.minute);
-  const [n, setN] = useState(ev.length);
+  const f = g.league.fixtures.find((x) => x.id === m.id);
+  const nost = f ? nostalgiaOf(g, f) : null;
+  const beats = nost?.beats ?? [];
+  const [n, setN] = useState(beats.length);
   const [play, setPlay] = useState(false);
   useEffect(() => {
     if (!play) return;
-    if (n >= ev.length) { setPlay(false); return; }
-    const t = setTimeout(() => setN((x) => x + 1), 900);
+    if (n >= beats.length) { setPlay(false); return; }
+    const t = setTimeout(() => setN((x) => x + 1), 1300);
     return () => clearTimeout(t);
-  }, [play, n, ev.length]);
-  const shown = ev.slice(0, n);
-  const hg = shown.filter((e) => e.side === 'home').length;
-  const ag = shown.filter((e) => e.side === 'away').length;
-  const done = n >= ev.length;
+  }, [play, n, beats.length]);
+  if (!nost) return null;
+  const shown = beats.slice(0, n);
+  const last = shown[shown.length - 1];
+  const done = n >= beats.length;
   return (
     <div className="museum-replay">
       <div className="museum-board">
         <Crest clubId={m.home} size={34} />
-        <b>{done ? m.hg : hg} x {done ? m.ag : ag}</b>
+        <b>{last ? last.hg : 0} x {last ? last.ag : 0}</b>
         <Crest clubId={m.away} size={34} />
       </div>
-      <div className="museum-feed">
-        {shown.map((e, i) => <div key={i} className="museum-ev">{e.minute}' ⚽ {e.player} <span className="muted">({clubById(e.side === 'home' ? m.home : m.away).name})</span></div>)}
-        {ev.length === 0 && <div className="tiny muted">Sem lances gravados nesse jogo.</div>}
-        {ev.length > 0 && n === 0 && <div className="tiny muted">0 x 0, bola rolando…</div>}
+      <div className="tiny muted center">{nost.date} • {nost.stadium}{nost.times ? ` • relembrada ${nost.times}x` : ''}</div>
+      <div className="nost-feed">
+        {shown.map((b, i) => <div key={i} className={`nost-beat ${b.kind}`}>{b.kind === 'gol' || b.kind === 'cartao' ? <b>{b.minute}'</b> : null}{b.text}</div>)}
+        {n === 0 && <div className="tiny muted">Fecha o olho e volta no tempo…</div>}
       </div>
-      {ev.length > 0 && <button className="btn primary block" onClick={() => { setN(0); setPlay(true); }}>{play ? 'Rolando…' : '▶ Reviver os gols'}</button>}
+      {nost.photos.length > 0 && <div className="nost-photos">{nost.photos.slice(0, 8).map((p) => <span key={p.id} title={p.title} style={{ background: `hsl(${p.hue} 50% 25%)` }}>{p.art}</span>)}</div>}
+      <button className="btn primary block" onClick={() => { setN(0); setPlay(true); run((s) => relive(s, m.id)); }}>{play ? 'Relembrando…' : '▶ Relembrar a final'}</button>
+      {done && nost.photos.some((p) => !p.posted) && <button className="btn block" onClick={() => run((s) => postTbt(s, m.id))}>📸 Postar #tbt na Fotorcida</button>}
     </div>
   );
 }

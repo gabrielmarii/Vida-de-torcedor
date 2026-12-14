@@ -34,7 +34,7 @@ export interface Exhibit {
   stub?: TicketStub;
   /** gols do jogo (reviver o jogo com os lances gravados) */
   replay?: { minute: number; side: 'home' | 'away'; player: string; type: string }[];
-  match?: { home: string; away: string; hg: number; ag: number; pens?: [number, number] };
+  match?: { id: string; home: string; away: string; hg: number; ag: number; pens?: [number, number] };
   /** id da foto na galeria do celular */
   momentId?: string;
 }
@@ -67,7 +67,7 @@ export function featuredMatches(s: GameState): Exhibit[] {
         { label: 'Resultado', value: 'Título do meu time' },
       ],
       replay: (f.events ?? []).filter((e) => e.type === 'gol' || e.type === 'penalti').map((e) => ({ minute: e.minute, side: e.side, player: e.player, type: e.type })),
-      match: { home: f.home, away: f.away, hg: f.hg, ag: f.ag, pens: f.pens },
+      match: { id: f.id, home: f.home, away: f.away, hg: f.hg, ag: f.ag, pens: f.pens },
     });
   }
   return out.reverse().slice(0, MAX_MATCHES);

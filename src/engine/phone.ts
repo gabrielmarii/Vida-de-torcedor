@@ -3,6 +3,7 @@
 // acontece no jogo (partidas, viagens, aniversários).
 
 import { venueOf } from './world';
+import { albumAdd, type AlbumCtx } from './album';
 import { cityById } from '../data/cities';
 import { clubById, isRival } from '../data/clubs';
 import { earn, charge } from './finance';
@@ -147,9 +148,10 @@ export function markRead(s: GameState, chatId: string) {
 
 // ---------- Momentos (galeria de fotos) ----------
 
-export function addMoment(s: GameState, kind: MomentKind, title: string, place: string, art: string, hue: number, quality: number) {
+export function addMoment(s: GameState, kind: MomentKind, title: string, place: string, art: string, hue: number, quality: number, ctx?: AlbumCtx) {
   const g = s.phone.gallery;
   g.unshift({ id: uid(s, 'ph'), t: s.now, kind, title, place, art, hue, quality, posted: false });
+  albumAdd(s, g[0], ctx);
   if (g.length > 40) g.length = 40;
 }
 

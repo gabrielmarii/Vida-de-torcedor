@@ -1,0 +1,22 @@
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (min-width: 720px) { .album-grid { grid-template-columns: repeat(5, 1fr); } }
+@media (orientation: landscape) and (max-height: 520px) { .album-grid { grid-template-columns: repeat(5, 1fr); } }
+.album-pic { position: relative; aspect-ratio: 1; border: 3px solid #f4efe6; border-radius: 4px; display: grid; place-items: center; overflow: hidden; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 6px 12px rgba(0, 0, 0, .45); }
+.album-art { font-size: 38px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.album-cap { position: absolute; inset: auto 0 0; padding: 12px 4px 3px; font-size: 10px; line-height: 1.1; text-align: center; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .75)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.album-star { position: absolute; top: 3px; right: 4px; color: var(--gold); }
+.album-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.album-filters select, .album-input { width: 100%; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: inherit; font: inherit; }
+.album-input { margin-top: 10px; }
+.nost-feed { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; overflow-y: auto; }
+.nost-beat { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: 13px; line-height: 1.3; }
+.nost-beat.gol { border-left: 3px solid var(--gold); background: rgba(255, 210, 100, .08); }
+.nost-beat.fim { border-left: 3px solid var(--good, #4ade80); }
+.nost-beat b { color: var(--gold); margin-right: 4px; }
+.nost-photos { display: flex; gap: 6px; overflow-x: auto; }
+.nost-photos span { flex: 0 0 56px; height: 56px; display: grid; place-items: center; font-size: 28px; border-radius: 4px; border: 2px solid #f4efe6; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .mem-polaroid { max-width: 130px; padding: 6px 6px 24px; margin-bottom: 6px; }
+  .mem-polaroid .photo span { font-size: 44px; }
+  .nost-feed { max-height: 100px; }
+}
