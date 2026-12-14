@@ -17,6 +17,7 @@ import { resolveBagEvent } from './voyage';
 import { resolveHoldEvent } from './groupPay';
 import { resolveRoadStopEvent } from './roadStopsRun';
 import { resolveCaravanEvent } from './caravan';
+import { resolveBotecoEvent } from './boteco';
 import { resolveLifeEvent } from './life';
 import { resolveCareerEvent } from './careerPlay';
 import { resolveCarEvent } from './carUse';
@@ -190,6 +191,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (stopRes !== null) return stopRes;
   const carvRes = resolveCaravanEvent(s, action, ev.data);
   if (carvRes !== null) return carvRes;
+  const botRes = resolveBotecoEvent(s, action, ev.data);
+  if (botRes !== null) return botRes;
   const lifeRes = resolveLifeEvent(s, action, ev.data, startActivity);
   if (lifeRes !== null) return lifeRes;
   const careerRes = resolveCareerEvent(s, action, ev.data);
