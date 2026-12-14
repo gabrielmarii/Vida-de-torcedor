@@ -1,5 +1,6 @@
 // Dia de jogo completo: card na tela inicial, planejador do dia, mini-mapa
 // animado do caminho até o estádio e diários dos dias de jogo.
+import { forecastDay, gearTip } from '../../engine/climate';
 import { backdropIdFor } from '../../data/compBackdrop';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
@@ -52,7 +53,7 @@ export function MatchDayCard() {
         <Crest clubId={f.home} size={36} />
         <div className="grow">
           <div className="bold">{clubById(f.home).short} x {clubById(f.away).short}</div>
-          <div className="tiny muted">{plan.watch === 'estadio' ? `🏟️ ${venueOf(f).stadium}` : plan.watch === 'bar' ? '🍻 No bar com a galera' : '📺 Em casa'}{plan.watch === 'estadio' && <> • Clima previsto: {climaLabel(climaOf(g, f))}</>}</div>
+          <div className="tiny muted">{plan.watch === 'estadio' ? `🏟️ ${venueOf(f).stadium}` : plan.watch === 'bar' ? '🍻 No bar com a galera' : '📺 Em casa'}{plan.watch === 'estadio' && <> • Clima previsto: {climaLabel(climaOf(g, f))} • {(() => { const fc = forecastDay(venueOf(f).cityId, g.now, f.kickoff); return `${fc.icon} ${fc.max}° (${fc.rainPct}% chuva)`; })()} • {gearTip(venueOf(f).cityId, f.kickoff)}</>}</div>
         </div>
         <Crest clubId={f.away} size={36} />
       </div>

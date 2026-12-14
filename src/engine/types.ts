@@ -850,6 +850,8 @@ export interface GameState {
   ownership?: import('./ownership').OwnershipState;
   /** Alto padrão: bens de luxo, experiências e projetos (engine/luxury.ts; ensureLuxury migra). */
   luxury?: import('./luxury').LuxuryState;
+  /** Clima: roupa, capa, sequência de chuva e alertas (engine/climateLife.ts; ensureClimate migra). */
+  climate?: import('./climateLife').ClimateState;
   /** Geladeira, rotina de refeições e dieta (ensureFood migra saves antigos). */
   food?: FoodState;
   /** Bicos, desapego e monetização (engine/income.ts; ensureIncome migra). */
