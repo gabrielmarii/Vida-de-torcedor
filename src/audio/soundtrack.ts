@@ -31,6 +31,9 @@ export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undef
     }
     case 'brasileirao': case 'copa': case 'supercopa': return 'brasil';
     case 'libertadores': case 'sulamericana': case 'recopa': case 'intercontinental': case 'mundial': case 'champions': return id;
+    // copas de seleções: ainda sem áudio próprio, usam trilhas existentes
+    case 'copa-mundo': case 'copa-feminina': case 'olimpiadas': return 'mundial';
+    case 'copa-america': return 'libertadores';
     default: return undefined;
   }
 }
@@ -91,7 +94,7 @@ function sync() {
 }
 
 /** Jogo de mata-mata (fase eliminatória ou final). Pontos corridos e fase de grupos não têm. */
-export const hasAnthem = (f: { stage?: string; comp?: string }) => !!f.stage;
+export const hasAnthem = (f: { stage?: string; comp?: string }) => !!f.stage || f.comp === 'selecoes';
 
 /** Toca o hino (se ligado nas preferências). A trilha pausa e volta ao fim. Devolve a função que o interrompe. */
 export function playAnthem(onEnd: () => void, which: 'nacional' | 'champions' = 'nacional'): () => void {

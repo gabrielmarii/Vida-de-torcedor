@@ -107,3 +107,23 @@
 .uc-agg { margin-top: calc(3 * var(--u)); display: inline-block; padding: 0 calc(10 * var(--u)); height: calc(24 * var(--u)); line-height: calc(24 * var(--u)); background: #050505; color: #fff; font-size: calc(15 * var(--u)); font-weight: 700; }
 .uc-goal { position: absolute; left: calc(128 * var(--u)); top: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); height: calc(26 * var(--u)); line-height: calc(26 * var(--u)); background: linear-gradient(90deg, #1a34d6, #b43cff); color: #fff; font-weight: 700; font-size: calc(17 * var(--u)); white-space: nowrap; animation: tv-in .35s ease-out; }
 .pitch-globo .uc { margin: 0; }
+
+/* Placar das copas de seleções (modelo próprio) */
+.sel-sc { --sc1: #0b1a3d; --sc2: #f4c430; position: relative; user-select: none; font-family: var(--font-body), sans-serif; opacity: 0; transform: translateY(-8px); transition: opacity .35s, transform .4s cubic-bezier(.2,.9,.3,1); filter: drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
+.sel-sc.on { opacity: 1; transform: none; }
+.sel-sc[data-cup='copa-mundo'] { --sc1: #0b1a3d; --sc2: #f4c430; }
+.sel-sc[data-cup='copa-feminina'] { --sc1: #2a0f3f; --sc2: #ffd23f; }
+.sel-sc[data-cup='copa-america'] { --sc1: #0a2e3a; --sc2: #ffcf3a; }
+.sel-sc[data-cup='olimpiadas'] { --sc1: #101a3f; --sc2: #f2c14e; }
+.sel-tag { display: inline-block; padding: 1px 7px; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--sc1); background: var(--sc2); border-radius: 6px 6px 0 0; }
+.sel-row { display: flex; align-items: center; gap: 5px; padding: 3px 8px; color: #fff; background: linear-gradient(90deg, var(--sc1), color-mix(in srgb, var(--sc1) 70%, #000)); border: 1px solid color-mix(in srgb, var(--sc2) 60%, transparent); border-radius: 0 8px 8px 8px; font-weight: 800; font-size: 13px; }
+.sel-t { display: inline-flex; align-items: center; gap: 4px; letter-spacing: .04em; }
+.sel-t i { font-style: normal; font-size: 15px; }
+.sel-t.hot { color: var(--sc2); }
+.sel-n { min-width: 16px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.12); border-radius: 4px; padding: 0 3px; }
+.sel-n.bump { animation: sel-bump .5s ease-out; }
+.sel-time { font-size: 11px; color: var(--sc2); min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+.sel-add { margin-top: 2px; display: inline-block; padding: 0 6px; font-size: 10px; font-weight: 800; color: var(--sc1); background: var(--sc2); border-radius: 4px; }
+.sel-goal { margin-top: 3px; padding: 2px 8px; font-weight: 900; font-size: 13px; letter-spacing: .08em; color: var(--sc1); background: var(--sc2); border-radius: 6px; animation: sel-goal .5s ease-out; }
+@keyframes sel-bump { 0% { transform: scale(1.5); } 100% { transform: none; } }
+@keyframes sel-goal { 0% { transform: translateX(-20px); opacity: 0; } 100% { transform: none; opacity: 1; } }

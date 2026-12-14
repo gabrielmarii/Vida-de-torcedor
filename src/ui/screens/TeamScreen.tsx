@@ -22,6 +22,7 @@ import { TorcidaScreen } from './TorcidaScreen';
 import { Estante } from './Estante';
 import { Museum } from './Museum';
 import { ChampionsScreen } from './ChampionsScreen';
+import { SelecoesScreen } from './SelecoesScreen';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
 import { STADIUM_BASE_MIN, checkArrival, plannedCityAt, urbanCost } from '../../engine/travel';
@@ -38,7 +39,7 @@ import { themeForComp } from '../../data/finalThemes';
 import { countdownTo, myFinals } from '../../engine/finalDay';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -59,6 +60,7 @@ export function TeamScreen() {
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }] },
         { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '⭐ Champions' }] },
+        { id: 'selecoes', label: '🇧🇷 Seleções', items: [{ id: 'selecoes', label: 'Copas' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
       ]} />
@@ -73,6 +75,7 @@ export function TeamScreen() {
       {sub === 'copas' && <Continental />}
       {sub === 'mundial' && <WorldCups />}
       {sub === 'champions' && <ChampionsScreen />}
+      {sub === 'selecoes' && <SelecoesScreen />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
       {sub === 'estante' && <Estante />}

@@ -4,6 +4,7 @@
 
 import { WORLD_CLUBS } from './world';
 import { CHAMPIONS_CLUBS } from './champions';
+import { NATION_CLUBS } from './nations';
 
 export interface ClubDef {
   id: string;
@@ -107,6 +108,7 @@ export const FOREIGN_CLUBS: ClubDef[] = [
 ];
 
 export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS];
-const BY_ID = new Map(ALL_CLUBS.map((c) => [c.id, c]));
+// seleções ficam fora de ALL_CLUBS (não são times do jogador), mas clubById as acha
+const BY_ID = new Map([...ALL_CLUBS, ...NATION_CLUBS].map((c) => [c.id, c]));
 export const clubById = (id: string) => BY_ID.get(id)!;
 export const isRival = (a: string, b: string) => clubById(a).rivals.includes(b) || clubById(b).rivals.includes(a);

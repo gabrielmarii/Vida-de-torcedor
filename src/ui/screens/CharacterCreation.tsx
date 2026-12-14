@@ -8,6 +8,7 @@ import { FINANCIAL_STARTS, PERSONALITIES, START_DATE, createGame } from '../../e
 import { ageAt, dateParts, fmtDate, mk } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { EducationLevel, FinancialStart, Personality } from '../../engine/types';
+import { listSlots, useSlotsUI } from '../../store/saves';
 import { importSave, saveNow, useGame } from '../../store/gameStore';
 import { Crest } from '../components/ui';
 
@@ -67,6 +68,7 @@ export function CharacterCreation() {
         <Wordmark size="lg" />
         <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Crie seu torcedor. Trabalhe, viva e acompanhe seu time por onde ele for.</p>
       </header>
+      {listSlots().length > 0 && <button className="btn" style={{ alignSelf: 'center' }} onClick={() => { useSlotsUI.getState().setCreating(false); useSlotsUI.getState().setOpen(true); }}>← Meus jogos</button>}
       <div className="steps">{steps.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
       <div className="card">
         <div className="card-title"><h3>{step + 1}. {steps[step]}</h3><span className="aside">{step + 1}/{steps.length}</span></div>

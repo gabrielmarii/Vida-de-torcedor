@@ -8,6 +8,7 @@
 
 import type { ClubDef } from './clubs';
 import { CHAMPIONS_FINAL_VENUES } from './champions';
+import { NATION_VENUES } from './nations';
 
 export type Confed = 'UEFA' | 'CONMEBOL' | 'CONCACAF' | 'CAF' | 'AFC' | 'OFC';
 
@@ -65,6 +66,7 @@ export interface Venue { id: string; stadium: string; cityId: string; capacity: 
 
 export const VENUES: Record<string, Venue> = {
   ...CHAMPIONS_FINAL_VENUES,
+  ...NATION_VENUES,
   'jassim-bin-hamad': { id: 'jassim-bin-hamad', stadium: 'Estádio Jassim bin Hamad (Al Sadd)', cityId: 'doha', capacity: 12946 },
   'ahmad-bin-ali': { id: 'ahmad-bin-ali', stadium: 'Estádio Ahmad bin Ali (Al Rayyan)', cityId: 'doha', capacity: 45032 },
   metlife: { id: 'metlife', stadium: 'MetLife Stadium (East Rutherford)', cityId: 'nova-york', capacity: 82500 },

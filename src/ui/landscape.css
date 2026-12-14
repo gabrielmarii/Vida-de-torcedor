@@ -79,3 +79,12 @@
   .stadium-map { max-height: calc(100dvh - 130px); width: auto; }
   .tm-svg { max-height: calc(100dvh - 120px); width: 100%; }
 }
+
+/* Meus jogos */
+.saves .save-slot.on { border-color: var(--club, #7a1f3d); }
+.saves .save-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saves .stack { max-width: 640px; margin: 0 auto; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .saves .creation-head { display: none; }
+  .saves .stack { max-width: 760px; }
+}

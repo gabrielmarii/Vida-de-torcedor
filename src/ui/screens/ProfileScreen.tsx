@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
-import { useGame, exportSave, importSave, saveNow } from '../../store/gameStore';
+import { useGame, exportSave, importSave, saveNow, startNewSlot } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { EDU_NAMES } from '../../data/jobs';
@@ -20,6 +20,7 @@ import { FoodScreen } from './FoodScreen';
 import { HealthScreen } from './HealthScreen';
 import { HousingScreen } from './HousingScreen';
 import { useNav } from '../nav';
+import { useSlotsUI } from '../../store/saves';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
@@ -201,7 +202,6 @@ function Achievements() {
 }
 
 function Config() {
-  const setGame = useGame((s) => s.setGame);
   const lastSaved = useGame((s) => s.lastSaved);
   const toast = useGame((s) => s.toast);
   const [text, setText] = useState('');
@@ -209,6 +209,10 @@ function Config() {
   const g = useGame((s) => s.game)!;
   return (
     <div className="stack">
+      <Card title="Meus jogos" icon={<Settings size={20} />}>
+        <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
+        <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
+      </Card>
       <Card title="Salvamento" icon={<Settings size={20} />}>
         <p className="small muted">O jogo salva automaticamente no navegador a cada mudança{lastSaved ? ` (último: ${new Date(lastSaved).toLocaleTimeString('pt-BR')})` : ''}.</p>
         <div className="row wrap">
@@ -230,7 +234,7 @@ function Config() {
       </Card>
       <Card title="Novo jogo">
         {confirm ? (
-          <div className="row wrap"><span className="small">Isso apaga o progresso atual.</span><button className="btn danger" onClick={() => { setGame(null); saveNow(); }}><Trash2 size={16} /> Apagar e recomeçar</button><button className="btn" onClick={() => setConfirm(false)}>Cancelar</button></div>
+          <div className="row wrap"><span className="small">O jogo atual fica guardado em Meus jogos.</span><button className="btn danger" onClick={() => { startNewSlot(); useSlotsUI.getState().setCreating(true); }}><Trash2 size={16} /> Começar outro jogo</button><button className="btn" onClick={() => setConfirm(false)}>Cancelar</button></div>
         ) : <button className="btn danger" onClick={() => setConfirm(true)}>Começar uma nova vida</button>}
       </Card>
     </div>

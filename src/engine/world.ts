@@ -7,6 +7,7 @@ import { cityById } from '../data/cities';
 import { FIRST_M, LAST } from '../data/names';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, WORLD_CLUBS, confedOf, isMundialYear, nextMundialYear, type Confed } from '../data/world';
 import { championsChampion, ensureChampions } from './champions';
+import { ensureNations } from './nations';
 import { addNews, generateSquad, koFixture, matchWinner, roundRobin, standings } from './league';
 import { createRng, hashSeed, type Rng } from './rng';
 import { DAY, HOUR, mk, startOfDay, weekday } from './time';
@@ -72,6 +73,7 @@ export function ensureWorld(s: GameState) {
   // save no ano do Mundial e antes da abertura: monta o torneio
   if (isMundialYear(L.season) && !L.mundial && s.now < mundialStart(L.season) - DAY) mundialSetup(s);
   ensureChampions(s);
+  ensureNations(s);
 }
 
 // ---------- Copa Intercontinental ----------

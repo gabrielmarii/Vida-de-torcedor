@@ -1,7 +1,7 @@
 // Títulos históricos (até 2026) dos clubes da Série A. Dados reais, conferidos em
 // listas oficiais/enciclopédias; o jogo soma os títulos conquistados na partida (2027 em diante).
 
-export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'estadual';
+export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'estadual' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
 
 export interface TitleInfo {
   label: string;
@@ -10,6 +10,10 @@ export interface TitleInfo {
 }
 
 export const TITLE_INFO: Record<TitleKey, TitleInfo> = {
+  'copa-mundo': { label: 'Copa do Mundo', rank: -4 },
+  'copa-feminina': { label: 'Copa do Mundo Feminina', rank: -3 },
+  olimpiadas: { label: 'Olimpíadas', rank: -2 },
+  'copa-america': { label: 'Copa América', rank: -1 },
   mundial: { label: 'Mundial de Clubes', rank: 0 },
   intercontinental: { label: 'Intercontinental', rank: 1 },
   libertadores: { label: 'Libertadores', rank: 2 },

@@ -64,3 +64,17 @@ html[data-cbn='champions']:not([data-theme='light']) { --bg: #03062a; --bg2: #07
 html[data-cbn='mundial']:not([data-theme='light']) { --bg: #020202; --bg2: #0a0803; --card: #15110a; --card2: #201a0e; --accent: #e6b94d; --accent2: #f5d58a; --wine: #5c4410; --on-accent: #241800; --line: color-mix(in srgb, #e6b94d 16%, transparent); --line2: color-mix(in srgb, #e6b94d 30%, transparent); }
 html[data-cbn]:not([data-theme='light']) body { background: radial-gradient(900px 480px at 0% -10%, color-mix(in srgb, var(--cb2) 55%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
 html[data-cbn]:not([data-theme='light']) .topbar { background: color-mix(in srgb, var(--cb1) 82%, transparent); }
+
+/* Copas de seleções */
+[data-cb='copa-mundo'], [data-cbn='copa-mundo'] { --cb1: #050f2a; --cb2: #123f94; --cb-ac: #f4c430;
+  --cb-pat: radial-gradient(200px 140px at 50% 0, rgba(244,196,48,.32), transparent 72%), radial-gradient(circle at 50% -30%, transparent 0 110px, rgba(244,196,48,.4) 111px 113px, transparent 114px), radial-gradient(circle at 50% -30%, transparent 0 150px, rgba(120,170,255,.25) 151px 153px, transparent 154px); }
+[data-cb='copa-feminina'], [data-cbn='copa-feminina'] { --cb1: #240a38; --cb2: #7b2cbf; --cb-ac: #ffd23f;
+  --cb-pat: radial-gradient(180px 120px at 15% 10%, rgba(255,210,63,.35), transparent 70%), radial-gradient(200px 140px at 90% 40%, rgba(214,120,255,.5), transparent 70%); }
+[data-cb='copa-america'], [data-cbn='copa-america'] { --cb1: #071a3a; --cb2: #0e7c66; --cb-ac: #ffcf3a;
+  --cb-pat: repeating-linear-gradient(120deg, rgba(255,207,58,.12) 0 3px, transparent 3px 26px), radial-gradient(200px 130px at 85% 0, rgba(255,207,58,.3), transparent 70%); }
+[data-cb='olimpiadas'], [data-cbn='olimpiadas'] { --cb1: #0a0f26; --cb2: #2144a8; --cb-ac: #f2c14e;
+  --cb-pat: radial-gradient(circle at 30% 0, transparent 0 32px, rgba(0,133,199,.7) 33px 36px, transparent 37px), radial-gradient(circle at 46% 6px, transparent 0 32px, rgba(244,195,0,.7) 33px 36px, transparent 37px), radial-gradient(circle at 62% 0, transparent 0 32px, rgba(255,255,255,.55) 33px 36px, transparent 37px), radial-gradient(circle at 78% 6px, transparent 0 32px, rgba(0,159,61,.7) 33px 36px, transparent 37px); }
+html[data-cbn='copa-mundo']:not([data-theme='light']) { --bg: #030a1f; --bg2: #061333; --card: #0c2054; --card2: #123070; --accent: #f4c430; --accent2: #ffe08a; --wine: #123f94; --on-accent: #241a00; --line: color-mix(in srgb, #f4c430 16%, transparent); --line2: color-mix(in srgb, #f4c430 30%, transparent); }
+html[data-cbn='copa-feminina']:not([data-theme='light']) { --bg: #14061f; --bg2: #1d0a2e; --card: #2c1245; --card2: #3b1a5c; --accent: #ffd23f; --accent2: #ffe58a; --wine: #7b2cbf; --on-accent: #2a1d00; --line: color-mix(in srgb, #ffd23f 16%, transparent); --line2: color-mix(in srgb, #ffd23f 30%, transparent); }
+html[data-cbn='copa-america']:not([data-theme='light']) { --bg: #041229; --bg2: #072042; --card: #0b3050; --card2: #104060; --accent: #ffcf3a; --accent2: #ffe38a; --wine: #0e7c66; --on-accent: #2a2000; --line: color-mix(in srgb, #ffcf3a 16%, transparent); --line2: color-mix(in srgb, #ffcf3a 30%, transparent); }
+html[data-cbn='olimpiadas']:not([data-theme='light']) { --bg: #060a1c; --bg2: #0a1230; --card: #121d4a; --card2: #1a2a64; --accent: #f2c14e; --accent2: #f8dc94; --wine: #2144a8; --on-accent: #241a00; --line: color-mix(in srgb, #f2c14e 16%, transparent); --line2: color-mix(in srgb, #f2c14e 30%, transparent); }
