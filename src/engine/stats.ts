@@ -1,4 +1,5 @@
 // Estatísticas Gerais: agrega tudo que o jogo já guarda numa só visão (somente leitura, sem estado novo).
+import { museumSeenCount } from './museum';
 import type { Fixture, GameState, TxCategory } from './types';
 import { clubTitles, totalTitles } from './titles';
 import { ACHIEVEMENTS } from '../data/progression';
@@ -237,6 +238,7 @@ export function buildStats(s: GameState): StatsReport {
       { label: 'Dias de jogo', value: days },
       { label: 'Conquistas', value: `${ach}/${ACHIEVEMENTS.length}` },
       { label: 'Memórias de arquibancada', value: mem },
+      { label: 'Partidas revistas no Museu', value: museumSeenCount(s) },
       { label: 'Nível de torcedor (XP)', value: s.fan.xp },
       { label: 'Paixão', value: s.fan.passion + '%' },
       { label: 'Reputação', value: s.fan.reputation + '%' },
