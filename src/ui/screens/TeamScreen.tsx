@@ -30,6 +30,7 @@ import type { PayMethod } from '../../engine/finance';
 import type { Fixture, UrbanMode } from '../../engine/types';
 import { Card, CompMark, Crest, Empty, Modal, Notice, PayPicker, PeoplePicker, GroupTabs, Seg, SimTag, Stat } from '../components/ui';
 import { TicketStub } from '../components/TicketStub';
+import { ScalperCard } from '../components/ScalperCard';
 import { stubOf } from '../../engine/ticketStub';
 import { MatchDetail } from '../components/MatchDetail';
 import { shortName } from '../../engine/people';
@@ -585,6 +586,7 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
           })}
         </div>
       </Card>
+      <ScalperCard />
       <Card title="Ingressos históricos">
         {past.length === 0 && <Empty>Seus ingressos usados aparecem aqui e na coleção.</Empty>}
         <div className="stack">{past.map((t) => {

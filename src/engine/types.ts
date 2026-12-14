@@ -571,6 +571,8 @@ export interface Ticket {
   block?: string;
   blockName?: string;
   seats?: string[];
+  /** comprado de cambista (engine/scalper.ts); fake = falso, só se revela na catraca */
+  scalper?: { fake: boolean; ask: number; base: number; scammedAt?: number; reported?: boolean };
 }
 
 export type UrbanMode = 'uber' | 'taxi' | 'onibus-urbano' | 'metro' | 'carro' | 'a-pe';
@@ -822,8 +824,12 @@ export interface GameState {
   /** caravanas que você organiza e a reputação de organizador (engine/caravan.ts) */
   caravans?: import('./caravan').Caravan[];
   caravanOrg?: import('./caravan').CaravanOrg;
+  /** viagem de torcedor: passageiro de caravana, perrengues de hospedagem e tours de estádio (engine/fanTrip.ts) */
+  fanTrip?: import('./fanTrip').FanTripState;
   /** Boteco do Seu Valdir: freguesia, fiado e mesas reservadas (engine/boteco.ts) */
   boteco?: import('./boteco').BotecoState;
+  /** Cambista: ofertas, golpes e denúncias (engine/scalper.ts) */
+  scalper?: import('./scalper').ScalperState;
   /** passes de temporada (engine/seasonPass.ts) */
   seasonPasses?: import('./seasonPass').SeasonPass[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */
