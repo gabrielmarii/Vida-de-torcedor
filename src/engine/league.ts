@@ -11,6 +11,7 @@ import { CHAMPIONS } from '../data/champions';
 import { intercontinentalChampion, libRankingPoints, mundialChampion, mundialRun, mundialSetup, progressWorld, venueOf } from './world';
 import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
 import { R, clamp, uid } from './util';
+import { realNames } from '../data/squads';
 
 const POS_PLAN: [SquadPlayer['pos'], number][] = [['GOL', 3], ['ZAG', 4], ['LAT', 4], ['VOL', 3], ['MEI', 4], ['ATA', 5]];
 const BROADCASTS = [['Globo', 'Premiere'], ['SporTV', 'Premiere'], ['CazéTV'], ['Amazon Prime Video'], ['Record', 'CazéTV'], ['Band'], ['Premiere']];
@@ -33,8 +34,14 @@ export function generateSquad(clubId: string, strength: number, seed: number): S
   const rng = createRng(hashSeed(clubId, seed));
   const out: SquadPlayer[] = [];
   let n = 1;
+  const real = realNames(clubId);
   for (const [pos, qty] of POS_PLAN) {
-    for (let i = 0; i < qty; i++) out.push(makePlayer(rng, pos, strength, n++, `${clubId}-${n}`));
+    for (let i = 0; i < qty; i++) {
+      const p = makePlayer(rng, pos, strength, n++, `${clubId}-${n}`);
+      const name = real[pos]?.[i];
+      if (name) p.name = name; // elenco real; o resto (overall, idade, valor) continua simulado
+      out.push(p);
+    }
   }
   return out;
 }
