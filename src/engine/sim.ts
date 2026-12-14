@@ -241,7 +241,8 @@ function departBooking(s: GameState, b: TravelBooking) {
       } else if (conn.level === 'curta') inc.push(`Conexão curta em ${o.legs[0].to}: você correu e pegou o voo por pouco`);
     }
   } else if (o.mode === 'onibus' || o.mode === 'caravana') {
-    if (r.chance(0.02)) {
+    // o veículo da sua caravana é fretado por você: a empresa não cancela
+    if (!o.caravanId && r.chance(0.02)) {
       b.status = 'remarcar';
       notify(s, 'Viagem cancelada ❌', `${o.company} cancelou a viagem das ${fmtTime(o.depart)}. Remarque sem custo.`, 'perigo');
       b.incidents.push('Viagem cancelada pela empresa');
