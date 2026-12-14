@@ -373,21 +373,56 @@ export function tieWinner(L: LeagueState, f: Fixture): string | null {
   return f.pens ? (f.pens[0] > f.pens[1] ? f.home : f.away) : null;
 }
 
+/** Minuto de um gol: mais gols no fim de cada tempo (acréscimos incluídos). */
+export function goalMinute(r: Rng): number {
+  const u = r.next();
+  if (u < 0.08) return r.int(1, 15);
+  if (u < 0.2) return r.int(16, 30);
+  if (u < 0.36) return r.int(31, 45);
+  if (u < 0.42) return r.int(46, 47);
+  if (u < 0.57) return r.int(48, 60);
+  if (u < 0.74) return r.int(61, 75);
+  if (u < 0.95) return r.int(76, 90);
+  return r.int(91, 94);
+}
+
+/** Disputa de pênaltis: 5 cobranças (~76% de acerto) e depois morte súbita; nunca empata. */
+export function shootout(r: Rng): [number, number] {
+  let a = 0;
+  let b = 0;
+  for (let i = 0; i < 5; i++) {
+    if (r.chance(0.76)) a++;
+    if (r.chance(0.76)) b++;
+    const left = 4 - i;
+    if (a > b + left || b > a + left) return [a, b];
+  }
+  while (a === b) {
+    if (r.chance(0.76)) a++;
+    if (r.chance(0.76)) b++;
+  }
+  return [a, b];
+}
+
 /** Sorteia o resultado da partida sem aplicá-lo (usado também no jogo ao vivo). */
 export function rollOutcome(s: GameState, f: Fixture): FixtureOutcome {
   const r = R(s);
   const L = s.league;
   const hs = L.strength[f.home];
   const as = L.strength[f.away];
-  const diff = (hs - as) / 10;
+  // diferença de força limitada: até o maior abismo vira favorito claro, não massacre garantido
+  const diff = clamp((hs - as) / 10, -2.6, 2.6);
   // altitude (La Paz, Quito, Bogotá): o visitante de baixo sofre
   const venue = venueOf(f);
   const alt = cityById(venue.cityId).altitude ?? 0;
   const altBoost = alt >= 2500 && (cityById(clubById(f.away).cityId).altitude ?? 0) < 2000 ? (alt > 3500 ? 0.22 : 0.12) : 0;
   // mando de campo: menor em final e quase nulo em campo neutro (torneios da FIFA)
   const neutralBoost = (venue.neutral ? 0.02 : f.stage === 'Final' ? 0.05 : 0.17) + altBoost;
-  let hg = poisson(r, Math.exp(0.18 + 0.2 * diff + neutralBoost));
-  let ag = poisson(r, Math.exp(0.05 - 0.2 * diff));
+  // média de ~2,5 gols/jogo, mando ≈ +0,35 gol; favorito marca mais e sofre menos
+  let hg = poisson(r, Math.exp(0.2 + 0.19 * diff + neutralBoost));
+  let ag = poisson(r, Math.exp(0.07 - 0.19 * diff));
+  // time que já vai ganhar de goleada "descansa": goleadas de 5+ ficam raras
+  if (hg - ag >= 4 && r.chance(0.5)) hg--;
+  if (ag - hg >= 4 && r.chance(0.5)) ag--;
   hg = Math.min(hg, 7);
   ag = Math.min(ag, 7);
   const events: MatchEvent[] = [];
@@ -397,24 +432,23 @@ export function rollOutcome(s: GameState, f: Fixture): FixtureOutcome {
     for (let i = 0; i < n; i++) {
       const p = scorer(r, squad);
       scorers.push(p.id);
-      events.push({ minute: r.int(1, 94), type: r.chance(0.1) ? 'penalti' : 'gol', side, player: p.name });
+      events.push({ minute: goalMinute(r), type: r.chance(0.08) ? 'penalti' : 'gol', side, player: p.name });
     }
   };
   addGoals(hg, 'home');
   addGoals(ag, 'away');
-  for (let i = 0; i < r.int(1, 6); i++) {
-    const side = r.chance(0.5) ? 'home' : 'away';
+  const nCards = r.int(2, 7);
+  for (let i = 0; i < nCards; i++) {
+    // o mais fraco (e o visitante) leva um pouco mais cartão
+    const side = r.chance(0.5 - diff * 0.03 - (venue.neutral ? 0 : 0.04)) ? 'home' : 'away';
     const squad = L.squads[side === 'home' ? f.home : f.away];
-    events.push({ minute: r.int(5, 90), type: r.chance(0.08) ? 'vermelho' : 'amarelo', side, player: r.pick(squad).name });
+    events.push({ minute: r.int(5, 90), type: r.chance(0.035) ? 'vermelho' : 'amarelo', side, player: r.pick(squad).name });
   }
   events.sort((a, b) => a.minute - b.minute);
   const attendance = Math.round(venue.capacity * (0.55 + r.next() * 0.43));
   let pens: [number, number] | undefined;
   if (needsPenalties(L, f, hg, ag)) {
-    let ph = r.int(2, 5);
-    let pa = r.int(2, 5);
-    if (ph === pa) r.chance(0.5) ? ph++ : pa++;
-    pens = [ph, pa];
+    pens = shootout(r);
   }
   return { hg, ag, events, pens, attendance, scorers };
 }
@@ -435,9 +469,9 @@ export function applyOutcome(s: GameState, f: Fixture, o: FixtureOutcome) {
   // moral/forma: vitórias aumentam levemente a força
   const winner = matchWinner(f);
   if (winner) {
-    L.strength[winner] = clamp(L.strength[winner] + 0.15, 50, 95);
+    L.strength[winner] = clamp(L.strength[winner] + 0.12, 50, 95);
     const loser = winner === f.home ? f.away : f.home;
-    L.strength[loser] = clamp(L.strength[loser] - 0.1, 50, 95);
+    L.strength[loser] = clamp(L.strength[loser] - 0.12, 50, 95);
     L.boardApproval[winner] = clamp(L.boardApproval[winner] + 1.5);
     L.boardApproval[loser] = clamp(L.boardApproval[loser] - 2);
   }
