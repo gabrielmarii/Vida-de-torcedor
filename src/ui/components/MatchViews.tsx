@@ -55,7 +55,7 @@ function Shirt({ kit, num, size = 30 }: { kit: Kit; num?: number; size?: number 
   );
 }
 
-function PitchLines() {
+export function PitchLines() {
   return (
     <g className="pitch-lines" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="0.35">
       <rect x="0.4" y="0.4" width={PITCH_W - 0.8} height={PITCH_H - 0.8} />

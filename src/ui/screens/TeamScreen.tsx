@@ -20,6 +20,7 @@ import { presaleDays, socioTicketDiscount } from '../../engine/socio';
 import { SocioScreen } from './SocioScreen';
 import { TorcidaScreen } from './TorcidaScreen';
 import { Estante } from './Estante';
+import { Museu } from './Museu';
 import { ChampionsScreen } from './ChampionsScreen';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
@@ -37,7 +38,7 @@ import { themeForComp } from '../../data/finalThemes';
 import { countdownTo, myFinals } from '../../engine/finalDay';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -59,7 +60,7 @@ export function TeamScreen() {
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }] },
         { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '⭐ Champions' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
-        { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'historico', label: 'Histórico' }] },
+        { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'historico', label: 'Histórico' }, { id: 'museu', label: '🏛️ Museu' }] },
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets key={nav.params.plan ?? 'livre'} initialFixture={nav.params.fixture} initialCompanions={nav.params.companions} planId={nav.params.plan} />}
@@ -76,6 +77,7 @@ export function TeamScreen() {
       {sub === 'clube' && <Club />}
       {sub === 'estante' && <Estante />}
       {sub === 'historico' && <History />}
+      {sub === 'museu' && <Museu />}
     </div>
   );
 }
