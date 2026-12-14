@@ -434,7 +434,7 @@ export interface FixtureOutcome {
 
 export type LiveKind =
   | 'apito' | 'gol' | 'penalti' | 'amarelo' | 'vermelho' | 'chance' | 'trave' | 'defesa'
-  | 'escanteio' | 'falta' | 'impedimento' | 'substituicao' | 'var' | 'intervalo' | 'fim';
+  | 'escanteio' | 'falta' | 'impedimento' | 'substituicao' | 'var' | 'replay' | 'intervalo' | 'fim';
 
 export interface LiveItem {
   minute: number; // minuto de jogo (pode passar de 90 nos acréscimos)

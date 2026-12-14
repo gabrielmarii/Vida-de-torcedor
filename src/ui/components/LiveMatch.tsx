@@ -27,7 +27,7 @@ import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
   apito: '📣', gol: '⚽', penalti: '⚽', amarelo: '🟨', vermelho: '🟥', chance: '💨', trave: '🥅', defesa: '🧤',
-  escanteio: '🚩', falta: '✋', impedimento: '🏳️', substituicao: '🔁', var: '📺', intervalo: '⏸️', fim: '🏁',
+  escanteio: '🚩', falta: '✋', impedimento: '🏳️', substituicao: '🔁', var: '📺', replay: '🎬', intervalo: '⏸️', fim: '🏁',
 };
 
 const HOW_TEXT = {
