@@ -18,6 +18,7 @@ import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasB
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
+import { ClubMoodCard } from '../components/ClubMood';
 import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
@@ -81,6 +82,7 @@ export function HomeScreen() {
       {tab === 'jogo' && (
         <>
           <MatchDayCard />
+          <ClubMoodCard />
           <CrisisCards compact />
           {next ? <NextMatchCard /> : <Card><p className="muted">Sem jogos programados. A próxima temporada será divulgada em breve.</p></Card>}
           <div className="grid g3">
