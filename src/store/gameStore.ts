@@ -6,6 +6,7 @@ import { advance, finishActivity } from '../engine/sim';
 import { liveFixture, nextMyKickoff } from '../engine/live';
 import { MIN } from '../engine/time';
 import { SAVE_VERSION } from '../engine/newGame';
+import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, writeActive } from './saves';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
@@ -32,7 +33,6 @@ import { ensureWorkJob } from '../engine/workFlex';
 
 setAutoFreeze(false);
 
-const SAVE_KEY = 'minha-vida-meu-futebol:save';
 
 export type Speed = 0 | 1 | 2 | 3;
 /** Intervalo do relógio da interface (ms). O tempo anda em passos pequenos para fluir suave. */
@@ -197,90 +197,100 @@ export const useGame = create<Store>((set, get) => ({
 
 // ---------- Persistência (salvamento automático) ----------
 
-export function loadGame(): GameState | null {
+/** Atualiza saves antigos (ensure*) sem perder progresso. */
+export function migrateGame(g: GameState): GameState {
+  ensurePhone(g); // saves antigos ganham o celular sem perder o progresso
+  ensureTourism(g);
+  ensureRentals(g);
+  ensureCompetitions(g);
+  ensureContinental(g);
+  ensureRealRosters(g);
+  ensureSupercopa(g);
+  ensureRecopa(g);
+  ensureWorld(g);
+  ensureDocs(g);
+  ensureSocio(g);
+  ensureTicketStubs(g);
+  expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
+  ensureTorcida(g);
+  ensureMemories(g);
+  ensureVoyage(g);
+  dreamSync(g);
+  ensureFood(g);
+  ensureBoteco(g);
+  ensureHome(g);
+  ensureMoney(g);
+  ensureLottery(g);
+  ensureIncome(g);
+  ensureConversa(g);
+  ensureLife(g);
+  ensureGarage(g);
+  ensureFriends(g);
+  ensureGifts(g);
+  ensureWorkJob(g);
+  return g;
+}
+
+function parseSave(raw: string | null): GameState | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const g = JSON.parse(raw) as GameState;
-    if (g.version !== SAVE_VERSION) return null;
-    ensurePhone(g); // saves antigos ganham o celular sem perder o progresso
-    ensureTourism(g);
-    ensureRentals(g);
-    ensureCompetitions(g);
-    ensureContinental(g);
-    ensureRealRosters(g);
-    ensureSupercopa(g);
-    ensureRecopa(g);
-    ensureWorld(g);
-    ensureDocs(g);
-    ensureSocio(g);
-    ensureTicketStubs(g);
-    expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
-    ensureTorcida(g);
-    ensureMemories(g);
-    ensureVoyage(g);
-    dreamSync(g);
-    ensureFood(g);
-    ensureBoteco(g);
-    ensureHome(g);
-    ensureMoney(g);
-    ensureLottery(g);
-    ensureIncome(g);
-    ensureConversa(g);
-    ensureLife(g);
-    ensureGarage(g);
-    ensureFriends(g);
-    ensureGifts(g);
-    ensureWorkJob(g);
-    return g;
+    if (!g || g.version !== SAVE_VERSION || !g.character) return null;
+    return migrateGame(g);
   } catch {
     return null;
   }
 }
 
+/** Carrega o jogo do slot ativo (migra o save único antigo para o slot "Jogo 1"). */
+export function loadGame(): GameState | null {
+  migrateLegacy();
+  const id = activeSlotId();
+  return id ? parseSave(readSlot(id)) : null;
+}
+
 export function saveNow() {
   const g = useGame.getState().game;
-  try {
-    if (g) localStorage.setItem(SAVE_KEY, JSON.stringify(g));
-    else localStorage.removeItem(SAVE_KEY);
-    useGame.setState({ lastSaved: Date.now() });
-  } catch {
-    /* armazenamento indisponível: o jogo continua sem salvar */
+  if (!g) return; // sem jogo ativo: os slots ficam como estão
+  if (writeActive(g)) useGame.setState({ lastSaved: Date.now() });
+  else if (!saveFailWarned) {
+    saveFailWarned = true;
+    useGame.getState().toast('Não deu pra salvar (armazenamento cheio ou slots no limite). Apague um jogo salvo.', false);
   }
 }
+let saveFailWarned = false;
 
 export function exportSave(): string {
   return JSON.stringify(useGame.getState().game);
 }
 
+/** Importa um save como NOVO slot e abre ele (não sobrescreve nenhum jogo). */
 export function importSave(json: string): boolean {
-  try {
-    const g = JSON.parse(json) as GameState;
-    if (!g || g.version !== SAVE_VERSION || !g.character) return false;
-    ensurePhone(g);
-    ensureTourism(g);
-    ensureRentals(g);
-    ensureCompetitions(g);
-    ensureContinental(g);
-    ensureRealRosters(g);
-    ensureSupercopa(g);
-    ensureRecopa(g);
-    ensureWorld(g);
-    ensureDocs(g);
-    ensureSocio(g);
-    ensureTicketStubs(g);
-    expireStaleTickets(g); // ingresso de jogo que não existe mais travava a aba Meu Time
-    ensureTorcida(g);
-    ensureMemories(g);
-    ensureVoyage(g);
-    dreamSync(g);
-    ensureLife(g);
-    useGame.getState().setGame(g);
-    saveNow();
-    return true;
-  } catch {
-    return false;
-  }
+  const g = parseSave(json);
+  if (!g) return false;
+  saveNow();
+  const id = addSlotFromJson(JSON.stringify(g), g, 'Importado');
+  if (!id) return false;
+  setActiveSlot(id);
+  useGame.getState().setGame(g);
+  return true;
+}
+
+/** Troca para outro slot: grava o atual antes e abre o escolhido. */
+export function switchSlot(id: string): boolean {
+  saveNow();
+  const g = parseSave(readSlot(id));
+  if (!g) return false;
+  setActiveSlot(id);
+  useGame.getState().setGame(g);
+  return true;
+}
+
+/** Guarda o jogo atual no slot e vai para a criação de personagem (novo slot na hora de salvar). */
+export function startNewSlot() {
+  saveNow();
+  setActiveSlot(null);
+  useGame.getState().setGame(null);
 }
 
 // Salvamento automático com limite de frequência: o relógio roda em ticks
