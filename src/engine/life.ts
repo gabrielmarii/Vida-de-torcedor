@@ -16,6 +16,7 @@ import { recordMemory, clubHue } from './memories';
 import { makePerson, removePerson } from './social';
 import { isFamilyRole, personCity, shortName } from './people';
 import { workWindowAt } from './work';
+import { kidMatchReaction } from './miniFan';
 import { ensureDocs, rgValidAt } from './abroad';
 import { unlock } from './achievements';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDate, holidayOn, overlaps, startOfDay, weekday } from './time';
@@ -89,6 +90,12 @@ export interface KidInfo {
   games: number;
   plan: boolean;
   waitlist?: boolean;
+  /** Torcedor mirim: camisa personalizada que ganhou (nome e número). */
+  shirt?: { name: string; number: number; teamId: string; at: number };
+  /** Últimos momentos de torcedor (mais novo primeiro). */
+  moments?: { t: number; text: string }[];
+  /** Último jogo (t do matchLog) que já rendeu reação. */
+  reactedAt?: number;
 }
 
 export type Childcare = 'parceiro' | 'avos' | 'baba';
@@ -1422,9 +1429,18 @@ export function lifeDaily(s: GameState) {
       info.games++;
       if (!info.decided) info.loyalty = clamp(info.loyalty + 12);
       k.affinity = clamp(k.affinity + 8);
+      kidMatchReaction(s, k, info, e, true);
       if (info.games === 1) memory(s, `primeiro-jogo-filho:${k.id}`, `Primeiro jogo de ${shortName(k)} no estádio 🏟️`, `${ageAt(k.birth, s.now)} anos, de mãos dadas com você na arquibancada.`, '🧒');
     }
     if (!kidsAlong.length && atHome(s)) childcareFor(s, 'jogo');
+  }
+  // jogos vistos em casa/bar: o pequeno reage junto (se estiver em casa)
+  for (const e of s.matchLog) {
+    if (e.how === 'estadio' || e.how === 'perdeu' || e.t < yStart || e.t >= yStart + DAY || !atHome(s)) continue;
+    for (const k of kidsOf(s)) {
+      const info = L.kids[k.id];
+      if (info && e.how !== 'bar') kidMatchReaction(s, k, info, e, false);
+    }
   }
   for (const k of kidsOf(s)) {
     const info = L.kids[k.id];

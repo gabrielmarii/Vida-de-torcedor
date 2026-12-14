@@ -3,9 +3,10 @@ import { Shirt } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { Card, Empty, Modal, PayPicker, Seg, Stat } from '../components/ui';
 import { ShirtArt } from '../components/ShirtArt';
-import { KIND_LABEL, NATIONAL_TEAMS, RARITY_LABEL, SIZES, canSign, conditionLabel, rarityOf, retroCondition, shirtPrice, shirtTeam, shirtTeams, signerOf, type ShirtKind, type ShirtSize } from '../../data/shirts';
-import { buyShirt, mySize, nowYear, shirtCheck, shirtCost, shirtSummary, shirtWorth, shirtsOf, wearShirt, ownsShirt } from '../../engine/shirts';
+import { PRINT_FEE, checkPrint, KIND_LABEL, NATIONAL_TEAMS, RARITY_LABEL, SIZES, canSign, conditionLabel, rarityOf, retroCondition, shirtPrice, shirtTeam, shirtTeams, signerOf, type ShirtKind, type ShirtSize } from '../../data/shirts';
+import { buyShirt, shirtTotal, mySize, nowYear, shirtCheck, shirtCost, shirtSummary, shirtWorth, shirtsOf, wearShirt, ownsShirt } from '../../engine/shirts';
 import { clubById } from '../../data/clubs';
+import { shortName } from '../../engine/people';
 import { brl } from '../../engine/util';
 import { fmtDate } from '../../engine/time';
 import { toggleDisplay } from '../../engine/actions';
@@ -23,6 +24,7 @@ export function ShirtShop() {
   const [kind, setKind] = useState<ShirtKind>('titular');
   const [decade, setDecade] = useState(1990);
   const [pick, setPick] = useState<{ season: number } | null>(null);
+  const [custom, setCustom] = useState<{ season: number } | null>(null);
   const [size, setSize] = useState<ShirtSize>(mySize(g));
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
   const y = nowYear(g);
@@ -81,11 +83,57 @@ export function ShirtShop() {
           <div className="shirt-sizes mt">{SIZES.map((z) => <button key={z} className={`btn sm ${size === z ? 'active' : ''}`} onClick={() => setSize(z)}>{z}</button>)}</div>
           {info.price < info.list && <p className="tiny gold">💳 Desconto de sócio aplicado ({brl(info.list)} → {brl(info.price)}).</p>}
           {info.err ? <p className="tiny" style={{ color: 'var(--bad, #e66)' }}>{info.err}</p> : <><PayPicker value={pay} onChange={setPay} amount={info.price} />
-            <button className="btn primary block mt" onClick={() => { if (run((s) => buyShirt(s, team, info.season, kind, size, pay))) setPick(null); }}>Pagar {brl(info.price)}</button></>}
+            <button className="btn primary block mt" onClick={() => { if (run((s) => buyShirt(s, team, info.season, kind, size, pay))) setPick(null); }}>Pagar {brl(info.price)}</button>
+            {(kind === 'titular' || kind === 'reserva') && <button className="btn block mt" onClick={() => { setPick(null); setCustom({ season: info.season }); }}>✍️ Personalizar com nome e número (+{brl(PRINT_FEE)})</button>}</>}
         </Modal>
       )}
+      {custom && <CustomShirtModal teamId={team} kind={kind === 'reserva' ? 'reserva' : 'titular'} season={custom.season} onClose={() => setCustom(null)} />}
       <MyShirts />
     </div>
+  );
+}
+
+/** Camisa personalizada (nome e número) para você, amigos, família ou filhos. */
+export function CustomShirtModal({ teamId, kind, season, forId, onClose }: { teamId?: string; kind?: ShirtKind; season?: number; forId?: string; onClose: () => void }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const team = teamId ?? g.character.clubId;
+  const k: ShirtKind = kind === 'reserva' ? 'reserva' : 'titular';
+  const y = season ?? nowYear(g);
+  const [who, setWho] = useState(forId ?? 'eu');
+  const person = g.people.find((p) => p.id === who);
+  const [name, setName] = useState(person ? shortName(person).toUpperCase() : g.character.firstName.toUpperCase());
+  const [number, setNumber] = useState(10);
+  const [size, setSize] = useState<ShirtSize>(mySize(g));
+  const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
+  const chk = checkPrint(name, number);
+  const price = shirtTotal(g, team, y, k, true);
+  const err = chk.error ?? shirtCheck(g, team, y, k);
+  const pick = (id: string) => {
+    setWho(id);
+    const p = g.people.find((x) => x.id === id);
+    setName(p ? shortName(p).toUpperCase() : g.character.firstName.toUpperCase());
+  };
+  const t = shirtTeam(team);
+  return (
+    <Modal title={`✍️ Camisa personalizada — ${t.name}`} onClose={onClose}>
+      <div className="shirt-row"><ShirtArt shirt={{ teamId: team, kind: k, rarity: 'comum', season: y, printName: chk.name, printNumber: number }} size={96} />
+        <div className="small"><b>{KIND_LABEL[k]} {y}</b><br />{chk.name || '—'} {number}<br /><span className="tiny dim">Personalização: {brl(PRINT_FEE)}</span></div></div>
+      <div className="field mt"><label className="small bold">Para quem</label>
+        <select className="shirt-team-select" value={who} onChange={(e) => pick(e.target.value)}>
+          <option value="eu">Para mim</option>
+          {g.people.map((p) => <option key={p.id} value={p.id}>{p.role === 'filho' ? '🧒 ' : ''}{shortName(p)} ({p.role})</option>)}
+        </select></div>
+      <div className="row mt" style={{ gap: 8 }}>
+        <input className="input" style={{ flex: 1 }} value={name} maxLength={12} placeholder="NOME" onChange={(e) => setName(e.target.value)} />
+        <input className="input" style={{ width: 70 }} type="number" min={0} max={99} value={number} onChange={(e) => setNumber(Math.round(Number(e.target.value)))} />
+      </div>
+      {who === 'eu' && <><div className="small mt">Tamanho (o seu é {mySize(g)}):</div>
+        <div className="shirt-sizes mt">{SIZES.map((z) => <button key={z} className={`btn sm ${size === z ? 'active' : ''}`} onClick={() => setSize(z)}>{z}</button>)}</div></>}
+      {err ? <p className="tiny" style={{ color: 'var(--bad, #e66)' }}>{err}</p> : <>
+        <PayPicker value={pay} onChange={setPay} amount={price} />
+        <button className="btn primary block mt" onClick={() => { if (run((s) => buyShirt(s, team, y, k, who === 'eu' ? size : 'M', pay, { print: { name, number }, forId: who === 'eu' ? undefined : who }))) onClose(); }}>{who === 'eu' ? 'Pagar' : 'Presentear'} {brl(price)}</button></>}
+    </Modal>
   );
 }
 
