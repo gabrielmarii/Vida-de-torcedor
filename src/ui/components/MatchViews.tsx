@@ -6,6 +6,7 @@ import { cityById } from '../../data/cities';
 import { venueOf } from '../../engine/world';
 import { compLabel } from '../../engine/league';
 import { weatherOf } from '../../engine/narration';
+import { gearTip } from '../../engine/climate';
 import { fmtDateTime, fmtTime } from '../../engine/time';
 import { MATCH_END, type LiveView } from '../../engine/live';
 import {
@@ -121,7 +122,7 @@ export function LineupPreview({ f, now, actions }: { f: Fixture; now: number; ac
         </div>
         <div className="lineup-info small">
           <b>{v.stadium}</b> • {cityById(v.cityId).name} • {fmtDateTime(f.kickoff)}<br />
-          Árbitro: {refereeOf(f)} • {w.icon} {w.temp}° ({w.text}) • {compLabel(f).split(' • ').slice(1).join(' • ')}
+          Árbitro: {refereeOf(f)} • {w.icon} {w.temp}° ({w.text}) • {gearTip(v.cityId, f.kickoff)} • {compLabel(f).split(' • ').slice(1).join(' • ')}
         </div>
       </div>
       <div className="lineup-grid">
@@ -172,6 +173,7 @@ export function LivePitch({ f, v, m, fields, live, children }: { f: Fixture; v: 
   const moment = useMoment(v, f.id, a);
   const isLive = live && (v.clock.phase === '1T' || v.clock.phase === '2T');
   const frame = frameAt({ fixtureId: f.id, home: fields.home, away: fields.away, possHome: v.stats.possHome, live: isLive, a, moment: isLive ? moment : null });
+  const wx = weatherOf(venueOf(f).cityId, f.kickoff + Math.round(v.clock.elapsed) * 60_000);
   const hot = moment && moment.t < (MOMENT_SECONDS[moment.kind] ?? 0) ? moment : null;
   const kitOf = (side: 'home' | 'away', gk: boolean) => (side === 'home' ? (gk ? m.kit.gkHome : m.kit.home) : gk ? m.kit.gkAway : m.kit.away);
   return (
@@ -203,6 +205,8 @@ export function LivePitch({ f, v, m, fields, live, children }: { f: Fixture; v: 
         <ellipse cx={frame.ball.x + 0.4} cy={frame.ball.y + 0.9} rx="0.9" ry="0.45" fill="rgba(0,0,0,.35)" />
         <circle cx={frame.ball.x} cy={frame.ball.y - frame.ball.lift * 0.5} r={0.95 + frame.ball.lift * 0.05} fill="#fff" stroke="#111" strokeWidth="0.25" />
       </svg>
+      {wx.raining && <div className={`pitch-rain ${wx.cond === 'tempestade' ? 'storm' : ''}`} aria-hidden>{Array.from({ length: wx.cond === 'tempestade' ? 46 : 28 }).map((_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${((i * 53) % 70) / 100}s` }} />)}</div>}
+      {(wx.raining || wx.hot || wx.cold) && <div className="pitch-wx">{wx.icon} {wx.temp}° {wx.raining ? (wx.cond === 'tempestade' ? 'Temporal' : 'Chuva') : wx.hot ? 'Calorão' : 'Frio'}</div>}
       {live && v.clock.phase === 'INT' && <div className="pitch-note">Intervalo</div>}
       {!isLive && !live && <div className="pitch-note">Fim de jogo</div>}
       {children}

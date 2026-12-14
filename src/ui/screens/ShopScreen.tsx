@@ -11,9 +11,10 @@ import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { PayMethod } from '../../engine/finance';
 import type { OwnedItem } from '../../engine/types';
+import { ShirtShop } from './Shirts';
 import { Card, Empty, Modal, PayPicker, Seg, Stat, Tabs } from '../components/ui';
 
-type Sub = 'loja' | 'colecao' | 'quarto';
+type Sub = 'loja' | 'camisas' | 'colecao' | 'quarto';
 const CAT_EMOJI: Record<OwnedItem['category'], string> = { camisa: '👕', cachecol: '🧣', bola: '⚽', autografo: '✍️', foto: '📸', ingresso: '🎟️', oficial: '🏷️', historico: '📜', casa: '🏠', eletronico: '📺', lembranca: '🧲' };
 
 export function ShopScreen() {
@@ -22,8 +23,9 @@ export function ShopScreen() {
   return (
     <div className="stack">
       <h2 className="page-title">Compras e coleção</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'loja', label: 'Loja' }, { id: 'colecao', label: 'Coleção' }, { id: 'quarto', label: 'Quarto temático' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'loja', label: 'Loja' }, { id: 'camisas', label: '👕 Camisas' }, { id: 'colecao', label: 'Coleção' }, { id: 'quarto', label: 'Quarto temático' }]} />
       {sub === 'loja' && <Store />}
+      {sub === 'camisas' && <ShirtShop />}
       {sub === 'colecao' && <Collection />}
       {sub === 'quarto' && <Room />}
     </div>

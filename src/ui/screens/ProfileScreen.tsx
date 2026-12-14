@@ -12,6 +12,7 @@ import { brl } from '../../engine/util';
 import { LEISURE, conflictsWithWork, leisure, sleep } from '../../engine/actions';
 import { Memories } from './Memories';
 import { StatsScreen } from './StatsScreen';
+import { shirtSummary } from '../../engine/shirts';
 import { Museum } from './Museum';
 import { LifeEvents } from './LifeEvents';
 import { CareerScreen } from './CareerScreen';
@@ -95,6 +96,7 @@ function Profile() {
           <Meter label="Reputação" value={g.fan.reputation} tone="gold" />
         </div>
       </Card>
+      <ShirtCard />
       <Card title={`Nível ${lvl.level}: ${lvl.name}`} icon={<Award size={20} />} aside={`${g.fan.xp} XP`}>
         <Bar value={lvl.progress * 100} tone="gold" />
         <div className="tiny muted mt">{lvl.next ? `Próximo: ${lvl.next.name} (${lvl.next.xp} XP)` : 'Nível máximo!'}</div>
@@ -112,6 +114,22 @@ function Profile() {
         {g.fan.stadiums.length > 0 && <p className="tiny muted">Estádios visitados: {g.fan.stadiums.join(', ')}</p>}
       </Card>
     </div>
+  );
+}
+
+function ShirtCard() {
+  const g = useGame((s) => s.game)!;
+  const sm = shirtSummary(g);
+  if (!sm.total) return null;
+  return (
+    <Card title="Coleção de camisas" aside={`${sm.total} peças`}>
+      <div className="grid g4">
+        <Stat label="Clubes" value={sm.clubs} />
+        <Stat label="Seleções" value={sm.nations} />
+        <Stat label="Raras" value={sm.rare} sub={`${sm.signed} autografadas`} />
+        <Stat label="Valor" value={brl(sm.worth)} tone="gold" />
+      </div>
+    </Card>
   );
 }
 

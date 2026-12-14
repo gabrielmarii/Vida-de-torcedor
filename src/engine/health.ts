@@ -11,6 +11,7 @@
 import { cityById } from '../data/cities';
 import { countryOf } from '../data/international';
 import { homeRest } from './housing';
+import { daySummary, seasonOf } from './climate';
 import { isClassic } from './league';
 import {
   AGE_BANDS, COMPANY_PLAN_SALARY, CONDITIONS, DAY_PASS, ER_PRIVATE, GYMS, MEDS, PACK_PRICE, PLANS, TELE_PRIVATE, VISITS, WORKOUTS,
@@ -564,8 +565,10 @@ function illnessWeights(s: GameState): [string, number][] {
   const h = ensureHealth(s);
   const { m } = dateParts(s.now);
   const brazil = cityById(s.location.cityId).country === 'Brasil';
-  const winter = m >= 5 && m <= 8;
-  const summer = m <= 4 || m === 12;
+  const sum = daySummary(s.location.cityId, s.now);
+  const seas = seasonOf(s.location.cityId, s.now);
+  const winter = brazil ? (m >= 5 && m <= 8) || sum.max <= 19 : sum.max <= 15;
+  const summer = brazil && (seas.id === 'verao' || seas.id === 'chuvas');
   const n = s.needs;
   const desk = s.job && /adm|analista|program|atendente|assist|escrit|banc/i.test(s.job.title) ? 2 : 1;
   const diet = s.food?.diet ?? 55;

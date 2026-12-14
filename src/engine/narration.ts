@@ -73,17 +73,7 @@ function periodo(t: number) {
   return h < 6 ? 'madrugada' : h < 12 ? 'manhã' : h < 18 ? 'tarde' : 'noite';
 }
 
-/** Clima simulado (determinístico por cidade e dia). */
-export function weatherOf(cityId: string, t: number) {
-  const r = createRng(hashSeed('clima', cityId, startOfDay(t)));
-  const base = 18 + r.next() * 14;
-  const h = hourOf(t);
-  const temp = Math.round(base + Math.sin(((h - 9) / 24) * Math.PI * 2) * 4);
-  const rain = r.chance(0.25);
-  const night = h >= 19 || h < 6;
-  const icon = rain ? '🌧️' : night ? '🌙' : r.chance(0.35) ? '⛅' : '☀️';
-  return { temp, icon, text: rain ? 'chuva' : night ? 'noite' : 'tempo bom' };
-}
+export { weatherOf } from './climate';
 
 export function describeNow(s: GameState): NowInfo {
   const t = s.now;

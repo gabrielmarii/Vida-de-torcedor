@@ -8,6 +8,7 @@
 // O módulo é "observador": sim.ts chama matchDayStep a cada passo e o
 // estado mora em s.matchDay (ensureMatchDay migra saves antigos).
 
+import { botecoMeetup } from './boteco';
 import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
@@ -435,9 +436,17 @@ function startMeetup(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
   const beers = DRINK_COUNT[p.drinkLevel];
   const parts: string[] = [];
   if (p.meetup === 'bar') {
-    eat(s, p, f, 38, 'Petisco no boteco antes do jogo', '🍟', 30, -0.5);
-    if (beers) pay(s, p, Math.round(beers * 11 * ff), 'lazer', `${beers} cervejas no esquenta`);
-    parts.push(beers ? `${beers} cervejas e porção de fritas` : 'Refri e porção de fritas');
+    if (venueOf(f).cityId === s.character.homeCityId) {
+      // boteco do Seu Valdir: desconto de freguês, freguesia e fiado de verdade
+      const bm = botecoMeetup(s, beers, p.withIds, t);
+      eat(s, p, f, Math.round(bm.petisco), 'Petisco no boteco antes do jogo', '🍟', 30, -0.5);
+      if (beers) pay(s, p, Math.round(beers * bm.beer), 'lazer', `${beers} chopps no esquenta`);
+      parts.push(`${bm.note}: ${beers ? `${beers} chopps e porção de fritas` : 'refri e porção de fritas'}`);
+    } else {
+      eat(s, p, f, 38, 'Petisco no boteco antes do jogo', '🍟', 30, -0.5);
+      if (beers) pay(s, p, Math.round(beers * 11 * ff), 'lazer', `${beers} cervejas no esquenta`);
+      parts.push(beers ? `${beers} cervejas e porção de fritas` : 'Refri e porção de fritas');
+    }
   } else if (p.meetup === 'churrasco') {
     if (pay(s, p, 45, 'lazer', 'Rateio do churrasco pré-jogo')) recordMeal(s, 'almoco', 'Churrasco pré-jogo', '🍖', 45, 45, -0.5, 3);
     parts.push('Picanha, linguiça e pagode no rádio');

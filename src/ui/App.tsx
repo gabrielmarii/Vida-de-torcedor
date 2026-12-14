@@ -1,12 +1,13 @@
 import { menuBackdropId, menuFixture } from '../data/compBackdrop';
 import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { liveFixture } from '../engine/live';
 import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
 import { Brand } from './brand';
+import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { PhoneScreen } from './screens/PhoneScreen';
+const PhoneScreen = lazy(() => import('./screens/PhoneScreen').then((m) => ({ default: m.PhoneScreen })));
 import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
 import { useNav, type TabId } from './nav';
@@ -14,14 +15,14 @@ import { CharacterCreation } from './screens/CharacterCreation';
 import { SavesScreen } from './screens/SavesScreen';
 import { listSlots, useSlotsUI } from '../store/saves';
 import { HomeScreen } from './screens/HomeScreen';
-import { CalendarScreen } from './screens/CalendarScreen';
-import { TeamScreen } from './screens/TeamScreen';
-import { WorkScreen } from './screens/WorkScreen';
-import { SocialScreen } from './screens/SocialScreen';
-import { TravelScreen } from './screens/TravelScreen';
-import { FinanceScreen } from './screens/FinanceScreen';
-import { ShopScreen } from './screens/ShopScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
+const CalendarScreen = lazy(() => import('./screens/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
+const TeamScreen = lazy(() => import('./screens/TeamScreen').then((m) => ({ default: m.TeamScreen })));
+const WorkScreen = lazy(() => import('./screens/WorkScreen').then((m) => ({ default: m.WorkScreen })));
+const SocialScreen = lazy(() => import('./screens/SocialScreen').then((m) => ({ default: m.SocialScreen })));
+const TravelScreen = lazy(() => import('./screens/TravelScreen').then((m) => ({ default: m.TravelScreen })));
+const FinanceScreen = lazy(() => import('./screens/FinanceScreen').then((m) => ({ default: m.FinanceScreen })));
+const ShopScreen = lazy(() => import('./screens/ShopScreen').then((m) => ({ default: m.ShopScreen })));
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
 import { EventModal } from './components/EventModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { clubById } from '../data/clubs';
@@ -126,7 +127,7 @@ function GameShell() {
       <div className="main">
         <TopBar onBell={() => setNotifOpen(true)} />
         <main className="content" key={tab + (sub ?? '')}>
-          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Screen /></ErrorBoundary>
+          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<div className="screen-loading" aria-busy="true" />}><Screen /></Suspense></ErrorBoundary>
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Menu principal" data-cbn={cbn}>
@@ -152,6 +153,7 @@ function GameShell() {
               </button>
             ))}
           </div>
+          <EcoToggle />
         </Modal>
       )}
       <NowWidget />
@@ -167,3 +169,16 @@ function GameShell() {
   );
 }
 
+
+const ECO_NEXT: Record<EcoMode, EcoMode> = { auto: 'on', on: 'off', off: 'auto' };
+const ECO_LABEL: Record<EcoMode, string> = { auto: 'Automático', on: 'Ligado', off: 'Desligado' };
+
+function EcoToggle() {
+  const [m, setM] = useState<EcoMode>(getEco);
+  return (
+    <button className="btn eco-btn" onClick={() => { const n = ECO_NEXT[m]; setEco(n); setM(n); }}>
+      🔋 Modo economia: {ECO_LABEL[m]}{m === 'auto' ? (ecoActive(m) ? ' (ativo neste aparelho)' : ' (inativo)') : ''}
+      <small style={{ display: 'block', opacity: 0.7 }}>Menos animação e desfoque. Toque para alternar.</small>
+    </button>
+  );
+}

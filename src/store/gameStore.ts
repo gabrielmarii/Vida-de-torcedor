@@ -20,6 +20,7 @@ import { ensureTorcida } from '../engine/torcida';
 import { ensureVoyage } from '../engine/voyage';
 import { dreamSync } from '../engine/dream';
 import { ensureFood } from '../engine/food';
+import { ensureBoteco } from '../engine/boteco';
 import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
 import { ensureLottery } from '../engine/lottery';
@@ -216,6 +217,7 @@ export function migrateGame(g: GameState): GameState {
   ensureVoyage(g);
   dreamSync(g);
   ensureFood(g);
+  ensureBoteco(g);
   ensureHome(g);
   ensureMoney(g);
   ensureLottery(g);
