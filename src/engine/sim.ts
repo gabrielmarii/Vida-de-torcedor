@@ -35,6 +35,7 @@ import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
+import { climateDaily, weatherAtStadium, weatherTravel } from './climateLife';
 import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
@@ -259,6 +260,15 @@ function departBooking(s: GameState, b: TravelBooking) {
     if (cd.abort) { b.status = 'perdida'; notify(s, 'Viagem de carro cancelada 🚫', cd.abort, 'perigo'); return; }
     delay += cd.delay;
   }
+  const wx = weatherTravel(s, o.mode, o.fromCity, o.toCity, o.depart);
+  if (wx.cancel) {
+    b.status = 'remarcar';
+    notify(s, 'Voo cancelado pelo tempo ⛈️', `${o.company} cancelou o voo ${o.code} por causa do temporal. Remarque sem custo na aba Viagens.`, 'perigo');
+    b.incidents.push(...wx.notes);
+    return;
+  }
+  delay += wx.delay;
+  inc.push(...wx.notes);
   b.delayMin = delay;
   b.incidents.push(...inc);
   b.status = 'em-andamento';
@@ -376,6 +386,7 @@ function onKickoff(s: GameState, f: Fixture) {
           ticket.urbanMode = 'a-pe';
         }
         ticket.status = 'usado';
+        weatherAtStadium(s, f.kickoff, venueOf(f).cityId, ticket.sector === 'camarote' || ticket.sector === 'cadeira-especial');
         entry.how = 'estadio';
         entry.late = lateMin > 0;
         s.activity = { kind: 'estadio', label: `No ${venueOf(f).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
@@ -572,6 +583,7 @@ function daily(s: GameState) {
   incomeDaily(s);
   foodDaily(s);
   healthDaily(s);
+  climateDaily(s);
   housingDaily(s);
   workFlexDaily(s, yesterday);
   workDaily(s, yesterday);
