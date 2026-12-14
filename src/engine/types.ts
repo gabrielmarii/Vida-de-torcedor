@@ -879,6 +879,10 @@ export interface GameState {
   derby?: import('./derby').DerbyState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
+  /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */
+  album?: import('./album').AlbumPhoto[];
+  /** Nostalgia: quantas vezes relembrou cada final (engine/nostalgia.ts). */
+  nostalgia?: Record<string, { n: number; last: number }>;
   /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */
   stand?: import('./stand').StandState;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */

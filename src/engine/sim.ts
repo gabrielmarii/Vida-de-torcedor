@@ -25,10 +25,11 @@ import { accrueFlex, flexAuto, homeOfficeActive, homeOfficeEff, workFlexDaily } 
 import { ticketPlace } from './stadium';
 import { buildLive } from './live';
 import { lotteryDaily, lotteryStep } from './lottery';
-import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
+import { addMoment, phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
-import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
+import { idolSelfie } from './album';
+import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason, clubHue } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { standOnFullTime } from './stand';
@@ -491,6 +492,8 @@ function onFullTime(s: GameState, f: Fixture) {
       s.inventory.push({ id: uid(s, 'i'), itemId: 'autografo', name: `Autógrafo de ${p.name}`, category: 'autografo', acquiredAt: s.now, note: `Conseguido na saída do ${stadium}`, displayed: true, value: 300 });
       notify(s, 'Autógrafo! ✍️', `Você conseguiu um autógrafo de ${p.name} na saída do estádio.`, 'sucesso');
     }
+    addMoment(s, 'estadio', `${score} no ${stadium}`, stadium, result === 'V' ? '📸' : '🏟️', clubHue(s), result === 'V' ? 1.3 : 0.9, { clubId: f.home, fixtureId: f.id });
+    idolSelfie(s, f, result);
     if (r.chance(0.25)) {
       s.inventory.push({ id: uid(s, 'i'), itemId: 'foto', name: `Foto no ${stadium}`, category: 'foto', acquiredAt: s.now, note: score, displayed: false, value: 0 });
     }
