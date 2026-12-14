@@ -75,7 +75,8 @@ describe('Champions League', () => {
     expect(toggleTvPick(s, f).ok).toBe(true);
     expect(s.tvPicks).not.toContain(f.id);
     expect(tvScoreKind(f)).toBe('champions');
-    expect(hasAnthem(f)).toBe(true);
+    expect(hasAnthem(f)).toBe(false); // rodada da liga: sem hino
+    expect(hasAnthem({ comp: 'champions', stage: 'Oitavas' })).toBe(true);
   });
 
   it('pacote completo de um jogo: voo, hotel e o ingresso real da Champions', () => {
