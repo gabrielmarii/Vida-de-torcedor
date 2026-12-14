@@ -18,6 +18,7 @@ import './ui/giftpix.css';
 import './ui/soft.css';
 import './ui/light.css';
 import './ui/compBackdrop.css';
+import './ui/landscape.css';
 import { applyTheme } from './ui/theme';
 import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
