@@ -28,6 +28,11 @@ describe('meu museu', () => {
     expect(jogos).toHaveLength(1);
     expect(jogos[0].sub).toContain('Final');
     expect(jogos[0].replay).toHaveLength(1);
+    // final perdida não entra
+    const g2 = g.league.fixtures.find((x) => x.id !== f.id && (x.home === 'corinthians' || x.away === 'corinthians'))!;
+    g2.played = true; g2.stage = 'Final'; g2.hg = g2.home === 'corinthians' ? 0 : 3; g2.ag = g2.home === 'corinthians' ? 3 : 0;
+    g.matchLog.push({ fixtureId: g2.id, how: 'tv', t: g2.kickoff, result: 'D' });
+    expect(buildMuseum(g).rooms.find((x) => x.id === 'jogos')!.exhibits).toHaveLength(1);
     expect(r.rooms.find((x) => x.id === 'trofeus')!.exhibits[0].trophy).toBe('libertadores');
     expect(r.rooms.find((x) => x.id === 'marcos')!.exhibits.length).toBeGreaterThan(0);
   });
