@@ -512,6 +512,8 @@ export interface LeagueState {
   season: number;
   fixtures: Fixture[];
   squads: Record<string, SquadPlayer[]>;
+  /** Elencos reais já aplicados (saves antigos migram uma vez). */
+  realRosters?: boolean;
   coaches: Record<string, string>;
   presidents: Record<string, string>;
   strength: Record<string, number>;

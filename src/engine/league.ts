@@ -3,6 +3,7 @@ import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, RECOPA, SUPERCOPA, isCont
 import { finalInfo } from './finals';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST, NICK } from '../data/names';
+import { ROSTERS } from '../data/rosters';
 import { createRng, hashSeed, poisson, type Rng } from './rng';
 import { DAY, HOUR, MIN, mk, startOfDay, weekday, weekdayOnOrAfter } from './time';
 import { INTERCONTINENTAL, MUNDIAL, isMundialYear } from '../data/world';
@@ -29,7 +30,70 @@ export function makePlayer(rng: Rng, pos: SquadPlayer['pos'], base: number, numb
   return { id, name: playerName(rng), pos, age, overall, value, goals: 0, number };
 }
 
+const POS_MIN: Record<SquadPlayer['pos'], number> = { GOL: 3, ZAG: 4, LAT: 4, VOL: 3, MEI: 4, ATA: 4 };
+const SQUAD_MAX = 30;
+
+/** Elenco com jogadores reais (data/rosters.ts); null se o clube não tem dados. Overall vem do valor de mercado relativo ao elenco. */
+export function realSquad(clubId: string, strength: number, seed: number): SquadPlayer[] | null {
+  const rows = ROSTERS[clubId];
+  if (!rows) return null;
+  const rng = createRng(hashSeed(`${clubId}-real`, seed));
+  const sorted = [...rows].sort((a, b) => b[4] - a[4]);
+  const picked: typeof rows = [];
+  for (const pos of Object.keys(POS_MIN) as SquadPlayer['pos'][]) {
+    picked.push(...sorted.filter((r) => r[2] === pos).slice(0, POS_MIN[pos]));
+  }
+  for (const r of sorted) if (picked.length < SQUAD_MAX && !picked.includes(r)) picked.push(r);
+  const lns = picked.map((r) => Math.log(Math.max(r[4], 0.2) + 0.4)).sort((a, b) => a - b);
+  const med = lns[Math.floor(lns.length / 2)];
+  const used = new Set(picked.map((r) => r[0]).filter((n) => n > 0));
+  const out: SquadPlayer[] = [];
+  const seen = new Set<number>();
+  let free = 1;
+  picked.forEach((r, i) => {
+    let number = r[0];
+    if (number <= 0 || seen.has(number)) {
+      while (used.has(free) || seen.has(free)) free++;
+      number = free;
+    }
+    seen.add(number);
+    const overall = clamp(Math.round(strength - 3 + 3.4 * (Math.log(Math.max(r[4], 0.2) + 0.4) - med)), 45, 92);
+    out.push({ id: `${clubId}-r${i}`, name: r[1], pos: r[2], age: r[3], overall, value: Math.max(0.3, r[4]), goals: 0, number });
+  });
+  // posição sem jogador suficiente: completa com gerado
+  for (const pos of Object.keys(POS_MIN) as SquadPlayer['pos'][]) {
+    let have = out.filter((p) => p.pos === pos).length;
+    while (have < POS_MIN[pos]) {
+      while (seen.has(free)) free++;
+      seen.add(free);
+      out.push(makePlayer(rng, pos, strength, free, `${clubId}-g${have}${pos}`));
+      have++;
+    }
+  }
+  return out;
+}
+
+/** Saves antigos: troca os nomes gerados pelos reais mantendo ids (lances antigos) e gols por posição. */
+export function ensureRealRosters(g: GameState) {
+  const L = g.league;
+  if (L.realRosters) return;
+  for (const id of Object.keys(L.squads)) {
+    const fresh = realSquad(id, L.strength[id] ?? clubById(id)?.strength ?? 70, g.createdAt);
+    if (!fresh) continue;
+    const old = L.squads[id];
+    for (const pos of Object.keys(POS_MIN) as SquadPlayer['pos'][]) {
+      const o = old.filter((p) => p.pos === pos).sort((a, b) => b.overall - a.overall);
+      const n = fresh.filter((p) => p.pos === pos).sort((a, b) => b.overall - a.overall);
+      n.forEach((p, i) => { if (o[i]) { p.id = o[i].id; p.goals = o[i].goals; } });
+    }
+    L.squads[id] = fresh;
+  }
+  L.realRosters = true;
+}
+
 export function generateSquad(clubId: string, strength: number, seed: number): SquadPlayer[] {
+  const real = realSquad(clubId, strength, seed);
+  if (real) return real;
   const rng = createRng(hashSeed(clubId, seed));
   const out: SquadPlayer[] = [];
   let n = 1;
@@ -181,6 +245,7 @@ export function newLeague(seed: number, season: number, myClub: string): LeagueS
     supercopa: [...SUPERCOPA.initial] as [string, string],
     fixtures: addSupercopa(withContinental(seasonFixtures(season, seed, divisions), cont.fixtures), season, seed, SUPERCOPA.initial),
     squads,
+    realRosters: true,
     coaches,
     presidents,
     strength,
