@@ -12,6 +12,7 @@ import './ui/styles.css';
 import './ui/identity.css';
 import './ui/match.css';
 import './ui/globo.css';
+import './ui/climate.css';
 import './ui/tvscores.css';
 import './ui/banks.css';
 import './ui/giftpix.css';
@@ -19,12 +20,16 @@ import './ui/soft.css';
 import './ui/light.css';
 import './ui/compBackdrop.css';
 import './ui/caravan.css';
+import './ui/boteco.css';
 import './ui/landscape.css';
+import './ui/perf.css';
 import { applyTheme } from './ui/theme';
+import { initPerf } from './ui/perf';
 import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
 
 applyTheme();
+initPerf();
 initSoundtrack();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -36,10 +36,12 @@ import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
 import { homeHappy, homeRest, housingDaily } from './housing';
 import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
+import { climateDaily, weatherAtStadium, weatherTravel } from './climateLife';
 import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
+import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
@@ -49,6 +51,7 @@ import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
 import { ownershipMonthly } from './ownership';
 import { luxuryMonthly } from './luxury';
+import { shirtsMonthly } from './shirts';
 import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
@@ -258,6 +261,15 @@ function departBooking(s: GameState, b: TravelBooking) {
     if (cd.abort) { b.status = 'perdida'; notify(s, 'Viagem de carro cancelada 🚫', cd.abort, 'perigo'); return; }
     delay += cd.delay;
   }
+  const wx = weatherTravel(s, o.mode, o.fromCity, o.toCity, o.depart);
+  if (wx.cancel) {
+    b.status = 'remarcar';
+    notify(s, 'Voo cancelado pelo tempo ⛈️', `${o.company} cancelou o voo ${o.code} por causa do temporal. Remarque sem custo na aba Viagens.`, 'perigo');
+    b.incidents.push(...wx.notes);
+    return;
+  }
+  delay += wx.delay;
+  inc.push(...wx.notes);
   b.delayMin = delay;
   b.incidents.push(...inc);
   b.status = 'em-andamento';
@@ -375,6 +387,7 @@ function onKickoff(s: GameState, f: Fixture) {
           ticket.urbanMode = 'a-pe';
         }
         ticket.status = 'usado';
+        weatherAtStadium(s, f.kickoff, venueOf(f).cityId, ticket.sector === 'camarote' || ticket.sector === 'cadeira-especial');
         entry.how = 'estadio';
         entry.late = lateMin > 0;
         s.activity = { kind: 'estadio', label: `No ${venueOf(f).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
@@ -493,6 +506,7 @@ function onFullTime(s: GameState, f: Fixture) {
     : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
+  botecoOnFullTime(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
@@ -572,12 +586,14 @@ function daily(s: GameState) {
   incomeDaily(s);
   foodDaily(s);
   healthDaily(s);
+  climateDaily(s);
   housingDaily(s);
   workFlexDaily(s, yesterday);
   workDaily(s, yesterday);
   if (d === 1) businessMonthly(s);
   if (d === 1) ownershipMonthly(s);
   if (d === 1) luxuryMonthly(s);
+  if (d === 1) shirtsMonthly(s);
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
   lifeDaily(s);
@@ -595,6 +611,7 @@ function daily(s: GameState) {
   dayTripsDaily(s);
   seasonPassDaily(s);
   caravanDaily(s);
+  botecoDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);
@@ -691,6 +708,7 @@ export function step(s: GameState, dt: number) {
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
   matchDayStep(s, t0, t1);
+  botecoStep(s, t0, t1);
   finalDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);

@@ -9,6 +9,7 @@ import { doTimedAction, startActivity, statusAt } from './sim';
 import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { DAY, HOUR, MIN, dateParts, fmtDate, fmtTime, startOfDay, weekday } from './time';
+import { shirtWorth } from './shirts';
 import type { Commitment, GameState, GigOffer, IncomeState, OwnedItem, SponsorDeal } from './types';
 import { R, brl, clamp, notify, uid } from './util';
 
@@ -265,7 +266,7 @@ export function runGigCommitment(s: GameState, c: Commitment) {
 
 // ---------- Desapego: itens e ingressos ----------
 
-export const marketValue = (it: OwnedItem) => Math.max(5, Math.round(it.value * 0.6));
+export const marketValue = (it: OwnedItem) => Math.max(5, Math.round(shirtWorth(it) * 0.6));
 
 export function sellableItems(s: GameState) {
   const inc = ensureIncome(s);
@@ -293,7 +294,7 @@ export function listItem(s: GameState, ownedId: string, ask: number): Res {
 export function quickSell(s: GameState, ownedId: string): Res {
   const it = s.inventory.find((i) => i.id === ownedId);
   if (!it) return fail('Item não encontrado.');
-  const v = Math.round(it.value * 0.4);
+  const v = Math.round(shirtWorth(it) * 0.4);
   earn(s, v, 'outros', `Venda rápida (brechó): ${it.name}`);
   ensureIncome(s).listings = ensureIncome(s).listings.filter((l) => l.ownedId !== ownedId);
   removeItem(s, ownedId);

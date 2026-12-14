@@ -11,6 +11,7 @@ import { DAY, HOUR, MIN, WEEKDAYS_SHORT, fmtDate, fmtDuration, fmtTime, fmtWeekd
 import { statusAt } from '../../engine/sim';
 import { brl } from '../../engine/util';
 import { Crest, Meter, Modal } from './ui';
+import { ClimaSheet } from './ClimaSheet';
 import { TripMap, TripMapModal } from './TripMap';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -29,6 +30,7 @@ export function TopBar({ onBell }: { onBell: () => void }) {
   const skip = useGame((s) => s.skip);
   const setSpeed = useGame((s) => s.setSpeed);
   const [sheet, setSheet] = useState(false);
+  const [clima, setClima] = useState(false);
   const unread = g.notifications.filter((n) => !n.read).length;
   const running = speed > 0 || !!skip;
   const lastSpeed = useRef<Speed>(1);
@@ -47,7 +49,7 @@ export function TopBar({ onBell }: { onBell: () => void }) {
             <span className="small muted clock-date">{WEEKDAYS_SHORT[weekday(g.now)]}, {fmtDate(g.now)}</span>
           </span>
           <span className="date row" style={{ gap: 6 }}>
-            <span>{w.icon} {w.temp}°</span>
+            <span className="wx-btn" role="button" tabIndex={0} title="Clima e previsão" onClick={(e) => { e.stopPropagation(); setClima(true); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setClima(true); } }}>{w.icon} {w.temp}°</span>
             <span className="ellipsis">📍 {cityById(g.location.cityId).name}</span>
             <span className="gold bold hide-sm">{brl(g.finance.balance)}</span>
           </span>
@@ -68,6 +70,7 @@ export function TopBar({ onBell }: { onBell: () => void }) {
       <div className="day-progress" aria-hidden><span style={{ width: `${(md / 1440) * 100}%` }} /></div>
     </header>
     {sheet && <TimeSheet onClose={() => setSheet(false)} />}
+    {clima && <ClimaSheet onClose={() => setClima(false)} />}
     </>
   );
 }

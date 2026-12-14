@@ -131,8 +131,8 @@ export function buildMuseum(s: GameState): MuseumReport {
   })).sort((a, b) => (b.t ?? 0) - (a.t ?? 0));
   const COL: Record<string, string> = { camisa: '👕', cachecol: '🧣', bola: '⚽', autografo: '✍️', foto: '🖼️', historico: '📜', lembranca: '🧿', oficial: '🏷️' };
   const colecao: Exhibit[] = (s.inventory ?? []).filter((i) => COL[i.category]).map((i) => ({
-    id: `col:${i.id}`, art: COL[i.category], title: i.name, sub: i.category, t: i.acquiredAt, hue: 20,
-    lines: [{ label: 'Adquirido', value: fmtDate(i.acquiredAt) }, ...(i.value ? [{ label: 'Valor', value: brl(i.value) }] : []), ...(i.note ? [{ label: 'Nota', value: i.note }] : [])],
+    id: `col:${i.id}`, art: COL[i.category], title: i.name, sub: i.shirt ? `${i.shirt.rarity} • ${i.shirt.kind}` : i.category, t: i.acquiredAt, hue: i.shirt && i.shirt.rarity !== 'comum' ? 45 : 20,
+    lines: [{ label: 'Adquirido', value: fmtDate(i.acquiredAt) }, ...(i.shirt ? [{ label: 'Time', value: `${i.shirt.teamName} ${i.shirt.season}` }, { label: 'Tipo', value: i.shirt.kind }, { label: 'Raridade', value: i.shirt.rarity }, { label: 'Tamanho', value: i.shirt.size }, { label: 'Estado', value: `${i.shirt.condition}%` }, ...(i.shirt.signedBy ? [{ label: 'Autógrafo', value: i.shirt.signedBy }] : [])] : []), ...(i.value ? [{ label: 'Valor', value: brl(i.value) }] : []), ...(i.note ? [{ label: 'Nota', value: i.note }] : [])],
   })).sort((a, b) => (b.t ?? 0) - (a.t ?? 0));
   const memorias: Exhibit[] = (s.memories ?? []).map((m) => ({
     id: `mem:${m.id}`, art: m.art, title: m.title, sub: m.place || undefined, t: m.t, hue: m.hue, text: m.desc, lines: m.details, momentId: m.momentId,

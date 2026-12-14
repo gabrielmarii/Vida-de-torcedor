@@ -13,9 +13,10 @@ import { fmtDateTime, fmtTime } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { FoodState } from '../../engine/types';
 import { useNav } from '../nav';
+import { BotecoScreen } from './Boteco';
 import { Bar, Card, Meter, Modal, Notice, Seg, SimTag, Tabs } from '../components/ui';
 
-type Sub = 'comer' | 'geladeira' | 'mercado' | 'rotina';
+type Sub = 'comer' | 'boteco' | 'geladeira' | 'mercado' | 'rotina';
 
 /** Guarda ações que tomam tempo do expediente. */
 function useGuard() {
@@ -48,8 +49,9 @@ export function FoodScreen() {
           </div>
         </div>
       </Card>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'comer', label: 'Comer' }, { id: 'geladeira', label: 'Geladeira' }, { id: 'mercado', label: 'Mercado' }, { id: 'rotina', label: 'Rotina e gastos' }]} />
+      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'comer', label: 'Comer' }, { id: 'boteco', label: '🍻 Boteco' }, { id: 'geladeira', label: 'Geladeira' }, { id: 'mercado', label: 'Mercado' }, { id: 'rotina', label: 'Rotina e gastos' }]} />
       {sub === 'comer' && <EatNow />}
+      {sub === 'boteco' && <BotecoScreen />}
       {sub === 'geladeira' && <Fridge />}
       {sub === 'mercado' && <Market />}
       {sub === 'rotina' && <Routine />}

@@ -1,0 +1,15 @@
+/* Boteco do Seu Valdir (ui/screens/Boteco.tsx) */
+.bt-head { display: flex; gap: 12px; align-items: center; }
+.bt-sign { font-size: 34px; line-height: 1; }
+.bt-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.bt-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); }
+.bt-item.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .08); }
+.bt-item .bt-emoji { font-size: 24px; }
+.bt-item .bt-name { font-weight: 700; font-size: var(--fs-sm, 14px); }
+.bt-qty { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.bt-qty button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg3, var(--bg2)); color: var(--text); font-weight: 700; cursor: pointer; }
+.bt-total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.bt-fx { display: flex; flex-direction: column; gap: 4px; }
+.bt-log { display: flex; flex-direction: column; gap: 4px; }
+.bt-log div { font-size: var(--fs-xs, 12px); }
+@media (orientation: landscape) and (max-height: 520px) { .bt-menu { grid-template-columns: repeat(3, 1fr); } }

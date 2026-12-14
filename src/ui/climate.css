@@ -1,0 +1,20 @@
+.wx-btn { cursor: pointer; border-radius: 8px; padding: 0 2px; }
+.clima-now { display: flex; align-items: center; gap: 12px; }
+.clima-ico { font-size: 44px; line-height: 1; }
+.clima-temp { font-size: 28px; font-weight: 800; }
+.clima-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0; }
+.clima-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 12px; }
+.clima-day.wet { background: rgba(80,140,255,.18); }
+.clima-day em { opacity: .6; font-style: normal; }
+.clima-dico { font-size: 20px; }
+.clima-gear { display: grid; gap: 6px; margin-top: 8px; }
+.clima-gear-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+/* chuva no campo animado */
+.pitch-rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; background: linear-gradient(rgba(10,20,40,.22), rgba(10,20,40,.1)); }
+.pitch-rain i { position: absolute; top: -20%; width: 1.5px; height: 18px; background: linear-gradient(transparent, rgba(190,215,255,.65)); transform: rotate(14deg); animation: rainfall .7s linear infinite; }
+.pitch-rain.storm i { animation-duration: .45s; height: 24px; }
+.pitch-rain.storm::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: thunder 7s infinite; }
+.pitch-wx { position: absolute; right: 8px; top: 8px; z-index: 5; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; }
+@keyframes rainfall { to { transform: translate(-30px, 340px) rotate(14deg); } }
+@keyframes thunder { 0%, 92%, 96%, 100% { opacity: 0; } 94% { opacity: .35; } 95% { opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .pitch-rain i { animation: none; } .pitch-rain.storm::after { animation: none; } }

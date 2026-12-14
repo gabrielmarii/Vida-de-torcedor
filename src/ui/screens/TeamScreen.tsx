@@ -609,8 +609,8 @@ function BarModal({ fixtureId, onClose, onConfirm }: { fixtureId: string; onClos
   const g = useGame((s) => s.game)!;
   const f = g.league.fixtures.find((x) => x.id === fixtureId)!;
   return (
-    <Modal title="Assistir no bar com amigos" onClose={onClose}>
-      <p className="small muted">{clubById(f.home).name} x {clubById(f.away).name} às {fmtTime(f.kickoff)}. Custo: R$ 70 (consumo).</p>
+    <Modal title="Mesa no Boteco do Seu Valdir" onClose={onClose}>
+      <p className="small muted">{clubById(f.home).name} x {clubById(f.away).name} às {fmtTime(f.kickoff)}. Reserva sem custo: o consumo é cobrado no apito final. Esteja em casa 45 min antes.</p>
       <PeoplePicker value={ids} onChange={setIds} />
       <button className="btn primary block mt" onClick={() => onConfirm(ids)}>Reservar mesa</button>
     </Modal>

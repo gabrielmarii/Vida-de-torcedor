@@ -187,10 +187,10 @@ export function frameAt(inp: FrameInput): Frame {
       if (p) pull.set(p.player.id, { x: basePos(mom.side, p.slot.d, p.slot.w).x, y: basePos(mom.side, p.slot.d, p.slot.w).y, k: 0, hot: 'entrou' });
     }
   }
-  if (live && mom && (mom.kind === 'falta' || mom.kind === 'impedimento' || mom.kind === 'var')) ballOverride = { x: ax, y: ay, lift: 0 };
+  if (live && mom && (mom.kind === 'falta' || mom.kind === 'impedimento' || mom.kind === 'var' || mom.kind === 'replay')) ballOverride = { x: ax, y: ay, lift: 0 };
 
   // jogadores
-  const still = !live ? 0.15 : mom && (mom.kind === 'falta' || mom.kind === 'impedimento' || mom.kind === 'var') ? 0.25 : 1;
+  const still = !live ? 0.15 : mom && (mom.kind === 'falta' || mom.kind === 'impedimento' || mom.kind === 'var' || mom.kind === 'replay') ? 0.25 : 1;
   const possSide = base.chainSide;
   for (const fs of sides) {
     const side = fs.sheet.clubId === inp.home.sheet.clubId && fs === inp.home ? 'home' : 'away';
