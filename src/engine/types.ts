@@ -598,6 +598,10 @@ export interface TransportOption {
   orgId?: string;
   /** paradas de estrada (ônibus: postos fixos da empresa; carro: as que você escolheu) */
   roadStops?: RoadStop[];
+  /** caravana organizada por você (engine/caravan.ts) */
+  caravanId?: string;
+  /** cidades por onde a rota passa (embarque e caminho), em ordem; o mapa usa estas */
+  viaCities?: string[];
   /** pedágios (+ Carta Verde) de uma viagem de carro — com o carro próprio, só isso é cobrado na reserva */
   tolls?: number;
 }
@@ -619,6 +623,8 @@ export interface RoadStop {
   cityId?: string;
   /** carro: parada sugerida automaticamente (você não escolheu) */
   auto?: boolean;
+  /** caravana: ponto de embarque (ida) ou desembarque (volta) de passageiros */
+  board?: boolean;
 }
 
 export interface TravelBooking {
@@ -798,6 +804,9 @@ export interface GameState {
   euroTrips?: import('./eurotrip').EuroPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
   dayTrips?: import('./dayTrip').DayTrip[];
+  /** caravanas que você organiza e a reputação de organizador (engine/caravan.ts) */
+  caravans?: import('./caravan').Caravan[];
+  caravanOrg?: import('./caravan').CaravanOrg;
   /** passes de temporada (engine/seasonPass.ts) */
   seasonPasses?: import('./seasonPass').SeasonPass[];
   /** pacotes do Mundial de Clubes (mundialTrip.ts) */

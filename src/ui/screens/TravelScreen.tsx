@@ -18,6 +18,8 @@ import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
 import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '../../engine/types';
+import { CaravanScreen } from './CaravanScreen';
+import { activeCaravans } from '../../engine/caravan';
 import { BrandMark, Card, Empty, GroupTabs, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
 import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
@@ -47,7 +49,7 @@ import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
-type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe' | 'eurotrip';
+type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe' | 'eurotrip' | 'caravana';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -72,13 +74,14 @@ export function TravelScreen() {
   const openGame = (fixtureId: string) => { setGameFix(fixtureId); setSub('planejar'); window.scrollTo({ top: 0 }); };
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
-    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'passe', 'batevolta', 'minhas', 'grupo'] },
+    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'caravana', 'passe', 'batevolta', 'minhas', 'grupo'] },
     { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'eurotrip', 'imperdiveis', 'sonhos', 'passeios', 'mapa'] },
     { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
     { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
   ];
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
+    { id: 'caravana', label: 'Minha caravana', icon: Bus, badge: activeCaravans(g).length },
     { id: 'passe', label: 'Passe e lote', icon: Ticket, badge: activePass(g) ? 1 : 0 },
     { id: 'batevolta', label: 'Bate e volta', icon: Repeat, badge: dayTrips },
     { id: 'imperdiveis', label: 'Imperdíveis', icon: Landmark },
@@ -108,6 +111,7 @@ export function TravelScreen() {
       </div>
       <GroupTabs value={sub} onChange={(v) => setSub(v)} groups={TRAVEL_GROUPS.map((g) => ({ id: g.id, label: g.label, items: g.ids.map((id) => { const t = tabs.find((x) => x.id === id)!; return { id, label: t.label, badge: t.badge }; }) }))} />
       {sub === 'planejar' && <Planner key={`${nav.params.plan ?? 'livre'}-${gameFix ?? ''}`} initialFixture={gameFix} initialCompanion={nav.params.companion} planId={nav.params.plan} />}
+      {sub === 'caravana' && <CaravanScreen />}
       {sub === 'passe' && <SeasonPassScreen />}
       {sub === 'batevolta' && <DayTrips key={dayCity ?? 'livre'} initialCity={dayCity} onTours={openTours} onPlan={openPlan} />}
       {sub === 'imperdiveis' && <Highlights onTours={openTours} onPlan={openPlan} onDayTrip={openDayTrip} onDocs={() => { setSub('exterior'); window.scrollTo({ top: 0 }); }} />}

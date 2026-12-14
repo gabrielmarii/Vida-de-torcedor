@@ -18,7 +18,7 @@ const NOT_FAN = new Set(['primeiro-emprego', 'primeiro-amigo', 'casamento', 'res
 
 const CAT_FOR: Record<string, MemoryCategory> = {
   'primeiro-jogo': 'estadio', 'primeiro-classico': 'estadio', 'primeira-final': 'estadio', 'jogo-fora': 'viagem', '10-jogos': 'estadio', '100-jogos': 'estadio',
-  '5-estadios': 'estadio', '10-estadios': 'estadio', 'primeira-viagem': 'viagem', 'primeira-caravana': 'viagem', 'primeira-camisa': 'colecao', colecionador: 'colecao',
+  '5-estadios': 'estadio', '10-estadios': 'estadio', 'primeira-viagem': 'viagem', 'primeira-caravana': 'viagem', 'organizador-caravana': 'viagem', 'organizador-veterano': 'viagem', 'primeira-camisa': 'colecao', colecionador: 'colecao',
   torcida: 'clube', 'temporada-completa': 'temporada',
   'campeao-estadual': 'titulo', 'campeao-brasileiro': 'titulo', acesso: 'titulo', rebaixado: 'temporada',
 };
