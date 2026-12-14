@@ -353,7 +353,7 @@ function windfall(s: GameState, p: LotteryPrize) {
   // notícia e fama
   addNews(s, s.character.clubId, `Torcedor do ${clubShort(s)} fatura ${brl(p.gross)} na loteria`, `Segundo a Caixa, o ganhador é torcedor apaixonado e já virou assunto nas redes.`, 'geral');
   ensurePhone(s);
-  s.phone.followers += Math.round(Math.min(40_000, net / (big ? 800 : 2500)));
+  s.phone.followers += Math.round(Math.min(5_000, net / (big ? 4000 : 12000)));
   s.fan.reputation = clamp(s.fan.reputation + (big ? 8 : 3));
   s.needs.happiness = clamp(s.needs.happiness + (big ? 30 : 15));
   s.needs.stress = clamp(s.needs.stress + (big ? 12 : 5));

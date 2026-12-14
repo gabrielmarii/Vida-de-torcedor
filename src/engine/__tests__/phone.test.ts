@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, type NewGameInput } from '../newGame';
 import { advance } from '../sim';
-import { answerInvite, chatForPerson, incomingInvite, playerInvite, publishPost, addMoment } from '../phone';
+import { ensurePhone, followersCeiling, answerInvite, chatForPerson, incomingInvite, playerInvite, publishPost, addMoment } from '../phone';
 import { hangoutNow } from '../actions';
 import { returnSuggestions, searchBuses, workFit } from '../travel';
 import { shiftsBetween } from '../work';
@@ -103,5 +103,24 @@ describe('volta x trabalho', () => {
     expect(sug.lost).toBe(1);
     // e funciona com a busca real de ônibus
     expect(() => returnSuggestions(s, searchBuses('rio', 'sao-paulo', shift[0] - DAY, s.now))).not.toThrow();
+  });
+});
+
+describe('seguidores realistas', () => {
+  it('500 posts não passam do teto e curtidas ficam proporcionais', () => {
+    const s = createGame(input);
+    for (let i = 0; i < 500; i++) { addMoment(s, 'estadio', 'Jogo', 'Estádio', '🏟️', 120, 1.4); publishPost(s, s.phone.gallery[s.phone.gallery.length - 1].id, 'x'); }
+    expect(s.phone.followers).toBeLessThanOrEqual(followersCeiling(s.fan.reputation) + 50);
+    for (const p of s.phone.posts) expect(p.likes).toBeLessThan(s.phone.followers * 0.2 + 60);
+  });
+  it('save inflado é reduzido uma vez', () => {
+    const s = createGame(input);
+    s.phone.fixedFollowers = false; s.phone.followers = 1_200_000_000;
+    s.phone.posts.push({ id: 'z', t: s.now, kind: 'resenha', caption: '', place: '', art: '', hue: 0, likes: 153_000_000, followersGained: 9_000_000, comments: [] });
+    ensurePhone(s);
+    expect(s.phone.followers).toBeLessThanOrEqual(followersCeiling(s.fan.reputation));
+    expect(s.phone.posts[0].likes).toBeLessThan(s.phone.followers);
+    const f = s.phone.followers; ensurePhone(s);
+    expect(s.phone.followers).toBe(f);
   });
 });

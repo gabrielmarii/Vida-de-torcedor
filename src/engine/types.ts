@@ -1321,6 +1321,8 @@ export interface PhoneState {
   posts: Post[];
   gallery: Moment[];
   followers: number;
+  /** migração de seguidores irreais já aplicada */
+  fixedFollowers?: boolean;
   liked: string[];
   notes: { id: string; t: number; text: string }[];
   /** legado (compra de seguidores removida): ensurePhone limpa */
