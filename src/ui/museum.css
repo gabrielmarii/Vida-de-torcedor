@@ -1,0 +1,40 @@
+.museum-hero { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--c1, #333) 70%, #000), color-mix(in srgb, var(--c2, #111) 40%, #000)); border: 1px solid rgba(255, 210, 130, 0.25); }
+.museum-hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.museum-hero-stats div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); text-align: center; }
+.museum-hero-stats b { font-family: var(--font-display); font-size: 22px; color: var(--gold); }
+.museum-hero-stats span { font-size: var(--fs-xs); color: var(--muted); }
+.museum-halls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 720px) { .museum-halls { grid-template-columns: repeat(4, 1fr); } }
+.museum-door { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 12px 8px; color: inherit; font: inherit; cursor: pointer; border-radius: 90px 90px 10px 10px / 46px 46px 10px 10px; border: 3px solid #5a3a22; background: radial-gradient(ellipse at 50% 0%, hsl(var(--h) 60% 40% / 0.55), transparent 70%), linear-gradient(180deg, #2a160c, #140a05); box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.7); }
+.museum-door.closed { opacity: 0.55; filter: grayscale(0.6); }
+.museum-door-emoji { font-size: 32px; }
+.museum-door-name { font-family: var(--font-display); font-size: 15px; letter-spacing: 0.03em; text-align: center; line-height: 1.1; color: #f3d9b0; }
+.museum-door-count { font-size: var(--fs-xs); color: #c9a883; }
+.museum-room-head { padding: 4px 2px; }
+.museum-room-title { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.04em; color: #f3d9b0; }
+.museum-wall { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 14px 12px; border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 14px), linear-gradient(180deg, hsl(var(--h) 30% 16%), hsl(var(--h) 35% 8%)); border: 3px solid #3d2314; box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8); }
+@media (min-width: 720px) { .museum-wall { grid-template-columns: repeat(4, 1fr); } }
+.museum-frame { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px 8px; color: inherit; font: inherit; cursor: pointer; background: rgba(0, 0, 0, 0.35); border: 3px solid #b98a2c; border-radius: 3px; outline: 1px solid #5a3a22; outline-offset: 2px; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.6); }
+.museum-spot { position: absolute; inset: -14px 8% auto; height: 40px; background: radial-gradient(ellipse at 50% 0%, rgba(255, 220, 140, 0.35), transparent 70%); pointer-events: none; }
+.museum-art { display: grid; place-items: center; min-height: 64px; width: 100%; }
+.museum-emoji { font-size: 40px; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)); }
+.museum-big { font-size: 72px; }
+.museum-mini { display: inline-flex; align-items: center; gap: 6px; }
+.museum-mini b { font-family: var(--font-display); font-size: 20px; }
+.museum-plate { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; padding: 3px 6px; text-align: center; background: linear-gradient(180deg, #f3d98a, #b98a2c); color: #2a1700; border-radius: 2px; }
+.museum-plate b { font-size: 12px; line-height: 1.15; word-break: break-word; }
+.museum-plate i { font-size: 10px; font-style: normal; opacity: 0.8; line-height: 1.1; }
+.museum-replay { display: flex; flex-direction: column; gap: 8px; }
+.museum-board { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px; border-radius: 12px; background: #0a0a0e; }
+.museum-board b { font-family: var(--font-display); font-size: 30px; color: var(--gold); }
+.museum-feed { display: flex; flex-direction: column; gap: 3px; min-height: 20px; font-size: 13px; }
+.museum-ev { animation: museum-in 0.35s ease-out; }
+@keyframes museum-in { from { opacity: 0; transform: translateY(4px); } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .museum-halls { grid-template-columns: repeat(4, 1fr); }
+  .museum-door { min-height: 84px; padding: 8px 4px; }
+  .museum-door-emoji { font-size: 24px; }
+  .museum-wall { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 8px; }
+  .museum-hero { padding: 8px 12px; }
+  .museum-hero-stats div { padding: 4px; }
+}
