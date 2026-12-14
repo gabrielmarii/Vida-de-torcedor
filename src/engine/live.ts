@@ -11,6 +11,7 @@ import { MIN } from './time';
 import type { Fixture, GameState, LiveItem, LiveMatch, MatchLogEntry, SquadPlayer } from './types';
 import { R, clamp } from './util';
 import { buildSheet, type TeamSheet } from './lineup';
+import { AMARELO, CHANCE, DEFESA, ESCANTEIO, FALTA, IMPEDIMENTO, PEN_FOR, REPLAY, TRAVE, VAR_OK, VERMELHO, fillTpl, goalContext, goalText, toneOf } from './narrator';
 
 /** Duração (em minutos reais) de cada fase. */
 export const FIRST_HALF_END = 47; // 45 + 2 de acréscimo
@@ -43,32 +44,6 @@ export function matchClock(kickoff: number, now: number): { phase: Phase; minute
 
 const pick = <T,>(arr: readonly T[], n: number) => arr[Math.abs(n) % arr.length];
 
-const GOAL_HOW = [
-  'bate cruzado, no canto do goleiro',
-  'sobe mais que todo mundo e testa para o fundo da rede',
-  'aproveita o rebote e empurra para dentro',
-  'tabela pelo meio e toca na saída do goleiro',
-  'solta uma bomba de fora da área',
-  'dribla o zagueiro e finaliza com categoria',
-  'completa de primeira o cruzamento rasteiro',
-  'acerta uma cobrança de falta no ângulo',
-];
-const CHANCE = [
-  '{p} arrisca de fora da área e manda por cima do gol.',
-  '{p} recebe na cara do gol e chuta para fora! Que chance perdida!',
-  'Cruzamento perigoso do {c}, e a zaga afasta no susto.',
-  '{p} cabeceia com perigo, a bola passa raspando a trave.',
-  'Contra-ataque rápido do {c}! {p} demora a finalizar e é desarmado.',
-  '{p} invade a área, corta o marcador e chuta travado.',
-];
-const TRAVE = ['NA TRAVE! {p} acerta o poste e o estádio inteiro leva a mão à cabeça!', 'Uhhh! {p} carimba o travessão!', 'No pé da trave! {p} quase marca um golaço.'];
-const DEFESA = ['Que defesa! O goleiro do {o} voa e espalma o chute de {p}.', '{p} finaliza firme, mas o goleiro do {o} segura sem dar rebote.', 'Milagre! Defesa à queima-roupa no chute de {p}.'];
-const ESCANTEIO = ['Escanteio para o {c}. {p} vai para a cobrança…', 'A bola desvia na zaga: escanteio para o {c}.'];
-const FALTA = ['Falta perigosa para o {c} na entrada da área. {p} cobra na barreira.', 'Falta dura em {p}. O jogo fica quente!'];
-const IMPEDIMENTO = ['{p} manda para a rede, mas a bandeira sobe: impedimento!', 'Lançamento longo para {p}… impedido.'];
-const AMARELO = ['Cartão amarelo para {p} ({c}) depois de uma entrada atrasada.', 'O árbitro mostra o amarelo para {p}, que reclamou demais.', '{p} para o contra-ataque com falta: amarelo.'];
-const VERMELHO = ['EXPULSO! {p} recebe o vermelho e o {c} fica com um a menos!', 'Vermelho direto para {p}! Entrada violenta e o {c} perde um jogador.'];
-
 function attacker(r: () => number, sheet: TeamSheet) {
   const pool = sheet.starters.filter((p) => p.pos === 'ATA' || p.pos === 'MEI');
   const list = pool.length ? pool : sheet.starters;
@@ -93,16 +68,30 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
 
   push(0, 'apito', `Rola a bola no ${venueOf(f).stadium}! Começa ${home.name} x ${away.name}.`, undefined, 0);
 
-  // Gols e cartões do resultado sorteado
-  for (const e of outcome.events) {
-    if (e.type === 'gol') push(e.minute, 'gol', `GOOOOOL DO ${clubOf(e.side).name.toUpperCase()}! ${e.player} ${pick(GOAL_HOW, r.int(0, 99))}!`, e.side);
-    else if (e.type === 'penalti') push(e.minute, 'penalti', `PÊNALTI para o ${clubOf(e.side).name}! ${e.player} bate firme… GOOOL!`, e.side);
-    else if (e.type === 'amarelo') push(e.minute, 'amarelo', fill(pick(AMARELO, r.int(0, 99)), e.side, e.player), e.side);
-    else push(e.minute, 'vermelho', fill(pick(VERMELHO, r.int(0, 99)), e.side, e.player), e.side);
+  // Gols e cartões do resultado sorteado (frases variam por competição e contexto do placar)
+  const tone = toneOf(f.comp, f.stage);
+  const nr = createRng(hashSeed('narr', f.id));
+  let sh = 0, sa = 0;
+  const trailed = { home: false, away: false };
+  for (const e of [...outcome.events].sort((a, b) => a.minute - b.minute)) {
+    const seed = nr.int(0, 9999);
+    if (e.type === 'gol' || e.type === 'penalti') {
+      const mine = e.side === 'home' ? sh : sa;
+      const theirs = e.side === 'home' ? sa : sh;
+      const ctx = goalContext(e.minute, mine, theirs, trailed[e.side]);
+      const txt = goalText(clubOf(e.side).name, e.player, tone, ctx, seed, e.type === 'penalti');
+      if (e.type === 'penalti') push(e.minute, 'penalti', `${fill(pick(PEN_FOR, seed), e.side, e.player)} ${txt}`, e.side);
+      else push(e.minute, 'gol', txt, e.side);
+      if (e.side === 'home') sh++; else sa++;
+      if (sh > sa) trailed.away = true; else if (sa > sh) trailed.home = true;
+    } else if (e.type === 'amarelo') push(e.minute, 'amarelo', fill(pick(AMARELO, seed), e.side, e.player), e.side);
+    else push(e.minute, 'vermelho', fill(pick(VERMELHO, seed), e.side, e.player), e.side);
     items[items.length - 1].player = e.player;
-    if ((e.type === 'gol' || e.type === 'penalti') && r.chance(0.12)) {
+    if (e.type === 'gol' || e.type === 'penalti') {
       const it = items[items.length - 1];
-      push(e.minute, 'var', 'O VAR revisa o lance… gol confirmado!', e.side, it.at + 1);
+      if (nr.chance(0.12)) push(e.minute, 'var', pick(VAR_OK, seed), e.side, it.at + 1);
+      push(e.minute, 'replay', fillTpl(pick(REPLAY, seed >> 2), { p: e.player }), e.side, it.at + (nr.chance(0.12) ? 2 : 1.4));
+      items[items.length - 1].player = e.player;
     }
   }
 
