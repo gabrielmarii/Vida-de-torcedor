@@ -28,6 +28,7 @@ import { lotteryDaily, lotteryStep } from './lottery';
 import { phoneDaily, phoneOnArrive, phoneOnMatch, phoneStep, runInviteCommitment } from './phone';
 import { runScheduledVisit, tourismOnArrive } from './tourism';
 import { ensureRentals, processRentals } from './rental';
+import { checkFakeAtGate } from './scalper';
 import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason } from './memories';
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
@@ -379,7 +380,9 @@ function onKickoff(s: GameState, f: Fixture) {
       let lateMin = 0;
       if (arr) lateMin = Math.round((arr.actualArrive + (arr.option.transferMin + urban.minutes) * MIN - f.kickoff) / MIN);
       if (s.activity && s.activity.until > f.kickoff && s.activity.kind !== 'estadio') lateMin = Math.max(lateMin, Math.round((s.activity.until - f.kickoff) / MIN));
-      if (lateMin > 100) {
+      if (checkFakeAtGate(s, ticket, f)) {
+        entry.how = 'perdeu';
+      } else if (lateMin > 100) {
         ticket.status = 'perdido';
         ticket.lostReason = `Chegou ${lateMin} min depois do início do jogo.`;
         entry.how = st.status === 'trabalho' ? 'radio' : 'perdeu';
