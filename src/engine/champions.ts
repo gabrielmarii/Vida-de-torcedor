@@ -7,7 +7,10 @@ import { CHAMPIONS, CHAMPIONS_FIELD, CHAMPIONS_FINAL_VENUES } from '../data/cham
 import { VENUES } from '../data/world';
 import { addNews, koFixture, matchWinner, standings, tieWinner } from './league';
 import { createRng, hashSeed } from './rng';
-import { DAY, HOUR, MIN, weekdayOnOrAfter } from './time';
+import { DAY, HOUR, MIN, startOfDay, weekdayOnOrAfter } from './time';
+import { cityById } from '../data/cities';
+import { newEuroDraft, type EuroDraft } from './eurotrip';
+import { venueOf } from './world';
 import type { Fixture, GameState, LeagueState } from './types';
 
 const KO_ROUND: Record<string, number> = { Playoff: 20, Oitavas: 22, Quartas: 24, Semifinal: 26, Final: 30 };
@@ -159,3 +162,14 @@ export function toggleTvPick(s: GameState, f: Fixture): { ok: boolean; msg: stri
   picks.push(f.id);
   return { ok: true, msg: `Marcado: ${clubById(f.home).short} x ${clubById(f.away).short}. A transmissão abre no apito inicial.` };
 }
+
+// ---------- Pacote da Champions (jogo ou final) ----------
+
+/** Rascunho da Eurotrip de uma parada só: chega na véspera e fica 3 noites na cidade do jogo. */
+export function championsPackageDraft(s: GameState, f: Fixture, over: Partial<EuroDraft> = {}): EuroDraft {
+  const city = venueOf(f).cityId;
+  return newEuroDraft(s, { start: startOfDay(f.kickoff) - DAY, stops: [{ cityId: city, nights: 3 }], modes: [], spots: 1, matches: [`ucl-${f.id}`], stay: 'hotel', food: 'medio', ...over });
+}
+
+/** Dá para fazer pacote: a cidade tem aeroporto e o jogo é futuro. */
+export const championsPackageOk = (f: Fixture, now: number) => !f.played && f.kickoff > now + 2 * DAY && cityById(venueOf(f).cityId).airports.length > 0;

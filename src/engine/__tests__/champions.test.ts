@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, type NewGameInput } from '../newGame';
 import { applyOutcome, closeSeason, progressCompetitions, rollOutcome } from '../league';
-import { championsChampion, championsFinalInfo, championsTable, toggleTvPick } from '../champions';
+import { championsPackageDraft, championsPackageOk, championsChampion, championsFinalInfo, championsTable, toggleTvPick } from '../champions';
 import { CHAMPIONS_FIELD } from '../../data/champions';
 import { tvScoreKind } from '../tvScore';
 import { hasAnthem } from '../../audio/soundtrack';
-import { mk } from '../time';
+import { DAY, mk } from '../time';
+import { ensureDocs } from '../abroad';
+import { bookEuro, estimateEuro, ensureEuro } from '../eurotrip';
+import { venueOf } from '../world';
 
 const input: NewGameInput = {
   firstName: 'Teste', lastName: 'Silva', birth: mk(1998, 5, 20), homeCityId: 'sao-paulo', country: 'Brasil',
@@ -73,5 +76,22 @@ describe('Champions League', () => {
     expect(s.tvPicks).not.toContain(f.id);
     expect(tvScoreKind(f)).toBe('champions');
     expect(hasAnthem(f)).toBe(true);
+  });
+
+  it('pacote completo de um jogo: voo, hotel e o ingresso real da Champions', () => {
+    const s = createGame(input);
+    s.finance.balance = 400_000;
+    s.pendingEvents = [];
+    ensureDocs(s).passport = { number: 'X', issued: s.now - 100 * DAY, expires: s.now + 5 * 365 * DAY };
+    const f = s.league.fixtures.find((x) => x.comp === 'champions' && x.home === 'arsenal' && championsPackageOk(x, s.now))!;
+    expect(venueOf(f).cityId).toBe('londres');
+    const d = championsPackageDraft(s, f);
+    const est = estimateEuro(s, d);
+    expect(est.chosen).toHaveLength(1);
+    expect(est.chosen[0].comp).toContain('Champions');
+    const r = bookEuro(s, d, { type: 'saldo' });
+    expect(r.ok, r.msg).toBe(true);
+    expect(ensureEuro(s)[0].tickets).toHaveLength(1);
+    expect(s.finance.balance).toBeLessThan(400_000);
   });
 });
