@@ -1,0 +1,314 @@
+// Seleções: Copa do Mundo masculina, Copa do Mundo Feminina, Copa América e
+// futebol olímpico (masculino e feminino). Datas, sedes e estádios seguem o
+// calendário oficial quando a entidade já confirmou (marcado em `real`).
+// O resto é SIMULADO: classificados, sorteio dos grupos, resultados e elencos.
+// O jogador é só torcedor: acompanha o Brasil pela TV, no estádio ou viajando.
+
+import type { ClubDef } from './clubs';
+import type { Confed } from './world';
+import type { City } from './cities';
+import type { Venue } from './world';
+
+export type CupId = 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimp-m' | 'olimp-f';
+/** Id do tema visual (fundo, cartaz, trilha): as duas Olimpíadas dividem o mesmo. */
+export type CupTheme = 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
+export const cupTheme = (c: CupId): CupTheme => (c === 'olimp-m' || c === 'olimp-f' ? 'olimpiadas' : c);
+
+export type Gender = 'm' | 'f';
+type Row = [code: string, name: string, flag: string, confed: Confed, men: number, women: number, c1: string, c2: string, capital: string, lat: number, lon: number];
+
+/** [código, nome, bandeira, confederação, força masc., força fem. (0 = sem time), cores, capital]. Forças SIMULADAS. */
+const ROWS: Row[] = [
+  ['BRA', 'Brasil', '🇧🇷', 'CONMEBOL', 86, 80, '#f6c400', '#0b8a3a', 'Brasília', -15.79, -47.88],
+  ['ARG', 'Argentina', '🇦🇷', 'CONMEBOL', 90, 67, '#74acdf', '#ffffff', 'Buenos Aires', -34.6, -58.38],
+  ['URU', 'Uruguai', '🇺🇾', 'CONMEBOL', 83, 54, '#5aa7e0', '#111111', 'Montevidéu', -34.9, -56.16],
+  ['COL', 'Colômbia', '🇨🇴', 'CONMEBOL', 82, 74, '#fcd116', '#003893', 'Bogotá', 4.71, -74.07],
+  ['ECU', 'Equador', '🇪🇨', 'CONMEBOL', 77, 56, '#ffd100', '#034ea2', 'Quito', -0.18, -78.47],
+  ['PAR', 'Paraguai', '🇵🇾', 'CONMEBOL', 72, 52, '#d52b1e', '#0038a8', 'Assunção', -25.26, -57.58],
+  ['PER', 'Peru', '🇵🇪', 'CONMEBOL', 68, 52, '#d91023', '#ffffff', 'Lima', -12.05, -77.04],
+  ['CHI', 'Chile', '🇨🇱', 'CONMEBOL', 68, 60, '#d52b1e', '#0039a6', 'Santiago', -33.45, -70.67],
+  ['VEN', 'Venezuela', '🇻🇪', 'CONMEBOL', 66, 58, '#7a1f3d', '#f6c400', 'Caracas', 10.48, -66.9],
+  ['BOL', 'Bolívia', '🇧🇴', 'CONMEBOL', 60, 0, '#007934', '#d52b1e', 'La Paz', -16.5, -68.15],
+  ['ESP', 'Espanha', '🇪🇸', 'UEFA', 91, 90, '#c60b1e', '#f1bf00', 'Madri', 40.42, -3.7],
+  ['POR', 'Portugal', '🇵🇹', 'UEFA', 87, 68, '#aa151b', '#046a38', 'Lisboa', 38.72, -9.14],
+  ['FRA', 'França', '🇫🇷', 'UEFA', 90, 82, '#0b2a6b', '#ffffff', 'Paris', 48.86, 2.35],
+  ['ENG', 'Inglaterra', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'UEFA', 88, 86, '#ffffff', '#cf081f', 'Londres', 51.51, -0.13],
+  ['NED', 'Holanda', '🇳🇱', 'UEFA', 85, 80, '#f36c21', '#ffffff', 'Amsterdã', 52.37, 4.9],
+  ['GER', 'Alemanha', '🇩🇪', 'UEFA', 85, 84, '#ffffff', '#111111', 'Berlim', 52.52, 13.4],
+  ['BEL', 'Bélgica', '🇧🇪', 'UEFA', 80, 68, '#e30613', '#111111', 'Bruxelas', 50.85, 4.35],
+  ['CRO', 'Croácia', '🇭🇷', 'UEFA', 80, 0, '#ffffff', '#d52b1e', 'Zagreb', 45.81, 15.98],
+  ['ITA', 'Itália', '🇮🇹', 'UEFA', 82, 75, '#0b5fb0', '#ffffff', 'Roma', 41.9, 12.5],
+  ['SUI', 'Suíça', '🇨🇭', 'UEFA', 77, 70, '#d52b1e', '#ffffff', 'Berna', 46.95, 7.45],
+  ['DEN', 'Dinamarca', '🇩🇰', 'UEFA', 77, 73, '#c8102e', '#ffffff', 'Copenhague', 55.68, 12.57],
+  ['AUT', 'Áustria', '🇦🇹', 'UEFA', 75, 70, '#ed2939', '#ffffff', 'Viena', 48.21, 16.37],
+  ['NOR', 'Noruega', '🇳🇴', 'UEFA', 78, 77, '#ba0c2f', '#00205b', 'Oslo', 59.91, 10.75],
+  ['TUR', 'Turquia', '🇹🇷', 'UEFA', 75, 0, '#e30a17', '#ffffff', 'Ancara', 39.93, 32.86],
+  ['SWE', 'Suécia', '🇸🇪', 'UEFA', 72, 82, '#006aa7', '#fecc00', 'Estocolmo', 59.33, 18.07],
+  ['POL', 'Polônia', '🇵🇱', 'UEFA', 72, 0, '#ffffff', '#dc143c', 'Varsóvia', 52.23, 21.01],
+  ['SCO', 'Escócia', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'UEFA', 0, 66, '#0b2a6b', '#ffffff', 'Edimburgo', 55.95, -3.19],
+  ['ISL', 'Islândia', '🇮🇸', 'UEFA', 0, 68, '#02529c', '#dc1e35', 'Reykjavik', 64.15, -21.94],
+  ['MAR', 'Marrocos', '🇲🇦', 'CAF', 82, 66, '#c1272d', '#006233', 'Rabat', 34.02, -6.84],
+  ['SEN', 'Senegal', '🇸🇳', 'CAF', 77, 0, '#00853f', '#fdef42', 'Dacar', 14.72, -17.47],
+  ['EGY', 'Egito', '🇪🇬', 'CAF', 72, 0, '#ce1126', '#ffffff', 'Cairo', 30.04, 31.24],
+  ['NGA', 'Nigéria', '🇳🇬', 'CAF', 72, 71, '#008751', '#ffffff', 'Abuja', 9.08, 7.4],
+  ['ALG', 'Argélia', '🇩🇿', 'CAF', 72, 0, '#006233', '#ffffff', 'Argel', 36.75, 3.06],
+  ['CIV', 'Costa do Marfim', '🇨🇮', 'CAF', 74, 0, '#f77f00', '#009e60', 'Yamoussoukro', 6.82, -5.28],
+  ['TUN', 'Tunísia', '🇹🇳', 'CAF', 70, 0, '#e70013', '#ffffff', 'Túnis', 36.81, 10.18],
+  ['GHA', 'Gana', '🇬🇭', 'CAF', 70, 0, '#ffffff', '#111111', 'Acra', 5.6, -0.19],
+  ['RSA', 'África do Sul', '🇿🇦', 'CAF', 62, 63, '#ffb612', '#007749', 'Pretória', -25.75, 28.19],
+  ['COD', 'RD Congo', '🇨🇩', 'CAF', 64, 0, '#007fff', '#ce1021', 'Kinshasa', -4.44, 15.27],
+  ['ZAM', 'Zâmbia', '🇿🇲', 'CAF', 0, 66, '#198a00', '#ef7d00', 'Lusaka', -15.39, 28.32],
+  ['JPN', 'Japão', '🇯🇵', 'AFC', 78, 79, '#0b2a6b', '#ffffff', 'Tóquio', 35.68, 139.69],
+  ['KOR', 'Coreia do Sul', '🇰🇷', 'AFC', 75, 72, '#c60c30', '#ffffff', 'Seul', 37.57, 126.98],
+  ['AUS', 'Austrália', '🇦🇺', 'AFC', 72, 77, '#ffcd00', '#00843d', 'Camberra', -35.28, 149.13],
+  ['IRN', 'Irã', '🇮🇷', 'AFC', 72, 0, '#ffffff', '#da0000', 'Teerã', 35.69, 51.39],
+  ['KSA', 'Arábia Saudita', '🇸🇦', 'AFC', 66, 0, '#006c35', '#ffffff', 'Riad', 24.71, 46.68],
+  ['UZB', 'Uzbequistão', '🇺🇿', 'AFC', 64, 52, '#1eb53a', '#0099b5', 'Tashkent', 41.3, 69.24],
+  ['JOR', 'Jordânia', '🇯🇴', 'AFC', 62, 0, '#ce1126', '#007a3d', 'Amã', 31.95, 35.93],
+  ['QAT', 'Catar', '🇶🇦', 'AFC', 62, 0, '#8a1538', '#ffffff', 'Doha', 25.29, 51.53],
+  ['CHN', 'China', '🇨🇳', 'AFC', 0, 71, '#de2910', '#ffde00', 'Pequim', 39.9, 116.4],
+  ['USA', 'Estados Unidos', '🇺🇸', 'CONCACAF', 76, 85, '#0a3161', '#b31942', 'Washington', 38.9, -77.04],
+  ['MEX', 'México', '🇲🇽', 'CONCACAF', 76, 68, '#006847', '#ce1126', 'Cidade do México', 19.43, -99.13],
+  ['CAN', 'Canadá', '🇨🇦', 'CONCACAF', 72, 78, '#d52b1e', '#ffffff', 'Ottawa', 45.42, -75.7],
+  ['PAN', 'Panamá', '🇵🇦', 'CONCACAF', 64, 55, '#d21034', '#005293', 'Cidade do Panamá', 8.98, -79.52],
+  ['CRC', 'Costa Rica', '🇨🇷', 'CONCACAF', 62, 58, '#002b7f', '#ce1126', 'San José', 9.93, -84.08],
+  ['JAM', 'Jamaica', '🇯🇲', 'CONCACAF', 60, 58, '#fed100', '#009b3a', 'Kingston', 17.97, -76.79],
+  ['HAI', 'Haiti', '🇭🇹', 'CONCACAF', 0, 56, '#00209f', '#d21034', 'Porto Príncipe', 18.54, -72.34],
+  ['NZL', 'Nova Zelândia', '🇳🇿', 'OFC', 55, 62, '#111111', '#ffffff', 'Wellington', -41.29, 174.78],
+];
+
+const maleId = (code: string) => `sel-${code.toLowerCase()}`;
+const femaleId = (code: string) => `sel-${code.toLowerCase()}-f`;
+export const nationId = (code: string, g: Gender) => (g === 'm' ? maleId(code) : femaleId(code));
+export const BRA_M = maleId('BRA');
+export const BRA_F = femaleId('BRA');
+export const isNationId = (id: string) => id.startsWith('sel-');
+export const isBrazilTeam = (id: string) => id === BRA_M || id === BRA_F;
+
+export interface NationInfo { code: string; name: string; flag: string; confed: Confed; gender: Gender }
+const INFO = new Map<string, NationInfo>();
+const club = (r: Row, g: Gender): ClubDef => {
+  const id = nationId(r[0], g);
+  INFO.set(id, { code: r[0], name: r[1], flag: r[2], confed: r[3], gender: g });
+  return { id, name: g === 'f' ? `${r[1]} (fem.)` : r[1], short: r[0], cityId: `cap-${r[0].toLowerCase()}`, stadium: `Estádio Nacional (${r[8]})`, capacity: 50000, colors: [r[6], r[7]], strength: g === 'm' ? r[4] : r[5], rivals: [] };
+};
+
+/** Todas as seleções como clubes (entram no clubById; não aparecem como times do jogador). */
+export const NATION_CLUBS: ClubDef[] = ROWS.flatMap((r) => [...(r[4] ? [club(r, 'm')] : []), ...(r[5] ? [club(r, 'f')] : [])]);
+export const nationInfo = (id: string): NationInfo | undefined => INFO.get(id);
+/** Bandeira + nome ("🇧🇷 Brasil"). */
+export const nationLabel = (id: string) => { const n = INFO.get(id); return n ? `${n.flag} ${n.name}` : id; };
+
+/** Capitais (cadastro das seleções; sem viagem). */
+export const NATION_HOMES: City[] = ROWS.map((r) => ({ id: `cap-${r[0].toLowerCase()}`, name: r[8], state: '', country: r[1], lat: r[9], lon: r[10], airports: [], busStation: '', metro: false }));
+
+// ---------- Estádios ----------
+
+/** Estádios das sedes (os que já existem em VENUES não se repetem aqui). */
+export const NATION_VENUES: Record<string, Venue> = {
+  // Copa do Mundo Feminina 2027 (Brasil)
+  'neo-quimica': { id: 'neo-quimica', stadium: 'Neo Química Arena', cityId: 'sao-paulo', capacity: 49205 },
+  'beira-rio': { id: 'beira-rio', stadium: 'Beira-Rio', cityId: 'porto-alegre', capacity: 50128 },
+  'arena-pernambuco': { id: 'arena-pernambuco', stadium: 'Arena de Pernambuco', cityId: 'recife', capacity: 44300 },
+  // Copa do Mundo 2030 (Espanha, Portugal, Marrocos)
+  bernabeu: { id: 'bernabeu', stadium: 'Santiago Bernabéu', cityId: 'madri', capacity: 83186 },
+  'camp-nou': { id: 'camp-nou', stadium: 'Spotify Camp Nou', cityId: 'barcelona-esp', capacity: 99354 },
+  dragao: { id: 'dragao', stadium: 'Estádio do Dragão', cityId: 'porto', capacity: 50033 },
+  'san-mames': { id: 'san-mames', stadium: 'San Mamés', cityId: 'bilbao', capacity: 53289 },
+  'hassan-ii': { id: 'hassan-ii', stadium: 'Grande Estádio Hassan II', cityId: 'casablanca', capacity: 115000 },
+  'moulay-abdellah': { id: 'moulay-abdellah', stadium: 'Estádio Príncipe Moulay Abdellah', cityId: 'rabat', capacity: 68700 },
+  'marrakech-estadio': { id: 'marrakech-estadio', stadium: 'Grande Estádio de Marrakech', cityId: 'marrakech', capacity: 45240 },
+  // Copa América 2028 e Olimpíadas 2028 (EUA)
+  'rose-bowl': { id: 'rose-bowl', stadium: 'Rose Bowl (Pasadena)', cityId: 'los-angeles', capacity: 89702 },
+  'sofi': { id: 'sofi', stadium: 'SoFi Stadium', cityId: 'los-angeles', capacity: 70240 },
+  'etihad-park': { id: 'etihad-park', stadium: 'Etihad Park (Nova York)', cityId: 'nova-york', capacity: 25000 },
+  'lower-field': { id: 'lower-field', stadium: 'Lower.com Field (Columbus)', cityId: 'columbus', capacity: 20371 },
+  'geodis-park': { id: 'geodis-park', stadium: 'Geodis Park (Nashville)', cityId: 'nashville', capacity: 30109 },
+  citypark: { id: 'citypark', stadium: 'CityPark (St. Louis)', cityId: 'st-louis', capacity: 22500 },
+  'paypal-park': { id: 'paypal-park', stadium: 'PayPal Park (San Jose)', cityId: 'san-jose', capacity: 18000 },
+  snapdragon: { id: 'snapdragon', stadium: 'Snapdragon Stadium (San Diego)', cityId: 'san-diego', capacity: 35000 },
+  // edições seguintes (simuladas)
+  'king-fahd': { id: 'king-fahd', stadium: 'Estádio Rei Fahd (Riad)', cityId: 'riad', capacity: 70000 },
+  'king-abdullah': { id: 'king-abdullah', stadium: 'King Abdullah Sports City', cityId: 'jeddah', capacity: 62345 },
+  gabba: { id: 'gabba', stadium: 'The Gabba (Brisbane)', cityId: 'brisbane', capacity: 42000 },
+  'suncorp': { id: 'suncorp', stadium: 'Suncorp Stadium (Brisbane)', cityId: 'brisbane', capacity: 52500 },
+};
+
+/** Cidades-sede que só existem no cadastro (jogos pela TV). */
+export const NATION_VENUE_HOMES: [string, string, string, number, number][] = [
+  ['casablanca', 'Casablanca', 'Marrocos', 33.57, -7.59], ['rabat', 'Rabat', 'Marrocos', 34.02, -6.84], ['marrakech', 'Marrakech', 'Marrocos', 31.63, -8.0],
+  ['columbus', 'Columbus', 'Estados Unidos', 39.96, -83.0], ['nashville', 'Nashville', 'Estados Unidos', 36.16, -86.78], ['st-louis', 'St. Louis', 'Estados Unidos', 38.63, -90.2],
+  ['san-jose', 'San José (EUA)', 'Estados Unidos', 37.34, -121.89], ['san-diego', 'San Diego', 'Estados Unidos', 32.72, -117.16], ['brisbane', 'Brisbane', 'Austrália', -27.47, 153.03],
+];
+
+// ---------- Edições ----------
+
+export interface StageDate { stage: string; day: [number, number]; perDay: number; hours: number[] }
+
+export interface Edition {
+  cup: CupId;
+  year: number;
+  /** nome da competição nesta edição */
+  title: string;
+  host: string;
+  /** datas e sede confirmadas pela entidade? senão, são do jogo */
+  real: boolean;
+  /** o que é simulado nesta edição, em uma frase */
+  note: string;
+  /** classificados (códigos); a lista é SIMULADA nas edições futuras */
+  teams: string[];
+  groups: number;
+  /** melhores terceiros que avançam além dos 2 primeiros de cada grupo */
+  thirds: number;
+  groupStart: [number, number];
+  groupDays: number;
+  groupHours: number[];
+  /** fases do mata-mata; a final e a disputa do 3º lugar vêm por último */
+  ko: StageDate[];
+  venues: string[];
+  /** estádio das semifinais, da disputa do 3º lugar e da final */
+  finalVenue: string;
+  finalReal: boolean;
+}
+
+const H4 = [13, 16, 19, 22];
+
+export const EDITIONS: Edition[] = [
+  {
+    cup: 'copa-feminina', year: 2027, title: 'Copa do Mundo Feminina 2027', host: 'Brasil', real: true,
+    note: 'Datas, sedes e estádios são os confirmados pela FIFA; os 32 classificados e o sorteio são simulados.',
+    teams: ['BRA', 'ESP', 'USA', 'ENG', 'GER', 'SWE', 'FRA', 'NED', 'JPN', 'CAN', 'NOR', 'AUS', 'ITA', 'DEN', 'COL', 'KOR', 'CHN', 'NGA', 'MEX', 'ARG', 'ZAM', 'MAR', 'ISL', 'AUT', 'POR', 'BEL', 'SUI', 'SCO', 'NZL', 'RSA', 'HAI', 'CHI'],
+    groups: 8, thirds: 0, groupStart: [6, 24], groupDays: 15, groupHours: [13, 16, 19, 21],
+    ko: [
+      { stage: 'Oitavas', day: [7, 10], perDay: 2, hours: [16, 20] }, { stage: 'Quartas', day: [7, 16], perDay: 2, hours: [16, 20] },
+      { stage: 'Semifinal', day: [7, 20], perDay: 1, hours: [20] }, { stage: 'Disputa do 3º lugar', day: [7, 24], perDay: 1, hours: [16] }, { stage: 'Final', day: [7, 25], perDay: 1, hours: [16] },
+    ],
+    venues: ['maracana', 'neo-quimica', 'mineirao', 'beira-rio', 'mane-garrincha', 'castelao', 'arena-pernambuco', 'fonte-nova'], finalVenue: 'maracana', finalReal: true,
+  },
+  {
+    cup: 'copa-america', year: 2028, title: 'Copa América 2028', host: 'Estados Unidos (sede ainda não oficial)', real: false,
+    note: 'A Conmebol ainda não confirmou sede nem datas. O jogo usa os EUA, de junho a julho, antes das Olimpíadas. Participantes e resultados são simulados.',
+    teams: ['ARG', 'BRA', 'URU', 'COL', 'ECU', 'PAR', 'PER', 'CHI', 'VEN', 'BOL', 'USA', 'MEX', 'CAN', 'PAN', 'CRC', 'JAM'],
+    groups: 4, thirds: 0, groupStart: [6, 11], groupDays: 12, groupHours: [18, 21],
+    ko: [
+      { stage: 'Quartas', day: [6, 26], perDay: 2, hours: [18, 21] }, { stage: 'Semifinal', day: [7, 1], perDay: 1, hours: [21] },
+      { stage: 'Disputa do 3º lugar', day: [7, 4], perDay: 1, hours: [18] }, { stage: 'Final', day: [7, 5], perDay: 1, hours: [21] },
+    ],
+    venues: ['metlife', 'hard-rock', 'camping-world', 'rose-bowl'], finalVenue: 'hard-rock', finalReal: false,
+  },
+  {
+    cup: 'olimp-m', year: 2028, title: 'Olimpíadas LA 2028 • futebol masculino', host: 'Estados Unidos (Los Angeles)', real: true,
+    note: 'Datas (10 a 29/07), sedes e finais no Rose Bowl são do comitê LA28; os 12 times e o sorteio são simulados.',
+    teams: ['USA', 'BRA', 'ARG', 'FRA', 'ESP', 'ITA', 'JPN', 'MAR', 'EGY', 'MEX', 'UZB', 'AUS'],
+    groups: 3, thirds: 2, groupStart: [7, 10], groupDays: 9, groupHours: [16, 22],
+    ko: [
+      { stage: 'Quartas', day: [7, 21], perDay: 2, hours: [17, 22] }, { stage: 'Semifinal', day: [7, 24], perDay: 2, hours: [17, 22] },
+      { stage: 'Disputa do 3º lugar', day: [7, 27], perDay: 1, hours: [16] }, { stage: 'Final', day: [7, 28], perDay: 1, hours: [17] },
+    ],
+    venues: ['rose-bowl', 'etihad-park', 'lower-field', 'geodis-park', 'citypark', 'paypal-park', 'snapdragon'], finalVenue: 'rose-bowl', finalReal: true,
+  },
+  {
+    cup: 'olimp-f', year: 2028, title: 'Olimpíadas LA 2028 • futebol feminino', host: 'Estados Unidos (Los Angeles)', real: true,
+    note: 'Datas (11 a 29/07), sedes e final no Rose Bowl são do comitê LA28; os 16 times e o sorteio são simulados.',
+    teams: ['USA', 'BRA', 'ESP', 'GER', 'FRA', 'JPN', 'CAN', 'AUS', 'COL', 'NGA', 'ZAM', 'KOR', 'MEX', 'NZL', 'ITA', 'MAR'],
+    groups: 4, thirds: 0, groupStart: [7, 11], groupDays: 9, groupHours: [15, 18, 21],
+    ko: [
+      { stage: 'Quartas', day: [7, 22], perDay: 2, hours: [17, 22] }, { stage: 'Semifinal', day: [7, 25], perDay: 2, hours: [17, 22] },
+      { stage: 'Disputa do 3º lugar', day: [7, 28], perDay: 1, hours: [14] }, { stage: 'Final', day: [7, 29], perDay: 1, hours: [17] },
+    ],
+    venues: ['rose-bowl', 'etihad-park', 'lower-field', 'geodis-park', 'citypark', 'paypal-park', 'snapdragon'], finalVenue: 'rose-bowl', finalReal: true,
+  },
+  {
+    cup: 'copa-mundo', year: 2030, title: 'Copa do Mundo 2030', host: 'Espanha, Portugal e Marrocos', real: false,
+    note: 'Sedes e a final em 21/07 vêm da FIFA, mas a abertura e o estádio da final ainda não são oficiais (o jogo usa o Bernabéu). Classificados e sorteio são simulados; os 3 jogos do centenário na América do Sul ficam de fora.',
+    teams: ['ESP', 'POR', 'MAR', 'URU', 'ARG', 'PAR', 'BRA', 'COL', 'ECU', 'PER', 'FRA', 'ENG', 'NED', 'GER', 'BEL', 'CRO', 'ITA', 'SUI', 'DEN', 'AUT', 'NOR', 'TUR', 'SWE', 'POL',
+      'SEN', 'EGY', 'NGA', 'ALG', 'CIV', 'TUN', 'GHA', 'RSA', 'COD', 'JPN', 'KOR', 'AUS', 'IRN', 'KSA', 'UZB', 'JOR', 'QAT', 'USA', 'MEX', 'CAN', 'PAN', 'CRC', 'JAM', 'NZL'],
+    groups: 12, thirds: 8, groupStart: [6, 13], groupDays: 18, groupHours: H4,
+    ko: [
+      { stage: 'Dezesseis-avos', day: [7, 2], perDay: 4, hours: H4 }, { stage: 'Oitavas', day: [7, 7], perDay: 2, hours: [16, 20] },
+      { stage: 'Quartas', day: [7, 12], perDay: 2, hours: [16, 20] }, { stage: 'Semifinal', day: [7, 16], perDay: 1, hours: [16] },
+      { stage: 'Disputa do 3º lugar', day: [7, 20], perDay: 1, hours: [13] }, { stage: 'Final', day: [7, 21], perDay: 1, hours: [16] },
+    ],
+    venues: ['bernabeu', 'camp-nou', 'metropolitano', 'san-mames', 'estadio-da-luz', 'dragao', 'hassan-ii', 'moulay-abdellah', 'marrakech-estadio'], finalVenue: 'bernabeu', finalReal: false,
+  },
+  {
+    cup: 'copa-feminina', year: 2031, title: 'Copa do Mundo Feminina 2031', host: 'Estados Unidos', real: false,
+    note: 'A sede (EUA) é a escolhida pela FIFA; datas, estádios, classificados e sorteio são simulados.',
+    teams: ['USA', 'BRA', 'ESP', 'ENG', 'GER', 'SWE', 'FRA', 'NED', 'JPN', 'CAN', 'NOR', 'AUS', 'ITA', 'DEN', 'COL', 'KOR', 'CHN', 'NGA', 'MEX', 'ARG', 'ZAM', 'MAR', 'ISL', 'AUT', 'POR', 'BEL', 'SUI', 'SCO', 'NZL', 'RSA', 'HAI', 'CHI'],
+    groups: 8, thirds: 0, groupStart: [6, 13], groupDays: 15, groupHours: [13, 16, 19, 21],
+    ko: [
+      { stage: 'Oitavas', day: [6, 29], perDay: 2, hours: [16, 20] }, { stage: 'Quartas', day: [7, 5], perDay: 2, hours: [16, 20] },
+      { stage: 'Semifinal', day: [7, 9], perDay: 1, hours: [20] }, { stage: 'Disputa do 3º lugar', day: [7, 12], perDay: 1, hours: [16] }, { stage: 'Final', day: [7, 13], perDay: 1, hours: [16] },
+    ],
+    venues: ['metlife', 'hard-rock', 'camping-world', 'rose-bowl'], finalVenue: 'metlife', finalReal: false,
+  },
+  {
+    cup: 'copa-america', year: 2032, title: 'Copa América 2032', host: 'Estados Unidos (sede simulada)', real: false,
+    note: 'Sede, datas e participantes são simulados.',
+    teams: ['ARG', 'BRA', 'URU', 'COL', 'ECU', 'PAR', 'PER', 'CHI', 'VEN', 'BOL', 'USA', 'MEX', 'CAN', 'PAN', 'CRC', 'JAM'],
+    groups: 4, thirds: 0, groupStart: [6, 11], groupDays: 12, groupHours: [18, 21],
+    ko: [
+      { stage: 'Quartas', day: [6, 26], perDay: 2, hours: [18, 21] }, { stage: 'Semifinal', day: [7, 1], perDay: 1, hours: [21] },
+      { stage: 'Disputa do 3º lugar', day: [7, 4], perDay: 1, hours: [18] }, { stage: 'Final', day: [7, 5], perDay: 1, hours: [21] },
+    ],
+    venues: ['metlife', 'hard-rock', 'camping-world', 'rose-bowl'], finalVenue: 'metlife', finalReal: false,
+  },
+  {
+    cup: 'olimp-m', year: 2032, title: 'Olimpíadas Brisbane 2032 • futebol masculino', host: 'Austrália (Brisbane)', real: false,
+    note: 'A sede (Brisbane) é a escolhida pelo COI; datas, times e resultados são simulados.',
+    teams: ['AUS', 'BRA', 'ARG', 'FRA', 'ESP', 'ITA', 'JPN', 'MAR', 'EGY', 'MEX', 'UZB', 'USA'],
+    groups: 3, thirds: 2, groupStart: [7, 22], groupDays: 9, groupHours: [16, 22],
+    ko: [
+      { stage: 'Quartas', day: [8, 2], perDay: 2, hours: [17, 22] }, { stage: 'Semifinal', day: [8, 5], perDay: 2, hours: [17, 22] },
+      { stage: 'Disputa do 3º lugar', day: [8, 7], perDay: 1, hours: [16] }, { stage: 'Final', day: [8, 8], perDay: 1, hours: [17] },
+    ],
+    venues: ['gabba', 'suncorp'], finalVenue: 'suncorp', finalReal: false,
+  },
+  {
+    cup: 'olimp-f', year: 2032, title: 'Olimpíadas Brisbane 2032 • futebol feminino', host: 'Austrália (Brisbane)', real: false,
+    note: 'A sede (Brisbane) é a escolhida pelo COI; datas, times e resultados são simulados.',
+    teams: ['AUS', 'BRA', 'ESP', 'GER', 'FRA', 'JPN', 'CAN', 'USA', 'COL', 'NGA', 'ZAM', 'KOR', 'MEX', 'NZL', 'ITA', 'MAR'],
+    groups: 4, thirds: 0, groupStart: [7, 23], groupDays: 9, groupHours: [15, 18, 21],
+    ko: [
+      { stage: 'Quartas', day: [8, 3], perDay: 2, hours: [17, 22] }, { stage: 'Semifinal', day: [8, 6], perDay: 2, hours: [17, 22] },
+      { stage: 'Disputa do 3º lugar', day: [8, 8], perDay: 1, hours: [14] }, { stage: 'Final', day: [8, 9], perDay: 1, hours: [17] },
+    ],
+    venues: ['gabba', 'suncorp'], finalVenue: 'suncorp', finalReal: false,
+  },
+  {
+    cup: 'copa-mundo', year: 2034, title: 'Copa do Mundo 2034', host: 'Arábia Saudita', real: false,
+    note: 'A sede (Arábia Saudita) é a escolhida pela FIFA; datas, estádios, classificados e sorteio são simulados.',
+    teams: ['KSA', 'BRA', 'ARG', 'URU', 'COL', 'ECU', 'PAR', 'PER', 'ESP', 'POR', 'FRA', 'ENG', 'NED', 'GER', 'BEL', 'CRO', 'ITA', 'SUI', 'DEN', 'AUT', 'NOR', 'TUR', 'SWE', 'POL',
+      'MAR', 'SEN', 'EGY', 'NGA', 'ALG', 'CIV', 'TUN', 'GHA', 'RSA', 'JPN', 'KOR', 'AUS', 'IRN', 'UZB', 'JOR', 'QAT', 'USA', 'MEX', 'CAN', 'PAN', 'CRC', 'JAM', 'NZL', 'COD'],
+    groups: 12, thirds: 8, groupStart: [11, 21], groupDays: 18, groupHours: H4,
+    ko: [
+      { stage: 'Dezesseis-avos', day: [12, 10], perDay: 4, hours: H4 }, { stage: 'Oitavas', day: [12, 15], perDay: 2, hours: [16, 20] },
+      { stage: 'Quartas', day: [12, 20], perDay: 2, hours: [16, 20] }, { stage: 'Semifinal', day: [12, 24], perDay: 1, hours: [16] },
+      { stage: 'Disputa do 3º lugar', day: [12, 28], perDay: 1, hours: [13] }, { stage: 'Final', day: [12, 29], perDay: 1, hours: [16] },
+    ],
+    venues: ['king-fahd', 'king-abdullah'], finalVenue: 'king-fahd', finalReal: false,
+  },
+];
+
+export const editionOf = (cup: CupId, year: number) => EDITIONS.find((e) => e.cup === cup && e.year === year);
+export const editionsIn = (year: number) => EDITIONS.filter((e) => e.year === year);
+
+export interface CupMeta { id: CupId; theme: CupTheme; name: string; short: string; emoji: string; gender: Gender; trophy: string; titleName: string }
+export const CUPS: Record<CupId, CupMeta> = {
+  'copa-mundo': { id: 'copa-mundo', theme: 'copa-mundo', name: 'Copa do Mundo', short: 'Copa do Mundo', emoji: '🏆', gender: 'm', trophy: 'Taça da Copa do Mundo', titleName: 'Copa do Mundo' },
+  'copa-feminina': { id: 'copa-feminina', theme: 'copa-feminina', name: 'Copa do Mundo Feminina', short: 'Copa Feminina', emoji: '🏆', gender: 'f', trophy: 'Taça da Copa do Mundo Feminina', titleName: 'Copa do Mundo Feminina' },
+  'copa-america': { id: 'copa-america', theme: 'copa-america', name: 'Copa América', short: 'Copa América', emoji: '🏆', gender: 'm', trophy: 'Taça da Copa América', titleName: 'Copa América' },
+  'olimp-m': { id: 'olimp-m', theme: 'olimpiadas', name: 'Olimpíadas • masculino', short: 'Olimpíadas M', emoji: '🥇', gender: 'm', trophy: 'Medalha de ouro olímpica', titleName: 'Olimpíadas' },
+  'olimp-f': { id: 'olimp-f', theme: 'olimpiadas', name: 'Olimpíadas • feminino', short: 'Olimpíadas F', emoji: '🥇', gender: 'f', trophy: 'Medalha de ouro olímpica', titleName: 'Olimpíadas' },
+};
+export const CUP_ORDER: CupId[] = ['copa-mundo', 'copa-feminina', 'copa-america', 'olimp-m', 'olimp-f'];
+
+/** Edições passadas reais (pesquisadas até 2026). `bra` = campanha do Brasil. */
+export interface PastEdition { cup: CupId; year: number; champion: string; vice: string; bra: string; note?: string }
+export const PAST: PastEdition[] = [
+  { cup: 'copa-mundo', year: 2026, champion: 'ESP', vice: 'ARG', bra: 'Oitavas de final', note: 'Espanha 1 x 0 Argentina (prorrogação), MetLife Stadium. O Brasil perdeu da Noruega por 2 x 1.' },
+  { cup: 'copa-america', year: 2024, champion: 'ARG', vice: 'COL', bra: 'Quartas de final' },
+  { cup: 'copa-feminina', year: 2023, champion: 'ESP', vice: 'ENG', bra: 'Fase de grupos' },
+  { cup: 'olimp-f', year: 2024, champion: 'USA', vice: 'BRA', bra: 'Medalha de prata' },
+  { cup: 'olimp-m', year: 2024, champion: 'ESP', vice: 'FRA', bra: 'Não se classificou' },
+];

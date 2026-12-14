@@ -24,6 +24,10 @@ const SILVER: Look['m'] = ['#f4f6f8', '#b9c0c8', '#6c747e'];
 const GOLD: Look['m'] = ['#fff1b0', '#e8b83a', '#8c5f0c'];
 
 const LOOKS: Record<TitleKey, Look> = {
+  'copa-mundo': { m: GOLD, base: '#0f1d3c', base2: '#27478f', shape: 'globe' },
+  'copa-feminina': { m: GOLD, base: '#2a0f3f', base2: '#6b2aa6', shape: 'globe' },
+  'copa-america': { m: GOLD, base: '#0b2e5a', base2: '#0e7c66', shape: 'tall' },
+  olimpiadas: { m: GOLD, base: '#101a3f', base2: '#2144a8', shape: 'star' },
   mundial: { m: GOLD, base: '#1c1c22', base2: '#34343e', shape: 'globe' },
   intercontinental: { m: GOLD, base: '#1a2a52', base2: '#2e4a8c', shape: 'tall' },
   libertadores: { m: SILVER, base: '#16161a', base2: '#2c2c34', shape: 'tall' },

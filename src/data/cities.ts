@@ -2,6 +2,7 @@
 // usadas para calcular distâncias (linha reta + fator de estrada).
 
 import { CHAMPIONS_HOMES } from './champions';
+import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
 
 export interface Airport {
   code: string;
@@ -108,6 +109,7 @@ export const CITIES: City[] = [
   { id: 'doha', name: 'Doha', state: 'QAT', country: 'Catar', lat: 25.29, lon: 51.53, airports: [{ code: 'DOH', name: 'Hamad International', transferMin: 25 }], busStation: 'Estação Al Ghanim (ônibus Karwa)', metro: true },
   { id: 'nova-york', name: 'Nova York', state: 'EUA', country: 'Estados Unidos', lat: 40.71, lon: -74.0, airports: [{ code: 'JFK', name: 'John F. Kennedy', transferMin: 60 }, { code: 'EWR', name: 'Newark Liberty', transferMin: 45 }], busStation: 'Port Authority Bus Terminal', metro: true },
   { id: 'miami', name: 'Miami', state: 'EUA', country: 'Estados Unidos', lat: 25.76, lon: -80.19, airports: [{ code: 'MIA', name: 'Miami International', transferMin: 25 }], busStation: 'Miami Intermodal Center', metro: true },
+  { id: 'los-angeles', name: 'Los Angeles', state: 'EUA', country: 'Estados Unidos', lat: 34.05, lon: -118.24, airports: [{ code: 'LAX', name: 'Los Angeles International', transferMin: 40 }], busStation: 'Los Angeles Union Station', metro: true },
   { id: 'orlando', name: 'Orlando', state: 'EUA', country: 'Estados Unidos', lat: 28.54, lon: -81.38, airports: [{ code: 'MCO', name: 'Orlando International', transferMin: 25 }], busStation: 'Lynx Central Station', metro: false },
   // Imperdíveis do mundo (só de avião; Europa e Dubai exigem passaporte)
   { id: 'lisboa', name: 'Lisboa', state: 'POR', country: 'Portugal', lat: 38.72, lon: -9.14, airports: [{ code: 'LIS', name: 'Humberto Delgado', transferMin: 25 }], busStation: 'Terminal Rodoviário de Sete Rios', metro: true },
@@ -133,7 +135,7 @@ export const CITIES: City[] = [
 ];
 
 /** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
-export const WORLD_HOMES: City[] = ([
+const WORLD_HOMES_BASE: City[] = ([
   ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47],
   ['liverpool-ing', 'Liverpool', 'Inglaterra', 53.41, -2.98],
   ['turim', 'Turim', 'Itália', 45.07, 7.69], ['toluca', 'Toluca', 'México', 19.29, -99.66], ['cidade-do-mexico', 'Cidade do México', 'México', 19.43, -99.13],
@@ -141,7 +143,8 @@ export const WORLD_HOMES: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
-] as const).concat(CHAMPIONS_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
+] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
+export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES];
 
 const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));
 export const cityById = (id: string) => CITY_MAP.get(id)!;

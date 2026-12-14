@@ -10,6 +10,7 @@ import { isFinal } from '../../engine/league';
 import { venueOf } from '../../engine/world';
 import { cityById } from '../../data/cities';
 import { fmtWeekdayDate, fmtTime } from '../../engine/time';
+import { BRA_F, BRA_M } from '../../data/nations';
 import '../estante.css';
 
 const PER_SHELF = 3;
@@ -34,6 +35,8 @@ export function Estante() {
         <div className="estante-top">
           <select className="input estante-pick" value={clubId} onChange={(e) => setClubId(e.target.value)} aria-label="Clube da estante">
             {CLUBS.map((c) => <option key={c.id} value={c.id}>{c.id === mine ? `★ ${c.name}` : c.name}</option>)}
+            <option value={BRA_M}>🇧🇷 Seleção Brasileira (masculina)</option>
+            <option value={BRA_F}>🇧🇷 Seleção Brasileira (feminina)</option>
           </select>
           <div className="estante-count"><b>{total}</b> títulos{gameCount > 0 && <span> • {gameCount} no jogo</span>}</div>
         </div>

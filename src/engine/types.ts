@@ -1,6 +1,8 @@
 // Modelo de dados central do jogo. Tudo aqui é serializável (JSON)
 // para permitir o salvamento automático no navegador.
 
+import type { CupId } from '../data/nations';
+
 export type Personality = 'fanatico' | 'equilibrado' | 'festeiro' | 'racional' | 'workaholic';
 export type FinancialStart = 'apertado' | 'medio' | 'confortavel';
 export type EducationLevel = 'fundamental' | 'medio' | 'tecnico' | 'superior' | 'pos';
@@ -388,7 +390,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -407,6 +409,8 @@ export interface Fixture {
   group?: string;
   /** Campo neutro (torneios da FIFA): id em VENUES de data/world.ts. */
   venue?: string;
+  /** Copas de seleções (comp 'selecoes'): qual torneio. */
+  cup?: CupId;
   /** Mata-mata em ida e volta (playoff da Série B). */
   leg?: 1 | 2;
   home: string;
@@ -508,6 +512,9 @@ export interface SeasonRecord {
   libPoints?: Record<string, number>;
 }
 
+export interface NationCupState { year: number; teams: string[]; groups: Record<string, string[]> }
+export interface NationHist { cup: CupId; year: number; champion: string; vice: string; third?: string; bra: string | null }
+
 export interface LeagueState {
   season: number;
   fixtures: Fixture[];
@@ -537,6 +544,12 @@ export interface LeagueState {
   recopa?: [string, string];
   /** Champions League da temporada: os 36 participantes (saves antigos ganham em ensureChampions). */
   champions?: { clubs: string[] };
+  /** Copas de seleções da temporada (Copa do Mundo, Copa América, Olimpíadas): grupos sorteados. */
+  nations?: Partial<Record<CupId, NationCupState>>;
+  /** Edições já encerradas (campeão, vice e campanha do Brasil). */
+  nationsHistory?: NationHist[];
+  /** Seleções já com força e elenco criados. */
+  nationsInit?: boolean;
 }
 
 export type SeatSector = 'arquibancada' | 'cadeira' | 'cadeira-especial' | 'camarote' | 'visitante';

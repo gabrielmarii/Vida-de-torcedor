@@ -2,19 +2,22 @@
 // competição; só estilo simulado). As paletas ficam em ui/compBackdrop.css.
 import type { Fixture, GameState } from '../engine/types';
 import { nextFixtureOf } from '../engine/league';
+import { cupTheme } from './nations';
+import { cupInWeek } from '../engine/nations';
 
-export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions';
+export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
 
-export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group'>): BackdropId {
+export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): BackdropId {
   switch (f.comp) {
     case 'estadual': return f.group === 'SP' ? 'paulistao' : 'estaduais';
     case 'brasileirao': case 'serie-b': return 'brasileirao';
+    case 'selecoes': return cupTheme(f.cup ?? 'copa-mundo');
     default: return f.comp as BackdropId;
   }
 }
 
 /** Props prontas para espalhar num container: classe + atributo que ativam o fundo. */
-export function backdropProps(f: Pick<Fixture, 'comp' | 'group'>) {
+export function backdropProps(f: Pick<Fixture, 'comp' | 'group' | 'cup'>) {
   return { 'data-cb': backdropIdFor(f) } as const;
 }
 
@@ -28,5 +31,7 @@ export function menuBackdropId(g: GameState): BackdropId | undefined {
   // semana da Champions: dia de rodada (hoje e amanhã) e nenhum jogo do seu time perto
   const ucl = g.league.fixtures.some((x) => x.comp === 'champions' && x.kickoff > g.now - 12 * 3600_000 && x.kickoff < g.now + 36 * 3600_000);
   if (ucl && !(f && !f.played && f.kickoff - g.now < 12 * 3600_000)) return 'champions';
+  const cup = cupInWeek(g.league, g.now);
+  if (cup && !(f && !f.played && f.kickoff - g.now < 12 * 3600_000)) return cupTheme(cup);
   return f ? backdropIdFor(f) : undefined;
 }
