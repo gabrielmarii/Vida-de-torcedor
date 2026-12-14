@@ -16,6 +16,7 @@ import { meetPerson } from './social';
 import { resolveBagEvent } from './voyage';
 import { resolveHoldEvent } from './groupPay';
 import { resolveRoadStopEvent } from './roadStopsRun';
+import { resolveRideEvent, resolveStayEvent, resolveTourEvent } from './fanTrip';
 import { resolveCaravanEvent } from './caravan';
 import { resolveBotecoEvent } from './boteco';
 import { resolveLifeEvent } from './life';
@@ -189,6 +190,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (grp !== null) return grp;
   const stopRes = resolveRoadStopEvent(s, action, ev.data);
   if (stopRes !== null) return stopRes;
+  const ftRes = resolveRideEvent(s, action) ?? resolveStayEvent(s, action, ev.data) ?? resolveTourEvent(s, action, ev.data);
+  if (ftRes !== null) return ftRes;
   const carvRes = resolveCaravanEvent(s, action, ev.data);
   if (carvRes !== null) return carvRes;
   const botRes = resolveBotecoEvent(s, action, ev.data);

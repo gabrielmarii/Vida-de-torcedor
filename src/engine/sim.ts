@@ -42,6 +42,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
+import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
@@ -319,6 +320,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   memoriesOnArrive(s, b);
   torcidaOnArrive(s, b);
   caravanOnArrive(s, b);
+  fanTripOnArrive(s, b);
   accessToEnd(s, b);
   voyageOnArrive(s, b);
   abroadOnArrive(s, b);
@@ -340,7 +342,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
       else if (b.option.depart > t0) notify(s, 'Saída de carro adiada', `Você ainda não está pronto para sair de ${cityById(b.option.fromCity).name}. A viagem começa assim que você chegar${rental && rental.status === 'reservada' ? ' e retirar o carro' : ''}.`, 'viagem');
       continue;
     } else if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
-    if (b.status === 'em-andamento') roadStopsTick(s, b, Math.min(t1, b.actualArrive));
+    if (b.status === 'em-andamento') { roadStopsTick(s, b, Math.min(t1, b.actualArrive)); passengerTick(s, b, Math.min(t1, b.actualArrive)); }
     if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
     // lembrete de check-in
     if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {
@@ -350,7 +352,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
   }
   processRentals(s, t0, t1);
   for (const st of s.stays) {
-    if (st.status === 'reservada' && st.checkIn <= t1) st.status = 'ativa';
+    if (st.status === 'reservada' && st.checkIn <= t1) { st.status = 'ativa'; stayCheckIn(s, st); }
     if (st.status === 'ativa' && st.checkOut <= t1) { st.status = 'concluida'; voyageOnStayDone(s, st.cityId, Math.max(1, Math.round((startOfDay(st.checkOut) - startOfDay(st.checkIn)) / DAY))); }
   }
 }
@@ -467,6 +469,7 @@ function onFullTime(s: GameState, f: Fixture) {
     torcidaOnGame(s, f, result, classic, away);
     standOnFullTime(s, f);
     voyageOnStadium(s, f, result);
+    fanTripOnGame(s, f, true);
     dreamSync(s);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
