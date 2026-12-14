@@ -744,6 +744,8 @@ export interface OwnedItem {
   value: number;
   /** Ingresso de lembrança: retrato do ingresso e do jogo (ver engine/ticketStub.ts). */
   stub?: import('./ticketStub').TicketStub;
+  /** Camisa da Camisaria: time, temporada, tamanho, estado, raridade (ver engine/shirts.ts). */
+  shirt?: import('../data/shirts').ShirtInfo;
 }
 
 export interface Notification {
