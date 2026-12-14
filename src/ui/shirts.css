@@ -1,0 +1,11 @@
+.shirt-art { flex: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+.shirt-art.lendaria { filter: drop-shadow(0 0 8px rgba(255, 210, 90, .8)); }
+.shirt-art.rara { filter: drop-shadow(0 0 6px rgba(150, 200, 255, .6)); }
+.shirt-row { display: flex; gap: 12px; align-items: center; }
+.shirt-sizes { display: flex; gap: 6px; }
+.shirt-sizes button { min-width: 44px; }
+.shirt-years { display: grid; gap: 8px; }
+.chip.rarity-rara { border-color: #7fb8ff; color: #9cc9ff; }
+.chip.rarity-lendaria { border-color: #ffd25a; color: #ffd25a; }
+.shirt-team-select { width: 100%; }
+@media (orientation: landscape) and (max-height: 520px) { .shirt-years { grid-template-columns: 1fr 1fr; } }
