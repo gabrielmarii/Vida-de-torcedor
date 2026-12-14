@@ -1,0 +1,10 @@
+/* Organizar caravana (ui/screens/CaravanScreen.tsx) */
+.cv-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); cursor: pointer; }
+.cv-opt .cv-title { font-weight: 700; font-size: var(--fs-sm, 14px); }
+.cv-opt .cv-sub { font-size: var(--fs-xs, 12px); color: var(--muted, inherit); opacity: .85; }
+.cv-opt.on { border-color: var(--gold, #f6c453); box-shadow: 0 0 0 1px var(--gold, #f6c453) inset; background: rgba(246, 196, 83, .1); }
+.cv-route { display: flex; flex-direction: column; gap: 3px; border-left: 2px dashed var(--line2); padding-left: 10px; margin: 8px 0; }
+.cv-route .cv-pt { font-size: var(--fs-sm, 13px); }
+.cv-route .cv-pt.stop { opacity: .85; }
+.cv-opts { display: flex; flex-direction: column; gap: 6px; }
+@media (orientation: landscape) and (max-height: 520px) { .cv-opts { display: grid; grid-template-columns: repeat(3, 1fr); } }

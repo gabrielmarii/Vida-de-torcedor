@@ -19,7 +19,9 @@ export function routeOf(b: TravelBooking): TripRoute {
   const z = cityById(o.toCity);
   const air = o.mode === 'aviao';
   const mid: City[] = [];
-  if (!air) {
+  if (!air && o.viaCities?.length) {
+    for (const id of o.viaCities) if (id !== o.fromCity && id !== o.toCity) mid.push(cityById(id));
+  } else if (!air) {
     const way = citiesOnTheWay(o.fromCity, o.toCity).filter((w) => w.ratio > 0.1 && w.ratio < 0.9).sort((x, y) => x.ratio - y.ratio);
     let last = 0;
     for (const w of way) {

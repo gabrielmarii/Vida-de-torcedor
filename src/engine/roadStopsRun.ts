@@ -4,6 +4,7 @@
 
 import { pushEvent } from './events';
 import { carAtStop } from './carUse';
+import { caravanStop } from './caravan';
 import { cityFoodFactor, payFood, recordMeal, slotNow } from './food';
 import { carStopKind, longestStretchMin, stopTime, TIRING_STRETCH_MIN } from './roadStops';
 import { MIN, fmtTime } from './time';
@@ -32,6 +33,7 @@ export function roadStopsTick(s: GameState, b: TravelBooking, t1: number) {
     const st = list[b.stopsDone ?? 0];
     b.stopsDone = (b.stopsDone ?? 0) + 1;
     if (b.option.mode === 'carro') carStop(s, b, st);
+    else if (b.option.caravanId) caravanStop(s, b, st);
     else busStop(s, b, st);
   }
 }

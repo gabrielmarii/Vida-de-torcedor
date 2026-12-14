@@ -38,6 +38,7 @@ import { autoMeal, foodDaily, foodNeeds, hungerCheck } from './food';
 import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
+import { caravanDaily, caravanOnArrive } from './caravan';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
@@ -302,6 +303,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   }
   memoriesOnArrive(s, b);
   torcidaOnArrive(s, b);
+  caravanOnArrive(s, b);
   accessToEnd(s, b);
   voyageOnArrive(s, b);
   abroadOnArrive(s, b);
@@ -588,6 +590,7 @@ function daily(s: GameState) {
   eurotripDaily(s);
   dayTripsDaily(s);
   seasonPassDaily(s);
+  caravanDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);

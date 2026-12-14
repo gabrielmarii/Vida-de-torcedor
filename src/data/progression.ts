@@ -30,6 +30,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'primeira-final', name: 'Primeira final', desc: 'Assista a uma final no estádio.', emoji: '🏆', xp: 150 },
   { id: 'primeira-camisa', name: 'Primeira camisa', desc: 'Compre uma camisa do seu time.', emoji: '👕', xp: 30 },
   { id: 'primeira-caravana', name: 'Primeira caravana', desc: 'Viaje com uma caravana de torcedores.', emoji: '🚌', xp: 80 },
+  { id: 'organizador-caravana', name: 'Organizador de caravana', desc: 'Organize uma caravana e leve a galera ao jogo.', emoji: '🚐', xp: 120 },
+  { id: 'organizador-veterano', name: 'Dono da estrada', desc: 'Organize 5 caravanas.', emoji: '🛣️', xp: 300 },
   { id: 'jogo-fora', name: 'Visitante', desc: 'Assista a um jogo do seu time fora de casa.', emoji: '🧳', xp: 70 },
   { id: '10-jogos', name: 'Frequentador', desc: 'Assista a 10 jogos no estádio.', emoji: '🎟️', xp: 100 },
   { id: '100-jogos', name: 'Centenário', desc: 'Assista a 100 jogos no estádio.', emoji: '💯', xp: 1000 },
