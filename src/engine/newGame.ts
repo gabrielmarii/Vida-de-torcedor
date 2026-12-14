@@ -1,4 +1,5 @@
 import { ensureFood } from './food';
+import { ensureBoteco } from './boteco';
 import { ensureHome } from './housing';
 import { ensureFriends } from './friends';
 import { ensureGifts } from './gifts';
@@ -162,6 +163,7 @@ export function createGame(input: NewGameInput): GameState {
   ensureFriends(s);
   ensureGifts(s);
   ensureFood(s); // geladeira com o básico da semana
+  ensureBoteco(s);
   ensureMoney(s);
   ensureLottery(s);
   ensureIncome(s);

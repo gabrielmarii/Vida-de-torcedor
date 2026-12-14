@@ -39,6 +39,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
+import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
@@ -491,6 +492,7 @@ function onFullTime(s: GameState, f: Fixture) {
     : result === 'V' ? (classic ? 'Vitória no clássico! 🔥' : 'Vitória! ⚽') : result === 'D' ? (classic ? 'Derrota no clássico 😡' : 'Derrota 😞') : 'Empate';
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
+  botecoOnFullTime(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
@@ -594,6 +596,7 @@ function daily(s: GameState) {
   dayTripsDaily(s);
   seasonPassDaily(s);
   caravanDaily(s);
+  botecoDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);
@@ -690,6 +693,7 @@ export function step(s: GameState, dt: number) {
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
   matchDayStep(s, t0, t1);
+  botecoStep(s, t0, t1);
   finalDayStep(s, t0, t1);
   processCommitments(s, t0, t1);
   phoneStep(s, t0, t1);
