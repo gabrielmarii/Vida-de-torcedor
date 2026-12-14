@@ -6,7 +6,7 @@ import { GIGS } from '../../data/gigs';
 import { MONETIZE_AT, ROOM_RENT, acceptOffer, adEstimate, canRentRoom, cancelListing, declineOffer, declineSponsor, doGigNow, doSponsor, ensureIncome, gigBlocked, gigEstimate, incomeBySource, listItem, marketValue, monetizeNow, quickSell, rentRoom, endRoom, resellTicket, sellableItems, takeOffer, ticketResaleOffer } from '../../engine/income';
 import { clubById } from '../../data/clubs';
 import { fmtDate, fmtShortDate, fmtTime } from '../../engine/time';
-import { brl } from '../../engine/util';
+import { brl, fmtCompact } from '../../engine/util';
 import { Card, Empty, Seg, Stat, Tabs } from '../components/ui';
 
 type Sub = 'bicos' | 'desapego' | 'imovel' | 'redes';
@@ -210,7 +210,7 @@ function Social() {
     <div className="stack">
       <Card title="Monetização" icon={<Megaphone size={20} />}>
         <div className="grid g3">
-          <Stat label="Seguidores" value={fol.toLocaleString('pt-BR')} />
+          <Stat label="Seguidores" value={fmtCompact(fol)} />
           <Stat label="Anúncios (estim./mês)" value={brl(adEstimate(structuredClone(g)))} sub="posta mais = ganha mais" />
           <Stat label="Status" value={inc.monetized ? 'Ativa' : 'Desligada'} tone={inc.monetized ? 'good' : undefined} />
         </div>

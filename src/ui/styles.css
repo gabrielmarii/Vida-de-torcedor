@@ -828,3 +828,14 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .pix-quick { flex: 0 0 auto; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--text); }
 .pix-quick.on { border-color: var(--accent); background: rgba(255,255,255,.06); }
 .pix-quick span.ellipsis { max-width: 54px; }
+
+/* Fotorcida: perfil arrumado */
+.fc-head { gap: 14px; align-items: center; }
+.fc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.fc-stats > div { min-width: 0; }
+.fc-stats b { display: block; font-size: var(--fs-lg, 18px); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-tip { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.photo-grid .photo-likes { font-size: 11px; background: rgba(0,0,0,.45); border-radius: 999px; padding: 1px 6px; left: 5px; bottom: 5px; }
+.photo-grid .photo-cell { min-width: 0; overflow: hidden; border-radius: 12px; }
+@media (max-width: 380px) { .fc-head .avatar.lg { width: 64px; height: 64px; font-size: 34px; } }
+@media (orientation: landscape) and (max-height: 520px) { .fc-head .avatar.lg { width: 56px; height: 56px; font-size: 30px; } .photo-grid { grid-template-columns: repeat(4, 1fr); } }
