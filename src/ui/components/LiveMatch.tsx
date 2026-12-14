@@ -12,7 +12,7 @@ import { MIN } from '../../engine/time';
 import type { Fixture, LiveItem, LiveMatch } from '../../engine/types';
 import { CompMark, Crest, useSheetOpen } from './ui';
 import { AnthemScene } from './AnthemScene';
-import { hasAnthem } from '../../audio/soundtrack';
+import { hasAnthem, setLiveSilence } from '../../audio/soundtrack';
 import { FinalPoster, themeStyle } from './FinalBanner';
 import { backdropIdFor } from '../../data/compBackdrop';
 import { finalThemeFor } from '../../engine/finalDay';
@@ -73,6 +73,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const m = useMatchSetup(f);
   const fields = useFields(f, v, m);
   const pre = stage === 'pre' && !finished && v.clock.elapsed < 1;
+  useEffect(() => { setLiveSilence(!pre && !finished); }, [pre, finished]);
   const my = g.character.clubId;
   const entry = g.matchLog.find((e) => e.fixtureId === f.id);
   const how = entry?.how ?? 'tv';

@@ -1,6 +1,7 @@
 import { menuBackdropId, menuFixture } from '../data/compBackdrop';
-import { setWanted, trackFor } from '../audio/soundtrack';
+import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
 import { useEffect, useState } from 'react';
+import { liveFixture } from '../engine/live';
 import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
 import { Brand } from './brand';
 import { Modal } from './components/ui';
@@ -98,6 +99,8 @@ function GameShell() {
   }, [cbn]);
   const stateSeed = useGame((s) => (s.game ? menuFixture(s.game)?.group ?? '' : ''));
   useEffect(() => { setWanted(trackFor(cbn, stateSeed)); return () => setWanted(undefined); }, [cbn, stateSeed]);
+  const matchLive = useGame((s) => (s.game ? !!liveFixture(s.game) : false));
+  useEffect(() => { setLiveSilence(matchLive); return () => setLiveSilence(false); }, [matchLive]);
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,

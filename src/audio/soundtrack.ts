@@ -37,7 +37,7 @@ export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undef
 
 export interface SoundPrefs { on: boolean; volume: number; anthem: boolean }
 const KEY = 'minha-vida-meu-futebol:trilha';
-const DEFAULT: SoundPrefs = { on: false, volume: 0.25, anthem: true };
+const DEFAULT: SoundPrefs = { on: false, volume: 0.3, anthem: true };
 
 export function loadPrefs(): SoundPrefs {
   try {
@@ -55,6 +55,11 @@ let current: { id: TrackId; el: HTMLAudioElement } | undefined;
 let unlocked = false; // só toca depois de um gesto do usuário
 let hidden = false;
 let anthemEl: HTMLAudioElement | undefined; // hino tocando: a trilha pausa
+let liveSilence = false; // partida ao vivo rolando: sem trilha
+/** Ganho mestre: os mp3 são masterizados altos; o controle de volume vai de 0 a 100% deste teto. */
+const MASTER = 0.4;
+const ANTHEM_GAIN = 0.7;
+const vol = (k = 1) => Math.min(1, Math.max(0, prefs.volume * MASTER * k));
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -72,27 +77,27 @@ function fade(el: HTMLAudioElement, to: number, done?: () => void) {
 }
 
 function sync() {
-  const should = prefs.on && unlocked && !hidden && !anthemEl ? wanted : undefined;
+  const should = prefs.on && unlocked && !hidden && !anthemEl && !liveSilence ? wanted : undefined;
   if (current && current.id !== should) {
     const old = current; current = undefined;
     fade(old.el, 0, () => { old.el.pause(); });
   }
   if (!should) return;
-  if (current) { current.el.volume = prefs.volume; return; }
+  if (current) { current.el.volume = vol(); return; }
   const el = new Audio(TRACK_URL[should]);
   el.loop = true; el.volume = 0;
   current = { id: should, el };
-  el.play().then(() => { if (current?.el === el) fade(el, prefs.volume); }).catch(() => { if (current?.el === el) current = undefined; });
+  el.play().then(() => { if (current?.el === el) fade(el, vol()); }).catch(() => { if (current?.el === el) current = undefined; });
 }
 
 /** Jogo de mata-mata (fase eliminatória ou final). Pontos corridos e fase de grupos não têm. */
-export const hasAnthem = (f: { stage?: string; comp?: string }) => !!f.stage || f.comp === 'champions';
+export const hasAnthem = (f: { stage?: string; comp?: string }) => !!f.stage;
 
 /** Toca o hino (se ligado nas preferências). A trilha pausa e volta ao fim. Devolve a função que o interrompe. */
 export function playAnthem(onEnd: () => void, which: 'nacional' | 'champions' = 'nacional'): () => void {
   if (!prefs.anthem || anthemEl) { return () => {}; }
   const el = new Audio(which === 'champions' ? champions : hino);
-  el.volume = prefs.volume;
+  el.volume = vol(ANTHEM_GAIN);
   anthemEl = el;
   let over = false;
   const finish = () => {
@@ -107,6 +112,9 @@ export function playAnthem(onEnd: () => void, which: 'nacional' | 'champions' = 
   return finish;
 }
 
+/** Liga/desliga o silêncio da trilha durante a partida ao vivo. */
+export function setLiveSilence(on: boolean) { if (liveSilence === on) return; liveSilence = on; sync(); }
+
 /** Campeonato da semana atual (muda ao trocar de jogo/competição). */
 export function setWanted(id: TrackId | undefined) { wanted = id; sync(); }
 
@@ -114,7 +122,8 @@ export function setPrefs(p: Partial<SoundPrefs>) {
   prefs = { ...prefs, ...p, volume: Math.min(1, Math.max(0, p.volume ?? prefs.volume)) };
   savePrefs(prefs);
   if (p.on) unlocked = true; // ligar é um gesto do usuário
-  if (current && p.volume !== undefined && prefs.on) current.el.volume = prefs.volume;
+  if (current && p.volume !== undefined && prefs.on) current.el.volume = vol();
+  if (anthemEl) anthemEl.volume = vol(ANTHEM_GAIN);
   sync(); emit();
 }
 
@@ -123,8 +132,8 @@ export function initSoundtrack() {
   const unlock = () => { if (unlocked) return; unlocked = true; sync(); };
   window.addEventListener('pointerdown', unlock, { once: true });
   window.addEventListener('keydown', unlock, { once: true });
-  document.addEventListener('visibilitychange', () => { hidden = document.hidden; sync(); });
+  document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden && anthemEl) anthemEl.pause(); else if (anthemEl) anthemEl.play().catch(() => {}); sync(); });
 }
 
 /** Só para testes. */
-export function _resetForTests() { anthemEl = undefined; prefs = loadPrefs(); wanted = undefined; current = undefined; unlocked = false; hidden = false; }
+export function _resetForTests() { anthemEl = undefined; prefs = loadPrefs(); wanted = undefined; current = undefined; unlocked = false; hidden = false; liveSilence = false; }
