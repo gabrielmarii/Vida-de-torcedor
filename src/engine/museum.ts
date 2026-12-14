@@ -9,7 +9,7 @@ import { cityById } from '../data/cities';
 import { ACHIEVEMENTS, fanLevel } from '../data/progression';
 import { DWELLINGS } from '../data/housing';
 import { clubTitles } from './titles';
-import { compName, isClassic, isFinal } from './league';
+import { compName, isFinal } from './league';
 import { venueOf } from './world';
 import { myResult } from './stats';
 import { ageAt, fmtDate } from './time';
@@ -44,50 +44,26 @@ const MAX_MATCHES = 30;
 
 const scoreTxt = (f: Fixture) => `${clubById(f.home).name} ${f.hg} x ${f.ag} ${clubById(f.away).name}${f.pens ? ` (${f.pens[0]}-${f.pens[1]} pên.)` : ''}`;
 
-/** Jogos que o torcedor viu e que merecem um lugar no museu, cada um com a razão. */
+/** Finais que o meu time GANHOU (títulos conquistados no jogo), com os gols gravados. */
 export function featuredMatches(s: GameState): Exhibit[] {
-  const me = s.character.clubId;
-  const fx = new Map(s.league.fixtures.map((f) => [f.id, f]));
-  const seen = (s.matchLog ?? []).filter((m) => m.how !== 'perdeu' && fx.get(m.fixtureId)?.played).sort((a, b) => a.t - b.t);
-  if (!seen.length) return [];
-  const tags = new Map<string, string[]>();
-  const tag = (id: string, t: string) => tags.set(id, [...(tags.get(id) ?? []), t]);
-  let bestMargin = 0, bestMarginId = '', bestGoals = 0, bestGoalsId = '', bestCrowd = 0, bestCrowdId = '';
-  seen.forEach((m, i) => {
-    const f = fx.get(m.fixtureId)!;
-    const mine = f.home === me ? f.hg : f.ag;
-    const their = f.home === me ? f.ag : f.hg;
-    if (i === 0) tag(f.id, 'Primeiro jogo que vi');
-    if (isFinal(f)) tag(f.id, 'Final');
-    if (isClassic(f)) tag(f.id, 'Clássico');
-    if (mine - their >= 4) tag(f.id, 'Goleada');
-    if (mine - their > bestMargin) { bestMargin = mine - their; bestMarginId = f.id; }
-    if (f.hg + f.ag > bestGoals) { bestGoals = f.hg + f.ag; bestGoalsId = f.id; }
-    if (m.how === 'estadio' && (f.attendance ?? 0) > bestCrowd) { bestCrowd = f.attendance ?? 0; bestCrowdId = f.id; }
-    if (f.pens) tag(f.id, 'Decidido nos pênaltis');
-    if (f.comp !== 'brasileirao' && f.comp !== 'estadual' && f.comp !== 'copa' && myResult(s, f) === 'V' && f.stage && f.stage !== 'Final') tag(f.id, 'Mata-mata vencido');
-  });
-  if (bestMargin > 0) tag(bestMarginId, 'Maior vitória');
-  if (bestGoals >= 5) tag(bestGoalsId, 'Chuva de gols');
-  if (bestCrowd > 0) tag(bestCrowdId, 'Maior público');
+  const log = new Map((s.matchLog ?? []).map((m) => [m.fixtureId, m]));
+  const won = s.league.fixtures.filter((f) => f.played && isFinal(f) && myResult(s, f) === 'V').sort((a, b) => a.kickoff - b.kickoff);
   const out: Exhibit[] = [];
-  for (const m of seen) {
-    const why = tags.get(m.fixtureId);
-    if (!why) continue;
-    const f = fx.get(m.fixtureId)!;
-    const r = myResult(s, f);
+  for (const f of won) {
+    const m = log.get(f.id);
+    const why = ['Final vencida'];
     const v = venueOf(f);
     const stadium = `${v.stadium}, ${cityById(v.cityId).name}`;
     out.push({
-      id: `jogo:${f.id}`, art: isFinal(f) ? '🏆' : r === 'V' ? '🙌' : r === 'D' ? '💔' : '⚽', title: scoreTxt(f), sub: `${why.join(' • ')} • ${compName(f)}`,
-      t: m.t, hue: r === 'V' ? 140 : r === 'D' ? 0 : 45,
+      id: `jogo:${f.id}`, art: '🏆', title: scoreTxt(f), sub: `${why.join(' • ')} • ${compName(f)}`,
+      t: f.kickoff, hue: 140,
       lines: [
         { label: 'Competição', value: compName(f) + (f.stage ? ` • ${f.stage}` : '') },
         { label: 'Data', value: fmtDate(f.kickoff) },
         { label: 'Local', value: stadium },
         ...(f.attendance ? [{ label: 'Público', value: f.attendance.toLocaleString('pt-BR') }] : []),
-        { label: 'Como vi', value: { estadio: 'No estádio', tv: 'Na TV', bar: 'No bar', radio: 'No rádio', perdeu: 'Perdi' }[m.how] },
-        { label: 'Resultado', value: r === 'V' ? 'Vitória do meu time' : r === 'D' ? 'Derrota do meu time' : 'Empate' },
+        ...(m && m.how !== 'perdeu' ? [{ label: 'Como vi', value: { estadio: 'No estádio', tv: 'Na TV', bar: 'No bar', radio: 'No rádio' }[m.how] }] : []),
+        { label: 'Resultado', value: 'Título do meu time' },
       ],
       replay: (f.events ?? []).filter((e) => e.type === 'gol' || e.type === 'penalti').map((e) => ({ minute: e.minute, side: e.side, player: e.player, type: e.type })),
       match: { home: f.home, away: f.away, hg: f.hg, ag: f.ag, pens: f.pens },
@@ -166,7 +142,7 @@ export function buildMuseum(s: GameState): MuseumReport {
 
   const rooms: Room[] = [
     { id: 'trofeus', name: 'Sala dos Troféus', emoji: '🏆', blurb: `Taças do ${club.name} conquistadas na sua era.`, hue: 45, exhibits: trofeus },
-    { id: 'jogos', name: 'Sala dos Jogos Inesquecíveis', emoji: '⚽', blurb: 'Finais, clássicos e goleadas que você viu, com os gols gravados.', hue: 140, exhibits: jogos },
+    { id: 'jogos', name: 'Sala das Finais Ganhas', emoji: '⚽', blurb: 'Só as finais que seu time ganhou, com os gols gravados.', hue: 140, exhibits: jogos },
     { id: 'marcos', name: 'Sala da Minha Vida', emoji: '🌟', blurb: 'Empregos, formatura, casamento, filhos, casa e carro.', hue: 300, exhibits: marcos },
     { id: 'viagens', name: 'Sala das Viagens', emoji: '🌍', blurb: 'Estádios, cidades, países e grandes roteiros.', hue: 200, exhibits: viagens },
     { id: 'ingressos', name: 'Sala dos Ingressos', emoji: '🎫', blurb: 'Os ingressos de lembrança que você guardou.', hue: 20, exhibits: ingressos },

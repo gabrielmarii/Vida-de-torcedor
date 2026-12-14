@@ -10,7 +10,7 @@ import '../museum.css';
 
 const EMPTY_HINT: Record<string, string> = {
   trofeus: 'O primeiro título do jogo entra aqui sozinho.',
-  jogos: 'Veja finais, clássicos e goleadas do seu time.',
+  jogos: 'Ainda sem finais ganhas. Conquiste um título.',
   marcos: 'Trabalhe, estude, case, tenha filhos, compre casa e carro.',
   viagens: 'Viaje e conheça estádios novos.',
   ingressos: 'Os ingressos de lembrança aparecem depois dos jogos.',

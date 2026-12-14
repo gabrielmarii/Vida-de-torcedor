@@ -17,6 +17,6 @@ describe('Museu não derruba a tela', () => {
     store.state.game = createGame(input);
     const html = renderToString(<Museum />);
     expect(html).toContain('Minhas conquistas');
-    for (const n of ['Sala dos Troféus', 'Sala dos Jogos Inesquecíveis', 'Sala da Minha Vida', 'Sala das Medalhas']) expect(html).toContain(n);
+    for (const n of ['Sala dos Troféus', 'Sala das Finais Ganhas', 'Sala da Minha Vida', 'Sala das Medalhas']) expect(html).toContain(n);
   });
 });
