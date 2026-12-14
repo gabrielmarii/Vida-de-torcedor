@@ -5,6 +5,8 @@
 // fuso/jet lag, folga no trabalho e memórias. Preços e jogos são SIMULADOS.
 import { cityById, roadKm, TRAIN_STATIONS } from '../data/cities';
 import { clubById } from '../data/clubs';
+import { nationLabel } from '../data/nations';
+import { compLabel } from './league';
 import { countryOf, IOF_CARD, type CountryInfo } from '../data/international';
 import { EURO_CLUBS, EURO_OPPONENTS, euroCity, MAX_NIGHTS, MAX_STOPS } from '../data/euroTrip';
 import { fxRate, fxTrend } from './abroad';
@@ -139,6 +141,16 @@ export function euroMatches(s: GameState, d: EuroDraft): EuroMatch[] {
       out.push({
         key: `ucl-${f.id}`, clubId: f.home, club: clubById(f.home).name, opponent: clubById(f.away).name, comp: `Champions League${f.stage ? ` • ${f.stage}` : ''}`,
         cityId: v.cityId, stadium: v.stadium, t: f.kickoff, unit: ticketPrice(s, f, 'arquibancada'), currency: 'EUR',
+      });
+    }
+    // Copas de seleções (Copa do Mundo, Olimpíadas...): jogos na cidade durante a estadia
+    for (const f of s.league.fixtures) {
+      if (f.comp !== 'selecoes' || f.played) continue;
+      const v = venueOf(f);
+      if (v.cityId !== leg.stop.cityId || f.kickoff < leg.start + DAY || f.kickoff >= leg.start + leg.stop.nights * DAY) continue;
+      out.push({
+        key: `sel-${f.id}`, clubId: f.home, club: nationLabel(f.home), opponent: nationLabel(f.away), comp: compLabel(f, true),
+        cityId: v.cityId, stadium: v.stadium, t: f.kickoff, unit: ticketPrice(s, f, 'arquibancada'), currency: countryOf(cityById(v.cityId).country)?.currency ?? 'USD',
       });
     }
   }

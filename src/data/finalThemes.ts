@@ -82,6 +82,26 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     tagline: 'A taça mais disputada do estado', kicker: 'A FINAL DO PAULISTÃO', c1: '#120406', c2: '#9c1111', accent: '#ffffff', ink: '#fff6f6',
     pattern: 'diagonais', anthem: 'Decisão paulista, estádio lotado e o interior e a capital na mesma arquibancada.', fanTag: 'o Paulistão', parade: 'Carreata do Paulistão', finalName: 'Final do Paulistão',
   },
+  'copa-mundo': {
+    id: 'copa-mundo', name: 'Copa do Mundo', short: 'Copa do Mundo', trophy: 'Taça da Copa do Mundo', emoji: '🏆',
+    tagline: 'O mundo inteiro para', kicker: 'A GRANDE FINAL DA COPA DO MUNDO', c1: '#050f2a', c2: '#123f94', accent: '#f4c430', ink: '#f6f1da',
+    pattern: 'globo', anthem: 'Hino de cada país, 80 mil vozes e uma taça que só muda de mãos a cada quatro anos.', fanTag: 'a Copa', parade: 'Carreata do mundial de seleções', finalName: 'Final da Copa do Mundo',
+  },
+  'copa-feminina': {
+    id: 'copa-feminina', name: 'Copa do Mundo Feminina', short: 'Copa Feminina', trophy: 'Taça da Copa do Mundo Feminina', emoji: '🏆',
+    tagline: 'A bola é delas', kicker: 'A GRANDE FINAL DA COPA FEMININA', c1: '#240a38', c2: '#7b2cbf', accent: '#ffd23f', ink: '#fff4ff',
+    pattern: 'ondas', anthem: 'Decisão do mundo, estádio lotado e a taça mais disputada do futebol feminino.', fanTag: 'a Copa Feminina', parade: 'Carreata da Copa Feminina', finalName: 'Final da Copa do Mundo Feminina',
+  },
+  'copa-america': {
+    id: 'copa-america', name: 'Copa América', short: 'Copa América', trophy: 'Taça da Copa América', emoji: '🏆',
+    tagline: 'A América em campo', kicker: 'A GRANDE FINAL DA COPA AMÉRICA', c1: '#071a3a', c2: '#0e7c66', accent: '#ffcf3a', ink: '#f2fff8',
+    pattern: 'diagonais', anthem: 'Jogo único entre os melhores do continente: quem ganha sai campeão da América.', fanTag: 'a Copa América', parade: 'Carreata da Copa América', finalName: 'Final da Copa América',
+  },
+  olimpiadas: {
+    id: 'olimpiadas', name: 'Olimpíadas', short: 'Olimpíadas', trophy: 'Medalha de ouro olímpica', emoji: '🥇',
+    tagline: 'Rumo ao ouro', kicker: 'A FINAL OLÍMPICA', c1: '#0a0f26', c2: '#2144a8', accent: '#f2c14e', ink: '#f4f6ff',
+    pattern: 'hexagonos', anthem: 'Pódio, medalha no peito e hino tocando para quem sobe ao degrau mais alto.', fanTag: 'as Olimpíadas', parade: 'Desfile dos medalhistas', finalName: 'Final olímpica',
+  },
   brasileirao: {
     id: 'brasileirao', name: 'Brasileirão', short: 'Brasileirão', trophy: 'Taça do Brasileirão', emoji: '🏆',
     tagline: 'Tudo se decide hoje', kicker: 'RODADA DECISIVA DO BRASILEIRÃO', c1: '#06140f', c2: '#0b5a38', accent: '#f5d12e', ink: '#f2fff7',
@@ -96,7 +116,7 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
 
 /** Que troféu (da Estante) cada tema de decisão disputa. */
 export function titleKeyOf(themeId: string): TitleKey {
-  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', supercopa: 'supercopa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb' };
+  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', supercopa: 'supercopa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb', 'copa-mundo': 'copa-mundo', 'copa-feminina': 'copa-feminina', 'copa-america': 'copa-america', olimpiadas: 'olimpiadas' };
   return m[themeId] ?? 'estadual';
 }
 

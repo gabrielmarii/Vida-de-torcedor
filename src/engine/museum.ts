@@ -1,6 +1,7 @@
 // Meu museu: reúne, em salas, as conquistas e lembranças que o jogador viveu no jogo.
 // Somente leitura: tudo vem de dados que o jogo já grava (Estante, jogos vistos, memórias, viagens, ingressos...).
 
+import { BRA_F, BRA_M } from '../data/nations';
 import type { Fixture, GameState } from './types';
 import type { TicketStub } from './ticketStub';
 import type { TitleKey } from '../data/titles';
@@ -117,8 +118,9 @@ export function buildMuseum(s: GameState): MuseumReport {
   const me = s.character.clubId;
   const club = clubById(me);
   const titles = clubTitles(s, me);
-  const trofeus: Exhibit[] = titles.map((t) => ({
-    id: `tit:${t.key}`, art: '🏆', title: `${t.label} ×${t.total}`, sub: `Último: ${t.latest}`, t: t.latest, hue: 45, trophy: t.key,
+  const selecao = [BRA_M, BRA_F].flatMap((id) => clubTitles(s, id).map((t) => ({ ...t, label: `${t.label}${id === BRA_F && t.key !== 'copa-feminina' ? ' (fem.)' : ''} • Seleção`, id })));
+  const trofeus: Exhibit[] = [...titles.map((t) => ({ ...t, id: undefined as string | undefined })), ...selecao].map((t) => ({
+    id: `tit:${t.id ?? ''}${t.key}`, art: '🏆', title: `${t.label} ×${t.total}`, sub: `Último: ${t.latest}`, t: t.latest, hue: 45, trophy: t.key,
     lines: [{ label: 'Anos', value: t.years.join(', ') }],
   }));
   const jogos = featuredMatches(s);
@@ -153,7 +155,7 @@ export function buildMuseum(s: GameState): MuseumReport {
   const total = rooms.reduce((a, r) => a + r.exhibits.length, 0);
   const hero = [
     { label: 'Peças no acervo', value: String(total) },
-    { label: 'Títulos', value: String(titles.reduce((a, t) => a + t.total, 0)) },
+    { label: 'Títulos', value: String([...titles, ...selecao].reduce((a, t) => a + t.total, 0)) },
     { label: 'Jogos marcantes', value: String(jogos.length) },
     { label: 'Medalhas', value: `${unlocked.length}/${ACHIEVEMENTS.length}` },
   ];

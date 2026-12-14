@@ -9,6 +9,7 @@
 // Resenha, viagens e estante. O módulo é "observador": sim.ts chama
 // finalDayStep a cada passo; o estado mora em s.finalDay (ensureFinalDay migra).
 
+import { cupTheme } from '../data/nations';
 import { FINAL_THEMES, FINAL_THEME_FALLBACK, type FinalTheme } from '../data/finalThemes';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
@@ -68,6 +69,7 @@ function isDecider(s: GameState, f: Fixture): boolean {
 /** Id do tema visual da partida ou null se for um jogo comum. */
 export function finalThemeId(s: GameState, f: Fixture): string | null {
   if (isFinal(f)) {
+    if (f.comp === 'selecoes') return cupTheme(f.cup ?? 'copa-mundo');
     if (f.comp === 'estadual') return f.group === 'SP' ? 'estadual-sp' : 'estadual';
     return FINAL_THEMES[f.comp] ? f.comp : 'estadual';
   }

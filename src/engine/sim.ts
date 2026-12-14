@@ -1,6 +1,7 @@
 // Núcleo da simulação: avança o relógio em passos de 15 minutos e
 // interliga vida pessoal, trabalho, viagens, partidas e finanças.
 
+import { braReaction } from './nations';
 import { venueOf } from './world';
 import { cityById } from '../data/cities';
 import { clubById } from '../data/clubs';
@@ -410,19 +411,21 @@ function onKickoff(s: GameState, f: Fixture) {
 
 function onFullTime(s: GameState, f: Fixture) {
   const my = s.character.clubId;
-  if (s.tvPicks?.includes(f.id)) s.tvPicks = s.tvPicks.filter((id) => id !== f.id);
+  const watchedTv = !!s.tvPicks?.includes(f.id);
+  if (watchedTv) s.tvPicks = s.tvPicks!.filter((id) => id !== f.id);
   simulateFixture(s, f);
   careerOnFullTime(s, f);
   if (f.home !== my && f.away !== my) {
     // torcedor no estádio num jogo de outros times (ingresso do pacote do Mundial)
     const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
     const e = s.matchLog.find((x) => x.fixtureId === f.id);
+    braReaction(s, f, watchedTv || e?.how === 'estadio');
     if (t && e?.how === 'estadio') {
       const stadium = venueOf(f).stadium;
       s.fan.gamesAttended += 1;
       if (!s.fan.stadiums.includes(stadium)) s.fan.stadiums.push(stadium);
       if (isFinal(f)) s.fan.finalsAttended += 1;
-      if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions') unlock(s, 'jogo-fifa');
+      if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions' || f.comp === 'selecoes') unlock(s, 'jogo-fifa');
       s.needs.happiness = clamp(s.needs.happiness + (isFinal(f) ? 8 : 5));
       s.needs.energy = clamp(s.needs.energy - 10);
       addXp(s, 40 + (isFinal(f) ? 100 : 0));
@@ -465,7 +468,7 @@ function onFullTime(s: GameState, f: Fixture) {
     dreamSync(s);
     if (cityById(venueOf(f).cityId).country !== cityById(s.character.homeCityId).country) unlock(s, 'jogo-exterior');
     if (f.comp === 'libertadores') unlock(s, 'primeira-libertadores');
-    if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions') unlock(s, 'jogo-fifa');
+    if (f.comp === 'intercontinental' || f.comp === 'mundial' || f.comp === 'champions' || f.comp === 'selecoes') unlock(s, 'jogo-fifa');
     memoriesOnStadiumGame(s, f, result, newStadium);
     fan.reputation = clamp(fan.reputation + (away ? 2 : 1) + (fan.torcidaMember ? 1 : 0));
     addXp(s, 40 + (away ? 30 : 0) + (classic ? 30 : 0) + (final ? 100 : 0) + (result === 'V' ? 10 : 0) - (entry?.late ? 15 : 0));

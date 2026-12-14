@@ -370,6 +370,11 @@ export const SPOTS: Spot[] = [
     { id: 'little-havana', name: 'Little Havana (Calle Ocho)', kind: 'centro', emoji: '☕', open: 9, close: 24, price: 30, minutes: 90, travelMin: 15, star: 2, desc: 'Café cubano, charutos e dominó no Máximo Gómez Park.', fact: 'Os senhores cubanos jogam dominó o dia inteiro no parque da Calle Ocho.', souvenir: 'Xícara de café cubano' },
     { id: 'wynwood', name: 'Wynwood Walls', kind: 'cultura', emoji: '🎨', open: 10, close: 19, price: 65, minutes: 90, travelMin: 15, star: 2, desc: 'Galeria de grafite a céu aberto, com artistas do mundo todo.', fact: 'Tem brasileiro entre os grafiteiros dos muros de Wynwood.' },
   ]),
+  ...C('los-angeles', [
+    { id: 'hollywood-walk', name: 'Calçada da Fama de Hollywood', kind: 'centro', emoji: '⭐', open: 0, close: 24, price: 0, minutes: 90, travelMin: 25, star: 3, desc: 'Mais de 2.600 estrelas no chão da Hollywood Boulevard.', fact: 'Tem estrela para cinema, TV, música e até para personagens de desenho.' },
+    { id: 'santa-monica', name: 'Santa Monica Pier e Venice Beach', kind: 'praia', emoji: '🎡', open: 8, close: 24, price: 0, minutes: 180, travelMin: 35, star: 3, desc: 'Roda-gigante no píer, praia e o calçadão cheio de artistas de rua.', fact: 'O final da Rota 66 é no píer de Santa Monica.' },
+    { id: 'rose-bowl-tour', name: 'Rose Bowl (Pasadena)', kind: 'futebol', emoji: '🏟️', open: 10, close: 17, price: 90, minutes: 90, travelMin: 30, star: 3, desc: 'O estádio da final do futebol olímpico de 2028 e da Copa do Mundo de 1994.', fact: 'Foi no Rose Bowl que a final de 1994 terminou em pênaltis, com o Brasil tetracampeão.' },
+  ]),
   ...C('orlando', [
     { id: 'parques-tematicos', name: 'Parques temáticos', kind: 'passeio', emoji: '🎢', open: 9, close: 22, price: 780, minutes: 480, travelMin: 30, star: 3, desc: 'O dia inteiro entre montanhas-russas e personagens.', fact: 'Na fila da montanha-russa, metade das conversas é em português.', souvenir: 'Orelhinha de parque' },
     { id: 'outlets', name: 'Outlets de Orlando', kind: 'mercado', emoji: '🛍️', open: 10, close: 21, price: 0, minutes: 180, travelMin: 20, star: 2, desc: 'A parada obrigatória do brasileiro para encher a mala.', fact: 'No outlet, brasileiro sai com mala nova só para levar as compras.' },

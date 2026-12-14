@@ -839,3 +839,6 @@ button.clock { background: none; border: 0; padding: 0; text-align: left; cursor
 .photo-grid .photo-cell { min-width: 0; overflow: hidden; border-radius: 12px; }
 @media (max-width: 380px) { .fc-head .avatar.lg { width: 64px; height: 64px; font-size: 34px; } }
 @media (orientation: landscape) and (max-height: 520px) { .fc-head .avatar.lg { width: 56px; height: 56px; font-size: 30px; } .photo-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* Seleções: destaque dos jogos do Brasil */
+.sel-br { box-shadow: inset 3px 0 0 #f6c400; background: linear-gradient(90deg, rgba(246,196,0,.10), transparent 60%); }

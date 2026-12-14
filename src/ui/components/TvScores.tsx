@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { clubById } from '../../data/clubs';
+import { CUPS, nationInfo } from '../../data/nations';
 import { globoClock } from '../../engine/globoClock';
 import type { Fixture } from '../../engine/types';
 import type { LiveView } from '../../engine/live';
@@ -171,6 +172,32 @@ export function ChampionsScore({ f, v, finished }: P) {
       {clk.extra && <div className="uc-add"><b>{clk.extra.clock.replace(/^0/, '')}</b><i>+{clk.extra.add}</i></div>}
       {agg && <div className="uc-agg">AGG {agg[0]}–{agg[1]}</div>}
       {gs && <div key={goal!.key} className="uc-goal">GOOOL! {gs}</div>}
+    </div>
+  );
+}
+
+/** Placar das copas de seleções (modelo do jogo, não é de emissora): bandeiras, placar, relógio e GOOOL. */
+export function SelecaoScore({ f, v, finished }: P) {
+  const h = nationInfo(f.home), a = nationInfo(f.away);
+  const hc = clubById(f.home), ac = clubById(f.away);
+  const { on, goal, bump } = useFx(f, v, 4200);
+  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
+  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.main;
+  const gs = goal ? clubById(goal.side === 'home' ? f.home : f.away).short : null;
+  const cup = f.cup ? CUPS[f.cup] : undefined;
+  return (
+    <div className={`sel-sc${on ? ' on' : ''}`} data-cup={cup?.theme} aria-label={`${hc.name} ${v.score[0]} x ${v.score[1]} ${ac.name}`}>
+      <div className="sel-tag">{cup?.emoji} {cup?.short}{f.stage ? ` • ${f.stage}` : f.group ? ` • Grupo ${f.group}` : ''}</div>
+      <div className="sel-row">
+        <span className={`sel-t h${goal?.side === 'home' ? ' hot' : ''}`}><i>{h?.flag}</i>{hc.short}</span>
+        <b key={'h' + v.score[0]} className={`sel-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
+        <span className="sel-time">{time}</span>
+        <b key={'a' + v.score[1]} className={`sel-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
+        <span className={`sel-t a${goal?.side === 'away' ? ' hot' : ''}`}>{ac.short}<i>{a?.flag}</i></span>
+      </div>
+      {clk.extra && <div className="sel-add">+{clk.extra.add}</div>}
+      {f.pens && finished && <div className="sel-add">pên. {f.pens[0]}–{f.pens[1]}</div>}
+      {gs && <div key={goal!.key} className="sel-goal">GOOOL! {gs}</div>}
     </div>
   );
 }

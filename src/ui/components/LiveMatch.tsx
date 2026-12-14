@@ -21,7 +21,7 @@ import { useNav } from '../nav';
 import { GloboScore } from './GloboScore';
 import { PaulistaScore } from './PaulistaScore';
 import { tvScoreKind } from '../../engine/tvScore';
-import { SporTVScore, BandScore, ContinentalScore, SupercopaScore, ChampionsScore } from './TvScores';
+import { SporTVScore, BandScore, ContinentalScore, SupercopaScore, ChampionsScore, SelecaoScore } from './TvScores';
 import { derbyLine } from '../../engine/derby';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
@@ -143,7 +143,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 </div>
               )}
               <LivePitch f={f} v={v} m={m} fields={fields} live={!finished}>
-                {tvKind && <div className="pitch-globo">{tvKind === 'paulista' ? <PaulistaScore f={f} v={v} finished={finished} /> : tvKind === 'champions' ? <ChampionsScore f={f} v={v} finished={finished} /> : tvKind === 'libertadores' || tvKind === 'sulamericana' || tvKind === 'recopa' ? <ContinentalScore f={f} v={v} finished={finished} cup={tvKind} /> : tvKind === 'supercopa' ? <SupercopaScore f={f} v={v} finished={finished} /> : tvKind === 'sportv' ? <SporTVScore f={f} v={v} finished={finished} /> : tvKind === 'band' ? <BandScore f={f} v={v} finished={finished} /> : <GloboScore f={f} v={v} finished={finished} />}</div>}
+                {tvKind && <div className="pitch-globo">{tvKind === 'paulista' ? <PaulistaScore f={f} v={v} finished={finished} /> : tvKind === 'champions' ? <ChampionsScore f={f} v={v} finished={finished} /> : tvKind === 'selecao' ? <SelecaoScore f={f} v={v} finished={finished} /> : tvKind === 'libertadores' || tvKind === 'sulamericana' || tvKind === 'recopa' ? <ContinentalScore f={f} v={v} finished={finished} cup={tvKind} /> : tvKind === 'supercopa' ? <SupercopaScore f={f} v={v} finished={finished} /> : tvKind === 'sportv' ? <SporTVScore f={f} v={v} finished={finished} /> : tvKind === 'band' ? <BandScore f={f} v={v} finished={finished} /> : <GloboScore f={f} v={v} finished={finished} />}</div>}
                 {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
               </LivePitch>
               {v.feed[0] && <div className={`last-ev k-${v.feed[0].kind}`}><span>{ICON[v.feed[0].kind]}</span><span className="ellipsis2">{v.feed[0].text}</span></div>}
