@@ -21,7 +21,7 @@ import { GiftModal, PixModal } from './GiftPix';
 import { bookingLabel } from '../../engine/travel';
 import { ticketPlace } from '../../engine/stadium';
 import { DAY, fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, minuteOfDay } from '../../engine/time';
-import { brl } from '../../engine/util';
+import { brl, fmtCompact } from '../../engine/util';
 import type { Chat, ChatFreq, ChatMsg, GameState, HangoutKind, MomentKind } from '../../engine/types';
 import { Bar, Empty, Meter, Modal, PersonAvatar, SimTag } from '../components/ui';
 import { batteryPct, airplaneMode, phoneAlerts, phoneBadges, type PhoneAppId } from '../../engine/phoneHome';
@@ -742,7 +742,7 @@ function FotorcidaApp() {
             </div>
             <Photo art={it.art} hue={it.hue} />
             <div className="post-foot">
-              <button className={`like ${liked ? 'on' : ''}`} onClick={() => !it.mine && act((s) => likeFeed(s, it.key, it.personId))} disabled={!!it.mine}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /> {(it.likes + (liked ? 1 : 0)).toLocaleString('pt-BR')}</button>
+              <button className={`like ${liked ? 'on' : ''}`} onClick={() => !it.mine && act((s) => likeFeed(s, it.key, it.personId))} disabled={!!it.mine}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /> {fmtCompact(it.likes + (liked ? 1 : 0))}</button>
               {it.mine && <span className="tiny muted"><MessageCircle size={12} /> {it.mine.comments.length}</span>}
             </div>
             <div className="small"><b>{it.who.split(' ')[0]}</b> {it.caption}</div>
@@ -763,22 +763,22 @@ function MyProfile({ onPost }: { onPost: () => void }) {
   const likes = ph.posts.reduce((a, p) => a + p.likes, 0);
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <div className="row">
+      <div className="row fc-head">
         <span className="avatar lg">{g.character.avatar.emoji}</span>
-        <div className="grid g3 grow" style={{ gap: 6 }}>
-          <div className="center"><b>{ph.posts.length}</b><div className="tiny muted">posts</div></div>
-          <div className="center"><b>{ph.followers.toLocaleString('pt-BR')}</b><div className="tiny muted">seguidores</div></div>
-          <div className="center"><b>{likes.toLocaleString('pt-BR')}</b><div className="tiny muted">curtidas</div></div>
+        <div className="fc-stats grow">
+          <div className="center"><b>{fmtCompact(ph.posts.length)}</b><div className="tiny muted">posts</div></div>
+          <div className="center"><b>{fmtCompact(ph.followers)}</b><div className="tiny muted">seguidores</div></div>
+          <div className="center"><b>{fmtCompact(likes)}</b><div className="tiny muted">curtidas</div></div>
         </div>
       </div>
       <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
-      <p className="tiny dim">Fotos de estádio e de viagem rendem mais curtidas, seguidores e reputação de torcedor. Zoar rival dá engajamento, mas pode virar polêmica.</p>
+      <p className="tiny dim fc-tip">💡 Fotos de estádio e viagem rendem mais. Zoar rival dá engajamento, mas pode dar polêmica.</p>
       {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
       <div className="photo-grid">
         {ph.posts.map((p) => (
           <div key={p.id} className="photo-cell" title={p.caption}>
             <Photo art={p.art} hue={p.hue} />
-            <span className="photo-likes">❤️ {p.likes}</span>
+            <span className="photo-likes">❤️ {fmtCompact(p.likes)}</span>
           </div>
         ))}
       </div>

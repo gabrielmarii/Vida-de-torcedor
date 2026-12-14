@@ -43,3 +43,14 @@ export function bump(s: GameState, key: string, n = 1) {
 }
 
 export type { TxCategory };
+
+/** Número compacto pt-BR: 1,2 mil / 4,5 mi / 1,2 bi. */
+export function fmtCompact(n: number): string {
+  const a = Math.abs(n);
+  const f = (v: number, suf: string) => `${(Math.round(v * 10) / 10).toString().replace('.', ',')} ${suf}`;
+  if (a < 10000) return Math.round(n).toLocaleString('pt-BR');
+  if (a < 1e6) return f(n / 1e3, 'mil');
+  if (a < 1e9) return f(n / 1e6, 'mi');
+  if (a < 1e12) return f(n / 1e9, 'bi');
+  return f(n / 1e12, 'tri');
+}
