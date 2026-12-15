@@ -22,6 +22,8 @@ import { TorcidaScreen } from './TorcidaScreen';
 import { Estante } from './Estante';
 import { Museum } from './Museum';
 import { ChampionsScreen } from './ChampionsScreen';
+import { CompHub } from './CompHub';
+import { zoneAt, zonesOf } from '../../engine/compHub';
 import { SelecoesScreen } from './SelecoesScreen';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
 import { SECTOR_COLORS, SeatGrid, StadiumMap } from '../components/StadiumMap';
@@ -40,7 +42,7 @@ import { themeForComp } from '../../data/finalThemes';
 import { countdownTo, myFinals } from '../../engine/finalDay';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -60,7 +62,7 @@ export function TeamScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }] },
-        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '⭐ Champions' }] },
+        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '⭐ Champions' }, { id: 'central', label: '🏅 Central' }] },
         { id: 'selecoes', label: '🇧🇷 Seleções', items: [{ id: 'selecoes', label: 'Copas' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
@@ -76,6 +78,7 @@ export function TeamScreen() {
       {sub === 'copas' && <Continental />}
       {sub === 'mundial' && <WorldCups />}
       {sub === 'champions' && <ChampionsScreen />}
+      {sub === 'central' && <CompHub />}
       {sub === 'selecoes' && <SelecoesScreen />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
@@ -135,15 +138,13 @@ function Table() {
   const [div, setDiv] = useState<'brasileirao' | 'serie-b'>(inA ? 'brasileirao' : 'serie-b');
   const rows = standings(g.league, div);
   const n = rows.length;
-  const zone = (i: number) => div === 'brasileirao'
-    ? (i < 6 ? 'var(--good)' : i >= n - 4 ? 'var(--bad)' : undefined)
-    : (i < 2 ? 'var(--good)' : i < 6 ? 'var(--gold)' : i >= n - 4 ? 'var(--bad)' : undefined);
+  const zones = zonesOf(div, n);
+  const zone = (i: number) => zoneAt(zones, i + 1)?.color;
   return (
     <Card title={<><CompMark comp={div} name={div === 'brasileirao' ? 'Brasileirão Série A' : 'Brasileirão Série B'} height={40} />{`${div === 'brasileirao' ? 'Série A' : 'Série B'} ${g.league.season}`}</>} aside={<Seg value={div} onChange={setDiv} options={[{ id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }]} />}>
       <StandingsTable rows={rows} me={my} zone={zone} />
-      <p className="tiny dim">{div === 'brasileirao'
-        ? 'Verde: briga por vaga continental • Vermelho: os 4 últimos caem para a Série B.'
-        : 'Verde: campeão e vice sobem direto • Amarelo: 3º a 6º jogam o playoff de acesso (3º x 6º, 4º x 5º, ida e volta) • Vermelho: caem para a Série C.'}</p>
+      <div className="hub-legend">{zones.map((z) => <span key={z.short} className="tiny"><i className="hub-dot" style={{ background: z.color, display: 'inline-block', width: 10, height: 10, marginRight: 4 }} />{z.label}</span>)}</div>
+      <p className="tiny dim">Mais probabilidades, artilharia e regulamento na aba 🏅 Central.</p>
     </Card>
   );
 }

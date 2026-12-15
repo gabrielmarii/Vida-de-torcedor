@@ -1,0 +1,9 @@
+.hub-tabs { margin: 8px 0; }
+.hub-tabs .seg { flex-wrap: wrap; }
+.hub-hl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.hub-hl .chip { text-align: left; white-space: normal; cursor: pointer; }
+.hub-dot { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.hub-ol { margin: 4px 0 8px 18px; padding: 0; }
+.hub-ch td, .hub-ch th { padding: 5px 4px; }
+.hub-bad { color: var(--bad); font-weight: 700; }
+.hub-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
