@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { buildStats } from '../../engine/stats';
 import { Bar, Card, Stat } from '../components/ui';
+import { buildStatsCard } from '../../engine/statsCard';
+import { drawStatsCard, shareStatsCard } from '../statsCardImage';
 import './stats.css';
 
 const FORM_COLOR = { V: 'good', E: 'warn', D: 'bad' } as const;
@@ -11,11 +13,19 @@ export function StatsScreen() {
   const g = useGame((s) => s.game)!;
   const r = buildStats(g);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const card = useMemo(() => buildStatsCard(g), [g]);
+  const [msg, setMsg] = useState('');
+  const preview = useMemo(() => drawStatsCard(card).toDataURL('image/png'), [card]);
   const top = r.spendByCat.slice(0, 8);
   const max = top[0]?.total ?? 1;
   const hero = [r.sections[0].rows[0], r.sections[0].rows[1], r.sections[2].rows[0], r.sections[2].rows[1], r.sections[1].rows[0], r.sections[3].rows[1]];
   return (
     <div className="stack">
+      <Card title="Cartão da temporada" icon={<span>🖼️</span>}>
+        <img className="stats-card-img" src={preview} alt="Cartão de estatísticas da temporada" />
+        <button className="btn primary" onClick={async () => setMsg((await shareStatsCard(card)) === 'baixado' ? 'Imagem salva.' : 'Compartilhado.')}>Salvar / compartilhar imagem</button>
+        {msg && <div className="small muted">{msg}</div>}
+      </Card>
       <div className="stats-hero">
         {hero.map((h) => <Stat key={h.label} label={h.label} value={h.value} sub={h.sub} />)}
       </div>
