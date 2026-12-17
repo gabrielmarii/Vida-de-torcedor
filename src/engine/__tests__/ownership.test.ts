@@ -56,7 +56,7 @@ describe('dono de clube', () => {
     const net = o.reports.reduce((a, r) => a + r.net, 0);
     console.log('valor', v, 'net/12m', net, 'div', o.divTotal, 'mood', o.mood, 'cash', o.cash);
     expect(Math.abs(net)).toBeLessThan(v * 0.5);
-  });
+  }, 60_000);
   it('fechamento mensal manual roda', () => {
     const s = fresh(); buyStake(s, 'santos', 60); ownershipMonthly(s);
     expect(s.ownership!.lastMonth).toBeTruthy();

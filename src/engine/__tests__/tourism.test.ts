@@ -81,6 +81,7 @@ describe('pontos turísticos', () => {
     const flights = searchFlights('rio', 'sao-paulo', day + 2 * DAY, s.now);
     const back = flights.find((o) => o.depart > day + 2 * DAY + 14 * HOUR) ?? flights[flights.length - 1];
     expect(bookTransport(s, back, { passengers: 1, companions: [], seats: [seat(back)], travelClass: 'Econômica', baggage: 'mochila', pay: { type: 'saldo' } }).ok).toBe(true);
+    s.bookings.forEach((b) => { b.checkedIn = true; }); // sem sorteio de fila no balcão
     const w = tripWindows(s).find((x) => x.cityId === 'rio')!;
     expect(w).toBeTruthy();
     expect(w.leave?.option.id).toBe(back.id);

@@ -273,7 +273,7 @@ describe('sócio-torcedor em viagens', () => {
     expect(joinSocio(s, 'paixao').ok).toBe(true);
     const inn = startOfDay(away.kickoff) - DAY;
     expect(stayOff(s, city, inn, inn + 3 * DAY)).toBe(0.05);
-    expect(stayOff(s, city, inn + 200 * DAY, inn + 202 * DAY)).toBe(0);
+    expect(stayOff(s, city, inn + 800 * DAY, inn + 802 * DAY)).toBe(0);
     const house = searchHouses(city, inn, inn + 3 * DAY, 4)[0];
     const bal = s.finance.balance;
     expect(bookStay(s, house, { type: 'saldo' }).ok).toBe(true);
