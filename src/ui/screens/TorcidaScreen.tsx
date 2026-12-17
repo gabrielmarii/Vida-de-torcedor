@@ -16,6 +16,7 @@ import { ALAS, EVENTS, MOSAIC_MINUTES, RANKS, doEsquenta, doEvent, esquentaWindo
 import { Bar, Card, Crest, Empty, Modal, Notice, PayPicker, SimTag, Stat } from '../components/ui';
 import { Code } from '../components/SocioCard';
 import { SUSPEND_AFTER } from '../../engine/torcida';
+import { FestaCard } from './FestaScreen';
 import '../socio.css';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -26,6 +27,7 @@ export function TorcidaScreen() {
   return (
     <div className="stack">
       {m ? <Member /> : <Join />}
+      <FestaCard />
       <Rivalry />
     </div>
   );

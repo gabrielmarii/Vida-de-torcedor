@@ -893,6 +893,8 @@ export interface GameState {
   nostalgia?: Record<string, { n: number; last: number }>;
   /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */
   stand?: import('./stand').StandState;
+  /** Festa da torcida: bandeirões e mosaicos (engine/festa.ts; ensureFesta cria). */
+  festa?: import('./festa').FestaState;
   /** Eventos da vida: faculdade, casamento, filhos e marcos (engine/life.ts; ensureLife migra). */
   life?: import('./life').LifeState;
   /** Amizades profundas: laços, dívidas, crises e zoeira (engine/friends.ts; ensureFriends migra). */

@@ -34,6 +34,7 @@ import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason,
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { standOnFullTime } from './stand';
+import { festaOnFullTime } from './festa';
 import { processHolds } from './groupPay';
 import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
@@ -475,6 +476,7 @@ function onFullTime(s: GameState, f: Fixture) {
     socioCheckin(s, f, classic);
     torcidaOnGame(s, f, result, classic, away);
     standOnFullTime(s, f);
+    festaOnFullTime(s, f);
     voyageOnStadium(s, f, result);
     fanTripOnGame(s, f, true);
     dreamSync(s);

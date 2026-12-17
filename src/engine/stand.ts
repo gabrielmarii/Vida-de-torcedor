@@ -2,6 +2,7 @@
 // Mexem no CLIMA da arquibancada, na sua voz (energia), no humor e na narração.
 // O resultado da partida NÃO muda: é só a vivência de quem está no estádio.
 import { clubById } from '../data/clubs';
+import { festaBonus, festaLine } from './festa';
 import { charge, type PayMethod } from './finance';
 import type { Fixture, GameState } from './types';
 import { brl, clamp } from './util';
@@ -69,7 +70,7 @@ export function chantBoost(s: GameState, fixtureId: string, elapsed: number): nu
 /** Bônus total no clima: bandeirão/faixas + cantos recentes. */
 export function standBonus(s: GameState, fixtureId: string, elapsed: number): number {
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));
-  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed);
+  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed) + festaBonus(s, fixtureId, elapsed);
 }
 
 export function chantReadyIn(s: GameState, fixtureId: string, elapsed: number): number {
@@ -115,6 +116,8 @@ export function standOnFullTime(s: GameState, f: Fixture) {
 export function standExtraLine(s: GameState, fixtureId: string, elapsed: number): string | null {
   const sg = s.stand?.sung[fixtureId];
   if (sg?.last && elapsed - sg.at < 3) return CHANTS.find((c) => c.id === sg.last)!.verse;
+  const fl = festaLine(s, fixtureId, elapsed);
+  if (fl) return fl;
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));
   if (flag && elapsed < 4) return `${flag.emoji} ${flag.desc}`;
   return null;
