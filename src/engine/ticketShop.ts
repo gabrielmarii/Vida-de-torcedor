@@ -1,0 +1,164 @@
+// Loja de ingressos: cálculos puros usados pela tela de compra (cotação, perfil dos setores,
+// procura do jogo, fila virtual). Nada aqui altera o estado: a compra continua em actions.buyTicket.
+import { cityById } from '../data/cities';
+import { DAY, HOUR } from './time';
+import { blockAllowed, blockPrice, salesOpenAt } from './actions';
+import { IOF_CARD } from '../data/international';
+import { socioTicketDiscount, presaleDays } from './socio';
+import { torcidaTicketOff } from './torcida';
+import { blockAvailability, demandFor, hashStr, stadiumLayout, type StadiumBlock, type StadiumLayout } from './stadium';
+import { venueOf } from './world';
+import type { Fixture, GameState } from './types';
+
+export interface TicketQuote {
+  unit: number;
+  qty: number;
+  gross: number;
+  socioOff: number;
+  net: number;
+  abroad: boolean;
+  iof: number;
+  total: number;
+  /** desconto da organizada já embutido no preço da arquibancada (0 a 1) */
+  torcidaOff: number;
+}
+
+/** Valor exato da compra (a mesma conta de buyTicket). */
+export function ticketQuote(s: GameState, f: Fixture, block: StadiumBlock, qty: number): TicketQuote {
+  const unit = blockPrice(s, f, block);
+  const socioOff = socioTicketDiscount(s, f, unit);
+  const stadiumCity = venueOf(f).cityId;
+  const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
+  const gross = unit * qty;
+  const net = gross - socioOff;
+  const total = abroad ? Math.round(net * (1 + IOF_CARD)) : net;
+  return { unit, qty, gross, socioOff, net, abroad, iof: total - net, total, torcidaOff: block.type === 'arquibancada' ? torcidaTicketOff(s) : 0 };
+}
+
+export type DemandLabel = 'tranquilo' | 'movimentado' | 'quase-lotado' | 'esgotando' | 'esgotado';
+
+export interface GameDemand {
+  free: number;
+  total: number;
+  /** 0 a 1 de ocupação nos setores que o jogador pode comprar */
+  occupancy: number;
+  label: DemandLabel;
+  text: string;
+  tone: 'good' | 'warn' | 'bad';
+  from: number;
+  to: number;
+}
+
+const DEMAND_TEXT: Record<DemandLabel, string> = {
+  tranquilo: 'Tranquilo', movimentado: 'Movimentado', 'quase-lotado': 'Quase lotado', esgotando: 'Esgotando', esgotado: 'Esgotado',
+};
+
+/** Resumo da procura da partida somando os setores liberados para o jogador. */
+export function gameDemand(s: GameState, f: Fixture, layout: StadiumLayout = stadiumLayout(f.venue ?? f.home)): GameDemand {
+  let free = 0, total = 0, from = Infinity, to = 0;
+  for (const b of layout.blocks) {
+    if (!blockAllowed(s, f, b)) continue;
+    const a = blockAvailability(s, f, b);
+    free += a.free; total += a.total;
+    if (!a.soldOut) { const p = blockPrice(s, f, b); from = Math.min(from, p); to = Math.max(to, p); }
+  }
+  const occupancy = total ? 1 - free / total : 1;
+  const label: DemandLabel = free === 0 ? 'esgotado' : occupancy > 0.92 ? 'esgotando' : occupancy > 0.78 ? 'quase-lotado' : occupancy > 0.5 ? 'movimentado' : 'tranquilo';
+  const tone = label === 'tranquilo' || label === 'movimentado' ? 'good' : label === 'esgotado' ? 'bad' : 'warn';
+  return { free, total, occupancy, label, text: DEMAND_TEXT[label], tone, from: Number.isFinite(from) ? from : 0, to };
+}
+
+export interface SectorProfile {
+  /** 1 a 5 */
+  view: number;
+  tags: string[];
+  /** frase curta sobre a visão do setor */
+  vibe: string;
+}
+
+/** Perfil do setor: visão do jogo e clima da torcida (simulado a partir do desenho do estádio). */
+export function sectorProfile(layout: StadiumLayout, b: StadiumBlock): SectorProfile {
+  const tags: string[] = [];
+  const mid = (b.points.reduce((a, p) => a + p[0], 0) / b.points.length);
+  const midY = (b.points.reduce((a, p) => a + p[1], 0) / b.points.length);
+  const { pitch: p } = layout;
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  const dx = Math.abs(mid - cx) / (p.w / 2 || 1);
+  const dy = Math.abs(midY - cy) / (p.h / 2 || 1);
+  const behindGoal = dy > dx && dy > 0.9;
+  const lateral = !behindGoal;
+  const central = lateral ? dx < 0.45 : dx < 0.45;
+  let view = 3;
+  if (lateral && central) view += 1.5;
+  else if (lateral) view += 0.5;
+  if (behindGoal) view -= 0.5;
+  if (b.ring === 2) view -= 0.3;
+  if (b.type === 'camarote') view += 0.8;
+  if (b.type === 'cadeira-especial') view += 0.4;
+  view = Math.max(1, Math.min(5, Math.round(view)));
+  if (lateral && central) tags.push('Visão central');
+  if (behindGoal) tags.push('Atrás do gol');
+  if (lateral && !central) tags.push('Perto da bandeirinha');
+  if (b.ring === 2) tags.push('Anel superior');
+  if (b.ring === 1 && b.level !== 'camarotes') tags.push('Perto do gramado');
+  if (b.type === 'arquibancada') tags.push('Clima de torcida');
+  if (b.type === 'cadeira' || b.type === 'cadeira-especial' || b.type === 'camarote') tags.push('Assento numerado');
+  if (b.type === 'camarote') tags.push('Conforto premium');
+  if (b.type === 'visitante') tags.push('Torcida visitante');
+  const vibe = b.type === 'arquibancada' ? 'Canto, bandeira e festa o jogo todo.' : b.type === 'visitante' ? 'Setor da torcida adversária.' : b.type === 'camarote' ? 'Conforto, buffet e vista privilegiada.' : view >= 4 ? 'Vista panorâmica do campo inteiro.' : 'Boa visão e mais sossego.';
+  return { view, tags: tags.slice(0, 4), vibe };
+}
+
+/** Melhores setores livres por critério. */
+export function rankBlocks(s: GameState, f: Fixture, layout: StadiumLayout, sort: 'preco' | 'visao' | 'livres'): StadiumBlock[] {
+  const rows = layout.blocks.filter((b) => blockAllowed(s, f, b)).map((b) => ({ b, a: blockAvailability(s, f, b), price: blockPrice(s, f, b), prof: sectorProfile(layout, b) })).filter((x) => !x.a.soldOut);
+  rows.sort((x, y) => sort === 'preco' ? x.price - y.price : sort === 'visao' ? y.prof.view - x.prof.view || x.price - y.price : y.a.free - x.a.free);
+  return rows.map((x) => x.b);
+}
+
+export interface VirtualQueue {
+  active: boolean;
+  /** posição simulada na fila */
+  position: number;
+  /** segundos de espera simulada (a animação dura bem menos) */
+  waitSec: number;
+  reason: string;
+}
+
+/** Fila virtual: só nas primeiras 36h da venda de um jogo muito disputado; sócio com pré-venda fura a fila. */
+export function virtualQueue(s: GameState, f: Fixture): VirtualQueue {
+  const none = { active: false, position: 0, waitSec: 0, reason: '' };
+  const since = s.now - salesOpenAt(s, f);
+  if (since < 0 || since > 36 * HOUR) return none;
+  if (presaleDays(s, f) > 0 && s.now < f.kickoff - 20 * DAY) return { ...none, reason: 'Sócio: você passou direto na pré-venda.' };
+  const d = demandFor(s, f);
+  if (d < 0.72) return none;
+  const r = hashStr(`fila|${f.id}`);
+  const position = Math.round(180 + (d - 0.72) * 4000 + (r % 400)) * Math.max(0.15, 1 - since / (36 * HOUR));
+  return { active: true, position: Math.max(12, Math.round(position)), waitSec: Math.round(position / 6), reason: 'Jogo muito disputado: fila virtual de abertura.' };
+}
+
+/** Portão de acesso sugerido (a partir do lado do setor). */
+export function gateFor(b: { side?: string } | undefined, fixtureId: string): string {
+  const side = b?.side ?? 'N';
+  const letter = { N: 'A', S: 'B', L: 'C', O: 'D' }[side] ?? 'A';
+  return `Portão ${letter}${1 + (hashStr(`${fixtureId}${side}`) % 6)}`;
+}
+
+/** Matriz do QR simulado (25x25) estável pelo número de série; 3 marcadores de canto como num QR. */
+export function qrMatrix(serial: string, n = 25): boolean[][] {
+  let seed = hashStr(serial) || 1;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const m = Array.from({ length: n }, () => Array.from({ length: n }, () => rnd() > 0.52));
+  const finder = (ox: number, oy: number) => {
+    for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
+      const px = ox + x, py = oy + y;
+      if (px < 0 || py < 0 || px >= n || py >= n) continue;
+      const edge = x === 0 || x === 6 || y === 0 || y === 6;
+      const core = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+      m[py][px] = x >= 0 && x <= 6 && y >= 0 && y <= 6 && (edge || core);
+    }
+  };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  return m;
+}

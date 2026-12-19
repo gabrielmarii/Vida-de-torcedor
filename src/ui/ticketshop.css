@@ -1,0 +1,56 @@
+/* Compra de ingressos em passos (TicketShop.tsx). Sem blur: só cores, bordas e transform/opacity. */
+.ts-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ts-demand { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
+.ts-demand.head { margin: 0 0 10px; }
+.ts-demand .good { color: var(--good); } .ts-demand .warn { color: var(--warn); } .ts-demand .bad { color: var(--bad); }
+.ts-bar { display: block; height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; width: 100%; }
+.ts-bar i { display: block; height: 100%; border-radius: 99px; background: var(--good); transition: width .3s var(--ease); }
+.ts-bar.warn i { background: var(--warn); } .ts-bar.bad i { background: var(--bad); }
+.ts-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 12px; }
+.ts-steps li { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); padding: 6px 8px; border-radius: 99px; border: 1px solid var(--line); justify-content: center; min-width: 0; }
+.ts-steps li span { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; background: rgba(255,255,255,.08); flex: none; }
+.ts-steps li.on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ts-steps li.on span { background: var(--accent); color: var(--on-accent); }
+.ts-steps li.done { color: var(--good); } .ts-steps li.done span { background: var(--good); color: #062; }
+.ts-sectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.ts-sector { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--card); color: var(--text); font-size: 12.5px; position: relative; }
+.ts-sector .dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 3px; background: var(--sc); }
+.ts-sector.on { border-color: var(--sc); box-shadow: 0 0 0 1px var(--sc) inset; }
+.ts-sector.off { opacity: .55; }
+.ts-sugg { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.ts-block { text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 10px; border-radius: var(--r-md); border: 1px solid var(--line2); border-left: 4px solid var(--sc); background: var(--card); color: var(--text); font-size: 13px; transition: transform .15s var(--ease); }
+.ts-block:active { transform: scale(.985); }
+.ts-block.on { background: color-mix(in srgb, var(--sc) 16%, var(--card)); border-color: var(--sc); }
+.ts-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.ts-tags span { font-size: 10.5px; padding: 2px 7px; border-radius: 99px; background: rgba(255,255,255,.07); color: var(--muted); }
+.ts-stars { display: inline-flex; gap: 2px; } .ts-stars i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.15); } .ts-stars i.on { background: var(--gold); }
+.ts-pick { padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--sc); background: color-mix(in srgb, var(--sc) 12%, var(--card)); display: flex; flex-direction: column; gap: 5px; }
+.ts-qty { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .ts-qty > b { font-size: 22px; min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+.ts-cart { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line2); }
+.ts-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } .ts-kv span { color: var(--muted); } .ts-kv b { text-align: right; }
+.ts-kv.good span, .ts-kv.good b { color: var(--good); }
+.ts-kv.total { border-top: 1px dashed var(--line2); padding-top: 8px; font-size: 16px; }
+.ts-foot { position: sticky; bottom: calc(-18px - var(--safe-bottom)); display: flex; gap: 8px; margin: 14px -18px calc(-18px - var(--safe-bottom)); padding: 10px 18px calc(10px + var(--safe-bottom)); background: var(--bg2); border-top: 1px solid var(--line2); z-index: 2; }
+.ts-soldout { padding: 12px; border-radius: var(--r-md); border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ts-game { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); }
+.ts-game.has { border-color: rgba(79,209,165,.4); }
+.ts-game-act { display: flex; gap: 6px; flex-direction: column; align-items: flex-end; flex: none; }
+.ts-queue { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 8px; text-align: center; }
+.ts-queue-pos { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ts-queue-ring { width: 54px; height: 54px; border-radius: 50%; border: 5px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: ts-spin 0.9s linear infinite; }
+.ts-pass { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line2); flex-wrap: wrap; }
+.ts-pass-info { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 6px; }
+.ts-qr { width: 118px; height: 118px; border-radius: 8px; flex: none; }
+.ts-short { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-md); border: 1px dashed var(--line2); }
+.ts-check { width: 76px; height: 76px; margin: 4px auto 0; animation: ts-pop .5s var(--ease) both; }
+.ts-check circle { fill: color-mix(in srgb, var(--good) 22%, transparent); stroke: var(--good); stroke-width: 3; stroke-dasharray: 145; stroke-dashoffset: 145; animation: ts-draw .6s .1s ease forwards; }
+.ts-check path { fill: none; stroke: var(--good); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: ts-draw .4s .55s ease forwards; }
+.ts-print { animation: ts-slide .7s .35s var(--ease) both; }
+.ts-ok .ts-pass, .ts-ok .ts-short { animation: ts-slide .5s .8s var(--ease) both; }
+@keyframes ts-spin { to { transform: rotate(360deg); } }
+@keyframes ts-draw { to { stroke-dashoffset: 0; } }
+@keyframes ts-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ts-slide { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ts-check *, .ts-check, .ts-print, .ts-ok .ts-pass, .ts-ok .ts-short, .ts-queue-ring { animation: none !important; stroke-dashoffset: 0 !important; } }
+@media (orientation: landscape) and (max-height: 520px) { .ts-sugg { grid-template-columns: repeat(2, 1fr); } .ts-qr { width: 96px; height: 96px; } }
+.ts-block .tiny, .ts-game .tiny { white-space: nowrap; } .ts-block .row .tiny { flex: none; }
