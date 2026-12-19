@@ -9,12 +9,12 @@ import { fanLevel } from '../../data/progression';
 import { BROADCAST_KIND, nextFixtureOf, standings, divisionsOf, compLabel, compName } from '../../engine/league';
 import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
 import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
-import { brl } from '../../engine/util';
+import { brl, brlCompact } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { FinalBanner } from '../components/FinalBanner';
 import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
-import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
+import { Bar, BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { DayScene } from '../components/DayScene';
@@ -31,6 +31,7 @@ export function HomeScreen() {
   const run = useGame((s) => s.run);
   const { go } = useNav();
   const [tab, setTab] = useState<'jogo' | 'agenda'>('jogo');
+  const [exact, setExact] = useState(false);
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
   const inA = divisionsOf(g.league).a.includes(club.id);
@@ -66,9 +67,9 @@ export function HomeScreen() {
             <div className="value">{Math.round(g.needs.happiness)}%</div>
             <Bar value={g.needs.happiness} thin tone="auto" />
           </div>
-          <div className="tile clickable" onClick={() => go('financas')} style={{ cursor: 'pointer' }}>
-            <div className="upper label">Saldo</div>
-            <div className="value gold money">{brl(g.finance.balance)}</div>
+          <div className="tile clickable" onClick={() => setExact((x) => !x)} style={{ cursor: 'pointer' }} role="button" aria-label="Saldo: toque para alternar entre valor resumido e exato">
+            <div className="upper label row between"><span>Saldo</span><button className="tile-go" aria-label="Abrir Finanças" onClick={(e) => { e.stopPropagation(); go('financas'); }}>›</button></div>
+            <div className={`value gold money ${exact ? 'exact' : ''}`}>{exact ? brl(g.finance.balance) : brlCompact(g.finance.balance)}</div>
           </div>
         </div>
       </section>
@@ -86,19 +87,25 @@ export function HomeScreen() {
           <MatchDayCard />
           <ClubMoodCard />
           <CrisisCards compact />
-          {next ? <NextMatchCard /> : <Card><p className="muted">Sem jogos programados. A próxima temporada será divulgada em breve.</p></Card>}
+          {next ? <NextMatchCard /> : <Card>
+            <Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty>
+            <div className="row wrap center-row">
+              <button className="btn" onClick={() => setTab('agenda')}><CalendarDays size={16} /> Ver agenda</button>
+              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
+            </div>
+          </Card>}
           <div className="grid g3">
-            <Card className="center" onClick={() => go('time', 'ingressos')}>
-              <Ticket size={26} color="var(--accent)" />
-              <div className="muted mt">{validTickets ? `${validTickets} ingresso(s)` : 'Ingressos'}</div>
+            <Card className="center quick" onClick={() => go('time', 'ingressos')}>
+              <span className="quick-ico"><Ticket size={26} color="var(--accent)" /></span>
+              <div className="muted quick-lbl">{validTickets ? `${validTickets} ingresso(s)` : 'Ingressos'}</div>
             </Card>
-            <Card className="center" onClick={() => go('viagens')}>
-              <Plane size={26} color="var(--accent)" />
-              <div className="muted mt">Viagens</div>
+            <Card className="center quick" onClick={() => go('viagens')}>
+              <span className="quick-ico"><Plane size={26} color="var(--accent)" /></span>
+              <div className="muted quick-lbl">Viagens</div>
             </Card>
-            <Card className="center" onClick={() => go('time', 'tabela')}>
-              <div className="display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos}º</div>
-              <div className="muted">Classificação</div>
+            <Card className="center quick" onClick={() => go('time', 'tabela')}>
+              <span className="quick-ico display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos ? `${pos}º` : '–'}</span>
+              <div className="muted quick-lbl">Classificação</div>
             </Card>
           </div>
           <Card title="Rotina rápida" icon={<Zap size={20} />}>
