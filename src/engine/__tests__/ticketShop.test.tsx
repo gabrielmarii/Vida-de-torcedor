@@ -4,7 +4,7 @@ import { createGame } from '../newGame';
 import { buyTicket, salesOpen } from '../actions';
 import { clubFixtures } from '../league';
 import { bestSeats, blockAvailability, stadiumLayout } from '../stadium';
-import { gameDemand, gateFor, qrMatrix, rankBlocks, sectorProfile, ticketQuote, virtualQueue } from '../ticketShop';
+import { eTicketOf, gameDemand, gateFor, qrMatrix, rankBlocks, sectorProfile, ticketQuote, virtualQueue } from '../ticketShop';
 import { DAY, mk } from '../time';
 
 const input = {
@@ -59,6 +59,25 @@ describe('loja de ingressos', () => {
     expect(a).toEqual(b);
     expect(a.length).toBe(25);
     expect(a[0][0]).toBe(true);
-    expect(gateFor({ side: 'N' }, 'x')).toMatch(/^Portão A\d$/);
+    expect(gateFor({ side: 'N' }, 'x')).toMatch(/^Portão [A-O]$/);
+  });
+});
+
+describe('e-Ticket', () => {
+  it('monta os campos do ingresso oficial, por lugar', () => {
+    const { s, f, layout } = setup();
+    const block = rankBlocks(s, f, layout, 'preco')[0];
+    const seats = bestSeats(block, blockAvailability(s, f, block).taken, 2);
+    expect(buyTicket(s, f, block.type, 2, [], 'uber', { type: 'saldo' }, { blockId: block.id, seats }).ok).toBe(true);
+    const t = s.tickets[s.tickets.length - 1];
+    const a = eTicketOf(s, f, t, 0), b = eTicketOf(s, f, t, 1);
+    expect(a.event).toMatch(/^[A-Z .]+ X [A-Z .]+ \([A-Z]{2,3}\d\d\)$/);
+    expect(a.subsetor).toBe(String(block.num));
+    expect(a.gate).toMatch(/^[A-Z]$/);
+    expect(a.seat).toMatch(/^[A-Z] - \d+$/);
+    expect(a.document).toMatch(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/);
+    expect(a.ticketNo).not.toBe(b.ticketNo);
+    expect(a.reservation).toBe(b.reservation);
+    expect(a.price * 2).toBeCloseTo(t.price, 1);
   });
 });

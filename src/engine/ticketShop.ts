@@ -8,7 +8,11 @@ import { socioTicketDiscount, presaleDays } from './socio';
 import { torcidaTicketOff } from './torcida';
 import { blockAvailability, demandFor, hashStr, stadiumLayout, type StadiumBlock, type StadiumLayout } from './stadium';
 import { venueOf } from './world';
-import type { Fixture, GameState } from './types';
+import { clubById } from '../data/clubs';
+import { compName } from './league';
+import { activePlan } from './socio';
+import { sectorLabel } from './stadium';
+import type { Fixture, GameState, SeatSector, Ticket } from './types';
 
 export interface TicketQuote {
   unit: number;
@@ -138,11 +142,12 @@ export function virtualQueue(s: GameState, f: Fixture): VirtualQueue {
   return { active: true, position: Math.max(12, Math.round(position)), waitSec: Math.round(position / 6), reason: 'Jogo muito disputado: fila virtual de abertura.' };
 }
 
-/** Portão de acesso sugerido (a partir do lado do setor). */
+/** Letra do portão (a mesma no e-Ticket e no passe). */
+export const gateLetter = (side: string | undefined, fixtureId: string) => String.fromCharCode(65 + (hashStr(`${side}|${fixtureId}`) % 15));
+
+/** Portão de acesso a partir do lado do setor. */
 export function gateFor(b: { side?: string } | undefined, fixtureId: string): string {
-  const side = b?.side ?? 'N';
-  const letter = { N: 'A', S: 'B', L: 'C', O: 'D' }[side] ?? 'A';
-  return `Portão ${letter}${1 + (hashStr(`${fixtureId}${side}`) % 6)}`;
+  return `Portão ${gateLetter(b?.side, fixtureId)}`;
 }
 
 /** Matriz do QR simulado (25x25) estável pelo número de série; 3 marcadores de canto como num QR. */
@@ -162,3 +167,78 @@ export function qrMatrix(serial: string, n = 25): boolean[][] {
   finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
   return m;
 }
+
+// ---------- e-Ticket oficial (catraca / acesso facial) ----------
+
+export interface ETicket {
+  title: string;
+  event: string;
+  local: string;
+  when: number;
+  setor: string;
+  subsetor: string;
+  gate: string;
+  seat: string;
+  price: number;
+  priceTag: string;
+  reservedAt: number;
+  client: string;
+  reservation: string;
+  ticketNo: string;
+  holder: string;
+  document: string;
+  home: string;
+  away: string;
+  stadium: string;
+  policy: string;
+  index: number;
+  total: number;
+}
+
+const SIDE_NAME: Record<string, string> = { N: 'NORTE', S: 'SUL', L: 'LESTE', O: 'OESTE' };
+const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+const digits = (key: string, n: number) => { let out = ''; let h = hashStr(key); while (out.length < n) { out += String(h); h = hashStr(`${key}${h}`); } return out.slice(0, n); };
+const COMP_CODE: Record<string, string> = { brasileirao: 'BR', 'serie-b': 'SB', copa: 'CB', libertadores: 'CL', sulamericana: 'CS', supercopa: 'SC', recopa: 'RC', estadual: 'ES', mundial: 'MC', intercontinental: 'IC', champions: 'UCL', selecoes: 'SEL' };
+
+/** Dados do e-Ticket de um lugar (todos fictícios: números, documento e apólice são simulados). */
+export function eTicketOf(s: GameState, f: Fixture, t: Ticket, index = 0): ETicket {
+  const layout = stadiumLayout(f.venue ?? f.home);
+  const block = layout.blocks.find((b) => b.id === t.block);
+  const v = venueOf(f);
+  const year = new Date(f.kickoff).getUTCFullYear();
+  const code = `${COMP_CODE[f.comp] ?? 'JG'}${String(year).slice(2)}`;
+  const seatId = t.seats?.[index];
+  const lab = seatId?.split('-').pop() ?? '';
+  const seat = lab ? `${lab[0]} - ${lab.slice(1)}` : '—';
+  const unit = Math.round((t.price / t.qty) * 100) / 100;
+  const plan = socioPlanName(s, f);
+  const tag = t.gift ? 'Presente' : block?.type === 'arquibancada' && torcidaTicketOff(s) > 0 ? 'Torcida Organizada' : plan ?? 'Inteira';
+  const personId = index === 0 ? 'eu' : t.companions[index - 1];
+  const person = s.people.find((p) => p.id === personId);
+  const holder = index === 0 ? `${s.character.firstName} ${s.character.lastName}`.trim() : person?.name ?? 'Convidado';
+  const d = digits(`doc|${personId ?? index}|${s.character.firstName}`, 11);
+  const compTitle = (f.comp === 'estadual' ? 'Campeonato Estadual' : f.comp === 'brasileirao' ? 'Campeonato Brasileiro' : compNameOf(f));
+  return {
+    title: `${compTitle} ${year}`,
+    event: `${strip(clubName(f.home))} X ${strip(clubName(f.away))} (${code})`,
+    local: strip(v.stadium),
+    when: f.kickoff,
+    setor: block ? (SIDE_NAME[block.side] ?? 'NORTE') : strip(sectorLabelOf(t.sector)),
+    subsetor: block ? String(block.num) : '—',
+    gate: gateLetter(block?.side, f.id),
+    seat, price: unit, priceTag: tag, reservedAt: t.boughtAt,
+    client: digits(`cli|${s.character.firstName}${s.character.lastName}`, 7),
+    reservation: digits(`res|${t.id}`, 8),
+    ticketNo: digits(`ing|${t.id}|${index}`, 8),
+    holder: strip(holder),
+    document: `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`,
+    home: f.home, away: f.away, stadium: v.stadium,
+    policy: digits(`apo|${f.id}`, 13),
+    index, total: t.qty,
+  };
+}
+
+const clubName = (id: string) => clubById(id).name;
+const compNameOf = (f: Fixture) => compName(f);
+const sectorLabelOf = (t: SeatSector) => sectorLabel(t);
+const socioPlanName = (s: GameState, f: Fixture) => (f.home === s.character.clubId ? activePlan(s)?.name ?? null : null);

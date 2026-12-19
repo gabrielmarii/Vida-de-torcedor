@@ -11,7 +11,7 @@ import { DAY, dayKey, fmtDate, fmtTime, fmtWeekdayDate, HOUR, MIN } from '../../
 import { brl } from '../../engine/util';
 import { MAX_TICKETS, blockAllowed, blockPrice, buyTicket, salesOpen, salesOpenAt, sectorsFor } from '../../engine/actions';
 import { bestSeats, blockAvailability, describeSeats, sectorLabel, stadiumLayout, ticketPlace } from '../../engine/stadium';
-import { gameDemand, gateFor, qrMatrix, rankBlocks, sectorProfile, ticketQuote, virtualQueue } from '../../engine/ticketShop';
+import { eTicketOf, gameDemand, gateFor, qrMatrix, rankBlocks, sectorProfile, ticketQuote, virtualQueue, type ETicket } from '../../engine/ticketShop';
 import { stubOf } from '../../engine/ticketStub';
 import { venueOf } from '../../engine/world';
 import { rentalAvailableIn } from '../../engine/rental';
@@ -77,6 +77,8 @@ export function GameSaleCard({ f, onBuy, extra }: { f: Fixture; onBuy: () => voi
 export function DigitalTicket({ ticketId, onClose }: { ticketId: string; onClose: () => void }) {
   const g = useGame((s) => s.game)!;
   const { go } = useNav();
+  const [mode, setMode] = useState<'cartao' | 'catraca' | 'facial'>('catraca');
+  const [seat, setSeat] = useState(0);
   const t = g.tickets.find((x) => x.id === ticketId);
   const f = t && g.league.fixtures.find((x) => x.id === t.fixtureId);
   if (!t || !f) return null;
@@ -86,10 +88,21 @@ export function DigitalTicket({ ticketId, onClose }: { ticketId: string; onClose
   const city = cityById(venueOf(f).cityId);
   const away = city.id !== g.character.homeCityId;
   const crew = t.companions.length + 1;
+  const e = eTicketOf(g, f, t, Math.min(seat, t.qty - 1));
   return (
     <Modal title="Ingresso digital" onClose={onClose}>
       <div className="stack">
-        <TicketStub stub={stub} />
+        <div className="row wrap" style={{ gap: 6 }}>
+          {([['catraca', '🎫 e-Ticket'], ['facial', '🙂 Acesso facial'], ['cartao', '🏆 Cartão do campeonato']] as const).map(([id, label]) => <button key={id} className={`chip ${mode === id ? 'on' : ''}`} onClick={() => setMode(id)}>{label}</button>)}
+        </div>
+        {t.qty > 1 && mode !== 'cartao' && (
+          <div className="row wrap" style={{ gap: 6 }}>
+            {Array.from({ length: Math.min(t.qty, 12) }, (_, i) => <button key={i} className={`chip ${seat === i ? 'on' : ''}`} onClick={() => setSeat(i)}>{i === 0 ? 'Você' : `Lugar ${i + 1}`}</button>)}
+          </div>
+        )}
+        {mode === 'catraca' && <ETicketCatraca e={e} />}
+        {mode === 'facial' && <ETicketFacial e={e} emoji={g.character.avatar.emoji} />}
+        {mode === 'cartao' && <TicketStub stub={stub} />}
         <div className="ts-pass">
           <Qr serial={stub.serial} />
           <div className="ts-pass-info">
@@ -98,12 +111,65 @@ export function DigitalTicket({ ticketId, onClose }: { ticketId: string; onClose
             <div className="ts-kv"><span>Acesso</span><b>{gateFor(block, f.id)}</b></div>
             <div className="ts-kv"><span>Portões</span><b>{fmtTime(stub.gates)}</b></div>
             <div className="ts-kv"><span>Pessoas</span><b>{crew}{t.companions.length ? ` (com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')})` : ''}</b></div>
-            <div className="tiny muted">QR e portão simulados, só para a brincadeira.</div>
+            <div className="tiny muted">QR, números e documento são fictícios, só para a brincadeira.</div>
           </div>
         </div>
         {t.status === 'valido' && <ShopShortcuts f={f} crew={crew} away={away} onGo={onClose} go={go} />}
       </div>
     </Modal>
+  );
+}
+
+const when = (t: number) => `${fmtDate(t)} às ${fmtTime(t)}`;
+
+/** e-Ticket "Entrada direto pela catraca" (layout de papel, estilo ingresso eletrônico). */
+function ETicketCatraca({ e }: { e: ETicket }) {
+  return (
+    <div className="et-wrap">
+      <div className="et-cap"><i>e-Ticket</i> <span>(Entrada direto pela catraca)</span></div>
+      <div className="et et-wide">
+        <div className="et-top">
+          <div className="et-teams"><Crest clubId={e.home} size={52} /><b>X</b><Crest clubId={e.away} size={52} /></div>
+          <div className="et-side">{e.setor}</div>
+        </div>
+        <div className="et-band">Informações do Ingresso</div>
+        <div className="et-body">
+          <div className="et-col">
+            <div className="et-ids"><b>Cliente nº:</b> {e.client}<br /><b>Reserva nº:</b> {e.reservation}<br /><b>Ingresso nº:</b> {e.ticketNo}</div>
+            <div className="et-holder"><b>{e.holder}</b><br /><b>Documento:</b> {e.document}</div>
+            <div className="et-small"><b>APÓLICE Nº:</b> {e.policy} (SEGURADORA SIMULADA)<br />Alvará: simulado • AVCB: simulado</div>
+          </div>
+          <div className="et-col">
+            <div className="et-title"><b>{e.title}</b><span className="et-facial"><small>Acesso Facial</small><i aria-hidden /></span></div>
+            <div className="et-lines">
+              <div>Evento: <b>{e.event}</b></div><div>Local: <b>{e.local}</b></div><div>Data e horário: <b>{when(e.when)}</b></div><div>Setor: <b>{e.setor}</b></div>
+            </div>
+            <div className="et-box"><div><b>SubSetor</b><span>{e.subsetor}</span></div><div><b>Portão</b><span>{e.gate}</span></div><div><b>Lugar</b><span>{e.seat}</span></div></div>
+            <div className="et-price">Valor <b>{brl(e.price)}</b> ({e.priceTag})<br />Data da Reserva: {fmtDate(e.reservedAt)} às {fmtTime(e.reservedAt)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** e-Ticket "Acesso Facial" (layout vertical, como na tela do celular). */
+function ETicketFacial({ e, emoji }: { e: ETicket; emoji: string }) {
+  return (
+    <div className="et-wrap">
+      <div className="et et-tall">
+        <div className="et-fh">Acesso Facial</div>
+        <div className="et-ft">{e.title.toUpperCase()}</div>
+        <div className="et-fl"><b>Evento:</b><br />{e.event}<br /><b>Local:</b><br />{e.local}<br /><b>Data e horário:</b><br />{when(e.when)}<br /><b>Setor:</b><br />{e.setor}</div>
+        <div className="et-box"><div><b>SubSetor</b><span>{e.subsetor}</span></div><div><b>Portão</b><span>{e.gate}</span></div><div><b>Lugar</b><span>{e.seat}</span></div></div>
+        <div className="et-price"><b>Valor:</b> {brl(e.price)} ({e.priceTag})<br /><b>Data da Reserva:</b> {when(e.reservedAt)}</div>
+        <div className="et-rule" />
+        <div className="et-ids"><b>Cliente nº:</b> {e.client}<br /><b>Reserva nº:</b> {e.reservation}<br /><b>Ingresso nº:</b> {e.ticketNo}</div>
+        <div className="et-holder"><b>{e.holder}</b><br /><b>Documento:</b> {e.document}</div>
+        <div className="et-face" aria-label="Foto cadastrada para o acesso facial"><span>{emoji}</span><small>Rosto cadastrado</small></div>
+        <div className="et-teams"><Crest clubId={e.home} size={44} /><b>X</b><Crest clubId={e.away} size={44} /></div>
+      </div>
+    </div>
   );
 }
 
@@ -403,8 +469,10 @@ function Confirmed({ f, ticketId, onClose, go }: { f: Fixture; ticketId: string 
   const away = cityById(venueOf(f).cityId).id !== g.character.homeCityId;
   const layout = stadiumLayout(f.venue ?? f.home);
   const block = layout.blocks.find((b) => b.id === t?.block);
+  const [et, setEt] = useState(false);
   return (
     <div className="stack ts-ok">
+      {et && t && <DigitalTicket ticketId={t.id} onClose={() => setEt(false)} />}
       <div className="ts-check" aria-hidden><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" /><path d="M15 27l8 8 15-17" /></svg></div>
       <div className="center"><b style={{ fontSize: 18 }}>Compra confirmada</b><div className="small muted">{t ? `${t.qty}x ${ticketPlace(t)}` : ''}</div></div>
       {t && (
@@ -417,6 +485,7 @@ function Confirmed({ f, ticketId, onClose, go }: { f: Fixture; ticketId: string 
         <div className="tiny muted">O ingresso fica em Meu Time › Ingressos.</div>
       </div></div>}
       <ShopShortcuts f={f} crew={(t?.companions.length ?? 0) + 1} away={away} onGo={onClose} go={go} />
+      {t && <button className="btn block" onClick={() => setEt(true)}>🎫 Ver e-Ticket (catraca e acesso facial)</button>}
       <button className="btn primary block" onClick={onClose}><TicketIcon size={16} /> Pronto</button>
     </div>
   );
