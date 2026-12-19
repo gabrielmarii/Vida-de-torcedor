@@ -54,3 +54,32 @@
 @media (prefers-reduced-motion: reduce) { .ts-check *, .ts-check, .ts-print, .ts-ok .ts-pass, .ts-ok .ts-short, .ts-queue-ring { animation: none !important; stroke-dashoffset: 0 !important; } }
 @media (orientation: landscape) and (max-height: 520px) { .ts-sugg { grid-template-columns: repeat(2, 1fr); } .ts-qr { width: 96px; height: 96px; } }
 .ts-block .tiny, .ts-game .tiny { white-space: nowrap; } .ts-block .row .tiny { flex: none; }
+
+/* e-Ticket oficial (papel branco, texto escuro: igual nos temas claro e escuro) */
+.et-wrap { display: grid; gap: 4px; }
+.et-cap { font-size: 12px; color: var(--muted); }
+.et { background: #fff; color: #111; border-radius: 10px; border: 2px solid #222; font-family: 'Roboto', var(--font-body); padding: 12px; font-size: 13px; line-height: 1.35; }
+.et b { font-weight: 700; }
+.et-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.et-teams { display: flex; align-items: center; gap: 10px; } .et-teams b { font-size: 22px; }
+.et-side { background: #ddd; padding: 14px 18px; font-size: 22px; font-weight: 800; border-radius: 4px; }
+.et-band { background: #ddd; font-style: italic; font-weight: 700; font-size: 12px; padding: 4px 10px; margin: 8px 0; }
+.et-body { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+.et-ids { font-size: 14px; margin-bottom: 8px; }
+.et-holder { background: #ddd; padding: 8px 10px; font-size: 14px; margin-bottom: 8px; }
+.et-small { font-size: 10.5px; }
+.et-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 17px; margin-bottom: 6px; }
+.et-facial { display: grid; justify-items: center; gap: 2px; } .et-facial small { font-size: 9px; font-weight: 700; } .et-facial i { width: 44px; height: 44px; border: 1px solid #bbb; border-radius: 4px; }
+.et-lines { font-size: 12.5px; margin-bottom: 8px; }
+.et-box { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; border: 2px solid #222; padding: 8px 4px; margin: 8px 0; gap: 4px; }
+.et-box b { display: block; font-size: 14px; } .et-box span { font-size: 20px; font-weight: 700; }
+.et-price { font-size: 12.5px; text-align: right; }
+.et-tall { max-width: 420px; margin: 0 auto; width: 100%; padding: 14px; }
+.et-tall .et-price { text-align: left; font-size: 15px; margin: 8px 0; }
+.et-fh { text-align: center; font-size: 22px; }
+.et-ft { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0 10px; line-height: 1.1; }
+.et-fl { font-size: 15px; }
+.et-rule { border-top: 1px solid #222; margin: 8px 0; }
+.et-face { display: grid; justify-items: center; margin: 10px 0; } .et-face span { font-size: 44px; width: 78px; height: 78px; display: grid; place-items: center; border: 1px solid #bbb; border-radius: 8px; background: #f3f3f3; } .et-face small { font-size: 10px; color: #666; }
+.et-tall .et-teams { justify-content: center; }
+@media (max-width: 560px) { .et-body { grid-template-columns: 1fr; } .et-side { font-size: 18px; padding: 10px 12px; } }
