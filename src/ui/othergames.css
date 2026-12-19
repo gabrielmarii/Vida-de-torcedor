@@ -1,0 +1,13 @@
+/* Aba Meu time › Ingressos › Outros jogos */
+.og-filters { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.og-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.og-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.og-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.og-alert { font-size: 12px; line-height: 1.35; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, .04); border-left: 3px solid var(--line2); }
+.og-alert.bad { border-left-color: var(--bad); color: #ff9aa4; }
+.og-alert.warn { border-left-color: var(--warn); color: var(--warn); }
+.og-alert.good { border-left-color: var(--good); color: var(--good); }
+@media (orientation: landscape) and (max-height: 520px) { .og-card .og-facts { gap: 3px; } }
+.og-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.og-grid .field label { font-size: 11px; }
+.og-grid .input { padding: 8px 10px; font-size: 13px; }

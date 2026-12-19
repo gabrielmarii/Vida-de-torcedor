@@ -32,9 +32,10 @@ import { decisionCalendar, finalsAhead, type PhaseRow } from '../../engine/decis
 import { LAST_REAL_FINAL } from '../../data/finals';
 import { themeForComp } from '../../data/finalThemes';
 import { countdownTo, myFinals } from '../../engine/finalDay';
+import { OtherGames } from './OtherGames';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'socio' | 'historico' | 'estante' | 'museu';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'historico' | 'estante' | 'museu';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -53,7 +54,7 @@ export function TeamScreen() {
       </div>
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
-        { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'socio', label: 'Sócio' }] },
+        { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'outros', label: 'Outros jogos' }, { id: 'socio', label: 'Sócio' }] },
         { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '⭐ Champions' }, { id: 'central', label: '🏅 Central' }] },
         { id: 'selecoes', label: '🇧🇷 Seleções', items: [{ id: 'selecoes', label: 'Copas' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
@@ -61,6 +62,7 @@ export function TeamScreen() {
       ]} />
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets key={nav.params.plan ?? 'livre'} initialFixture={nav.params.fixture} initialCompanions={nav.params.companions} planId={nav.params.plan} />}
+      {sub === 'outros' && <OtherGames />}
       {sub === 'socio' && <SocioScreen />}
       {sub === 'torcida' && <TorcidaScreen />}
       {sub === 'decisoes' && <Decisions />}

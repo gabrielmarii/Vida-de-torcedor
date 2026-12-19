@@ -21,6 +21,7 @@ import './ui/light.css';
 import './ui/compBackdrop.css';
 import './ui/caravan.css';
 import './ui/boteco.css';
+import './ui/othergames.css';
 import './ui/laptop.css';
 import './ui/landscape.css';
 import './ui/polish.css';
