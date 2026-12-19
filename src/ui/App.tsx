@@ -133,6 +133,7 @@ function GameShell() {
       </nav>
       <div className="main">
         <TopBar onBell={() => setNotifOpen(true)} />
+        <AutoBar />
         <main className="content" key={tab + (sub ?? '')}>
           <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<Skeleton />}><Screen /></Suspense></ErrorBoundary>
         </main>
@@ -165,7 +166,6 @@ function GameShell() {
         </Modal>
       )}
       <FxLayer />
-      <AutoBar />
       <NowWidget />
       <LiveMatchHost />
       <EventModal />
