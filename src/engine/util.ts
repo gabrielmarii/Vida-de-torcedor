@@ -6,6 +6,16 @@ export const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, 
 export const brl = (v: number, cents = false) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
 
+/** Dinheiro compacto para espaços curtos: R$ 5,58 mi, R$ 12,3 mil. */
+export function brlCompact(v: number): string {
+  const a = Math.abs(v), sg = v < 0 ? '-' : '';
+  const f = (n: number, d: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+  if (a >= 1e9) return `${sg}R$ ${f(a / 1e9, 2)} bi`;
+  if (a >= 1e6) return `${sg}R$ ${f(a / 1e6, 2)} mi`;
+  if (a >= 1e5) return `${sg}R$ ${f(a / 1e3, 0)} mil`;
+  return brl(v);
+}
+
 /** RNG ligado ao estado salvo: cada chamada avança e grava s.rng */
 export function R(s: GameState): Rng {
   const next = () => {

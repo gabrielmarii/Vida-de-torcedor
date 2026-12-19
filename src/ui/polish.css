@@ -161,3 +161,40 @@ img, svg { image-rendering: auto; }
 .card, .content { backface-visibility: visible; }
 /* listas longas não pintam o que está fora da tela */
 .content > .stack > .card, .content > .grid > .card { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+
+/* ===== Início no celular (PR tela inicial) ===== */
+.hero .tile { min-width: 0; padding: 12px 12px; }
+.hero .tile .value.money { font-size: clamp(17px, 6vw, 24px); overflow: hidden; text-overflow: ellipsis; }
+.hero .tile .value.money.exact { font-size: clamp(13px, 4.4vw, 17px); }
+.tile-go { background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; margin: -4px -4px -4px 0; }
+.quick { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 14px 8px; min-height: 92px; min-width: 0; }
+.quick-ico { height: 32px; display: grid; place-items: center; line-height: 1; }
+.quick-lbl { font-size: 13px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; margin: 0 !important; }
+.center-row { justify-content: center; margin-top: 12px; }
+@media (max-width: 430px) {
+  :root { --now-h: 54px; }
+  .content { padding-left: 12px; padding-right: 12px; }
+  .topbar-inner { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .topbar .speed { gap: 3px; }
+  .topbar .icon-btn, .speed .icon-btn { width: 32px; height: 32px; border-radius: 10px; }
+  .topbar .speed-btn { width: 34px; }
+  .clock .time .clock-date { display: none; }
+  .clock .date .ellipsis { max-width: 100%; }
+  .hero { padding: 16px 14px; }
+  .hero .grid.g3 { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero .grid.g3 > .tile:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hero .grid.g3 > .tile:last-child .label { flex: 1; }
+  .hero .tile .value.money, .hero .tile .value.money.exact { font-size: 22px; flex: none; overflow: visible; }
+  .hero .tile .upper.label { font-size: 10px; letter-spacing: 1.2px; }
+  .match { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 4px; }
+  .match .team-name { font-size: 13px; overflow-wrap: anywhere; }
+  .match .crest, .match img { max-width: 100%; }
+  .match .vs { font-size: 12px; min-width: 0; overflow: hidden; }
+  .match .vs .comp-plate { max-width: 100%; transform: scale(.78); transform-origin: center; }
+  .now-widget { left: 8px; right: 8px; border-radius: 14px; }
+  .now-main { min-height: 46px; padding: 6px 8px 8px; gap: 8px; }
+  .now-ring { width: 34px; height: 34px; }
+  .now-ring > span { width: 27px; height: 27px; font-size: 15px; }
+  .now-widget .now-line { display: none; }
+  .now-widget.open .now-line { display: block; }
+}
