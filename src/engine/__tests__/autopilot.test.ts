@@ -78,3 +78,33 @@ describe('piloto automático', () => {
     expect(stop?.reason).toBe('evento');
   });
 });
+
+describe('piloto automático: viagens e jogos', () => {
+  it('faz check-in, pede folga e não perde o voo marcado', async () => {
+    const { searchFlights } = await import('../travel');
+    const { bookTransport } = await import('../actions');
+    const { shiftOn } = await import('../work');
+    const { HOUR } = await import('../time');
+    const s = game();
+    s.finance.balance = 100000;
+    autopilotPrep(s);
+    let day = s.now - (s.now % DAY) + 3 * DAY;
+    expect(s.job).toBeTruthy();
+    for (let i = 0; i < 14 && !shiftOn(s.job!, day); i++) day += DAY;
+    const opts = searchFlights('sao-paulo', 'rio', day, s.now);
+    const o = opts.find((x) => x.depart > day + 8 * HOUR) ?? opts[0];
+    const free = Array.from({ length: 174 }, (_, i) => i + 1).find((n) => !o.seatsTaken.includes(n))!;
+    expect(bookTransport(s, o, { passengers: 1, companions: [], seats: [free], travelClass: 'Econômica', baggage: 'mochila', pay: { type: 'saldo' } }).ok).toBe(true);
+    const b = s.bookings.find((x) => x.status === 'confirmada')!;
+    const snap = autoSnap(s);
+    const target = o.arrive + 2 * HOUR;
+    let g = 0;
+    while (s.now < target && g++ < 400) {
+      const st = autopilotAdvance(s, target, { ...AUTO_OPTS, games: 'simular' }, snap, 1000);
+      if (st?.reason === 'evento') s.pendingEvents = [];
+    }
+    expect(b.status).not.toBe('perdida');
+    expect(b.checkedIn).toBe(true);
+    expect(['concluida', 'em-andamento']).toContain(b.status);
+  });
+});
