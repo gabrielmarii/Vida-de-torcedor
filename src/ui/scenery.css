@@ -1,0 +1,85 @@
+/* Fundos ilustrados (Scenery.tsx). Camada fixa atrás do conteúdo: sem blur, sem imagens, animação mínima. */
+.app { isolation: isolate; }
+.scenery {
+  --sc-sky1: color-mix(in srgb, var(--cb1, var(--club)) 55%, #05030a);
+  --sc-sky2: color-mix(in srgb, var(--cb2, var(--club2)) 28%, var(--bg));
+  --sc-beam: #fff4cf;
+  --sc-ink: color-mix(in srgb, var(--bg) 82%, #000);
+  --sc-ink2: color-mix(in srgb, var(--cb2, var(--club)) 38%, var(--bg));
+  --sc-a: var(--accent);
+  --sc-b: var(--club2, var(--accent2));
+  --sc-grass: color-mix(in srgb, #1f8f44 62%, var(--bg));
+  --sc-grass-2: color-mix(in srgb, #2fb357 62%, var(--bg));
+  --sc-lamp: #fffbe6;
+  position: fixed; left: 0; right: 0; top: 0; height: min(78vh, 620px); z-index: -1; pointer-events: none; overflow: hidden;
+  opacity: .85;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent);
+}
+.scenery::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 18%, transparent); }
+.sc-svg { width: 100%; height: 100%; display: block; animation: scFade .5s ease-out; }
+@keyframes scFade { from { opacity: 0; } to { opacity: 1; } }
+
+[data-theme='light'] .scenery {
+  --sc-sky1: color-mix(in srgb, var(--club) 20%, #fff);
+  --sc-sky2: color-mix(in srgb, var(--club2) 8%, var(--bg));
+  --sc-beam: #fff;
+  --sc-ink: color-mix(in srgb, var(--club) 30%, var(--bg));
+  --sc-ink2: color-mix(in srgb, var(--club) 16%, var(--bg));
+  --sc-grass: color-mix(in srgb, #2fb357 40%, var(--bg));
+  --sc-grass-2: color-mix(in srgb, #52c878 40%, var(--bg));
+  --sc-lamp: #fff;
+  opacity: .62;
+}
+[data-theme='light'] .scenery::after { background: color-mix(in srgb, var(--bg) 40%, transparent); }
+
+.sc-ink { fill: var(--sc-ink); }
+.sc-ink2 { fill: var(--sc-ink2); }
+.sc-star circle { fill: #fff; opacity: .7; }
+[data-theme='light'] .sc-star circle { fill: var(--club); opacity: .25; }
+.sc-lamp circle { fill: var(--sc-lamp); }
+.sc-crowd, .sc-svg pattern circle, .sc-svg pattern path { fill: color-mix(in srgb, var(--bg) 55%, #000); }
+[data-theme='light'] .sc-svg pattern circle, [data-theme='light'] .sc-svg pattern path { fill: color-mix(in srgb, var(--club) 40%, var(--bg)); }
+.sc-b1 { fill: var(--sc-a); } .sc-b2 { fill: var(--sc-b); }
+.sc-banner { opacity: .85; }
+.sc-pitch { fill: var(--sc-grass); }
+.sc-grass2 { fill: var(--sc-grass-2); }
+.sc-line { stroke: rgba(255, 255, 255, .55); stroke-width: 2.5; fill: none; }
+.sc-moon { fill: #f4f1ff; opacity: .45; }
+[data-theme='light'] .sc-moon { fill: #ffd25a; opacity: .9; }
+.sc-win rect { fill: #ffd776; opacity: .75; }
+.sc-gear { stroke: var(--sc-a); stroke-width: 4; opacity: .5; }
+.sc-float rect, .sc-float path { opacity: .6; }
+.sc-cloud path { fill: #fff; opacity: .22; }
+.sc-trail { stroke: #fff; stroke-width: 3; stroke-dasharray: 2 9; fill: none; opacity: .5; }
+.sc-plane path { fill: #fff; opacity: .9; }
+.sc-road { fill: color-mix(in srgb, var(--bg) 70%, #000); }
+.sc-grid path { stroke: color-mix(in srgb, var(--sc-a) 28%, transparent); stroke-width: 1.5; }
+.sc-bar2 rect { fill: color-mix(in srgb, var(--sc-b) 35%, transparent); }
+.sc-chart { stroke: var(--good, #36d399); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.sc-coin circle { fill: var(--gold, #ffc94d); opacity: .8; }
+.sc-coin .sc-coin-in { fill: none; stroke: color-mix(in srgb, var(--gold, #ffc94d) 50%, #000); stroke-width: 3; }
+.sc-coin text { fill: color-mix(in srgb, var(--gold, #ffc94d) 40%, #000); font: 800 22px var(--font-display, sans-serif); }
+.sc-scarf polygon { opacity: .38; }
+[data-theme='light'] .sc-scarf polygon { opacity: .16; }
+[data-theme='light'] .sc-shirt path, [data-theme='light'] .sc-shirt2 path { opacity: .3 !important; }
+.sc-shirt path:first-child { fill: var(--sc-a); opacity: .55; }
+.sc-shirt2 path { fill: var(--sc-b); opacity: .45; }
+.sc-collar { fill: none; stroke: #fff; stroke-width: 6; opacity: .5; }
+.sc-cup path:not([fill='none']), .sc-cup rect { fill: var(--gold, #ffc94d); opacity: .7; }
+.sc-cup path[fill='none'] { stroke: var(--gold, #ffc94d); opacity: .7; }
+.sc-ball circle:first-child { fill: #fff; } .sc-ball .sc-ink { fill: #111; }
+.sc-goal { stroke: #fff; stroke-width: 3; opacity: .7; }
+
+/* animação mínima: luzes que cintilam e nuvem que passa, só opacity/transform */
+.sc-flicker { animation: scFlick 7s ease-in-out infinite; }
+.sc-flicker2 { animation: scFlick 9s ease-in-out -3s infinite; }
+@keyframes scFlick { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+.sc-drift { animation: scDrift 60s linear infinite alternate; }
+@keyframes scDrift { to { transform: translateX(-90px); } }
+.sc-float { animation: scBob 8s ease-in-out infinite; }
+@keyframes scBob { 50% { transform: translateY(-8px); } }
+
+html[data-eco] .scenery *, html[data-eco] .sc-svg { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .scenery *, .sc-svg { animation: none !important; } }
+/* celular deitado: faixa mais baixa */
+@media (orientation: landscape) and (max-height: 520px) { .scenery { height: 100vh; opacity: .6; } }

@@ -10,6 +10,7 @@ import type { ComponentType } from 'react';
 import { Brand } from './brand';
 import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
+import { Scenery, SceneryToggle } from './components/Scenery';
 import { ErrorBoundary } from './components/ErrorBoundary';
 const PhoneScreen = lazy(() => import('./screens/PhoneScreen').then((m) => ({ default: m.PhoneScreen })));
 import { unreadCount } from '../engine/phone';
@@ -121,6 +122,7 @@ function GameShell() {
   }[tab];
   return (
     <div className="app">
+      <Scenery tab={tab} />
       <nav className="side-nav" data-cbn={cbn}>
         <div className="brand"><Brand size="md" logo={40} /></div>
         {NAV.map((n) => (
@@ -159,6 +161,7 @@ function GameShell() {
             ))}
           </div>
           <EcoToggle />
+          <SceneryToggle />
         </Modal>
       )}
       <FxLayer />

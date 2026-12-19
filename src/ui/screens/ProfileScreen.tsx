@@ -22,6 +22,7 @@ import { HealthScreen } from './HealthScreen';
 import { HousingScreen } from './HousingScreen';
 import { useNav } from '../nav';
 import { useSlotsUI } from '../../store/saves';
+import { SceneryToggle } from '../components/Scenery';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
@@ -214,6 +215,10 @@ function Config() {
       <Card title="Meus jogos" icon={<Settings size={20} />}>
         <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
         <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
+      </Card>
+      <Card title="Aparência" icon={<Settings size={20} />}>
+        <p className="small muted">Fundos ilustrados mudam por tela e acompanham as cores do clube e do campeonato. Desligue se o aparelho estiver lento.</p>
+        <SceneryToggle />
       </Card>
       <Card title="Salvamento" icon={<Settings size={20} />}>
         <p className="small muted">O jogo salva automaticamente no navegador a cada mudança{lastSaved ? ` (último: ${new Date(lastSaved).toLocaleTimeString('pt-BR')})` : ''}.</p>

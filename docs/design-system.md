@@ -14,3 +14,6 @@ Tokens em `src/ui/styles.css` (`:root`). Use sempre os tokens, nunca hex solto.
 - `<Empty>` é ilustrado com frase de torcedor. `<Skeleton/>` é o fallback das telas carregadas sob demanda.
 - Feedback: `<FxLayer/>` (±R$ flutuando, confete ao ganhar título). `<Bar>` anima ao entrar e pulsa quando baixo (`data-lvl`).
 - Números grandes: `.tile .value`, `.money`, placar usam `tabular-nums`. Modo economia e `prefers-reduced-motion` desligam as animações.
+
+## Fundos ilustrados (scenery)
+`components/Scenery.tsx` + `ui/scenery.css` + `ui/scenery.ts`: camada fixa (`z-index:-1`, `.app{isolation:isolate}`) com SVG inline por aba (estádio, gramado, escritório, cidade, viagem, finanças, loja, perfil). Cores vêm de `--club`, `--club2`, `--accent` e `--cb1/--cb2` (campeonato). Sem blur; animação só opacity/transform e desligada no Modo economia e em `prefers-reduced-motion`. Liga/desliga em Perfil › Jogo › Aparência e no menu Mais (localStorage `…:fundos`).
