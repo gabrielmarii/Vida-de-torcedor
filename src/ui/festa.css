@@ -1,0 +1,13 @@
+/* Festa da torcida: bandeirão e mosaico */
+.festa-flag { width: 100%; max-width: 240px; display: block; margin: 0 auto 8px; border-radius: var(--r-sm); box-shadow: 0 6px 18px rgba(0,0,0,.4); overflow: hidden; }
+.festa-flag.sm { width: 72px; max-width: 72px; margin: 0; flex: none; box-shadow: none; }
+.festa-flag .wave { transform-origin: left center; animation: festa-wave 3.2s ease-in-out infinite; }
+@keyframes festa-wave { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-2.5deg); } }
+.festa-mosaic { width: 100%; max-width: 420px; display: block; margin: 0 auto 8px; border-radius: var(--r-sm); background: #121216; }
+.festa-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.festa-input { width: 100%; box-sizing: border-box; margin: 4px 0; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font-size: var(--fs-md); }
+.festa-game { width: 100%; background: transparent; color: inherit; border: 1px solid transparent; cursor: pointer; }
+.festa-game.on { border-color: var(--accent); border-radius: var(--r-sm); }
+.festa-plan { margin-top: 10px; padding: 10px; border-radius: var(--r-md); background: rgba(0,0,0,.2); border: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .festa-flag .wave { animation: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .festa-flag { max-width: 220px; } .festa-mosaic { max-width: 300px; } }

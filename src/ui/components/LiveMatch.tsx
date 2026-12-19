@@ -22,6 +22,8 @@ import { GloboScore } from './GloboScore';
 import { PaulistaScore } from './PaulistaScore';
 import { tvScoreKind } from '../../engine/tvScore';
 import { SporTVScore, BandScore, ContinentalScore, SupercopaScore, ChampionsScore, SelecaoScore } from './TvScores';
+import { SIZES, canCarry, carriedFlag, carryFlag } from '../../engine/festa';
+import { FlagArt } from '../screens/FestaScreen';
 import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, standBonus, standExtraLine } from '../../engine/stand';
 import { derbyLine } from '../../engine/derby';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
@@ -255,6 +257,26 @@ function FlagPicker({ f }: { f: Fixture }) {
           {FLAGS.map((x) => <button key={x.id} className="btn sm" title={x.desc} onClick={() => run((s) => pickFlag(s, f.id, x.id))}>{x.emoji} {x.name} · R$ {x.cost}</button>)}
         </div>
       )}
+      <MyFlags f={f} />
+    </div>
+  );
+}
+
+/** Bandeirões personalizados (Social › Torcida) prontos para levar. */
+function MyFlags({ f }: { f: Fixture }) {
+  const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const list = (g.festa?.flags ?? []).filter((x) => x.uses > 0);
+  if (!canCarry(g, f) || list.length === 0) return null;
+  const cur = carriedFlag(g, f.id);
+  if (cur) return <div className="small muted" style={{ marginTop: 6 }}>🚩 Seu bandeirão "{cur.msg}" ({SIZES[cur.size].meters}) vai junto: clima +{SIZES[cur.size].clima}.</div>;
+  return (
+    <div className="row wrap gap" style={{ marginTop: 6 }}>
+      {list.map((x) => (
+        <button key={x.id} className="btn sm" disabled={x.readyAt > g.now} title={x.readyAt > g.now ? 'Ainda em confecção' : x.msg} onClick={() => run((s) => carryFlag(s, f.id, x.id))}>
+          <span style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4 }}><FlagArt pattern={x.pattern} colors={x.colors} msg="" small w={30} /></span>{x.msg.slice(0, 14)}
+        </button>
+      ))}
     </div>
   );
 }

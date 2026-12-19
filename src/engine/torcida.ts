@@ -274,7 +274,7 @@ export function torcidaOnGame(s: GameState, f: Fixture, result: 'V' | 'E' | 'D',
     const gain = addPresence(s, 30 + (classic ? 20 : 0), 'mosaico');
     s.fan.reputation = clamp(s.fan.reputation + 2);
     notify(s, 'Mosaico erguido! 🎨', `A arquibancada inteira virou desenho na entrada do time (${org.short}). +${gain} de presença.`, 'jogo');
-    recordMemory(s, {
+    if (!s.festa?.mosaics[f.id]) recordMemory(s, {
       key: classic ? 'torcida-mosaico-classico' : 'torcida-mosaico', category: 'estadio', art: '🎨', hue: clubHue(s), place: venue.stadium,
       title: classic ? 'Mosaico em dia de clássico' : 'Meu primeiro mosaico',
       desc: `Folhas coloridas, bandeirões e o estádio inteiro cantando: o mosaico da ${org.name} em ${clubById(f.home).short} x ${clubById(f.away).short}.`,
