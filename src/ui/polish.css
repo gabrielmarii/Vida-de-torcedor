@@ -1,0 +1,160 @@
+/* Polimento visual (10 melhorias). Usa só tokens do design-system; Modo economia (perf.css) desliga animações. */
+
+/* ===== 1. Transições suaves entre telas e abas ===== */
+.content { animation: screenIn .38s var(--ease) both; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(10px) scale(.992); } to { opacity: 1; transform: none; } }
+.content > .stack > *, .content > .grid > * { animation: itemIn .42s var(--ease) both; }
+.content > .stack > :nth-child(2) { animation-delay: .04s; }
+.content > .stack > :nth-child(3) { animation-delay: .08s; }
+.content > .stack > :nth-child(4) { animation-delay: .12s; }
+.content > .stack > :nth-child(5) { animation-delay: .16s; }
+.content > .stack > :nth-child(n+6) { animation-delay: .2s; }
+@keyframes itemIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tab, .gtabs-main button, .gtabs-sub button, .seg button, .chip { transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .15s var(--ease); }
+.tab:active, .chip:active, .btn:active { transform: scale(.96); }
+.bottom-nav .nav-item.on .nav-ico { animation: navPop .35s var(--ease); }
+@keyframes navPop { 0% { transform: scale(.85); } 60% { transform: scale(1.1); } 100% { transform: none; } }
+
+/* ===== 2. Cards com profundidade e brilho na cor do clube ===== */
+.card {
+  position: relative;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 4px rgba(0, 0, 0, .25), 0 16px 34px -16px rgba(0, 0, 0, .65);
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+.card::before {
+  content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 0 0 4px 4px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--club) 80%, #fff 20%), transparent); opacity: .55;
+}
+.card.clickable:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--club) 55%, var(--line2));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 20px 40px -16px color-mix(in srgb, var(--club) 55%, #000), 0 0 0 1px color-mix(in srgb, var(--club) 30%, transparent);
+}
+.card.clickable:active { transform: translateY(0) scale(.99); }
+.tile { box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 6px 14px -10px rgba(0, 0, 0, .6); }
+[data-theme='light'] .card { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 1px 3px rgba(60, 20, 30, .08), 0 14px 28px -18px rgba(60, 20, 30, .35); }
+[data-theme='light'] .card::before { opacity: .4; }
+[data-theme='light'] .card.clickable:hover { box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--club) 45%, transparent); }
+
+/* ===== 3. Cena do dia (fundo do hero muda por horário e clima) ===== */
+.hero > *:not(.scene) { position: relative; z-index: 1; }
+.scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; transition: background 1.2s ease; }
+.scene.p-madrugada { background: linear-gradient(180deg, #0b0a24, #1b1038 70%, #2a1238); }
+.scene.p-amanhecer { background: linear-gradient(180deg, #3a3a7a, #d9728a 62%, #ffc27a); }
+.scene.p-dia { background: linear-gradient(180deg, #2d6fb5, #6fb0e6 65%, #cfe8f7); }
+.scene.p-entardecer { background: linear-gradient(180deg, #4a2a6b, #c4486b 55%, #ff9a55); }
+.scene.p-noite { background: linear-gradient(180deg, #060818, #121437 70%, #231747); }
+.scene.c-nublado, .scene.c-chuva, .scene.c-tempestade, .scene.c-neve { filter: saturate(.55) brightness(.8); }
+.scene.c-tempestade { filter: saturate(.4) brightness(.62); }
+/* o conteúdo do hero precisa ler bem sobre qualquer céu */
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--club) 58%, #1a0710), rgba(16, 5, 9, .7) 80%); opacity: .8; }
+.scene .skyline { z-index: 1; }
+.scene .sun, .scene .moon { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; transition: left 1.2s ease, top 1.2s ease; }
+.scene .sun { background: radial-gradient(circle, #fff6c4 0 35%, #ffd55a 62%, rgba(255, 200, 80, 0) 72%); box-shadow: 0 0 40px 14px rgba(255, 213, 90, .45); }
+.scene .moon { background: radial-gradient(circle at 36% 36%, #fff 0 55%, #cfd6ee 100%); box-shadow: 0 0 28px 8px rgba(190, 205, 255, .35); }
+.scene .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.scene .cloud { position: absolute; height: 18px; width: 70px; border-radius: 20px; background: rgba(255, 255, 255, .55); box-shadow: 18px -8px 0 -2px rgba(255, 255, 255, .55), 38px 0 0 2px rgba(255, 255, 255, .5); animation: drift 38s linear infinite; }
+.scene .c1 { top: 16%; left: -20%; }
+.scene .c2 { top: 34%; left: -50%; animation-duration: 52s; animation-delay: -18s; transform: scale(.75); }
+.scene .c3 { top: 8%; left: -10%; animation-duration: 66s; animation-delay: -40s; transform: scale(1.2); opacity: .7; }
+@keyframes drift { to { left: 115%; } }
+.scene .precip i { position: absolute; top: -12%; width: 1.5px; height: 14px; background: linear-gradient(transparent, rgba(190, 220, 255, .85)); animation: fall .75s linear infinite; }
+.scene.c-neve .precip i { width: 4px; height: 4px; border-radius: 50%; background: #fff; animation-duration: 3.2s; }
+@keyframes fall { to { transform: translateY(150px); } }
+.scene .flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash 7s infinite; }
+@keyframes flash { 0%, 92%, 96%, 100% { opacity: 0; } 93% { opacity: .55; } 95% { opacity: .25; } }
+.scene .skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 38%; }
+.scene .skyline path { fill: rgba(8, 2, 5, .62); }
+.scene .skyline .lights circle { fill: #ffe7a0; opacity: 0; }
+.scene.p-noite .lights circle, .scene.p-madrugada .lights circle, .scene.p-entardecer .lights circle { opacity: .9; }
+
+/* ===== 4. Ícones próprios do menu ===== */
+.mv-ico { overflow: visible; }
+.mv-ico .mv-beat { stroke: var(--accent2); }
+.mv-ico .mv-ball { fill: currentColor; fill-opacity: .18; }
+.nav-item.on .mv-ico { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent)); }
+.nav-item.on .mv-beat { stroke-dasharray: 40; animation: beatDraw 1.6s ease-in-out infinite; }
+@keyframes beatDraw { 0% { stroke-dashoffset: 40; } 60%, 100% { stroke-dashoffset: 0; } }
+
+/* ===== 5. Estados vazios ilustrados ===== */
+.empty.art::before { display: none; }
+.empty-art { opacity: .95; }
+.empty-art .ea-grass { fill: color-mix(in srgb, var(--good) 22%, transparent); }
+.empty-art .ea-line { fill: none; stroke: color-mix(in srgb, var(--good) 55%, transparent); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.empty-art .ea-ball { fill: color-mix(in srgb, var(--text) 92%, transparent); stroke: var(--accent); stroke-width: 2; transform-origin: 48px 34px; animation: ballBob 2.6s ease-in-out infinite; }
+.empty-art .ea-patch { fill: var(--accent); opacity: .85; transform-origin: 48px 34px; animation: ballBob 2.6s ease-in-out infinite; }
+.empty-art .ea-dash { stroke: var(--dim); stroke-width: 2; stroke-linecap: round; opacity: .5; }
+@keyframes ballBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(12deg); } }
+.empty-tag { font-style: italic; color: var(--dim); font-size: var(--fs-xs); letter-spacing: .3px; }
+
+/* ===== 6. Feedback de ações (dinheiro e confete) ===== */
+.fx-floats { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + 58px); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.fx-float { font-family: var(--font-display); font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; padding: 2px 14px; border-radius: var(--r-pill); background: rgba(0, 0, 0, .55); border: 1px solid currentColor; animation: floatUp 2.2s var(--ease) both; }
+.fx-float.up { color: var(--good); text-shadow: 0 0 14px color-mix(in srgb, var(--good) 60%, transparent); }
+.fx-float.down { color: var(--bad-soft); }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(14px) scale(.8); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.fx-confetti { position: fixed; inset: 0; z-index: 95; overflow: hidden; pointer-events: none; }
+.fx-confetti i { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear both; }
+@keyframes confettiFall { to { top: 108%; margin-left: 60px; rotate: 720deg; } }
+
+/* ===== 7. Barras de status animadas, com cor por nível ===== */
+.bar { position: relative; box-shadow: 0 1px 2px rgba(0, 0, 0, .35) inset; }
+.bar > span { position: relative; transform-origin: left; animation: barGrow .8s var(--ease) both; transition: width .6s var(--ease), background .4s ease; }
+.bar > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); background-size: 220% 100%; animation: shimmer 2.8s linear infinite; }
+@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes shimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.bar.bad > span, .bar.low > span { animation: barGrow .8s var(--ease) both, lowPulse 1.6s ease-in-out .8s infinite; }
+@keyframes lowPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+.bar.good > span { box-shadow: 0 0 10px -2px color-mix(in srgb, var(--good) 70%, transparent); }
+
+/* ===== 8. Tema por clube completo (gradientes + cachecol nos cabeçalhos) ===== */
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--club), var(--club2), var(--club)); opacity: .7; }
+.topbar::before { content: ''; position: absolute; inset: 0; background: var(--scarf), linear-gradient(90deg, color-mix(in srgb, var(--club) 26%, transparent), transparent 55%); pointer-events: none; }
+.topbar-inner { position: relative; z-index: 1; }
+.card-title { position: relative; padding-bottom: 10px; border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, color-mix(in srgb, var(--club) 70%, transparent), transparent 70%) 1; }
+.modal-head { background-image: var(--scarf), linear-gradient(90deg, color-mix(in srgb, var(--club) 30%, transparent), transparent 70%); border-bottom: 1px solid color-mix(in srgb, var(--club) 40%, transparent); }
+.gtabs-main button.on, .tab.on { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--club) 80%, transparent); }
+.side-nav { background-image: var(--scarf); }
+.side-nav .nav-item.on::before { background: linear-gradient(180deg, var(--club2), var(--club)); }
+.hero::after { height: 5px; background: repeating-linear-gradient(90deg, var(--club) 0 22px, var(--club2) 22px 44px); opacity: .9; }
+[data-theme='light'] .topbar::before { opacity: .5; }
+
+/* ===== 9. Tipografia com hierarquia forte nos números ===== */
+.tile .value, .money, .score, .live-score .nums, .now-score, .clock .time { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'lnum' 1; }
+.tile .value { font-size: 26px; font-weight: 800; letter-spacing: .3px; line-height: 1.05; }
+.hero .tile .value { font-size: 24px; white-space: nowrap; }
+.tile .label { font-size: var(--fs-xs); letter-spacing: 1.6px; }
+.money { font-size: 24px; }
+.live-score .nums { font-size: 54px; text-shadow: 0 4px 22px rgba(0, 0, 0, .45); }
+.score { font-size: 44px; font-weight: 800; letter-spacing: 1px; }
+.gold.bold { font-family: var(--font-display); font-size: 15px; letter-spacing: .4px; }
+@keyframes numTick { 0% { transform: translateY(-6px); opacity: .3; } 100% { transform: none; opacity: 1; } }
+.hero .tile .value { animation: numTick .5s var(--ease) both; }
+
+/* ===== 10. Skeleton / carregamento ===== */
+.screen-loading { min-height: 40vh; }
+.skel { padding-top: 4px; }
+.skel-b { display: block; height: 12px; border-radius: 8px; margin-top: 10px; background: linear-gradient(100deg, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .15) 50%, rgba(255, 255, 255, .06) 70%); background-size: 220% 100%; animation: skelShimmer 1.4s linear infinite; }
+.skel-circle { width: 64px; height: 64px; border-radius: 50%; margin: 0; flex-shrink: 0; }
+.skel-hero { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 26px; border: 1px solid var(--line); background: linear-gradient(135deg, color-mix(in srgb, var(--club) 40%, var(--card)), var(--card)); }
+.skel-hero .skel-b:first-child { margin-top: 0; }
+.skel-tabs { display: flex; gap: 8px; }
+.skel-tabs .skel-b { flex: 1; height: 34px; border-radius: 99px; margin: 0; max-width: 120px; }
+.skel-card { padding: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
+.skel-card .skel-b:first-child { margin-top: 0; }
+@keyframes skelShimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+[data-theme='light'] .skel-b { background: linear-gradient(100deg, rgba(90, 30, 40, .06) 30%, rgba(90, 30, 40, .13) 50%, rgba(90, 30, 40, .06) 70%); background-size: 220% 100%; }
+
+/* ===== Paisagem e telas pequenas ===== */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fx-floats { top: calc(var(--safe-top) + 46px); }
+  .fx-float { font-size: 20px; }
+  .scene .skyline { height: 30%; }
+  .tile .value { font-size: 22px; }
+  .hero .tile .value { font-size: 22px; }
+  .money { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene *, .skel-b, .bar > span, .bar > span::after, .empty-art *, .content, .content > * > * { animation: none !important; }
+}
