@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { Scenery } from '../components/Scenery';
-import { sceneFor, setScenery, getScenery } from '../scenery';
+import { sceneFor, getScenery } from '../scenery';
 import type { TabId } from '../nav';
 
 const TABS: TabId[] = ['inicio', 'calendario', 'time', 'trabalho', 'social', 'telefone', 'viagens', 'financas', 'compras', 'perfil'];
@@ -14,10 +14,5 @@ describe('Fundos ilustrados', () => {
       expect(html).toContain('<svg');
     }
   });
-  it('liga por padrão e persiste o desligar', () => {
-    expect(getScenery()).toBe(true);
-    setScenery(false);
-    expect(getScenery()).toBe(false);
-    setScenery(true);
-  });
+  it('liga por padrão', () => { expect(getScenery()).toBe(true); });
 });

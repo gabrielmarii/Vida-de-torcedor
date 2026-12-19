@@ -24,6 +24,7 @@ export function getScenery(): boolean {
 }
 
 export function applyScenery(on: boolean = getScenery()) {
+  if (typeof document === 'undefined') return;
   const r = document.documentElement;
   if (on) r.dataset.fundos = '1'; else delete r.dataset.fundos;
 }
