@@ -24,14 +24,17 @@ import './ui/boteco.css';
 import './ui/laptop.css';
 import './ui/landscape.css';
 import './ui/polish.css';
+import './ui/scenery.css';
 import './ui/perf.css';
 import { applyTheme } from './ui/theme';
 import { initPerf } from './ui/perf';
+import { initScenery } from './ui/components/Scenery';
 import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
 
 applyTheme();
 initPerf();
+initScenery();
 initSoundtrack();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
