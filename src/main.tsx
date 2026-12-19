@@ -23,6 +23,7 @@ import './ui/caravan.css';
 import './ui/boteco.css';
 import './ui/laptop.css';
 import './ui/landscape.css';
+import './ui/polish.css';
 import './ui/perf.css';
 import { applyTheme } from './ui/theme';
 import { initPerf } from './ui/perf';

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { clubById } from '../../data/clubs';
@@ -31,7 +31,7 @@ export function Bar({ value, max = 100, tone, thin }: { value: number; max?: num
   if (tone === 'auto') t = pct > 60 ? 'good' : pct > 30 ? 'warn' : 'bad';
   if (tone === 'inverse') t = pct < 40 ? 'good' : pct < 70 ? 'warn' : 'bad';
   return (
-    <div className={`bar ${t ?? ''} ${thin ? 'thin' : ''}`}>
+    <div className={`bar ${t ?? ''} ${thin ? 'thin' : ''}`} data-lvl={pct > 60 ? 'high' : pct > 30 ? 'mid' : 'low'}>
       <span style={{ width: `${pct}%` }} />
     </div>
   );
@@ -206,8 +206,33 @@ function isLight(hex: string) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 160;
 }
 
+const EMPTY_TAGS = [
+  'Arquibancada vazia… por enquanto.',
+  'Nem a bola rolou por aqui ainda.',
+  'Quieto igual estádio sem torcida.',
+  'Segura o grito: logo aparece algo.',
+  'Reserva no banco, esperando a vez.',
+  'Vestiário vazio. Dia de folga?',
+];
+
+/** Estado vazio ilustrado (bola no gramado) com uma frase de torcedor. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+  const id = useId();
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (
+    <div className="empty art">
+      <svg className="empty-art" width="96" height="64" viewBox="0 0 96 64" aria-hidden>
+        <ellipse cx="48" cy="54" rx="40" ry="6" className="ea-grass" />
+        <path d="M10 54 Q48 34 86 54" className="ea-line" />
+        <circle cx="48" cy="34" r="15" className="ea-ball" />
+        <path d="M48 24l7 5-2.6 8h-8.8L41 29z" className="ea-patch" />
+        <path d="M14 20h10M72 14h12M20 8h6" className="ea-dash" />
+      </svg>
+      <div>{children}</div>
+      <small className="empty-tag">{EMPTY_TAGS[h % EMPTY_TAGS.length]}</small>
+    </div>
+  );
 }
 
 export function Notice({ tone, children, icon }: { tone?: 'bad' | 'warn' | 'good'; children: ReactNode; icon?: ReactNode }) {

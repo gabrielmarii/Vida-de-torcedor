@@ -2,7 +2,11 @@ import { menuBackdropId, menuFixture } from '../data/compBackdrop';
 import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { liveFixture } from '../engine/live';
-import { Briefcase, CalendarDays, Home, LayoutGrid, Plane, ShoppingBag, Smartphone, Trophy, User, Users, Wallet } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
+import { IcCalendario, IcCompras, IcFinancas, IcInicio, IcPerfil, IcSocial, IcTelefone, IcTime, IcTrabalho, IcViagens, type IconProps } from './icons';
+import { Skeleton } from './components/Skeleton';
+import { FxLayer } from './components/Fx';
+import type { ComponentType } from 'react';
 import { Brand } from './brand';
 import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
@@ -31,17 +35,17 @@ import { LiveMatchHost } from './components/LiveMatch';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
 
-const NAV: { id: TabId; label: string; icon: typeof Home; hint: string }[] = [
-  { id: 'inicio', label: 'Início', icon: Home, hint: 'Resumo do dia' },
-  { id: 'calendario', label: 'Calendário', icon: CalendarDays, hint: 'Jogos e compromissos' },
-  { id: 'time', label: 'Meu Time', icon: Trophy, hint: 'Jogos, tabela e ingressos' },
-  { id: 'trabalho', label: 'Trabalho', icon: Briefcase, hint: 'Emprego e carreira' },
-  { id: 'social', label: 'Social', icon: Users, hint: 'Amigos, família e namoro' },
-  { id: 'telefone', label: 'Telefone', icon: Smartphone, hint: 'Mensagens e apps' },
-  { id: 'viagens', label: 'Viagens', icon: Plane, hint: 'Passagens e passeios' },
-  { id: 'financas', label: 'Finanças', icon: Wallet, hint: 'Saldo, contas e renda' },
-  { id: 'compras', label: 'Compras', icon: ShoppingBag, hint: 'Camisas, casa e mais' },
-  { id: 'perfil', label: 'Perfil', icon: User, hint: 'Você, saúde e memórias' },
+const NAV: { id: TabId; label: string; icon: ComponentType<IconProps>; hint: string }[] = [
+  { id: 'inicio', label: 'Início', icon: IcInicio, hint: 'Resumo do dia' },
+  { id: 'calendario', label: 'Calendário', icon: IcCalendario, hint: 'Jogos e compromissos' },
+  { id: 'time', label: 'Meu Time', icon: IcTime, hint: 'Jogos, tabela e ingressos' },
+  { id: 'trabalho', label: 'Trabalho', icon: IcTrabalho, hint: 'Emprego e carreira' },
+  { id: 'social', label: 'Social', icon: IcSocial, hint: 'Amigos, família e namoro' },
+  { id: 'telefone', label: 'Telefone', icon: IcTelefone, hint: 'Mensagens e apps' },
+  { id: 'viagens', label: 'Viagens', icon: IcViagens, hint: 'Passagens e passeios' },
+  { id: 'financas', label: 'Finanças', icon: IcFinancas, hint: 'Saldo, contas e renda' },
+  { id: 'compras', label: 'Compras', icon: IcCompras, hint: 'Camisas, casa e mais' },
+  { id: 'perfil', label: 'Perfil', icon: IcPerfil, hint: 'Você, saúde e memórias' },
 ];
 // atalhos fixos do menu inferior no celular; o resto fica em "Mais"
 const PRIMARY: TabId[] = ['inicio', 'time', 'viagens', 'telefone', 'perfil'];
@@ -127,7 +131,7 @@ function GameShell() {
       <div className="main">
         <TopBar onBell={() => setNotifOpen(true)} />
         <main className="content" key={tab + (sub ?? '')}>
-          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<div className="screen-loading" aria-busy="true" />}><Screen /></Suspense></ErrorBoundary>
+          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<Skeleton />}><Screen /></Suspense></ErrorBoundary>
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Menu principal" data-cbn={cbn}>
@@ -156,6 +160,7 @@ function GameShell() {
           <EcoToggle />
         </Modal>
       )}
+      <FxLayer />
       <NowWidget />
       <LiveMatchHost />
       <EventModal />

@@ -17,6 +17,7 @@ import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
 import { Bar, BrandMark, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
+import { DayScene } from '../components/DayScene';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { ClubMoodCard } from '../components/ClubMood';
 import { CrisisCards } from './FriendsScreen';
@@ -42,6 +43,7 @@ export function HomeScreen() {
   return (
     <div className="stack">
       <section className="hero">
+        <DayScene />
         <div className="row" style={{ gap: 16, alignItems: 'center' }}>
           <Crest clubId={club.id} size={84} />
           <div className="grow" style={{ minWidth: 0 }}>
@@ -56,17 +58,17 @@ export function HomeScreen() {
         <div className="grid g3" style={{ marginTop: 16 }}>
           <div className="tile">
             <div className="upper label">Paixão</div>
-            <div className="value" style={{ fontSize: 20 }}>{Math.round(g.fan.passion)}%</div>
+            <div className="value">{Math.round(g.fan.passion)}%</div>
             <Bar value={g.fan.passion} thin />
           </div>
           <div className="tile">
             <div className="upper label">Felicidade</div>
-            <div className="value" style={{ fontSize: 20 }}>{Math.round(g.needs.happiness)}%</div>
+            <div className="value">{Math.round(g.needs.happiness)}%</div>
             <Bar value={g.needs.happiness} thin tone="auto" />
           </div>
           <div className="tile clickable" onClick={() => go('financas')} style={{ cursor: 'pointer' }}>
             <div className="upper label">Saldo</div>
-            <div className="value gold" style={{ fontSize: 20 }}>{brl(g.finance.balance)}</div>
+            <div className="value gold money">{brl(g.finance.balance)}</div>
           </div>
         </div>
       </section>
