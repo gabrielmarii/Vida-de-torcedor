@@ -5,6 +5,7 @@ import type { GameState } from '../engine/types';
 import { advance, finishActivity } from '../engine/sim';
 import { liveFixture, nextMyKickoff } from '../engine/live';
 import { MIN } from '../engine/time';
+import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
 import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, writeActive } from './saves';
 import { ensurePhone } from '../engine/phone';
@@ -59,8 +60,21 @@ export interface Skip {
   label: string;
 }
 
+/** Piloto automático de vários dias em andamento. */
+export interface AutoRun {
+  target: number;
+  label: string;
+  opts: AutoOpts;
+  snap: AutoSnap;
+}
+
 interface Store {
   game: GameState | null;
+  auto: AutoRun | null;
+  autoReport: { report: AutoReport; resume: AutoRun | null } | null;
+  startAuto: (target: number, label: string, opts: AutoOpts, resume?: AutoRun) => void;
+  stopAuto: () => void;
+  closeAutoReport: () => void;
   speed: Speed;
   toasts: Toast[];
   lastSaved: number | null;
@@ -101,9 +115,28 @@ export const useGame = create<Store>((set, get) => ({
   toasts: [],
   lastSaved: null,
   skip: null,
+  auto: null,
+  autoReport: null,
+  startAuto: (target, label, opts, resume) => {
+    const g = get().game;
+    if (!g || target <= g.now) return;
+    let snap = resume?.snap;
+    if (!snap) {
+      const prepared = produce(g, (d) => { autopilotPrep(d as GameState); });
+      set({ game: prepared });
+      snap = autoSnap(prepared);
+    }
+    set({ auto: { target, label, opts, snap }, autoReport: null, skip: null, speed: 0 });
+  },
+  stopAuto: () => {
+    const { auto, game } = get();
+    if (!auto || !game) return;
+    set({ auto: null, autoReport: { report: autoReport(game, auto.snap, null), resume: auto } });
+  },
+  closeAutoReport: () => set({ autoReport: null }),
   liveOpen: false,
   liveStage: 'play',
-  setGame: (g) => set({ game: g, speed: 0, skip: null, liveOpen: false, liveStage: 'play' }),
+  setGame: (g) => set({ game: g, speed: 0, skip: null, auto: null, autoReport: null, liveOpen: false, liveStage: 'play' }),
   act: (fn) => {
     const g = get().game;
     if (!g) throw new Error('Sem jogo ativo');
@@ -150,7 +183,18 @@ export const useGame = create<Store>((set, get) => ({
   },
   dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
   tick: () => {
-    const { game, speed, skip } = get();
+    const { game, speed, skip, auto } = get();
+    if (auto && game) {
+      const work = structuredClone(game) as GameState;
+      const stop = autopilotAdvance(work, auto.target, auto.opts, auto.snap, 110);
+      const done = work.now >= auto.target;
+      if (stop || done) {
+        const resume = stop && !done ? auto : null;
+        set({ game: work, auto: null, speed: 0, autoReport: { report: autoReport(work, auto.snap, stop), resume } });
+        if (stop?.reason === 'jogo' && liveFixture(work)) set({ liveOpen: true, liveStage: 'pre' });
+      } else set({ game: work });
+      return;
+    }
     if (!game || game.pendingEvents.length) return;
     let minutes: number;
     if (skip) {

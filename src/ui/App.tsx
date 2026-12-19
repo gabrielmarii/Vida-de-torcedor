@@ -31,6 +31,7 @@ import { EventModal } from './components/EventModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
+import { AutoBar, AutoReportModal } from './components/AutoPilot';
 import { LiveMatchHost } from './components/LiveMatch';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
@@ -161,9 +162,11 @@ function GameShell() {
         </Modal>
       )}
       <FxLayer />
+      <AutoBar />
       <NowWidget />
       <LiveMatchHost />
       <EventModal />
+      <AutoReportModal />
       {notifOpen && <NotificationsPanel onClose={() => setNotifOpen(false)} />}
       <div className="toasts">
         {toasts.map((t) => (
