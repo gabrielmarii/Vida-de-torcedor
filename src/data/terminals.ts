@@ -2,7 +2,7 @@
 // linhas de transporte são reais; preços e tempos são APROXIMADOS/SIMULADOS.
 
 import type { AccessMode } from '../engine/types';
-import { CITIES, cityById } from './cities';
+import { CITIES, WORLD_HOMES, cityById } from './cities';
 
 export interface AccessOption { mode: AccessMode; name: string; price: number; minutes: number; note?: string }
 
@@ -82,7 +82,8 @@ const ROD_MAP = new Map(ROD.map((r) => [r.cityId, { ...r, key: `rod:${r.cityId}`
 export function airportInfo(code: string): TerminalInfo {
   const found = AIR_MAP.get(code);
   if (found) return found;
-  const city = CITIES.find((c) => c.airports.some((a) => a.code === code && a.transferMin <= 50)) ?? CITIES.find((c) => c.airports.some((a) => a.code === code))!;
+  const all = [...CITIES, ...WORLD_HOMES];
+  const city = all.find((c) => c.airports.some((a) => a.code === code && a.transferMin <= 50)) ?? all.find((c) => c.airports.some((a) => a.code === code))!;
   const ap = city.airports.find((a) => a.code === code)!;
   return {
     key: code, kind: 'aeroporto', code, name: `Aeroporto ${ap.name.replace(/\s*\(.*\)$/, '')}`, cityId: city.id, kmFromCenter: Math.max(4, Math.round(ap.transferMin * 0.45)), size: 1,

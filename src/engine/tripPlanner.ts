@@ -663,3 +663,17 @@ export function tripPlansDaily(s: GameState) {
   }
 }
 
+
+/** Pacotes de viagem (estilo torcedor) para um jogo qualquer, de qualquer time: ida e volta, hospedagem e ingresso. */
+export function packagesForFixture(s: GameState, f: Fixture): TripPackage[] {
+  const city = venueOf(f).cityId;
+  const from = s.location.transit ? s.character.homeCityId : s.location.cityId;
+  if (from === city || f.played || f.kickoff < s.now + 2 * DAY) return [];
+  const out: TripPackage[] = [];
+  for (const tpl of PACKAGE_TEMPLATES.filter((x) => x.game)) {
+    const start = startOfDay(f.kickoff) - (tpl.nights >= 2 ? DAY : 0);
+    const p = build(s, tpl, packageDraft(s, tpl, city, start, f), f);
+    if (p) out.push(p);
+  }
+  return out;
+}

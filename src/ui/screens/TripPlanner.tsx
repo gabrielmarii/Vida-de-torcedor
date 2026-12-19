@@ -124,7 +124,7 @@ function PackageCard({ p, onOpen, onCustomize }: { p: TripPackage; onOpen: () =>
   );
 }
 
-function PackageModal({ p, onClose, onCustomize }: { p: TripPackage; onClose: () => void; onCustomize: () => void }) {
+export function PackageModal({ p, onClose, onCustomize }: { p: TripPackage; onClose: () => void; onCustomize: () => void }) {
   const run = useGame((s) => s.run);
   const g = useGame((s) => s.game)!;
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });

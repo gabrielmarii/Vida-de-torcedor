@@ -134,6 +134,42 @@ export const CITIES: City[] = [
   { id: 'manchester', name: 'Manchester', state: 'ING', country: 'Inglaterra', lat: 53.48, lon: -2.24, airports: [{ code: 'MAN', name: 'Manchester Airport', transferMin: 30 }], busStation: 'Chorlton Street Coach Station', metro: true },
 ];
 
+/**
+ * Aeroportos (reais, tempos de transfer simulados) das cidades-sede que antes eram só cadastro: com eles dá
+ * para comprar voo, ingresso e hospedagem para qualquer jogo da Champions e das seleções.
+ */
+const HOME_AIRPORTS: Record<string, Airport[]> = {
+  dortmund: [{ code: 'DTM', name: 'Dortmund', transferMin: 30 }, { code: 'DUS', name: 'Düsseldorf', transferMin: 70 }],
+  'liverpool-ing': [{ code: 'LPL', name: 'John Lennon', transferMin: 35 }],
+  turim: [{ code: 'TRN', name: 'Turim-Caselle', transferMin: 35 }],
+  napoles: [{ code: 'NAP', name: 'Capodichino', transferMin: 25 }],
+  bergamo: [{ code: 'BGY', name: 'Orio al Serio', transferMin: 25 }],
+  leverkusen: [{ code: 'CGN', name: 'Colônia/Bonn', transferMin: 40 }],
+  leipzig: [{ code: 'LEJ', name: 'Leipzig/Halle', transferMin: 40 }],
+  frankfurt: [{ code: 'FRA', name: 'Frankfurt', transferMin: 30 }],
+  eindhoven: [{ code: 'EIN', name: 'Eindhoven', transferMin: 20 }],
+  glasgow: [{ code: 'GLA', name: 'Glasgow', transferMin: 30 }],
+  newcastle: [{ code: 'NCL', name: 'Newcastle', transferMin: 30 }],
+  birmingham: [{ code: 'BHX', name: 'Birmingham', transferMin: 30 }],
+  marselha: [{ code: 'MRS', name: 'Marselha Provença', transferMin: 40 }],
+  monaco: [{ code: 'NCE', name: 'Nice Côte d\'Azur', transferMin: 45 }],
+  villarreal: [{ code: 'CDT', name: 'Castellón', transferMin: 35 }, { code: 'VLC', name: 'Valência', transferMin: 70 }],
+  bilbao: [{ code: 'BIO', name: 'Bilbao', transferMin: 35 }],
+  bruges: [{ code: 'OST', name: 'Ostende-Bruges', transferMin: 35 }],
+  istambul: [{ code: 'IST', name: 'Istambul', transferMin: 60 }],
+  casablanca: [{ code: 'CMN', name: 'Mohammed V', transferMin: 50 }],
+  rabat: [{ code: 'RBA', name: 'Rabat-Salé', transferMin: 25 }],
+  marrakech: [{ code: 'RAK', name: 'Menara', transferMin: 20 }],
+  columbus: [{ code: 'CMH', name: 'John Glenn', transferMin: 25 }],
+  nashville: [{ code: 'BNA', name: 'Nashville', transferMin: 25 }],
+  'st-louis': [{ code: 'STL', name: 'Lambert', transferMin: 30 }],
+  'san-jose': [{ code: 'SJC', name: 'Norman Y. Mineta', transferMin: 20 }],
+  'san-diego': [{ code: 'SAN', name: 'San Diego International', transferMin: 15 }],
+  brisbane: [{ code: 'BNE', name: 'Brisbane', transferMin: 30 }],
+  riad: [{ code: 'RUH', name: 'Rei Khalid', transferMin: 45 }],
+  jeddah: [{ code: 'JED', name: 'Rei Abdulaziz', transferMin: 45 }],
+};
+
 /** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
 const WORLD_HOMES_BASE: City[] = ([
   ['dortmund', 'Dortmund', 'Alemanha', 51.51, 7.47],
@@ -143,7 +179,7 @@ const WORLD_HOMES_BASE: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
-] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: [], busStation: '', metro: false }));
+] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? [], busStation: HOME_AIRPORTS[id] ? `Estação rodoviária de ${name}` : '', metro: false }));
 export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES];
 
 const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));

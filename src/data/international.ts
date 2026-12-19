@@ -48,6 +48,13 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   Tchéquia: { name: 'Tchéquia', flag: '🇨🇿', currency: 'CZK', currencyName: 'coroa tcheca', symbol: 'Kč', perBrl: 4.1, costLevel: 1.1, tip: 'Passaporte e seguro-viagem (Schengen). A cerveja é mais barata que a água.', passportOnly: true, prep: 'na Tchéquia' },
   Bélgica: { name: 'Bélgica', flag: '🇧🇪', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.8, tip: 'Passaporte e seguro-viagem (Schengen). Waffles, chocolate, batata frita e cerveja trapista.', passportOnly: true, prep: 'na Bélgica' },
   'Emirados Árabes': { name: 'Emirados Árabes', flag: '🇦🇪', currency: 'AED', currencyName: 'dirham', symbol: 'AED', perBrl: 0.68, costLevel: 2, tip: 'Passaporte; brasileiro recebe o visto de turista na chegada. Fuso de +7h e calor de 45 °C no verão.', passportOnly: true, prep: 'nos Emirados Árabes' },
+  // sedes de jogos de Champions e de seleções
+  Escócia: { name: 'Escócia', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', currency: 'GBP', currencyName: 'libra esterlina', symbol: '£', perBrl: 0.135, costLevel: 2.1, tip: 'Passaporte e a autorização eletrônica (ETA) do Reino Unido. Chove em qualquer estação: leve capa.', passportOnly: true, prep: 'na Escócia' },
+  Mônaco: { name: 'Mônaco', flag: '🇲🇨', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 2.6, tip: 'Passaporte e seguro-viagem. Tudo é caro: muita gente dorme em Nice e vai de trem.', passportOnly: true, prep: 'em Mônaco' },
+  Turquia: { name: 'Turquia', flag: '🇹🇷', currency: 'TRY', currencyName: 'lira turca', symbol: '₺', perBrl: 6.5, costLevel: 1.0, tip: 'Só com passaporte (brasileiro não precisa de visto para turismo curto). Estádio de Istambul é um dos mais barulhentos do mundo.', passportOnly: true, prep: 'na Turquia' },
+  Marrocos: { name: 'Marrocos', flag: '🇲🇦', currency: 'MAD', currencyName: 'dirham marroquino', symbol: 'DH', perBrl: 1.9, costLevel: 0.9, tip: 'Só com passaporte (sem visto para brasileiro, até 90 dias). Negocie o preço do táxi antes de entrar.', passportOnly: true, prep: 'no Marrocos' },
+  'Arábia Saudita': { name: 'Arábia Saudita', flag: '🇸🇦', currency: 'SAR', currencyName: 'riyal saudita', symbol: 'SR', perBrl: 0.72, costLevel: 1.4, tip: 'Passaporte e visto eletrônico de turista (pedido online). Calor forte: jogos à noite.', passportOnly: true, prep: 'na Arábia Saudita' },
+  Austrália: { name: 'Austrália', flag: '🇦🇺', currency: 'AUD', currencyName: 'dólar australiano', symbol: 'A$', perBrl: 0.29, costLevel: 2.2, tip: 'Passaporte e autorização eletrônica (ETA). Voo longo e fuso de +13h.', passportOnly: true, prep: 'na Austrália' },
 };
 
 /** Países do Espaço Schengen que o jogo usa (sem fila de fronteira entre eles). */
