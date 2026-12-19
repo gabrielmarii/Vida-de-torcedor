@@ -1,15 +1,15 @@
 /* Polimento visual (10 melhorias). Usa só tokens do design-system; Modo economia (perf.css) desliga animações. */
 
 /* ===== 1. Transições suaves entre telas e abas ===== */
-.content { animation: screenIn .38s var(--ease) both; }
-@keyframes screenIn { from { opacity: 0; transform: translateY(10px) scale(.992); } to { opacity: 1; transform: none; } }
-.content > .stack > *, .content > .grid > * { animation: itemIn .42s var(--ease) both; }
+.content { animation: screenIn .22s ease-out backwards; }
+@keyframes screenIn { from { opacity: 0; } to { opacity: 1; } }
+.content > .stack > :nth-child(-n+8), .content > .grid > :nth-child(-n+8) { animation: itemIn .3s var(--ease) backwards; }
 .content > .stack > :nth-child(2) { animation-delay: .04s; }
 .content > .stack > :nth-child(3) { animation-delay: .08s; }
 .content > .stack > :nth-child(4) { animation-delay: .12s; }
 .content > .stack > :nth-child(5) { animation-delay: .16s; }
 .content > .stack > :nth-child(n+6) { animation-delay: .2s; }
-@keyframes itemIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes itemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .tab, .gtabs-main button, .gtabs-sub button, .seg button, .chip { transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .15s var(--ease); }
 .tab:active, .chip:active, .btn:active { transform: scale(.96); }
 .bottom-nav .nav-item.on .nav-ico { animation: navPop .35s var(--ease); }
@@ -18,21 +18,20 @@
 /* ===== 2. Cards com profundidade e brilho na cor do clube ===== */
 .card {
   position: relative;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 4px rgba(0, 0, 0, .25), 0 16px 34px -16px rgba(0, 0, 0, .65);
-  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 4px 10px -4px rgba(0, 0, 0, .5);
+  transition: border-color .18s ease;
 }
 .card::before {
   content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 0 0 4px 4px; pointer-events: none;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--club) 80%, #fff 20%), transparent); opacity: .55;
 }
 .card.clickable:hover {
-  transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--club) 55%, var(--line2));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 20px 40px -16px color-mix(in srgb, var(--club) 55%, #000), 0 0 0 1px color-mix(in srgb, var(--club) 30%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 6px 14px -6px color-mix(in srgb, var(--club) 55%, #000), 0 0 0 1px color-mix(in srgb, var(--club) 30%, transparent);
 }
 .card.clickable:active { transform: translateY(0) scale(.99); }
-.tile { box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 6px 14px -10px rgba(0, 0, 0, .6); }
-[data-theme='light'] .card { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 1px 3px rgba(60, 20, 30, .08), 0 14px 28px -18px rgba(60, 20, 30, .35); }
+.tile { box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset; }
+[data-theme='light'] .card { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 2px 6px -2px rgba(60, 20, 30, .2); }
 [data-theme='light'] .card::before { opacity: .4; }
 [data-theme='light'] .card.clickable:hover { box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--club) 45%, transparent); }
 
@@ -49,16 +48,16 @@
 /* o conteúdo do hero precisa ler bem sobre qualquer céu */
 .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--club) 58%, #1a0710), rgba(16, 5, 9, .7) 80%); opacity: .8; }
 .scene .skyline { z-index: 1; }
-.scene .sun, .scene .moon { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; transition: left 1.2s ease, top 1.2s ease; }
-.scene .sun { background: radial-gradient(circle, #fff6c4 0 35%, #ffd55a 62%, rgba(255, 200, 80, 0) 72%); box-shadow: 0 0 40px 14px rgba(255, 213, 90, .45); }
-.scene .moon { background: radial-gradient(circle at 36% 36%, #fff 0 55%, #cfd6ee 100%); box-shadow: 0 0 28px 8px rgba(190, 205, 255, .35); }
-.scene .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+.scene .sun, .scene .moon { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;  }
+.scene .sun { background: radial-gradient(circle, #fff6c4 0 35%, #ffd55a 62%, rgba(255, 200, 80, 0) 72%); box-shadow: 0 0 18px 6px rgba(255, 213, 90, .4); }
+.scene .moon { background: radial-gradient(circle at 36% 36%, #fff 0 55%, #cfd6ee 100%); box-shadow: 0 0 14px 4px rgba(190, 205, 255, .3); }
+.scene .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .7; }
 @keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
-.scene .cloud { position: absolute; height: 18px; width: 70px; border-radius: 20px; background: rgba(255, 255, 255, .55); box-shadow: 18px -8px 0 -2px rgba(255, 255, 255, .55), 38px 0 0 2px rgba(255, 255, 255, .5); animation: drift 38s linear infinite; }
+.scene .cloud { position: absolute; height: 18px; width: 70px; border-radius: 20px; background: rgba(255, 255, 255, .55); box-shadow: 18px -8px 0 -2px rgba(255, 255, 255, .55), 38px 0 0 2px rgba(255, 255, 255, .5); animation: drift 38s linear infinite; will-change: transform; }
 .scene .c1 { top: 16%; left: -20%; }
-.scene .c2 { top: 34%; left: -50%; animation-duration: 52s; animation-delay: -18s; transform: scale(.75); }
+.scene .c2 { top: 34%; left: -50%; animation-duration: 52s; animation-delay: -18s; }
 .scene .c3 { top: 8%; left: -10%; animation-duration: 66s; animation-delay: -40s; transform: scale(1.2); opacity: .7; }
-@keyframes drift { to { left: 115%; } }
+@keyframes drift { to { transform: translateX(560px); } }
 .scene .precip i { position: absolute; top: -12%; width: 1.5px; height: 14px; background: linear-gradient(transparent, rgba(190, 220, 255, .85)); animation: fall .75s linear infinite; }
 .scene.c-neve .precip i { width: 4px; height: 4px; border-radius: 50%; background: #fff; animation-duration: 3.2s; }
 @keyframes fall { to { transform: translateY(150px); } }
@@ -73,8 +72,7 @@
 .mv-ico { overflow: visible; }
 .mv-ico .mv-beat { stroke: var(--accent2); }
 .mv-ico .mv-ball { fill: currentColor; fill-opacity: .18; }
-.nav-item.on .mv-ico { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent)); }
-.nav-item.on .mv-beat { stroke-dasharray: 40; animation: beatDraw 1.6s ease-in-out infinite; }
+.nav-item.on .mv-beat { stroke-dasharray: 40; animation: beatDraw 1.2s ease-in-out 1 both; }
 @keyframes beatDraw { 0% { stroke-dashoffset: 40; } 60%, 100% { stroke-dashoffset: 0; } }
 
 /* ===== 5. Estados vazios ilustrados ===== */
@@ -91,7 +89,7 @@
 /* ===== 6. Feedback de ações (dinheiro e confete) ===== */
 .fx-floats { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + 58px); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 .fx-float { font-family: var(--font-display); font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; padding: 2px 14px; border-radius: var(--r-pill); background: rgba(0, 0, 0, .55); border: 1px solid currentColor; animation: floatUp 2.2s var(--ease) both; }
-.fx-float.up { color: var(--good); text-shadow: 0 0 14px color-mix(in srgb, var(--good) 60%, transparent); }
+.fx-float.up { color: var(--good); }
 .fx-float.down { color: var(--bad-soft); }
 @keyframes floatUp { 0% { opacity: 0; transform: translateY(14px) scale(.8); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 .fx-confetti { position: fixed; inset: 0; z-index: 95; overflow: hidden; pointer-events: none; }
@@ -100,13 +98,11 @@
 
 /* ===== 7. Barras de status animadas, com cor por nível ===== */
 .bar { position: relative; box-shadow: 0 1px 2px rgba(0, 0, 0, .35) inset; }
-.bar > span { position: relative; transform-origin: left; animation: barGrow .8s var(--ease) both; transition: width .6s var(--ease), background .4s ease; }
-.bar > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); background-size: 220% 100%; animation: shimmer 2.8s linear infinite; }
+.bar > span { position: relative; transform-origin: left; animation: barGrow .5s ease-out backwards; transition: width .4s ease, background .3s ease; }
 @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes shimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
-.bar.bad > span, .bar.low > span { animation: barGrow .8s var(--ease) both, lowPulse 1.6s ease-in-out .8s infinite; }
+.bar.bad > span, .bar.low > span { }
 @keyframes lowPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
-.bar.good > span { box-shadow: 0 0 10px -2px color-mix(in srgb, var(--good) 70%, transparent); }
 
 /* ===== 8. Tema por clube completo (gradientes + cachecol nos cabeçalhos) ===== */
 .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--club), var(--club2), var(--club)); opacity: .7; }
@@ -126,11 +122,11 @@
 .hero .tile .value { font-size: 24px; white-space: nowrap; }
 .tile .label { font-size: var(--fs-xs); letter-spacing: 1.6px; }
 .money { font-size: 24px; }
-.live-score .nums { font-size: 54px; text-shadow: 0 4px 22px rgba(0, 0, 0, .45); }
+.live-score .nums { font-size: 54px; text-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .score { font-size: 44px; font-weight: 800; letter-spacing: 1px; }
 .gold.bold { font-family: var(--font-display); font-size: 15px; letter-spacing: .4px; }
 @keyframes numTick { 0% { transform: translateY(-6px); opacity: .3; } 100% { transform: none; opacity: 1; } }
-.hero .tile .value { animation: numTick .5s var(--ease) both; }
+.hero .tile .value { }
 
 /* ===== 10. Skeleton / carregamento ===== */
 .screen-loading { min-height: 40vh; }
@@ -158,3 +154,10 @@
 @media (prefers-reduced-motion: reduce) {
   .scene *, .skel-b, .bar > span, .bar > span::after, .empty-art *, .content, .content > * > * { animation: none !important; }
 }
+
+/* Texto e escudos nítidos: nada de camada de composição presa depois da animação */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+img, svg { image-rendering: auto; }
+.card, .content { backface-visibility: visible; }
+/* listas longas não pintam o que está fora da tela */
+.content > .stack > .card, .content > .grid > .card { content-visibility: auto; contain-intrinsic-size: auto 240px; }
