@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import LZ from 'lz-string';
 import type { GameState } from '../engine/types';
 import { EURO_CLUBS } from '../data/euroClubs';
 
@@ -80,7 +81,7 @@ export function migrateLegacy(): void {
     if (!raw || ix.slots.length) return;
     const g = JSON.parse(raw) as GameState;
     const id = newId();
-    localStorage.setItem(slotKey(id), raw);
+    if (!putSlot(id, raw)) return;
     const m: SlotMeta = { id, name: 'Jogo 1', createdAt: Date.now(), ...meta(g) };
     if (writeIndex({ active: id, slots: [m] })) localStorage.removeItem(LEGACY_KEY);
   } catch { /* mantém o save antigo intacto */ }
@@ -88,7 +89,33 @@ export function migrateLegacy(): void {
 
 export const listSlots = () => readIndex().slots;
 export const activeSlotId = () => readIndex().active;
-export const readSlot = (id: string) => { try { return localStorage.getItem(slotKey(id)); } catch { return null; } };
+/** Save comprimido (lossless) guardado quando o localStorage (~5 MB no celular) não comporta o JSON puro. */
+const LZ_PREFIX = 'lz1:';
+const unpack = (v: string | null): string | null => (v && v.startsWith(LZ_PREFIX) ? LZ.decompressFromUTF16(v.slice(LZ_PREFIX.length)) : v);
+export const readSlot = (id: string) => { try { return unpack(localStorage.getItem(slotKey(id))); } catch { return null; } };
+
+/**
+ * Grava um slot sem nunca perder o save anterior: tenta o JSON puro (rápido); se estourar a cota,
+ * comprime (~10x menor); se ainda faltar espaço, comprime os outros slots e apaga só o formato antigo já migrado.
+ * O valor antigo só é trocado quando a gravação nova dá certo (setItem que falha não altera nada).
+ */
+export function putSlot(id: string, json: string): boolean {
+  const key = slotKey(id);
+  try { localStorage.setItem(key, json); return true; } catch { /* cota: tenta comprimido */ }
+  let packed: string | null = null;
+  try { packed = LZ_PREFIX + LZ.compressToUTF16(json); localStorage.setItem(key, packed); return true; } catch { /* ainda sem espaço */ }
+  try {
+    for (const s of readIndex().slots) {
+      if (s.id === id) continue;
+      const k = slotKey(s.id);
+      const v = localStorage.getItem(k);
+      if (v && !v.startsWith(LZ_PREFIX)) { try { localStorage.setItem(k, LZ_PREFIX + LZ.compressToUTF16(v)); } catch { /* segue */ } }
+    }
+    if (listSlots().length) localStorage.removeItem(LEGACY_KEY);
+    localStorage.setItem(key, packed ?? LZ_PREFIX + LZ.compressToUTF16(json));
+    return true;
+  } catch { return false; }
+}
 export function setActiveSlot(id: string | null) { const ix = readIndex(); ix.active = id; writeIndex(ix); }
 
 /** Grava o jogo no slot ativo (cria um slot se não houver). Devolve false se o armazenamento falhar/encher. */
@@ -102,7 +129,7 @@ export function writeActive(g: GameState): boolean {
       ix.slots.push(cur);
       ix.active = cur.id;
     }
-    localStorage.setItem(slotKey(cur.id), serializeGame(g));
+    if (!putSlot(cur.id, serializeGame(g))) return false;
     Object.assign(cur, meta(g));
     return writeIndex(ix);
   } catch { return false; }
@@ -113,7 +140,7 @@ export function addSlotFromJson(json: string, g: GameState, name?: string): stri
   if (ix.slots.length >= MAX_SLOTS) return null;
   try {
     const id = newId();
-    localStorage.setItem(slotKey(id), json);
+    if (!putSlot(id, json)) return null;
     ix.slots.push({ id, name: name ?? nextName(ix.slots), createdAt: Date.now(), ...meta(g) });
     return writeIndex(ix) ? id : null;
   } catch { return null; }
@@ -135,7 +162,7 @@ export function duplicateSlot(id: string): string | null {
   if (!s || !raw || ix.slots.length >= MAX_SLOTS) return null;
   try {
     const nid = newId();
-    localStorage.setItem(slotKey(nid), raw);
+    if (!putSlot(nid, raw)) return null;
     ix.slots.push({ ...s, id: nid, name: `${s.name} (cópia)`.slice(0, 30), createdAt: Date.now() });
     return writeIndex(ix) ? nid : null;
   } catch { return null; }
