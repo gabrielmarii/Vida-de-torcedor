@@ -315,12 +315,12 @@ export function saveNow() {
   const g = useGame.getState().game;
   if (!g) return; // sem jogo ativo: os slots ficam como estão
   if (writeActive(g)) useGame.setState({ lastSaved: Date.now() });
-  else if (!saveFailWarned) {
-    saveFailWarned = true;
-    useGame.getState().toast('Não deu pra salvar (armazenamento cheio ou slots no limite). Apague um jogo salvo.', false);
+  else if (Date.now() - lastFailWarn > 30000) {
+    lastFailWarn = Date.now();
+    useGame.getState().toast('⚠️ NÃO consegui salvar! Seu progresso recente pode se perder. Apague jogos antigos em Meus jogos ou use Exportar save.', false);
   }
 }
-let saveFailWarned = false;
+let lastFailWarn = 0;
 
 export function exportSave(): string {
   return useGame.getState().game ? serializeGame(useGame.getState().game!) : 'null';
