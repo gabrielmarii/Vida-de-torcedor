@@ -1,6 +1,6 @@
 // Piloto automático de vários dias: o personagem toca a vida sozinho (trabalho, comida, sono,
 // contas, saúde, treino, família) enquanto o relógio pula dias, e para quando surge algo importante.
-import { DAY, MIN, dayKey, hourOf, startOfDay, weekday } from './time';
+import { DAY, HOUR, MIN, dayKey, hourOf, startOfDay, weekday } from './time';
 import { statusAt, step } from './sim';
 import { nextMyKickoff } from './live';
 import { cardHolders, payBill, payInvoice } from './finance';
@@ -9,6 +9,7 @@ import { active, ensureHealth, rest, teleconsult, workout } from './health';
 import { isFlex } from './work';
 import { setAutoWork } from './workFlex';
 import { setFoodPrefs } from './food';
+import { guardRun, planSoon } from './tripGuard';
 import type { GameState, TxCategory } from './types';
 
 export type AutoGames = 'parar' | 'simular';
@@ -26,7 +27,7 @@ export interface AutoOpts {
 
 export const AUTO_OPTS: AutoOpts = { games: 'parar', train: true, social: true, leisureCap: 60 };
 
-export type StopReason = 'fim' | 'evento' | 'jogo' | 'saude' | 'dinheiro';
+export type StopReason = 'fim' | 'evento' | 'jogo' | 'saude' | 'dinheiro' | 'viagem';
 
 export interface AutoSnap {
   from: number;
@@ -89,10 +90,12 @@ export function autopilotDecide(s: GameState, o: AutoOpts, snap: AutoSnap) {
     s.counters['ap-med-' + day] = 1;
     if (teleconsult(s).ok) { bump(snap, 'consultas'); return; }
   }
+  // Viagem ou jogo com ingresso chegando: nada de atividade que atrase a saída.
+  const busySoon = planSoon(s, 4 * HOUR);
   if (n.health < 40 || n.energy < 22 || n.sleep < 20) {
-    if (rest(s, 2).ok) { bump(snap, 'descansos'); return; }
+    if (!busySoon && rest(s, 2).ok) { bump(snap, 'descansos'); return; }
   }
-  if (!home) return;
+  if (!home || busySoon) return;
 
   const wd = weekday(s.now);
   const spent = s.counters['ap-spent-' + day] ?? 0;
@@ -147,6 +150,8 @@ export function autopilotAdvance(s: GameState, target: number, o: AutoOpts, snap
     }
     if (s.needs.health <= 12) { out = { reason: 'saude', title: 'Saúde em risco', body: 'A saúde do personagem está perigosamente baixa.' }; break; }
     const kick = o.games === 'parar' ? nextMyKickoff(s) : null;
+    const g = guardRun(s);
+    if (g) { out = { reason: 'viagem', title: g.title, body: g.body }; break; }
     autopilotDecide(s, o, snap);
     const dt = Math.min(STEP_MIN - (s.now % STEP_MIN || 0), target - s.now);
     if (kick && kick <= s.now + dt) {

@@ -5,6 +5,7 @@ import type { GameState } from '../engine/types';
 import { advance, finishActivity } from '../engine/sim';
 import { liveFixture, nextMyKickoff } from '../engine/live';
 import { MIN } from '../engine/time';
+import { guardRun, nextPlanStart } from '../engine/tripGuard';
 import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
 import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, writeActive } from './saves';
@@ -199,6 +200,13 @@ export const useGame = create<Store>((set, get) => ({
     let minutes: number;
     if (skip) {
       if (skip.target <= game.now) { set({ skip: null }); return; }
+      // Viagem comprada ou jogo com ingresso: o pulo para antes do preparo, para não perder nada.
+      const prep = nextPlanStart(game);
+      if (prep && prep > game.now + 15 * MIN && skip.target > prep) {
+        set({ skip: { ...skip, target: prep } });
+        get().toast('Pulo parado antes da sua viagem/jogo para você se preparar.', true);
+        return;
+      }
       const total = (skip.target - skip.from) / MIN;
       minutes = Math.min((skip.target - game.now) / MIN, Math.max(15, Math.ceil(total / 4)));
     } else {
@@ -223,9 +231,13 @@ export const useGame = create<Store>((set, get) => ({
       const work = structuredClone(game) as GameState;
       const end = work.now + minutes * MIN;
       const t0 = performance.now();
+      let guardMsg: string | null = null;
       while (work.now < end && !work.pendingEvents.length && performance.now() - t0 < 45) {
+        const g = guardRun(work);
+        if (g) { guardMsg = g.title + '. ' + g.body; break; }
         advance(work, Math.min(60, (end - work.now) / MIN));
       }
+      if (guardMsg) { set({ game: work, skip: null, speed: 0 }); get().toast(guardMsg, false); return; }
       const sk = autoSkip(game, work);
       set(sk ? { game: work, skip: sk } : { game: work });
     } else get().act((s) => advance(s, minutes));
