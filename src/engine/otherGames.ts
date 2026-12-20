@@ -14,7 +14,7 @@ import { venueOf } from './world';
 import { shiftOn } from './work';
 import type { Competition, Fixture, GameState } from './types';
 
-export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'selecoes';
+export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'selecoes' | 'amistosos';
 
 /** Grupos de campeonato do filtro (cada um lista as competições internas). */
 export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: Competition[] }[] = [
@@ -25,6 +25,7 @@ export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: 
   { id: 'europa', label: 'Champions', emoji: '⭐', comps: ['champions'] },
   { id: 'fifa', label: 'Mundial e Intercontinental', emoji: '🌍', comps: ['mundial', 'intercontinental'] },
   { id: 'selecoes', label: 'Seleções', emoji: '🇧🇷', comps: ['selecoes'] },
+  { id: 'amistosos', label: 'Supercopas, verão e Datas FIFA', emoji: '🤝', comps: ['amistoso'] },
 ];
 
 export type WhereFilter = 'todos' | 'perto' | 'brasil' | 'exterior';
