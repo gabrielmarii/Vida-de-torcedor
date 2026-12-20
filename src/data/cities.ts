@@ -4,6 +4,7 @@
 import { CHAMPIONS_HOMES } from './champions';
 import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
 import { EURO_AIRPORTS, EURO_HOMES } from './euroClubs';
+import { BR_EXTRA_CITIES } from './brasilClubs';
 
 export interface Airport {
   code: string;
@@ -169,6 +170,41 @@ const HOME_AIRPORTS: Record<string, Airport[]> = {
   brisbane: [{ code: 'BNE', name: 'Brisbane', transferMin: 30 }],
   riad: [{ code: 'RUH', name: 'Rei Khalid', transferMin: 45 }],
   jeddah: [{ code: 'JED', name: 'Rei Abdulaziz', transferMin: 45 }],
+  toluca: [{ code: 'TLC', name: 'Adolfo López Mateos', transferMin: 25 }, { code: 'MEX', name: 'Benito Juárez (Cidade do México)', transferMin: 80 }],
+  'cidade-do-mexico': [{ code: 'MEX', name: 'Benito Juárez', transferMin: 40 }],
+  monterrey: [{ code: 'MTY', name: 'General Mariano Escobedo', transferMin: 40 }],
+  seattle: [{ code: 'SEA', name: 'Seattle-Tacoma', transferMin: 35 }],
+  cairo: [{ code: 'CAI', name: 'Cairo International', transferMin: 50 }],
+  pretoria: [{ code: 'JNB', name: 'O. R. Tambo (Joanesburgo)', transferMin: 55 }],
+  tunis: [{ code: 'TUN', name: 'Túnis-Cartago', transferMin: 25 }],
+  saitama: [{ code: 'HND', name: 'Tóquio-Haneda', transferMin: 75 }, { code: 'NRT', name: 'Tóquio-Narita', transferMin: 110 }],
+  ulsan: [{ code: 'USN', name: 'Ulsan', transferMin: 30 }, { code: 'PUS', name: 'Busan-Gimhae', transferMin: 80 }],
+  auckland: [{ code: 'AKL', name: 'Auckland', transferMin: 35 }],
+  barranquilla: [{ code: 'BAQ', name: 'Ernesto Cortissoz', transferMin: 20 }],
+};
+
+/** Aeroportos reais das capitais das seleções (por código da seleção; tempos de transfer simulados). */
+const CAPITAL_AIRPORTS: Record<string, Airport[]> = {
+  bra: [{ code: 'BSB', name: 'Presidente Juscelino Kubitschek', transferMin: 25 }], arg: [{ code: 'EZE', name: 'Ministro Pistarini (Ezeiza)', transferMin: 55 }, { code: 'AEP', name: 'Jorge Newbery', transferMin: 20 }],
+  uru: [{ code: 'MVD', name: 'Carrasco', transferMin: 30 }], col: [{ code: 'BOG', name: 'El Dorado', transferMin: 35 }], ecu: [{ code: 'UIO', name: 'Mariscal Sucre', transferMin: 55 }],
+  par: [{ code: 'ASU', name: 'Silvio Pettirossi', transferMin: 35 }], per: [{ code: 'LIM', name: 'Jorge Chávez', transferMin: 45 }], chi: [{ code: 'SCL', name: 'Arturo Merino Benítez', transferMin: 40 }],
+  ven: [{ code: 'CCS', name: 'Simón Bolívar (Maiquetía)', transferMin: 60 }], bol: [{ code: 'LPB', name: 'El Alto', transferMin: 40 }],
+  esp: [{ code: 'MAD', name: 'Adolfo Suárez Madrid-Barajas', transferMin: 30 }], por: [{ code: 'LIS', name: 'Humberto Delgado', transferMin: 25 }], fra: [{ code: 'CDG', name: 'Charles de Gaulle', transferMin: 50 }, { code: 'ORY', name: 'Orly', transferMin: 40 }],
+  eng: [{ code: 'LHR', name: 'Heathrow', transferMin: 50 }, { code: 'LGW', name: 'Gatwick', transferMin: 70 }], ned: [{ code: 'AMS', name: 'Schiphol', transferMin: 30 }], ger: [{ code: 'BER', name: 'Brandemburgo', transferMin: 40 }],
+  bel: [{ code: 'BRU', name: 'Zaventem', transferMin: 30 }], cro: [{ code: 'ZAG', name: 'Franjo Tuđman', transferMin: 30 }], ita: [{ code: 'FCO', name: 'Fiumicino', transferMin: 50 }],
+  sui: [{ code: 'BRN', name: 'Berna-Belp', transferMin: 25 }, { code: 'ZRH', name: 'Zurique', transferMin: 70 }], den: [{ code: 'CPH', name: 'Kastrup', transferMin: 25 }], aut: [{ code: 'VIE', name: 'Schwechat', transferMin: 35 }],
+  nor: [{ code: 'OSL', name: 'Gardermoen', transferMin: 45 }], tur: [{ code: 'ESB', name: 'Esenboğa', transferMin: 45 }], swe: [{ code: 'ARN', name: 'Arlanda', transferMin: 40 }],
+  pol: [{ code: 'WAW', name: 'Chopin', transferMin: 30 }], sco: [{ code: 'EDI', name: 'Edimburgo', transferMin: 35 }], isl: [{ code: 'KEF', name: 'Keflavík', transferMin: 50 }],
+  mar: [{ code: 'RBA', name: 'Rabat-Salé', transferMin: 25 }], sen: [{ code: 'DSS', name: 'Blaise Diagne', transferMin: 60 }], egy: [{ code: 'CAI', name: 'Cairo International', transferMin: 50 }],
+  nga: [{ code: 'ABV', name: 'Nnamdi Azikiwe', transferMin: 40 }], alg: [{ code: 'ALG', name: 'Houari Boumediene', transferMin: 35 }], civ: [{ code: 'ABJ', name: 'Félix-Houphouët-Boigny (Abidjan)', transferMin: 200 }],
+  tun: [{ code: 'TUN', name: 'Túnis-Cartago', transferMin: 25 }], gha: [{ code: 'ACC', name: 'Kotoka', transferMin: 30 }], rsa: [{ code: 'JNB', name: 'O. R. Tambo (Joanesburgo)', transferMin: 55 }],
+  cod: [{ code: 'FIH', name: "N'djili", transferMin: 40 }], zam: [{ code: 'LUN', name: 'Kenneth Kaunda', transferMin: 30 }],
+  jpn: [{ code: 'HND', name: 'Haneda', transferMin: 50 }, { code: 'NRT', name: 'Narita', transferMin: 90 }], kor: [{ code: 'ICN', name: 'Incheon', transferMin: 60 }], aus: [{ code: 'CBR', name: 'Camberra', transferMin: 20 }],
+  irn: [{ code: 'IKA', name: 'Imam Khomeini', transferMin: 55 }], ksa: [{ code: 'RUH', name: 'Rei Khalid', transferMin: 45 }], uzb: [{ code: 'TAS', name: 'Islam Karimov', transferMin: 25 }],
+  jor: [{ code: 'AMM', name: 'Rainha Alia', transferMin: 45 }], qat: [{ code: 'DOH', name: 'Hamad', transferMin: 25 }], chn: [{ code: 'PEK', name: 'Pequim Capital', transferMin: 55 }, { code: 'PKX', name: 'Pequim Daxing', transferMin: 70 }],
+  usa: [{ code: 'DCA', name: 'Ronald Reagan', transferMin: 25 }, { code: 'IAD', name: 'Dulles', transferMin: 50 }], mex: [{ code: 'MEX', name: 'Benito Juárez', transferMin: 40 }], can: [{ code: 'YOW', name: 'Ottawa Macdonald-Cartier', transferMin: 25 }],
+  pan: [{ code: 'PTY', name: 'Tocumen', transferMin: 40 }], crc: [{ code: 'SJO', name: 'Juan Santamaría', transferMin: 35 }], jam: [{ code: 'KIN', name: 'Norman Manley', transferMin: 35 }],
+  hai: [{ code: 'PAP', name: 'Toussaint Louverture', transferMin: 30 }], nzl: [{ code: 'WLG', name: 'Wellington', transferMin: 20 }],
 };
 
 /** Cidades-sede dos clubes de fora da América do Sul: só para o cadastro dos clubes (não há viagem para lá). */
@@ -180,10 +216,13 @@ const WORLD_HOMES_BASE: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
-] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? [], busStation: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ? `Estação rodoviária de ${name}` : '', metro: false }));
-export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES];
+] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
+export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES.map((c) => {
+  const airports = CAPITAL_AIRPORTS[c.id.slice(4)] ?? [];
+  return airports.length ? { ...c, airports, busStation: `Estação rodoviária de ${c.name}` } : c;
+})];
 
-const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));
+const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES, ...BR_EXTRA_CITIES].map((c) => [c.id, c]));
 export const cityById = (id: string) => CITY_MAP.get(id)!;
 /** Cidades do Brasil (onde o personagem pode morar). */
 export const BR_CITIES = CITIES.filter((c) => c.country === 'Brasil');

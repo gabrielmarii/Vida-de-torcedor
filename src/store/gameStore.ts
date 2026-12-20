@@ -12,6 +12,7 @@ import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, 
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
+import { ensureBrasil } from '../engine/brasil';
 import { ensureRealRosters, ensureCompetitions, ensureContinental, ensureSupercopa, ensureRecopa, expireStaleTickets } from '../engine/league';
 import { ensureWorld } from '../engine/world';
 import { ensureDocs } from '../engine/abroad';
@@ -266,6 +267,7 @@ export function migrateGame(g: GameState): GameState {
   ensureSupercopa(g);
   ensureRecopa(g);
   ensureWorld(g);
+  ensureBrasil(g);
   ensureDocs(g);
   ensureSocio(g);
   ensureTicketStubs(g);

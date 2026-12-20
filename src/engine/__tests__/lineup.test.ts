@@ -91,7 +91,8 @@ describe('campo animado', () => {
     const away = mkSide(f.away, 'away');
     for (let a = 0; a < 40; a += 0.37) {
       const fr = frameAt({ fixtureId: f.id, home, away, possHome: 55, live: true, a, moment: null });
-      expect(fr.dots.length).toBe(22);
+      expect(fr.dots.length).toBeGreaterThanOrEqual(20); // 22, menos expulsos até os 30'
+      expect(fr.dots.length).toBeLessThanOrEqual(22);
       for (const d of fr.dots) { expect(d.x).toBeGreaterThan(0); expect(d.x).toBeLessThan(PITCH_W); expect(d.y).toBeGreaterThan(0); expect(d.y).toBeLessThan(PITCH_H); }
       expect(fr.ball.x).toBeGreaterThanOrEqual(-1); expect(fr.ball.x).toBeLessThanOrEqual(PITCH_W + 1);
     }

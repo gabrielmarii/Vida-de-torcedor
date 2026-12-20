@@ -1,6 +1,7 @@
 // Memórias de Arquibancada: registro automático dos marcos da trajetória
 // do torcedor. Cada memória tem data, ilustração (emoji + cor), descrição
 // e detalhes do acontecimento, e vira uma foto na galeria do celular.
+import { friendlyName } from './friendlies';
 import { venueOf } from './world';
 import { ACHIEVEMENTS } from '../data/progression';
 import { clubById } from '../data/clubs';
@@ -78,7 +79,7 @@ export function memoryFromAchievement(s: GameState, id: string) {
 }
 
 const compLabel = (f: Fixture) =>
-  f.comp === 'intercontinental' ? `Intercontinental — ${f.stage}` : f.comp === 'mundial' ? `Mundial de Clubes${f.stage ? ` — ${f.stage}` : `, grupo ${f.group}`}` : f.comp === 'libertadores' || f.comp === 'sulamericana' ? `${f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana'}${f.stage ? ` — ${f.stage}` : `, rodada ${f.round}`}` : f.comp === 'supercopa' ? 'Supercopa do Brasil' : f.comp === 'recopa' ? `Recopa Sul-Americana${f.leg ? (f.leg === 1 ? ' — ida' : ' — volta') : ''}` : f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
+  f.comp === 'amistoso' ? `${friendlyName(f)}${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'intercontinental' ? `Intercontinental — ${f.stage}` : f.comp === 'mundial' ? `Mundial de Clubes${f.stage ? ` — ${f.stage}` : `, grupo ${f.group}`}` : f.comp === 'libertadores' || f.comp === 'sulamericana' ? `${f.comp === 'libertadores' ? 'Libertadores' : 'Sul-Americana'}${f.stage ? ` — ${f.stage}` : `, rodada ${f.round}`}` : f.comp === 'supercopa' ? 'Supercopa do Brasil' : f.comp === 'recopa' ? `Recopa Sul-Americana${f.leg ? (f.leg === 1 ? ' — ida' : ' — volta') : ''}` : f.comp === 'copa' ? `Copa${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'estadual' ? `Estadual${f.stage ? ` — ${f.stage}` : ''}` : f.comp === 'serie-b' ? `Série B, rodada ${f.round}` : `Brasileirão, rodada ${f.round}`;
 
 /** Jogo assistido no estádio: primeiro jogo, clássico, final, título, estádio novo, marcos. */
 export function memoriesOnStadiumGame(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', newStadium: boolean) {
@@ -166,17 +167,17 @@ export function memoryOnShirt(s: GameState, name: string, price: number, how: st
 }
 
 /** Encerramento de temporada marcante (título do clube, muitos jogos ou temporada inteira acompanhada). */
-export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; division: 'A' | 'B'; champion: boolean; cup: boolean; estadual: boolean; promoted: boolean; relegated: boolean; attended: number; followed: number }) {
+export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; division: 'A' | 'B' | 'C' | 'D'; champion: boolean; cup: boolean; estadual: boolean; promoted: boolean; relegated: boolean; attended: number; followed: number }) {
   const club = clubById(s.character.clubId);
   if (!info.champion && !info.cup && !info.estadual && !info.promoted && !info.relegated && info.attended < 10 && info.followed < 30) return;
-  const titles = [info.champion && `${info.division === 'B' ? 'Série B' : 'Brasileirão'} ${season}`, info.cup && `Copa ${season}`, info.estadual && `Estadual ${season}`].filter(Boolean).join(', ');
+  const titles = [info.champion && `${info.division === 'A' ? 'Brasileirão' : `Série ${info.division}`} ${season}`, info.cup && `Copa ${season}`, info.estadual && `Estadual ${season}`].filter(Boolean).join(', ');
   const extra = info.promoted ? ' Ainda veio o acesso para a Série A!' : info.relegated ? ' O time caiu para a Série B, mas você seguiu junto.' : '';
   recordMemory(s, {
     key: `temporada:${season}`, category: titles || info.promoted ? 'titulo' : 'temporada', art: titles ? '🏆' : info.promoted ? '🎉' : info.relegated ? '💔' : '📅', hue: clubHue(s), place: club.stadium,
     title: titles ? `Temporada histórica ${season}: campeão!` : info.promoted ? `Temporada ${season}: acesso à Série A!` : info.relegated ? `Temporada ${season}: a queda` : `Temporada ${season} acompanhada de perto`,
     desc: (titles ? `O ${club.name} conquistou ${titles} e você acompanhou tudo.` : `Você acompanhou ${info.followed} jogos e foi a ${info.attended} no estádio.`) + extra,
     details: [
-      { label: `Posição na ${info.division === 'B' ? 'Série B' : 'Série A'}`, value: `${info.pos}º (${info.pts} pts)` },
+      { label: `Posição na Série ${info.division}`, value: `${info.pos}º (${info.pts} pts)` },
       { label: 'Jogos acompanhados', value: String(info.followed) },
       { label: 'Jogos no estádio', value: String(info.attended) },
       ...(titles ? [{ label: 'Títulos', value: titles }] : []),

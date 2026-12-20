@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CLUBS } from '../../data/clubs';
+import { REGIONAL_CLUBS } from '../../data/brasilClubs';
 import { CHAMPIONS_CLUBS } from '../../data/champions';
 import { AIRLINES, BUS_COMPANIES } from '../../data/companies';
 import { RENTAL_COMPANIES } from '../../data/rentals';
@@ -12,8 +13,15 @@ const NO_BRAND_LOGO = ['sky', 'transpen', 'crucero', 'pluma', 'ega', 'tap', 'air
 
 describe('logos reais', () => {
   it('todo clube tem escudo real, exceto os da lista de exceções', () => {
-    const missing = ALL_CLUBS.filter((c) => !clubLogo(c.id)).map((c) => c.id);
+    const regional = new Set(REGIONAL_CLUBS.map((c) => c.id));
+    const missing = ALL_CLUBS.filter((c) => !regional.has(c.id) && !clubLogo(c.id)).map((c) => c.id);
     expect(missing.sort()).toEqual([...NO_CLUB_LOGO].sort());
+  });
+
+  it('clubes regionais (estaduais, C, D) usam o escudo real quando existe e o estilizado quando não', () => {
+    const withLogo = REGIONAL_CLUBS.filter((c) => clubLogo(c.id));
+    expect(withLogo.length).toBeGreaterThan(25);
+    expect(clubLogo('corinthians-sub20')).toBe(clubLogo('corinthians'));
   });
 
   it('toda emissora usada nas transmissões tem logo', () => {
@@ -32,7 +40,8 @@ describe('logos reais', () => {
 
   it('não há arquivo sobrando sem uso', () => {
     const n = logoCount();
-    expect(n.clubs).toBe(ALL_CLUBS.length - NO_CLUB_LOGO.length);
+    const noRegional = REGIONAL_CLUBS.filter((c) => !clubLogo(c.id)).length;
+    expect(n.clubs).toBe(ALL_CLUBS.length - NO_CLUB_LOGO.length - noRegional);
     expect(n.air + n.bus).toBe(AIRLINES.length + BUS_COMPANIES.length - NO_BRAND_LOGO.length);
   });
 

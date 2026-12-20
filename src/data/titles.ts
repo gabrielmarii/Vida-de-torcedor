@@ -1,7 +1,7 @@
 // Títulos históricos (até 2026) dos clubes da Série A. Dados reais, conferidos em
 // listas oficiais/enciclopédias; o jogo soma os títulos conquistados na partida (2027 em diante).
 
-export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'estadual' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
+export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'seriec' | 'seried' | 'nordeste' | 'verde' | 'copinha' | 'estadual' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
 
 export interface TitleInfo {
   label: string;
@@ -23,7 +23,12 @@ export const TITLE_INFO: Record<TitleKey, TitleInfo> = {
   recopa: { label: 'Recopa', rank: 6 },
   supercopa: { label: 'Supercopa do Brasil', rank: 7 },
   serieb: { label: 'Série B', rank: 8 },
-  estadual: { label: 'Estadual', rank: 9 },
+  nordeste: { label: 'Copa do Nordeste', rank: 9 },
+  verde: { label: 'Copa Verde', rank: 10 },
+  seriec: { label: 'Série C', rank: 11 },
+  seried: { label: 'Série D', rank: 12 },
+  copinha: { label: 'Copinha', rank: 13 },
+  estadual: { label: 'Estadual', rank: 14 },
 };
 
 export interface HistTitles {

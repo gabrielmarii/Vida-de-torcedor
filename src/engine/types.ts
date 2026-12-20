@@ -391,7 +391,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | EuroComp;
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso' | EuroComp;
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -491,7 +491,7 @@ export interface SeasonRecord {
   myClubPts: number;
   attended: number;
   /** Divisão do seu time na temporada. */
-  myDivision?: 'A' | 'B';
+  myDivision?: 'A' | 'B' | 'C' | 'D';
   serieBChampion?: string;
   relegated?: string[];
   promoted?: string[];
@@ -547,7 +547,7 @@ export interface LeagueState {
   cupClubs: string[];
   seasonClosed: boolean;
   /** Séries A e B da temporada (saves antigos ganham na migração). */
-  divisions?: { a: string[]; b: string[] };
+  divisions?: { a: string[]; b: string[]; c?: string[]; d?: string[] };
   /** Grupos da Libertadores e da Sul-Americana da temporada (saves antigos ganham em ensureContinental). */
   continental?: Record<ContinentalComp, { groups: Record<string, string[]> }>;
   /** Copa do Mundo de Clubes da temporada (só nos anos de Mundial). */
@@ -566,6 +566,8 @@ export interface LeagueState {
   nations?: Partial<Record<CupId, NationCupState>>;
   /** Edições já encerradas (campeão, vice e campanha do Brasil). */
   nationsHistory?: NationHist[];
+  /** Temporada em que os torneios de verão, supercopas e Datas FIFA já foram montados. */
+  friendliesYear?: number;
   /** Seleções já com força e elenco criados. */
   nationsInit?: boolean;
 }

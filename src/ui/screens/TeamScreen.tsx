@@ -17,6 +17,7 @@ import { Estante } from './Estante';
 import { Museum } from './Museum';
 import { ChampionsScreen } from './ChampionsScreen';
 import { CompHub } from './CompHub';
+import { BrasilComps } from './BrasilComps';
 import { zoneAt, zonesOf } from '../../engine/compHub';
 import { SelecoesScreen } from './SelecoesScreen';
 import { ticketPlace } from '../../engine/stadium';
@@ -35,7 +36,7 @@ import { countdownTo, myFinals } from '../../engine/finalDay';
 import { OtherGames } from './OtherGames';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'historico' | 'estante' | 'museu';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'brasil' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'historico' | 'estante' | 'museu';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -55,7 +56,7 @@ export function TeamScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'outros', label: 'Outros jogos' }, { id: 'socio', label: 'Sócio' }] },
-        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }] },
+        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }] },
         { id: 'selecoes', label: '🇧🇷 Seleções', items: [{ id: 'selecoes', label: 'Copas' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
@@ -73,6 +74,7 @@ export function TeamScreen() {
       {sub === 'mundial' && <WorldCups />}
       {sub === 'champions' && <ChampionsScreen />}
       {sub === 'central' && <CompHub />}
+      {sub === 'brasil' && <BrasilComps />}
       {sub === 'selecoes' && <SelecoesScreen />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
@@ -95,7 +97,7 @@ function Fixtures() {
   const my = g.character.clubId;
   const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
-  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && f.comp === 'supercopa') || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b')) || (filter === 'conti' && (f.comp === 'recopa' || f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
+  const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && (f.comp === 'supercopa' || f.comp === 'nordeste' || f.comp === 'verde' || f.comp === 'copinha')) || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b' || f.comp === 'serie-c' || f.comp === 'serie-d')) || (filter === 'conti' && (f.comp === 'recopa' || f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
   const nextIdx = list.findIndex((f) => !f.played);
   return (
     <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
