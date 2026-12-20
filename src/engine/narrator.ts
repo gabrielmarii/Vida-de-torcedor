@@ -7,8 +7,8 @@ import type { Competition } from './types';
 export type Tone = 'normal' | 'decisao' | 'continental' | 'classico' | 'estadual';
 
 export function toneOf(comp: Competition, stage?: string): Tone {
-  if (comp === 'libertadores' || comp === 'sulamericana' || comp === 'champions' || comp === 'intercontinental' || comp === 'mundial') return 'continental';
-  if (comp === 'supercopa' || comp === 'recopa' || (stage && /final|semi|quartas|oitavas/i.test(stage))) return 'decisao';
+  if (comp === 'libertadores' || comp === 'sulamericana' || comp === 'champions' || comp === 'europa' || comp === 'conference' || comp === 'super-uefa' || comp === 'intercontinental' || comp === 'mundial') return 'continental';
+  if (comp === 'supercopa' || comp === 'recopa' || comp.startsWith('super-') || (stage && /final|semi|quartas|oitavas/i.test(stage))) return 'decisao';
   if (comp === 'estadual') return 'estadual';
   return 'normal';
 }

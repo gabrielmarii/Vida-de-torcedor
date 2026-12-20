@@ -1,5 +1,15 @@
 import { create } from 'zustand';
 import type { GameState } from '../engine/types';
+import { EURO_CLUBS } from '../data/euroClubs';
+
+const EURO_ONLY = new Set(EURO_CLUBS.map((c) => c.id));
+/**
+ * Serializa o jogo. Os elencos dos clubes só europeus (centenas de jogadores) não vão no save: são refeitos
+ * dos dados reais ao carregar (ensureEuroClubs), o que mantém o save pequeno.
+ */
+export const serializeGame = (g: GameState): string =>
+  JSON.stringify(g, (k, v) => (k === 'squads' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some((x) => EURO_ONLY.has(x))
+    ? Object.fromEntries(Object.entries(v).filter(([id]) => !EURO_ONLY.has(id))) : v));
 
 /** Vários jogos salvos (slots). Cada slot é uma chave própria no localStorage + um índice com os resumos. */
 export const LEGACY_KEY = 'minha-vida-meu-futebol:save';
@@ -92,7 +102,7 @@ export function writeActive(g: GameState): boolean {
       ix.slots.push(cur);
       ix.active = cur.id;
     }
-    localStorage.setItem(slotKey(cur.id), JSON.stringify(g));
+    localStorage.setItem(slotKey(cur.id), serializeGame(g));
     Object.assign(cur, meta(g));
     return writeIndex(ix);
   } catch { return false; }

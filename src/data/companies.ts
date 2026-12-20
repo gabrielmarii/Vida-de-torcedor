@@ -1,6 +1,8 @@
 // Empresas reais de transporte. Preços, horários, rotas e
 // disponibilidade são GERADOS PELO SIMULADOR (não são dados reais).
 
+import { EURO_AIRPORT_CODES } from './euroClubs';
+
 export interface Airline {
   id: string;
   name: string;
@@ -43,6 +45,17 @@ export const AIRLINES: Airline[] = [
   { id: 'vueling', name: 'Vueling', code: 'VY', color: '#ffcc00', hubs: [], serves: [], priceMult: 1.0, lowcost: true, intl: { gateways: [], dest: ['BCN', 'MAD', 'LIS', 'OPO', 'CDG', 'FCO', 'MXP', 'AMS', 'BRU', 'LHR', 'MUC', 'FLR', 'VCE'] }, local: ['BCN', 'MAD', 'FCO', 'MXP', 'FLR', 'VCE', 'LIS', 'OPO'] },
   { id: 'emirates', name: 'Emirates', code: 'EK', color: '#c8102e', hubs: ['DXB'], serves: [], priceMult: 1.15, intl: { gateways: ['GRU', 'GIG'], dest: ['DXB', 'CAI', 'JNB', 'TUN', 'ICN', 'HND', 'NRT', 'AKL', 'PEK', 'ABV', 'ACC', 'ALG', 'DSS', 'CBR', 'AMM', 'IKA', 'TAS', 'ZRH', 'CPH', 'ARN', 'OSL', 'WAW', 'ZAG', 'ESB', 'EDI', 'FIH', 'LUN', 'KEF'], via: { CAI: 'DXB', JNB: 'DXB', TUN: 'DXB', ICN: 'DXB', HND: 'DXB', NRT: 'DXB', AKL: 'DXB', PEK: 'DXB', ABV: 'DXB', ACC: 'DXB', ALG: 'DXB', DSS: 'DXB', CBR: 'DXB', AMM: 'DXB', IKA: 'DXB', TAS: 'DXB', ZRH: 'DXB', CPH: 'DXB', ARN: 'DXB', OSL: 'DXB', WAW: 'DXB', ZAG: 'DXB', ESB: 'DXB', EDI: 'DXB', FIH: 'DXB', LUN: 'DXB', KEF: 'DXB' } } },
 ];
+
+// Aeroportos das cidades europeias novas: longa distância via hub (Lufthansa/KLM) e baixo custo entre cidades.
+for (const a of AIRLINES) {
+  if (!a.intl) continue;
+  const add = (hub?: string) => {
+    for (const c of EURO_AIRPORT_CODES) if (!a.intl!.dest.includes(c)) { a.intl!.dest.push(c); if (hub) (a.intl!.via ??= {})[c] = hub; }
+  };
+  if (a.id === 'lufthansa') add('MUC');
+  else if (a.id === 'klm') add('AMS');
+  else if (a.lowcost) add();
+}
 
 export const BUS_CATEGORIES = [
   { id: 'convencional', name: 'Convencional', mult: 1, seats: 46, comfort: 0 },

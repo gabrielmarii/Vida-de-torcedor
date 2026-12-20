@@ -31,6 +31,7 @@ export function trackFor(id: BackdropId | undefined, seed = ''): TrackId | undef
     }
     case 'brasileirao': case 'copa': case 'supercopa': return 'brasil';
     case 'libertadores': case 'sulamericana': case 'recopa': case 'intercontinental': case 'mundial': case 'champions': return id;
+    case 'europa': case 'conference': return 'champions';
     // copas de seleções: ainda sem áudio próprio, usam trilhas existentes
     case 'copa-mundo': case 'copa-feminina': case 'olimpiadas': return 'mundial';
     case 'copa-america': return 'libertadores';

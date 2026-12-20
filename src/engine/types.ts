@@ -1,6 +1,7 @@
 // Modelo de dados central do jogo. Tudo aqui é serializável (JSON)
 // para permitir o salvamento automático no navegador.
 
+import type { EuroComp, EuroUefaId } from '../data/euro';
 import type { CupId } from '../data/nations';
 
 export type Personality = 'fanatico' | 'equilibrado' | 'festeiro' | 'racional' | 'workaholic';
@@ -390,7 +391,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso' | EuroComp;
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -515,6 +516,21 @@ export interface SeasonRecord {
 export interface NationCupState { year: number; teams: string[]; groups: Record<string, string[]> }
 export interface NationHist { cup: CupId; year: number; champion: string; vice: string; third?: string; bra: string | null }
 
+export interface EuroState {
+  /** Ano de início da temporada europeia (2026 = 2026/27). */
+  season: number;
+  /** Clubes de cada liga / fase de liga da UEFA. */
+  clubs: Record<string, string[]>;
+  /** Dias (início do dia, relógio do jogo) das fases do mata-mata da UEFA: [ida, volta] ou só a final. */
+  ko: Partial<Record<EuroUefaId, Record<string, number[]>>>;
+  /** Campeões por ano de término da temporada (ex.: 2027 = 2026/27). */
+  winners: Record<string, Record<number, string>>;
+  /** Classificação final das ligas por ano de término (clubes em ordem). */
+  finals: Record<string, Record<number, string[]>>;
+  /** Clubes que sobem das divisões de acesso (reserva por liga). */
+  pool: Record<string, string[]>;
+}
+
 export interface LeagueState {
   season: number;
   fixtures: Fixture[];
@@ -544,6 +560,8 @@ export interface LeagueState {
   recopa?: [string, string];
   /** Champions League da temporada: os 36 participantes (saves antigos ganham em ensureChampions). */
   champions?: { clubs: string[] };
+  /** Europa (ligas nacionais, Champions, Europa League, Conference e supercopas): ver engine/euro.ts. */
+  euro?: EuroState;
   /** Copas de seleções da temporada (Copa do Mundo, Copa América, Olimpíadas): grupos sorteados. */
   nations?: Partial<Record<CupId, NationCupState>>;
   /** Edições já encerradas (campeão, vice e campanha do Brasil). */

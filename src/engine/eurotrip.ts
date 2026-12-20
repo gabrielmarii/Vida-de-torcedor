@@ -7,6 +7,7 @@ import { cityById, roadKm, TRAIN_STATIONS } from '../data/cities';
 import { clubById } from '../data/clubs';
 import { nationLabel } from '../data/nations';
 import { compLabel } from './league';
+import { isEuroComp } from '../data/euro';
 import { countryOf, IOF_CARD, type CountryInfo } from '../data/international';
 import { EURO_CLUBS, EURO_OPPONENTS, euroCity, MAX_NIGHTS, MAX_STOPS } from '../data/euroTrip';
 import { fxRate, fxTrend } from './abroad';
@@ -132,14 +133,16 @@ export function euroLegs(s: GameState, d: EuroDraft): EuroLeg[] {
 export function euroMatches(s: GameState, d: EuroDraft): EuroMatch[] {
   const out: EuroMatch[] = [];
   for (const leg of euroLegs(s, d)) {
-    for (let t = leg.start + DAY; t <= leg.start + (leg.stop.nights - 1) * DAY; t += DAY) out.push(...matchesOn(leg.stop.cityId, t).filter((m) => !s.league.champions || m.comp !== 'Champions League'));
-    // Champions League de verdade (calendário do jogo): jogos em casa na cidade durante a estadia
+    // clubes da Europa real (ligas, Champions, Europa e Conference) usam os jogos do calendário; só os demais ganham jogos de exemplo
+    const real = new Set(Object.values(s.league.euro?.clubs ?? {}).flat());
+    for (let t = leg.start + DAY; t <= leg.start + (leg.stop.nights - 1) * DAY; t += DAY) out.push(...matchesOn(leg.stop.cityId, t).filter((m) => !real.has(m.clubId) && (!s.league.champions || m.comp !== 'Champions League')));
+    // jogos europeus de verdade (calendário do jogo): jogos em casa na cidade durante a estadia
     for (const f of s.league.fixtures) {
-      if (f.comp !== 'champions' || f.played) continue;
+      if (!isEuroComp(f.comp) || f.played) continue;
       const v = venueOf(f);
       if (v.cityId !== leg.stop.cityId || f.kickoff < leg.start + DAY || f.kickoff >= leg.start + leg.stop.nights * DAY) continue;
       out.push({
-        key: `ucl-${f.id}`, clubId: f.home, club: clubById(f.home).name, opponent: clubById(f.away).name, comp: `Champions League${f.stage ? ` • ${f.stage}` : ''}`,
+        key: `ucl-${f.id}`, clubId: f.home, club: clubById(f.home).name, opponent: clubById(f.away).name, comp: compLabel(f, true),
         cityId: v.cityId, stadium: v.stadium, t: f.kickoff, unit: ticketPrice(s, f, 'arquibancada'), currency: 'EUR',
       });
     }

@@ -5,7 +5,7 @@ import { nextFixtureOf } from '../engine/league';
 import { cupTheme } from './nations';
 import { cupInWeek } from '../engine/nations';
 
-export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
+export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 'supercopa' | 'recopa' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'europa' | 'conference' | 'premier' | 'laliga' | 'calcio' | 'bundesliga' | 'ligue1' | 'liga-pt' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
 
 export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): BackdropId {
   switch (f.comp) {
@@ -14,6 +14,13 @@ export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): Backd
     case 'nordeste': case 'verde': return 'estaduais';
     case 'copinha': return 'paulistao';
     case 'selecoes': return cupTheme(f.cup ?? 'copa-mundo');
+    case 'super-uefa': return 'champions';
+    case 'super-eng': return 'premier';
+    case 'super-esp': return 'laliga';
+    case 'super-ita': return 'calcio';
+    case 'super-ger': return 'bundesliga';
+    case 'super-fra': return 'ligue1';
+    case 'super-por': return 'liga-pt';
     default: return f.comp as BackdropId;
   }
 }

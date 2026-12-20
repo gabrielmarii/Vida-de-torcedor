@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { CUPS, nationInfo } from '../../data/nations';
+import { EURO_DEFS, isEuroComp } from '../../data/euro';
 import { globoClock } from '../../engine/globoClock';
 import type { Fixture } from '../../engine/types';
 import type { LiveView } from '../../engine/live';
@@ -196,6 +197,33 @@ export function SelecaoScore({ f, v, finished }: P) {
         <span className={`sel-t a${goal?.side === 'away' ? ' hot' : ''}`}>{ac.short}<i>{a?.flag}</i></span>
       </div>
       {clk.extra && <div className="sel-add">+{clk.extra.add}</div>}
+      {f.pens && finished && <div className="sel-add">pên. {f.pens[0]}–{f.pens[1]}</div>}
+      {gs && <div key={goal!.key} className="sel-goal">GOOOL! {gs}</div>}
+    </div>
+  );
+}
+
+/** Placar das ligas europeias, Europa League, Conference e supercopas (modelo do jogo, não é de emissora). */
+export function EuroScore({ f, v, finished }: P) {
+  const h = clubById(f.home), a = clubById(f.away);
+  const { on, goal, bump } = useFx(f, v, 4200);
+  const clk = globoClock(v.clock.elapsed, finished || v.clock.phase === 'FIM');
+  const time = clk.phase === 'INT' ? 'INT' : clk.phase === 'FIM' ? 'FIM' : clk.main;
+  const gs = goal ? clubById(goal.side === 'home' ? f.home : f.away).short : null;
+  const def = isEuroComp(f.comp) ? EURO_DEFS[f.comp] : undefined;
+  const agg = useAgg(f, v);
+  return (
+    <div className={`sel-sc eu-sc${on ? ' on' : ''}`} data-eu={f.comp} aria-label={`${h.name} ${v.score[0]} x ${v.score[1]} ${a.name}`}>
+      <div className="sel-tag">{def?.emoji} {def?.short}{f.stage ? ` • ${f.stage}` : f.round ? ` • Rodada ${f.round}` : ''}</div>
+      <div className="sel-row">
+        <span className={`sel-t h${goal?.side === 'home' ? ' hot' : ''}`}>{h.short}</span>
+        <b key={'h' + v.score[0]} className={`sel-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>
+        <span className="sel-time">{time}</span>
+        <b key={'a' + v.score[1]} className={`sel-n${bump[1] ? ' bump' : ''}`}>{v.score[1]}</b>
+        <span className={`sel-t a${goal?.side === 'away' ? ' hot' : ''}`}>{a.short}</span>
+      </div>
+      {clk.extra && <div className="sel-add">+{clk.extra.add}</div>}
+      {agg && <div className="sel-add">AGG {agg[0]}–{agg[1]}</div>}
       {f.pens && finished && <div className="sel-add">pên. {f.pens[0]}–{f.pens[1]}</div>}
       {gs && <div key={goal!.key} className="sel-goal">GOOOL! {gs}</div>}
     </div>

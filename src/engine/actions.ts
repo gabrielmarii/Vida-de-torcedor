@@ -6,6 +6,7 @@ import { modelOf } from './car';
 import { CARS, FUEL_PRICE, HOUSING, MEALS, SHOP, housingById } from '../data/lifestyle';
 import { BAGGAGE } from '../data/companies';
 import { clubById, isRival } from '../data/clubs';
+import { EURO_UEFA, isEuroComp } from '../data/euro';
 import { COURSES, EDU_NAMES } from '../data/jobs';
 import { startTrying } from './life';
 import { addXp, checkAchievements } from './achievements';
@@ -52,7 +53,7 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   // torneios da FIFA: preço de evento internacional, sem setor de visitante
-  const intl = !!f.venue || f.comp === 'champions';
+  const intl = !!f.venue || isEuroComp(f.comp);
   const base = intl ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
   const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : intl ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
@@ -67,7 +68,7 @@ export function sectorsFor(s: GameState, f: Fixture) {
 }
 
 /** Abertura das vendas: 20 dias antes, ou antes disso na pré-venda de sócio. */
-export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - ((f.venue ? 60 : f.comp === 'champions' ? 40 : 20) + presaleDays(s, f)) * DAY;
+export const salesOpenAt = (s: GameState, f: Fixture) => f.kickoff - ((f.venue ? 60 : EURO_UEFA.includes(f.comp as never) ? 40 : isEuroComp(f.comp) ? 30 : 20) + presaleDays(s, f)) * DAY;
 export const salesOpen = (s: GameState, f: Fixture) => !f.played && f.kickoff > s.now && s.now >= salesOpenAt(s, f);
 
 /** Preço de um lugar num setor específico do mapa do estádio. */

@@ -6,7 +6,8 @@ import { ALL_CLUBS, clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST } from '../data/names';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, WORLD_CLUBS, confedOf, isMundialYear, nextMundialYear, type Confed } from '../data/world';
-import { championsChampion, ensureChampions } from './champions';
+import { championsChampion } from './champions';
+import { ensureEuro } from './euro';
 import { ensureNations } from './nations';
 import { ensureFriendlies } from './friendlies';
 import { addNews, generateSquad, koFixture, matchWinner, roundRobin, standings } from './league';
@@ -73,7 +74,7 @@ export function ensureWorld(s: GameState) {
   }
   // save no ano do Mundial e antes da abertura: monta o torneio
   if (isMundialYear(L.season) && !L.mundial && s.now < mundialStart(L.season) - DAY) mundialSetup(s);
-  ensureChampions(s);
+  ensureEuro(s);
   ensureNations(s);
   ensureFriendlies(s);
 }
