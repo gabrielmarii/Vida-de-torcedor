@@ -5,6 +5,7 @@ import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { venueOf } from '../../engine/world';
 import { compLabel } from '../../engine/league';
+import { squadFor } from '../../engine/brasil';
 import { weatherOf } from '../../engine/narration';
 import { gearTip } from '../../engine/climate';
 import { fmtDateTime, fmtTime } from '../../engine/time';
@@ -28,8 +29,8 @@ export interface MatchSetup {
 
 export function useMatchSetup(f: Fixture): MatchSetup {
   const g = useGame((s) => s.game)!;
-  const sh = g.league.squads[f.home];
-  const sa = g.league.squads[f.away];
+  const sh = squadFor(g.league, f.home);
+  const sa = squadFor(g.league, f.away);
   return useMemo(() => {
     const ch = clubById(f.home);
     const ca = clubById(f.away);

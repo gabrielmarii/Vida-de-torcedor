@@ -79,6 +79,7 @@ export const VENUES: Record<string, Venue> = {
   azteca: { id: 'azteca', stadium: 'Estadio Ciudad de México (Azteca)', cityId: 'cidade-do-mexico', capacity: 83264 },
   'saitama-2002': { id: 'saitama-2002', stadium: 'Saitama Stadium 2002', cityId: 'saitama', capacity: 63700 },
   // sedes de finais únicas (Copa do Brasil, Libertadores e Sul-Americana)
+  pacaembu: { id: 'pacaembu', stadium: 'Estádio do Pacaembu', cityId: 'sao-paulo', capacity: 40000 },
   maracana: { id: 'maracana', stadium: 'Maracanã', cityId: 'rio', capacity: 78838 },
   'mane-garrincha': { id: 'mane-garrincha', stadium: 'Arena BRB Mané Garrincha', cityId: 'brasilia', capacity: 72788 },
   mineirao: { id: 'mineirao', stadium: 'Mineirão', cityId: 'belo-horizonte', capacity: 61846 },

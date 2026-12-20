@@ -167,17 +167,17 @@ export function memoryOnShirt(s: GameState, name: string, price: number, how: st
 }
 
 /** Encerramento de temporada marcante (título do clube, muitos jogos ou temporada inteira acompanhada). */
-export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; division: 'A' | 'B'; champion: boolean; cup: boolean; estadual: boolean; promoted: boolean; relegated: boolean; attended: number; followed: number }) {
+export function memoryOnSeason(s: GameState, season: number, info: { pos: number; pts: number; division: 'A' | 'B' | 'C' | 'D'; champion: boolean; cup: boolean; estadual: boolean; promoted: boolean; relegated: boolean; attended: number; followed: number }) {
   const club = clubById(s.character.clubId);
   if (!info.champion && !info.cup && !info.estadual && !info.promoted && !info.relegated && info.attended < 10 && info.followed < 30) return;
-  const titles = [info.champion && `${info.division === 'B' ? 'Série B' : 'Brasileirão'} ${season}`, info.cup && `Copa ${season}`, info.estadual && `Estadual ${season}`].filter(Boolean).join(', ');
+  const titles = [info.champion && `${info.division === 'A' ? 'Brasileirão' : `Série ${info.division}`} ${season}`, info.cup && `Copa ${season}`, info.estadual && `Estadual ${season}`].filter(Boolean).join(', ');
   const extra = info.promoted ? ' Ainda veio o acesso para a Série A!' : info.relegated ? ' O time caiu para a Série B, mas você seguiu junto.' : '';
   recordMemory(s, {
     key: `temporada:${season}`, category: titles || info.promoted ? 'titulo' : 'temporada', art: titles ? '🏆' : info.promoted ? '🎉' : info.relegated ? '💔' : '📅', hue: clubHue(s), place: club.stadium,
     title: titles ? `Temporada histórica ${season}: campeão!` : info.promoted ? `Temporada ${season}: acesso à Série A!` : info.relegated ? `Temporada ${season}: a queda` : `Temporada ${season} acompanhada de perto`,
     desc: (titles ? `O ${club.name} conquistou ${titles} e você acompanhou tudo.` : `Você acompanhou ${info.followed} jogos e foi a ${info.attended} no estádio.`) + extra,
     details: [
-      { label: `Posição na ${info.division === 'B' ? 'Série B' : 'Série A'}`, value: `${info.pos}º (${info.pts} pts)` },
+      { label: `Posição na Série ${info.division}`, value: `${info.pos}º (${info.pts} pts)` },
       { label: 'Jogos acompanhados', value: String(info.followed) },
       { label: 'Jogos no estádio', value: String(info.attended) },
       ...(titles ? [{ label: 'Títulos', value: titles }] : []),
