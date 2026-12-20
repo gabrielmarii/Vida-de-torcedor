@@ -84,7 +84,8 @@ export function HomeScreen() {
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
 
       {tab === 'jogo' && (
-        <>
+        <div className="home-cols">
+         <div className="home-main">
           <MatchDayCard />
           <ClubMoodCard />
           <CrisisCards compact />
@@ -95,6 +96,8 @@ export function HomeScreen() {
               <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
             </div>
           </Card>}
+         </div>
+         <div className="home-side">
           <div className="grid g3">
             <Card className="center quick" onClick={() => go('time', 'ingressos')}>
               <span className="quick-ico"><Ticket size={26} color="var(--accent)" /></span>
@@ -136,7 +139,8 @@ export function HomeScreen() {
               <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
             </div>
           </Card>
-        </>
+         </div>
+        </div>
       )}
 
       {tab === 'agenda' && <UpcomingCard />}

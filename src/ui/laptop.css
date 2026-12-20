@@ -52,3 +52,24 @@
   .live-sheet { width: min(1380px, calc(100% - 48px)); grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); }
   .now-widget { width: 440px; }
 }
+
+/* Cartões em colunas (notebook): só os .card soltos na pilha da tela; título, abas, avisos e grades ocupam a linha toda.
+   Sem blur nem animação nova (PR 144). Para manter uma tela em coluna única: .stack.one-col */
+@media (min-width: 1100px) and (min-height: 521px) {
+  :is(.content > .stack, .content > .stack > .stack):not(.one-col) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;
+  }
+  :is(.content > .stack, .content > .stack > .stack):not(.one-col) > * { grid-column: 1 / -1; min-width: 0; }
+  :is(.content > .stack, .content > .stack > .stack):not(.one-col) > .card:not(.hero):not(.full) { grid-column: auto; }
+}
+@media (min-width: 1600px) and (min-height: 521px) {
+  :is(.content > .stack, .content > .stack > .stack):not(.one-col) { gap: 16px; }
+}
+
+/* Início: jogo à esquerda, rotina e atalhos à direita (no celular os blocos seguem em coluna única) */
+.home-cols, .home-main, .home-side { display: contents; }
+@media (min-width: 1100px) and (min-height: 521px) {
+  .home-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .home-main, .home-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .home-cols .card:not(.quick) { grid-column: auto; }
+}
