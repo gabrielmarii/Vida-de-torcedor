@@ -137,3 +137,9 @@
 .eu-sc[data-eu='bundesliga'], .eu-sc[data-eu='super-ger'] { --sc1: #8a0a1a; --sc2: #ffffff; }
 .eu-sc[data-eu='ligue1'], .eu-sc[data-eu='super-fra'] { --sc1: #091c3e; --sc2: #dae025; }
 .eu-sc[data-eu='liga-pt'], .eu-sc[data-eu='super-por'] { --sc1: #00502a; --sc2: #ff4a3d; }
+.eu-sc[data-eu='fa-cup'] { --sc1: #6e0f1f; --sc2: #ffffff; }
+.eu-sc[data-eu='copa-rey'] { --sc1: #0b1f4d; --sc2: #f2c230; }
+.eu-sc[data-eu='coppa'] { --sc1: #081f4a; --sc2: #3fb6ff; }
+.eu-sc[data-eu='dfb-pokal'] { --sc1: #141414; --sc2: #e30613; }
+.eu-sc[data-eu='coupe'] { --sc1: #0a1f44; --sc2: #ef4135; }
+.eu-sc[data-eu='taca'] { --sc1: #0a3a1c; --sc2: #f5c518; }

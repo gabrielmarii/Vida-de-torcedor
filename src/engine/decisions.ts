@@ -7,9 +7,10 @@ import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, SUPERCOPA } from '../data
 import { INTERCONTINENTAL, MUNDIAL, VENUES, isMundialYear, type Venue } from '../data/world';
 import { finalInfo, type FinalInfo } from './finals';
 import { ESTADUAL_KO, PLAYOFF_STAGE, contDay, continentalOf, estadualKoSize, nextWednesday, wednesdayNear } from './league';
-import { EURO_DEFS, EURO_UEFA, UEFA_KO, type EuroUefaId } from '../data/euro';
-import { uefaFinalInfo } from './euro';
-import { DAY, HOUR, MIN, startOfDay, weekday } from './time';
+import { EURO_CUPS, EURO_DEFS, EURO_UEFA, UEFA_KO, type EuroCupId, type EuroUefaId } from '../data/euro';
+import { CUP_SPECS } from '../data/copas';
+import { shiftMs, uefaFinalInfo } from './euro';
+import { DAY, HOUR, MIN, mk, startOfDay, weekday } from './time';
 import type { Fixture, GameState, LeagueState } from './types';
 import { KO_DAYS, KO_ORDER, intercontinentalDay, mundialStart, venueOf } from './world';
 
@@ -159,6 +160,20 @@ function uefa(s: GameState, L: LeagueState, comp: EuroUefaId): CompCalendar | nu
   return { id: comp, name: def.full, emoji: def.emoji, mine: false, phases, note: `Calendário real ${E.season}/${String(E.season + 1).slice(2)}${first ? `: fase de liga de ${first.toISOString().slice(5, 7)}/${first.toISOString().slice(0, 4)}` : ''} com ${def.games} jogos por clube. Final em jogo único${fin.real ? ' (sede oficial)' : ' (sede sorteada pelo jogo)'}.` };
 }
 
+/** Copa nacional da Europa: fases do calendário oficial, com o que já foi sorteado. */
+function euroCup(L: LeagueState, cup: EuroCupId): CompCalendar | null {
+  const E = L.euro;
+  if (!E) return null;
+  const def = EURO_DEFS[cup];
+  const spec = CUP_SPECS[cup];
+  const phases = spec.stages.map((st) => {
+    const games = L.fixtures.filter((f) => f.comp === cup && f.stage === st.name);
+    const days = st.days.map((d) => mk(d[0], d[1], d[2]) + shiftMs(E.season) + 20 * HOUR);
+    return row(st.name, games, days, { legs: !!st.legs, ...(st.size === 2 && st.venue ? { venue: VENUES[st.venue] } : {}) });
+  });
+  return { id: cup, name: def.full, emoji: def.emoji, mine: false, phases, note: `${spec.rule} Fases e datas do regulamento ${E.season}/${String(E.season + 1).slice(2)}.` };
+}
+
 function mundial(s: GameState, L: LeagueState): CompCalendar | null {
   if (!isMundialYear(L.season)) return null;
   const start = mundialStart(L.season);
@@ -176,7 +191,7 @@ export function decisionCalendar(s: GameState): CompCalendar[] {
   const L = s.league;
   const out: (CompCalendar | null)[] = [supercopa(s), copa(s), ...(L.continental ? CONT_IDS.map((c) => continental(s, c)) : []), brasileirao(s), serieB(s)];
   for (const e of ESTADUAIS) if (L.fixtures.some((f) => f.comp === 'estadual' && f.group === e.uf)) out.push(estadual(s, e.uf, e.name));
-  out.push(...EURO_UEFA.map((c) => uefa(s, L, c)), intercontinental(s), mundial(s, L));
+  out.push(...EURO_UEFA.map((c) => uefa(s, L, c)), ...EURO_CUPS.map((c) => euroCup(L, c)), intercontinental(s), mundial(s, L));
   return out.filter((c): c is CompCalendar => !!c);
 }
 

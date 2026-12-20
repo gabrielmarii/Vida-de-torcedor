@@ -5,9 +5,10 @@
 
 import { ALL_CLUBS, clubById } from '../data/clubs';
 import { FIRST_M, LAST } from '../data/names';
-import { EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, SUPER_OF, UEFA_FINALS_2027, UEFA_KO, isEuroComp, type EuroComp, type EuroLeagueId, type EuroUefaId } from '../data/euro';
+import { CUP_OF, EURO_CUPS, EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, SUPER_OF, UEFA_FINALS_2027, UEFA_KO, isEuroComp, type EuroComp, type EuroLeagueId, type EuroUefaId } from '../data/euro';
 import { CHAMPIONS_FINAL_VENUES } from '../data/champions';
 import { EU_CLUB, EU_KO, EU_LEAGUE, EU_POOL, EU_ROWS, EU_SEASON, EU_UEFA } from '../data/euroSeason';
+import { cupSetup, needsCups, progressCups, superEspNext } from './copas';
 import { createRng, hashSeed } from './rng';
 import { DAY, HOUR, MIN, mk, startOfDay } from './time';
 import { addNews, applyOutcome, generateSquad, koFixture, matchWinner, rollOutcome, standings, tieWinner } from './league';
@@ -15,15 +16,15 @@ import type { EuroState, Fixture, GameState, LeagueState } from './types';
 
 type Row = [number, number, number, number, number, number];
 
-const SHIFT_WEEK = 7 * DAY;
+export const SHIFT_WEEK = 7 * DAY;
 /** Semanas de deslocamento do calendário real de 2026/27 para a temporada que começa em `season`. */
 export const weeksShift = (season: number) => Math.round(((season - EU_SEASON) * 365.2422) / 7);
-const shiftMs = (season: number) => weeksShift(season) * SHIFT_WEEK;
+export const shiftMs = (season: number) => weeksShift(season) * SHIFT_WEEK;
 
 // ---------- Relógio ----------
 
 /** Horário de verão da Europa (último domingo de março a último domingo de outubro). */
-function euDst(dayTs: number): boolean {
+export function euDst(dayTs: number): boolean {
   const y = new Date(dayTs).getUTCFullYear();
   const lastSun = (m: number) => { let t = mk(y, m, 31); while (new Date(t).getUTCDay() !== 0) t -= DAY; return t; };
   return dayTs >= lastSun(3) && dayTs < lastSun(10);
@@ -36,7 +37,7 @@ const id = (i: number) => EU_CLUB[i];
 
 // ---------- Fixtures ----------
 
-function mkFix(comp: EuroComp, fid: string, round: number, home: string, away: string, kickoff: number, extra: Partial<Fixture> = {}): Fixture {
+export function mkFix(comp: EuroComp, fid: string, round: number, home: string, away: string, kickoff: number, extra: Partial<Fixture> = {}): Fixture {
   const def = EURO_DEFS[comp];
   return { id: fid, comp, round, home, away, kickoff, played: false, hg: 0, ag: 0, events: [], broadcast: def.broadcast, ...extra };
 }
@@ -56,13 +57,16 @@ function fixturesFromRows(comp: EuroComp, season: number, rows: Row[], map: (i: 
 // ---------- Resultado real ou simulado, sem notificar ----------
 
 /** Aplica o placar real (ou sorteia) a uma partida que já passou no calendário. */
-function settle(s: GameState, f: Fixture) {
-  const real = (f as Fixture & { real?: true }).real;
+export function settle(s: GameState, f: Fixture) {
+  const x = f as Fixture & { real?: true; realPens?: [number, number] };
+  const real = x.real;
   const o = rollOutcome(s, f, real ? [f.hg, f.ag] : undefined);
   const sc: [number, number] = real ? [f.hg, f.ag] : [o.hg, o.ag];
   f.played = false;
-  applyOutcome(s, f, { ...o, hg: sc[0], ag: sc[1] });
-  delete (f as Fixture & { real?: true }).real;
+  // pênaltis reais (copas): a disputa já aconteceu; empates reais sem dado ficam com o sorteio do jogo
+  applyOutcome(s, f, { ...o, hg: sc[0], ag: sc[1], pens: real && x.realPens ? x.realPens : o.pens });
+  delete x.real;
+  delete x.realPens;
 }
 
 // ---------- Criação ----------
@@ -126,6 +130,7 @@ export function euroSetup(s: GameState, season = EU_SEASON) {
   L.champions = { clubs: [...clubs.champions] };
   L.fixtures.push(...fixtures);
   ensureEuroClubs(s);
+  cupSetup(s);
   // o que já passou ganha resultado (real ou sorteado) sem notificar
   catchUp(s);
 }
@@ -165,7 +170,11 @@ export function ensureEuroClubs(s: GameState) {
 export function ensureEuro(s: GameState) {
   const L = s.league;
   ensureEuroClubs(s);
-  if (L.euro) return;
+  if (L.euro) {
+    // saves da Europa sem as copas nacionais: monta a temporada de copas e resolve o que já passou
+    if (needsCups(L)) { cupSetup(s); catchUp(s); }
+    return;
+  }
   euroSetup(s);
   // save já avançado: roda temporadas europeias até alcançar o relógio
   for (let i = 0; i < 6 && L.euro && euroSeasonOver(s) ; i++) { nextSeason(s); catchUp(s); }
@@ -241,7 +250,7 @@ export function euroWinner(L: LeagueState, comp: EuroComp, endYear?: number): st
   if (rec) return rec;
   if (!E || E.season + 1 !== year) return null;
   const def = EURO_DEFS[comp];
-  if (def.kind === 'uefa') {
+  if (def.kind === 'uefa' || def.kind === 'cup') {
     const fin = L.fixtures.find((f) => f.comp === comp && f.stage === 'Final');
     return fin?.played ? matchWinner(fin) : null;
   }
@@ -283,6 +292,7 @@ export function progressEuro(s: GameState) {
   const L = s.league;
   if (!L.euro) return;
   for (const c of EURO_UEFA) progressUefa(s, c);
+  progressCups(s);
   if (euroSeasonOver(s)) nextSeason(s);
 }
 
@@ -302,7 +312,7 @@ function nextSeason(s: GameState) {
   const tables: Record<string, string[]> = {};
   for (const c of [...EURO_LEAGUES, ...EURO_UEFA]) tables[c] = standings(L, c).map((r) => r.clubId);
   // campeões
-  for (const c of [...EURO_LEAGUES, ...EURO_UEFA, ...EURO_SUPERS]) {
+  for (const c of [...EURO_LEAGUES, ...EURO_UEFA, ...EURO_CUPS, ...EURO_SUPERS]) {
     const w = euroWinner(L, c, endYear);
     if (!w) continue;
     (E.winners[c] ??= {})[endYear] = w;
@@ -315,6 +325,8 @@ function nextSeason(s: GameState) {
   // acesso e rebaixamento
   const leagues: Record<string, string[]> = {};
   const slotsFor: Record<string, { ucl: string[]; uel: string[]; uecl: string[] }> = {};
+  const cupWinners: Record<string, string | null> = {};
+  const cupFinalEsp = L.fixtures.find((f) => f.comp === 'copa-rey' && f.stage === 'Final');
   for (const c of EURO_LEAGUES) {
     const def = EURO_DEFS[c];
     const n = def.relegated ?? 3;
@@ -327,6 +339,14 @@ function nextSeason(s: GameState) {
     const sl = def.slots!;
     const order = t.slice(0, t.length - n);
     slotsFor[c] = { ucl: order.slice(0, sl.ucl), uel: order.slice(sl.ucl, sl.ucl + sl.uel), uecl: order.slice(sl.ucl + sl.uel, sl.ucl + sl.uel + sl.uecl) };
+    // o campeão da copa nacional joga a Europa League; se já estava na Champions, a vaga fica com o próximo da liga
+    const cupW = euroWinner(L, CUP_OF[c], endYear);
+    cupWinners[c] = cupW;
+    if (cupW && !slotsFor[c].ucl.includes(cupW) && sl.uel > 0) {
+      const rest = order.slice(sl.ucl).filter((x) => x !== cupW);
+      slotsFor[c].uel = [cupW, ...rest.slice(0, sl.uel - 1)];
+      slotsFor[c].uecl = rest.slice(sl.uel - 1, sl.uel - 1 + sl.uecl);
+    }
     if (down.length) addNews(s, null, `${def.name}: rebaixados`, `${down.map((x) => clubById(x).name).join(', ')} caem. Sobem: ${up.map((x) => clubById(x).name).join(', ')}.`, 'geral');
   }
   // outros países: sobe/desce entre as copas pela campanha na fase de liga
@@ -389,8 +409,10 @@ function nextSeason(s: GameState) {
   // supercopas do início da temporada
   const ucl = E.winners.champions?.[endYear];
   const uel = E.winners.europa?.[endYear];
-  const supers = superFixtures(s, next, tables, ucl ?? null, uel ?? null);
+  const supers = superFixtures(s, next, tables, ucl ?? null, uel ?? null, cupWinners);
   L.fixtures.push(...supers);
+  cupSetup(s);
+  superEspNext(s, tables.laliga, cupFinalEsp);
   addNews(s, null, `Temporada europeia ${next}/${String(next + 1).slice(2)} definida`, 'Ligas, Champions, Europa League e Conference com os classificados da temporada anterior.', 'geral');
 }
 
@@ -470,7 +492,7 @@ function uefaPhaseFixtures(comp: EuroUefaId, season: number, clubs: string[], se
 }
 
 /** Supercopas do início da temporada `season`: UEFA (campeões da Champions e da Europa League) e as nacionais. */
-function superFixtures(s: GameState, season: number, tables: Record<string, string[]>, ucl: string | null, uel: string | null): Fixture[] {
+function superFixtures(s: GameState, season: number, tables: Record<string, string[]>, ucl: string | null, uel: string | null, cupWinners: Record<string, string | null> = {}): Fixture[] {
   const out: Fixture[] = [];
   const sh = shiftMs(season);
   const rng = createRng(hashSeed('euro-super', season, s.createdAt));
@@ -482,11 +504,13 @@ function superFixtures(s: GameState, season: number, tables: Record<string, stri
   }
   for (const lg of EURO_LEAGUES) {
     const sup = SUPER_OF[lg];
-    if (sup === 'super-esp') continue; // a Supercopa da Espanha é em janeiro e sai da tabela ao fim da temporada
+    if (sup === 'super-esp') continue; // a Supercopa da Espanha é montada com as copas (data/copas.ts, engine/copas.ts)
     const t = tables[lg];
     if (t.length < 2) continue;
     const home = t[0];
-    out.push(mkFix(sup, `${EURO_DEFS[sup].code}${String(season).slice(2)}`, 1, home, t[1], when(sup, mk(season, 8, 8, 16)), { stage: 'Final', ...(sup === 'super-eng' ? { venue: 'wembley' } : {}) }));
+    // campeão da liga x campeão da copa (se for o mesmo clube, o vice da liga)
+    const guest = sup !== 'super-ita' && cupWinners[lg] && cupWinners[lg] !== home ? cupWinners[lg]! : t[1];
+    out.push(mkFix(sup, `${EURO_DEFS[sup].code}${String(season).slice(2)}`, 1, home, guest, when(sup, mk(season, 8, 8, 16)), { stage: 'Final', ...(sup === 'super-eng' ? { venue: 'wembley' } : {}) }));
   }
   return out;
 }

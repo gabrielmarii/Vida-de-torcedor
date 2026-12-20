@@ -50,8 +50,8 @@ describe('logos reais', () => {
     expect(compLogo('estadual', 'SP')).toBeTruthy();
     expect(compLogo('estadual', 'RJ')).toBeUndefined();
     expect(compLogo('estadual')).toBeUndefined();
-    for (const c of ['premier', 'laliga', 'calcio', 'bundesliga', 'ligue1', 'liga-pt', 'europa', 'conference', 'super-uefa', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por']) expect(compLogo(c), c).toBeTruthy();
-    expect(logoCount().comp).toBe(25);
+    for (const c of ['premier', 'laliga', 'calcio', 'bundesliga', 'ligue1', 'liga-pt', 'europa', 'conference', 'super-uefa', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por', 'fa-cup', 'copa-rey', 'coppa', 'dfb-pokal', 'coupe', 'taca']) expect(compLogo(c), c).toBeTruthy();
+    expect(logoCount().comp).toBe(31);
   });
 
   it('sem logo, cai no estilizado (undefined)', () => {

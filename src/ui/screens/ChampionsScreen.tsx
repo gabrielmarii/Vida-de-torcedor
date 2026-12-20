@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
-import { EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, UEFA_KO, type EuroComp, type EuroLeagueId } from '../../data/euro';
+import { EURO_CUPS, EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, UEFA_KO, type EuroComp, type EuroLeagueId } from '../../data/euro';
 import { championsPackageDraft, championsPackageOk, toggleTvPick } from '../../engine/champions';
 import { euroTable, euroWinner, uefaFinalInfo } from '../../engine/euro';
+import { cupFinalInfo } from '../../engine/copas';
+import { CUP_SPECS } from '../../data/copas';
 import { standings } from '../../engine/league';
 import { BROADCAST_KIND } from '../../engine/league';
 import { salesOpen } from '../../engine/actions';
@@ -21,8 +23,8 @@ import { VENUES } from '../../data/world';
 import { BrandMark, Modal, PayPicker, PeoplePicker, Card, CompMark, Crest, Empty, Notice, Seg, SimTag, hasBrandLogo } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
-export type Tab = 'jogos' | 'tabela' | 'mata' | 'campeoes';
-type Cat = 'uefa' | 'ligas' | 'super';
+export type Tab = 'jogos' | 'tabela' | 'mata' | 'chave' | 'campeoes';
+type Cat = 'uefa' | 'ligas' | 'copas' | 'super';
 
 const score = (f: Fixture) => `${f.hg} x ${f.ag}${f.pens ? ` (${f.pens[0]}x${f.pens[1]})` : ''}`;
 
@@ -107,6 +109,7 @@ function GameCard({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
 const CATS: { id: Cat; label: string; comps: EuroComp[] }[] = [
   { id: 'uefa', label: '⭐ UEFA', comps: EURO_UEFA },
   { id: 'ligas', label: '🌍 Ligas', comps: EURO_LEAGUES },
+  { id: 'copas', label: '🏆 Copas', comps: EURO_CUPS },
   { id: 'super', label: '🛡️ Supercopas', comps: EURO_SUPERS },
 ];
 
@@ -132,20 +135,22 @@ export function ChampionsScreen({ initial = 'champions', initialTab = 'jogos' }:
   const [tab, setTab] = useState<Tab>(initialTab);
   const [detail, setDetail] = useState<string | null>(null);
   const def = EURO_DEFS[comp];
-  const cat: Cat = def.kind === 'uefa' ? 'uefa' : def.kind === 'league' ? 'ligas' : 'super';
+  const cat: Cat = def.kind === 'uefa' ? 'uefa' : def.kind === 'league' ? 'ligas' : def.kind === 'cup' ? 'copas' : 'super';
   const games = L.fixtures.filter((f) => f.comp === comp).sort((a, b) => a.kickoff - b.kickoff);
   const upcoming = games.filter((f) => !f.played && f.kickoff > g.now - 2 * 3600_000).slice(0, 8);
   const recent = games.filter((f) => f.played).slice(-8).reverse();
-  const table = def.kind === 'super' ? [] : euroTable(L, comp as EuroLeagueId);
+  const table = def.kind === 'super' || def.kind === 'cup' ? [] : euroTable(L, comp as EuroLeagueId);
   const champ = euroWinner(L, comp);
   const season = E ? `${E.season}/${String(E.season + 1).slice(2)}` : `${L.season}`;
-  const fin = def.kind === 'uefa' && E ? uefaFinalInfo(comp as 'champions', E.season, g.createdAt) : null;
+  const fin = def.kind === 'uefa' && E ? uefaFinalInfo(comp as 'champions', E.season, g.createdAt) : def.kind === 'cup' && E ? cupFinalInfo(L, comp as 'fa-cup') : null;
   const past = Object.entries(E?.winners[comp] ?? {}).map(([y, c]) => ({ y: Number(y), c })).sort((a, b) => b.y - a.y);
-  const tabs: { id: Tab; label: string }[] = [{ id: 'jogos', label: 'Jogos' }, ...(def.kind === 'super' ? [] : [{ id: 'tabela' as Tab, label: 'Classificação' }]), ...(def.kind === 'uefa' ? [{ id: 'mata' as Tab, label: 'Mata-mata' }] : []), { id: 'campeoes', label: 'Campeões' }];
+  const tabs: { id: Tab; label: string }[] = [{ id: 'jogos', label: 'Jogos' }, ...(def.kind === 'super' || def.kind === 'cup' ? [] : [{ id: 'tabela' as Tab, label: 'Classificação' }]), ...(def.kind === 'uefa' ? [{ id: 'mata' as Tab, label: 'Mata-mata' }] : []), ...(def.kind === 'cup' ? [{ id: 'chave' as Tab, label: 'Chave' }] : []), { id: 'campeoes', label: 'Campeões' }];
   const curTab: Tab = tabs.some((t) => t.id === tab) ? tab : 'jogos';
   const note = def.kind === 'uefa'
     ? `36 clubes, fase de liga com ${def.games} jogos, playoff, oitavas, quartas, semifinais e final única. Jogos, datas e resultados reais até onde o calendário já andou; o resto é simulado.`
+    : def.kind === 'cup' ? `${CUP_SPECS[comp as 'fa-cup'].rule} Os cruzamentos já sorteados na vida real são os reais; o resto é sorteado pelo jogo no fim de cada fase.`
     : def.kind === 'league' ? `${table.length} clubes, ida e volta, rodadas nos dias reais. Vagas europeias e rebaixamento coloridos na tabela.`
+      : comp === 'super-esp' ? 'Quatro clubes (campeão e vice da liga, campeão e vice da copa): semifinais e final. A edição de 2027 é em Istambul, de 2 a 6 de fevereiro (estádios divulgados pela RFEF).'
       : 'Jogo único (ou semifinal e final) no início da temporada, entre campeões e vices.';
   return (
     <div className="stack">
@@ -196,6 +201,15 @@ export function ChampionsScreen({ initial = 'champions', initialTab = 'jogos' }:
         return (
           <Card key={st} title={`${def.short} • ${st}`} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
             {list.length === 0 && <span className="small muted">Definido ao fim da fase anterior.</span>}
+            <div className="list">{list.map((f) => <div key={f.id}>{f.leg && <div className="tiny muted">{f.leg === 1 ? 'Ida' : 'Volta'}</div>}<Row f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
+          </Card>
+        );
+      })}
+      {curTab === 'chave' && def.kind === 'cup' && CUP_SPECS[comp as 'fa-cup'].stages.map((st) => {
+        const list = games.filter((f) => f.stage === st.name);
+        return (
+          <Card key={st.name} title={`${def.short} • ${st.name}`} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
+            {list.length === 0 && <span className="small muted">{st.size} clubes: o sorteio sai quando a fase anterior termina.</span>}
             <div className="list">{list.map((f) => <div key={f.id}>{f.leg && <div className="tiny muted">{f.leg === 1 ? 'Ida' : 'Volta'}</div>}<Row f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
           </Card>
         );

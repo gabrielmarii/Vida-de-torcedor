@@ -25,7 +25,7 @@ describe('Torneios de verão, supercopas e Datas FIFA', () => {
     const am = s.league.fixtures.filter((f) => f.comp === 'amistoso');
     expect(am.length).toBeGreaterThan(30);
     const names = new Set(am.map((f) => friendlyName(f)));
-    for (const n of ['Supercopa da Espanha', 'Supercopa da Itália', 'Community Shield', 'Troféu Joan Gamper']) expect(names.has(n)).toBe(true);
+    for (const n of ['Supercopa da Itália', 'Community Shield', 'Troféu Joan Gamper']) expect(names.has(n)).toBe(true);
     for (const f of am) {
       const v = venueOf(f);
       expect(cityById(v.cityId).airports.length, `${f.id} ${v.stadium}`).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ describe('Torneios de verão, supercopas e Datas FIFA', () => {
   });
 
   it('catálogo tem todos os torneios e Datas FIFA', () => {
-    expect(TOURS.length).toBeGreaterThanOrEqual(8);
+    expect(TOURS.length).toBeGreaterThanOrEqual(7);
     expect(FIFA_WINDOWS.length).toBeGreaterThanOrEqual(8);
   });
 });

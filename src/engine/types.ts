@@ -529,6 +529,10 @@ export interface EuroState {
   finals: Record<string, Record<number, string[]>>;
   /** Clubes que sobem das divisões de acesso (reserva por liga). */
   pool: Record<string, string[]>;
+  /** Temporada (início) para a qual as copas nacionais já foram montadas. */
+  cups?: number;
+  /** Campeões das copas já anunciados (ids das finais). */
+  cupNews?: string[];
 }
 
 export interface LeagueState {
