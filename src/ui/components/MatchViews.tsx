@@ -1,4 +1,5 @@
 // Visual de partida: escalações (pré-jogo), campo animado e abas do jogo ao vivo.
+import { ecoActive } from '../perf';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -160,12 +161,16 @@ function useMoment(v: LiveView, fid: string, a: number): Moment | null {
 export function LivePitch({ f, v, m, fields, live, children }: { f: Fixture; v: LiveView; m: MatchSetup; fields: { home: FieldSide; away: FieldSide }; live: boolean; children?: React.ReactNode }) {
   const [a, setA] = useState(0);
   const t0 = useRef(0);
+  const liveRef = useRef(false);
+  liveRef.current = live && (v.clock.phase === '1T' || v.clock.phase === '2T');
   useEffect(() => {
     let raf = 0;
     let last = 0;
     t0.current = performance.now();
     const loop = (t: number) => {
-      if (t - last > 32) { last = t; setA((t - t0.current) / 1000); }
+      // 30 quadros/s; modo economia 15; jogo encerrado/intervalo quase parado (menos render e bateria)
+      const gap = !liveRef.current ? 500 : ecoActive() ? 66 : 32;
+      if (t - last > gap) { last = t; setA((t - t0.current) / 1000); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

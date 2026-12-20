@@ -3,6 +3,7 @@
 // relógio do jogo avança. Ao fim (115 min após o início) o resultado é
 // aplicado normalmente pelo motor.
 
+import { scanList, scanWindow } from './scan';
 import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { hashSeed, createRng } from './rng';
@@ -190,17 +191,21 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
 
 /** Partida do seu time em andamento agora (entre o apito e o resultado final). */
 export function liveFixture(s: GameState): Fixture | null {
-  return s.league.fixtures.find((f) => !!f.live && s.now >= f.kickoff && s.now < f.kickoff + FULL_TIME * MIN) ?? null;
+  const now = s.now;
+  let hit: Fixture | null = null;
+  scanWindow(s.league.fixtures, now - FULL_TIME * MIN, now, (f) => { if (!hit && !!f.live && now >= f.kickoff && now < f.kickoff + FULL_TIME * MIN) hit = f; });
+  return hit;
 }
 
 /** Próximo apito inicial de uma partida do seu time a partir de agora. */
 export function nextMyKickoff(s: GameState): number | null {
   const my = s.character.clubId;
   let best: number | null = null;
-  for (const f of s.league.fixtures) {
-    if (f.played || (f.home !== my && f.away !== my && !s.tvPicks?.includes(f.id) && !s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido')) || f.kickoff <= s.now) continue;
+  const now = s.now;
+  scanList(s.league.fixtures, (f) => !f.played && f.kickoff > now && (best === null || f.kickoff < best), (f) => {
+    if (f.played || (f.home !== my && f.away !== my && !s.tvPicks?.includes(f.id) && !s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido')) || f.kickoff <= now) return;
     if (best === null || f.kickoff < best) best = f.kickoff;
-  }
+  });
   return best;
 }
 

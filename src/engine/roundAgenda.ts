@@ -1,6 +1,7 @@
 // Agenda de rodada: alarmes e notificações dos jogos (seu time, jogos marcados na TV, mata-matas),
 // lembretes de ingresso, viagem e compromissos. Tudo integrado ao calendário e ao celular.
 // Os avisos viram notificações do jogo (sino do topo) no horário certo, inclusive durante o salto de tempo.
+import { scanList } from './scan';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { compLabel } from './league';
@@ -78,8 +79,8 @@ export function targets(s: GameState, from: number, to: number): Target[] {
   const out: Target[] = [];
   const my = s.character.clubId;
   const seen = new Set<string>();
-  for (const f of s.league.fixtures) {
-    if (f.played || f.kickoff <= from || f.kickoff > to) continue;
+  scanList(s.league.fixtures, (f) => !f.played && f.kickoff > from && f.kickoff <= to, (f) => {
+    if (f.played || f.kickoff <= from || f.kickoff > to) return;
     const mine = f.home === my || f.away === my;
     const pinned = s.alarms?.pins.includes(f.id) || s.tvPicks?.includes(f.id);
     const label = `${clubById(f.home).short} x ${clubById(f.away).short}`;
@@ -90,7 +91,7 @@ export function targets(s: GameState, from: number, to: number): Target[] {
     } else if (pinned && !seen.has(f.id)) {
       out.push({ key: `f:${f.id}`, cat: 'tv', at: f.kickoff, title: `📺 ${label}`, body: gameBody(s, f), kind: 'jogo', fixtureId: f.id });
     }
-  }
+  });
   for (const t of s.tickets) {
     if (t.status !== 'valido') continue;
     const f = s.league.fixtures.find((x) => x.id === t.fixtureId);

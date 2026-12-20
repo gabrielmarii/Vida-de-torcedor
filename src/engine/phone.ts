@@ -2,6 +2,7 @@
 // compromissos de verdade, rede social de fotos ("Fotorcida") e reações ao que
 // acontece no jogo (partidas, viagens, aniversários).
 
+import { scanFilter } from './scan';
 import { venueOf } from './world';
 import { albumAdd, type AlbumCtx } from './album';
 import { cityById } from '../data/cities';
@@ -423,7 +424,8 @@ function friendsForInvite(s: GameState) {
 
 function myNextFixture(s: GameState, from: number, to: number) {
   const my = s.character.clubId;
-  return s.league.fixtures.filter((f) => !f.played && (f.home === my || f.away === my) && f.kickoff >= from && f.kickoff < to).sort((a, b) => a.kickoff - b.kickoff)[0];
+  const ok = (f: Fixture) => !f.played && (f.home === my || f.away === my) && f.kickoff >= from && f.kickoff < to;
+  return scanFilter(s.league.fixtures, ok, ok).sort((a, b) => a.kickoff - b.kickoff)[0];
 }
 
 function randomInvite(s: GameState, hourStart: number) {
@@ -540,8 +542,9 @@ export function fixtureCovered(s: GameState, f: Fixture): boolean {
 function tripProposal(s: GameState) {
   const my = s.character.clubId;
   const home = s.character.homeCityId;
-  const f = s.league.fixtures
-    .filter((x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > s.now + 5 * DAY && x.kickoff < s.now + 20 * DAY && !s.counters['trip-prop-' + x.id] && !alreadyGoing(s, x))
+  const lo = s.now + 5 * DAY, hi = s.now + 20 * DAY;
+  const f = scanFilter(s.league.fixtures, (x) => !x.played && x.away === my && x.kickoff > lo && x.kickoff < hi,
+    (x) => !x.played && x.away === my && venueOf(x).cityId !== home && x.kickoff > lo && x.kickoff < hi && !s.counters['trip-prop-' + x.id] && !alreadyGoing(s, x))
     .sort((a, b) => a.kickoff - b.kickoff)[0];
   if (!f) return;
   const r = R(s);

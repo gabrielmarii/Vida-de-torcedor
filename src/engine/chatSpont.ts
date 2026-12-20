@@ -2,6 +2,7 @@
 // a hora, o seu humor, o trabalho, a viagem, o jogo do seu time e o que você
 // contou antes; cobram resposta quando você some e reagem aos lances ao vivo.
 
+import { scanFind, scanList } from './scan';
 import { cityById } from '../data/cities';
 import { clubById, isRival } from '../data/clubs';
 import { hangoutById } from './hangouts';
@@ -104,12 +105,14 @@ export function sendFrom(s: GameState, chat: Chat, p: Person, lines: string[], o
 
 function myNext(s: GameState, from: number, to: number): Fixture | undefined {
   const my = s.character.clubId;
-  return s.league.fixtures.find((f) => !f.played && (f.home === my || f.away === my) && f.kickoff >= from && f.kickoff < to);
+  const mine = (f: Fixture) => (f.home === my || f.away === my) && f.kickoff >= from && f.kickoff < to;
+  return scanFind(s.league.fixtures, (f) => !f.played && mine(f), (f) => !f.played && mine(f));
 }
 function myLast(s: GameState): Fixture | undefined {
   const my = s.character.clubId;
   let best: Fixture | undefined;
-  for (const f of s.league.fixtures) if (f.played && (f.home === my || f.away === my) && f.kickoff <= s.now && (!best || f.kickoff > best.kickoff)) best = f;
+  const now = s.now;
+  scanList(s.league.fixtures, (f) => (f.home === my || f.away === my) && f.kickoff <= now, (f) => { if (f.played && f.kickoff <= now && (!best || f.kickoff > best.kickoff)) best = f; });
   return best;
 }
 const resultOf = (f: Fixture, my: string): 'V' | 'E' | 'D' => {
