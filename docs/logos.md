@@ -49,6 +49,7 @@ vieram de repositórios públicos do GitHub, conferidos um a um visualmente:
 - Fluminense de Feira — nenhum arquivo confiável encontrado nos repositórios públicos.
 - SKY Airline, Transpen, Crucero del Norte, Pluma, EGA — sem arquivo de boa
   qualidade.
+- Europa: premier, laliga, calcio, bundesliga, ligue1, liga-pt, europa, conference e super-* (logos de header do Transfermarkt).
 - Estaduais além do Paulistão (Carioca, Mineiro...) — sem logo ainda.
 - Band — o jogo ainda não tem jogos na Band; não foi incluída.
 

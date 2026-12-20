@@ -54,11 +54,38 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   Turquia: { name: 'Turquia', flag: '🇹🇷', currency: 'TRY', currencyName: 'lira turca', symbol: '₺', perBrl: 6.5, costLevel: 1.0, tip: 'Só com passaporte (brasileiro não precisa de visto para turismo curto). Estádio de Istambul é um dos mais barulhentos do mundo.', passportOnly: true, prep: 'na Turquia' },
   Marrocos: { name: 'Marrocos', flag: '🇲🇦', currency: 'MAD', currencyName: 'dirham marroquino', symbol: 'DH', perBrl: 1.9, costLevel: 0.9, tip: 'Só com passaporte (sem visto para brasileiro, até 90 dias). Negocie o preço do táxi antes de entrar.', passportOnly: true, prep: 'no Marrocos' },
   'Arábia Saudita': { name: 'Arábia Saudita', flag: '🇸🇦', currency: 'SAR', currencyName: 'riyal saudita', symbol: 'SR', perBrl: 0.72, costLevel: 1.4, tip: 'Passaporte e visto eletrônico de turista (pedido online). Calor forte: jogos à noite.', passportOnly: true, prep: 'na Arábia Saudita' },
+  Grécia: { name: 'Grécia', flag: '🇬🇷', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.4, tip: 'Passaporte e seguro-viagem (Schengen). Atenas lota em dia de clássico: compre ingresso com antecedência.' },
+  Noruega: { name: 'Noruega', flag: '🇳🇴', currency: 'NOK', currencyName: 'coroa norueguesa', symbol: 'kr', perBrl: 1.9, costLevel: 2.6, tip: 'Passaporte e seguro-viagem (Schengen). País caro: planeje o orçamento do jogo.' },
+  Eslováquia: { name: 'Eslováquia', flag: '🇸🇰', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.2, tip: 'Passaporte e seguro-viagem (Schengen). Bratislava fica a uma hora de Viena.' },
+  Ucrânia: { name: 'Ucrânia', flag: '🇺🇦', currency: 'UAH', currencyName: 'hryvnia', symbol: '₴', perBrl: 7.6, costLevel: 0.9, tip: 'Atenção: confira as recomendações de segurança antes de qualquer viagem.' },
+  Azerbaijão: { name: 'Azerbaijão', flag: '🇦🇿', currency: 'AZN', currencyName: 'manat', symbol: '₼', perBrl: 0.3, costLevel: 1.1, tip: 'Passaporte e e-visa. Baku tem a cidade velha e jogos de Champions.' },
+  Chipre: { name: 'Chipre', flag: '🇨🇾', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.4, tip: 'Passaporte; clima quente o ano todo. Larnaca e Pafos têm aeroporto.' },
+  Armênia: { name: 'Armênia', flag: '🇦🇲', currency: 'AMD', currencyName: 'dram', symbol: '֏', perBrl: 72, costLevel: 0.9, tip: 'Passaporte. Erevan é uma capital tranquila e barata.' },
+  Eslovênia: { name: 'Eslovênia', flag: '🇸🇮', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.3, tip: 'Passaporte e seguro-viagem (Schengen). Celje fica a uma hora de Liubliana.' },
+  Polônia: { name: 'Polônia', flag: '🇵🇱', currency: 'PLN', currencyName: 'zloty', symbol: 'zł', perBrl: 0.7, costLevel: 1.0, tip: 'Passaporte e seguro-viagem (Schengen). Torcida polonesa é das mais barulhentas.' },
+  Israel: { name: 'Israel', flag: '🇮🇱', currency: 'ILS', currencyName: 'shekel', symbol: '₪', perBrl: 0.65, costLevel: 2.0, tip: 'Passaporte; confira as orientações de segurança antes de viajar.' },
+  Croácia: { name: 'Croácia', flag: '🇭🇷', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.4, tip: 'Passaporte e seguro-viagem (Schengen). Zagreb e Split têm torcidas históricas.' },
+  Bulgária: { name: 'Bulgária', flag: '🇧🇬', currency: 'BGN', currencyName: 'lev', symbol: 'лв', perBrl: 0.31, costLevel: 1.0, tip: 'Passaporte. Sófia é barata e tem clássicos pegados.' },
+  Hungria: { name: 'Hungria', flag: '🇭🇺', currency: 'HUF', currencyName: 'florim', symbol: 'Ft', perBrl: 62, costLevel: 1.2, tip: 'Passaporte e seguro-viagem (Schengen). Budapeste tem banhos termais ótimos pós-jogo.' },
+  Dinamarca: { name: 'Dinamarca', flag: '🇩🇰', currency: 'DKK', currencyName: 'coroa dinamarquesa', symbol: 'kr', perBrl: 1.2, costLevel: 2.3, tip: 'Passaporte e seguro-viagem (Schengen). Copenhague: vá de bicicleta.' },
+  Bósnia: { name: 'Bósnia', flag: '🇧🇦', currency: 'BAM', currencyName: 'marco conversível', symbol: 'KM', perBrl: 0.31, costLevel: 0.8, tip: 'Passaporte. País barato; confira a rota terrestre.' },
+  Suíça: { name: 'Suíça', flag: '🇨🇭', currency: 'CHF', currencyName: 'franco suíço', symbol: 'CHF', perBrl: 0.15, costLevel: 2.8, tip: 'Passaporte e seguro-viagem (Schengen). Tudo é caro, mas é tudo pontual.' },
+  Sérvia: { name: 'Sérvia', flag: '🇷🇸', currency: 'RSD', currencyName: 'dinar', symbol: 'din', perBrl: 17.5, costLevel: 0.9, tip: 'Passaporte. Belgrado tem o clássico mais quente da região.' },
+  Finlândia: { name: 'Finlândia', flag: '🇫🇮', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 2.0, tip: 'Passaporte e seguro-viagem (Schengen). Frio forte no inverno.' },
+  Romênia: { name: 'Romênia', flag: '🇷🇴', currency: 'RON', currencyName: 'leu', symbol: 'lei', perBrl: 0.8, costLevel: 0.9, tip: 'Passaporte. Craiova e Bucareste têm torcidas fervorosas.' },
+  Letônia: { name: 'Letônia', flag: '🇱🇻', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.2, tip: 'Passaporte e seguro-viagem (Schengen). Riga tem cidade velha linda.' },
+  Cazaquistão: { name: 'Cazaquistão', flag: '🇰🇿', currency: 'KZT', currencyName: 'tenge', symbol: '₸', perBrl: 90, costLevel: 1.0, tip: 'Passaporte; brasileiro tem entrada facilitada. Voo longo, leve casaco.' },
+  Suécia: { name: 'Suécia', flag: '🇸🇪', currency: 'SEK', currencyName: 'coroa sueca', symbol: 'kr', perBrl: 1.9, costLevel: 2.0, tip: 'Passaporte e seguro-viagem (Schengen). Poucos voos para o sul do país.' },
+  Andorra: { name: 'Andorra', flag: '🇦🇩', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.7, tip: 'Passaporte. Sem aeroporto grande: o voo é para Barcelona ou Toulouse.' },
+  Albânia: { name: 'Albânia', flag: '🇦🇱', currency: 'ALL', currencyName: 'lek', symbol: 'L', perBrl: 17, costLevel: 0.8, tip: 'Passaporte. Tirana é barata e a costa albanesa vale o passeio.' },
+  Lituânia: { name: 'Lituânia', flag: '🇱🇹', currency: 'EUR', currencyName: 'euro', symbol: '€', perBrl: 0.16, costLevel: 1.2, tip: 'Passaporte e seguro-viagem (Schengen). Kaunas fica a uma hora de Vilnius.' },
+  Geórgia: { name: 'Geórgia', flag: '🇬🇪', currency: 'GEL', currencyName: 'lari', symbol: '₾', perBrl: 0.5, costLevel: 0.9, tip: 'Passaporte. Tbilisi tem vinho, banhos e pouca fila.' },
+  Gibraltar: { name: 'Gibraltar', flag: '🇬🇮', currency: 'GIP', currencyName: 'libra de Gibraltar', symbol: '£', perBrl: 0.135, costLevel: 1.8, tip: 'Passaporte. O aeroporto fica colado à fronteira com a Espanha.' },
   Austrália: { name: 'Austrália', flag: '🇦🇺', currency: 'AUD', currencyName: 'dólar australiano', symbol: 'A$', perBrl: 0.29, costLevel: 2.2, tip: 'Passaporte e autorização eletrônica (ETA). Voo longo e fuso de +13h.', passportOnly: true, prep: 'na Austrália' },
 };
 
 /** Países do Espaço Schengen que o jogo usa (sem fila de fronteira entre eles). */
-export const SCHENGEN = ['Portugal', 'Espanha', 'França', 'Itália', 'Holanda', 'Alemanha', 'Áustria', 'Tchéquia', 'Bélgica'];
+export const SCHENGEN = ['Grécia', 'Noruega', 'Eslováquia', 'Eslovênia', 'Polônia', 'Croácia', 'Hungria', 'Dinamarca', 'Suíça', 'Finlândia', 'Letônia', 'Suécia', 'Lituânia', 'Portugal', 'Espanha', 'França', 'Itália', 'Holanda', 'Alemanha', 'Áustria', 'Tchéquia', 'Bélgica'];
 export const schengenPair = (a: string, b: string) => SCHENGEN.includes(a) && SCHENGEN.includes(b);
 
 export const countryOf = (name: string): CountryInfo => COUNTRIES[name] ?? COUNTRIES.Brasil;

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
-import { CHAMPIONS, CHAMPIONS_KO_ORDER } from '../../data/champions';
-import { championsPackageDraft, championsPackageOk, championsChampion, championsFinalInfo, championsRun, championsTable, toggleTvPick } from '../../engine/champions';
+import { EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, UEFA_KO, type EuroComp, type EuroLeagueId } from '../../data/euro';
+import { championsPackageDraft, championsPackageOk, toggleTvPick } from '../../engine/champions';
+import { euroTable, euroWinner, uefaFinalInfo } from '../../engine/euro';
+import { standings } from '../../engine/league';
 import { BROADCAST_KIND } from '../../engine/league';
 import { salesOpen } from '../../engine/actions';
 import { fmtDate, fmtTime, fmtWeekdayDate } from '../../engine/time';
@@ -15,10 +17,12 @@ import { bookEuro, estimateEuro } from '../../engine/eurotrip';
 import type { PayMethod } from '../../engine/finance';
 import type { StayChoice } from '../../engine/tripPlanner';
 import { brl } from '../../engine/util';
+import { VENUES } from '../../data/world';
 import { BrandMark, Modal, PayPicker, PeoplePicker, Card, CompMark, Crest, Empty, Notice, Seg, SimTag, hasBrandLogo } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 
-type Tab = 'jogos' | 'tabela' | 'mata' | 'campeoes';
+export type Tab = 'jogos' | 'tabela' | 'mata' | 'campeoes';
+type Cat = 'uefa' | 'ligas' | 'super';
 
 const score = (f: Fixture) => `${f.hg} x ${f.ag}${f.pens ? ` (${f.pens[0]}x${f.pens[1]})` : ''}`;
 
@@ -100,47 +104,83 @@ function GameCard({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   );
 }
 
-/** Champions League: jogos, classificação, mata-mata e campeões. Seu time não joga: você assiste ou viaja. */
-export function ChampionsScreen() {
+const CATS: { id: Cat; label: string; comps: EuroComp[] }[] = [
+  { id: 'uefa', label: '⭐ UEFA', comps: EURO_UEFA },
+  { id: 'ligas', label: '🌍 Ligas', comps: EURO_LEAGUES },
+  { id: 'super', label: '🛡️ Supercopas', comps: EURO_SUPERS },
+];
+
+/** Cor da zona de classificação nas ligas (Champions, Europa League, Conference, rebaixamento). */
+function zoneOf(comp: EuroComp, pos: number, total: number): { color: string; label: string } | null {
+  const def = EURO_DEFS[comp];
+  if (def.kind === 'uefa') return pos < 8 ? { color: 'var(--good)', label: 'Oitavas' } : pos < 24 ? { color: 'var(--warn, #e6b94d)', label: 'Playoff' } : { color: 'var(--bad, #e5534b)', label: 'Eliminado' };
+  const sl = def.slots;
+  if (!sl) return null;
+  if (pos < sl.ucl) return { color: '#4aa3ff', label: 'Champions' };
+  if (pos < sl.ucl + sl.uel) return { color: '#ff8a1f', label: 'Europa League' };
+  if (pos < sl.ucl + sl.uel + sl.uecl) return { color: '#3de08a', label: 'Conference' };
+  if (pos >= total - (def.relegated ?? 3)) return { color: 'var(--bad, #e5534b)', label: 'Rebaixamento' };
+  return null;
+}
+
+/** Europa: ligas nacionais, Champions, Europa League, Conference e supercopas (calendário real 2026/27; resultados futuros simulados). */
+export function ChampionsScreen({ initial = 'champions', initialTab = 'jogos' }: { initial?: EuroComp; initialTab?: Tab } = {}) {
   const g = useGame((s) => s.game)!;
   const L = g.league;
-  const [tab, setTab] = useState<Tab>('jogos');
+  const E = L.euro;
+  const [comp, setComp] = useState<EuroComp>(initial);
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [detail, setDetail] = useState<string | null>(null);
-  const games = L.fixtures.filter((f) => f.comp === 'champions').sort((a, b) => a.kickoff - b.kickoff);
+  const def = EURO_DEFS[comp];
+  const cat: Cat = def.kind === 'uefa' ? 'uefa' : def.kind === 'league' ? 'ligas' : 'super';
+  const games = L.fixtures.filter((f) => f.comp === comp).sort((a, b) => a.kickoff - b.kickoff);
   const upcoming = games.filter((f) => !f.played && f.kickoff > g.now - 2 * 3600_000).slice(0, 8);
   const recent = games.filter((f) => f.played).slice(-8).reverse();
-  const table = championsTable(L);
-  const champ = championsChampion(L);
-  const fin = championsFinalInfo(L.season, g.createdAt);
-  const past = L.history.filter((h) => h.champions);
+  const table = def.kind === 'super' ? [] : euroTable(L, comp as EuroLeagueId);
+  const champ = euroWinner(L, comp);
+  const season = E ? `${E.season}/${String(E.season + 1).slice(2)}` : `${L.season}`;
+  const fin = def.kind === 'uefa' && E ? uefaFinalInfo(comp as 'champions', E.season, g.createdAt) : null;
+  const past = Object.entries(E?.winners[comp] ?? {}).map(([y, c]) => ({ y: Number(y), c })).sort((a, b) => b.y - a.y);
+  const tabs: { id: Tab; label: string }[] = [{ id: 'jogos', label: 'Jogos' }, ...(def.kind === 'super' ? [] : [{ id: 'tabela' as Tab, label: 'Classificação' }]), ...(def.kind === 'uefa' ? [{ id: 'mata' as Tab, label: 'Mata-mata' }] : []), { id: 'campeoes', label: 'Campeões' }];
+  const curTab: Tab = tabs.some((t) => t.id === tab) ? tab : 'jogos';
+  const note = def.kind === 'uefa'
+    ? `36 clubes, fase de liga com ${def.games} jogos, playoff, oitavas, quartas, semifinais e final única. Jogos, datas e resultados reais até onde o calendário já andou; o resto é simulado.`
+    : def.kind === 'league' ? `${table.length} clubes, ida e volta, rodadas nos dias reais. Vagas europeias e rebaixamento coloridos na tabela.`
+      : 'Jogo único (ou semifinal e final) no início da temporada, entre campeões e vices.';
   return (
     <div className="stack">
-      <Card title={<><CompMark comp="champions" name={CHAMPIONS.full} height={44} fallback={`${CHAMPIONS.emoji} `} />{`${CHAMPIONS.full} ${L.season}`}</>} aside={<SimTag>formato real • resultados simulados</SimTag>}>
-        <p className="tiny dim">36 clubes europeus, fase de liga com 8 jogos (terças e quartas), playoff, oitavas, quartas, semifinais e final única. Seu clube não joga: marque jogos para ver pela TV ou viaje para ver a Champions de perto (ingresso, passagem e hospedagem, também pela Eurotrip). O calendário é compactado para caber na temporada do jogo.</p>
-        <div className="small">🏟️ Final: {fin.venue.stadium}, {cityById(fin.venue.cityId).name} • {fmtDate(fin.kickoff)} {fmtTime(fin.kickoff)} <span className="muted tiny">({fin.real ? 'sede oficial' : 'sede sorteada pelo jogo'})</span></div>
-        {champ && <Notice tone="good">🏆 Campeão {L.season}: {clubById(champ).name}</Notice>}
+      <Card title={<><CompMark comp={comp} name={def.full} height={44} fallback={`${def.emoji} `} />{`${def.full} ${season}`}</>} aside={<SimTag>calendário real • resultados futuros simulados</SimTag>}>
+        <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
+          {CATS.map((c) => <button key={c.id} className={`btn sm${cat === c.id ? ' primary' : ''}`} onClick={() => { setComp(c.comps[0]); setTab('jogos'); }}>{c.label}</button>)}
+        </div>
+        <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
+          {CATS.find((c) => c.id === cat)!.comps.map((c) => <button key={c} className={`chip${comp === c ? ' good' : ''}`} style={{ cursor: 'pointer' }} onClick={() => { setComp(c); setTab('jogos'); }}>{EURO_DEFS[c].emoji} {EURO_DEFS[c].short}</button>)}
+        </div>
+        <p className="tiny dim">{note} Seu clube não joga: marque jogos para ver pela TV ou viaje para ver de perto (ingresso, passagem e hospedagem, também pela Eurotrip).</p>
+        {fin && <div className="small">🏟️ Final: {VENUES[fin.venue].stadium}, {cityById(VENUES[fin.venue].cityId).name} • {fmtDate(fin.day)} <span className="muted tiny">({fin.real ? 'sede oficial' : 'sede sorteada pelo jogo'})</span></div>}
+        {champ && <Notice tone="good">🏆 Campeão {season}: {clubById(champ).name}</Notice>}
       </Card>
-      <Seg<Tab> value={tab} onChange={setTab} options={[{ id: 'jogos', label: 'Jogos' }, { id: 'tabela', label: 'Classificação' }, { id: 'mata', label: 'Mata-mata' }, { id: 'campeoes', label: 'Campeões' }]} />
-      {tab === 'jogos' && (
+      <Seg<Tab> value={curTab} onChange={setTab} options={tabs} />
+      {curTab === 'jogos' && (
         <>
           <Card title="Próximos jogos">
-            {upcoming.length === 0 && <Empty>Sem jogos agora. A próxima fase é sorteada ao fim da anterior.</Empty>}
+            {upcoming.length === 0 && <Empty>Sem jogos agora. {def.kind === 'uefa' ? 'A próxima fase é sorteada ao fim da anterior.' : 'A próxima temporada europeia começa em agosto.'}</Empty>}
             <div className="stack">{upcoming.map((f) => <GameCard key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
           </Card>
           {recent.length > 0 && <Card title="Últimos resultados"><div className="list">{recent.map((f) => <Row key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div></Card>}
         </>
       )}
-      {tab === 'tabela' && (
-        <Card title="Fase de liga" aside="1º–8º oitavas • 9º–24º playoff">
+      {curTab === 'tabela' && (
+        <Card title={def.kind === 'uefa' ? 'Fase de liga' : 'Classificação'} aside={def.kind === 'uefa' ? '1º–8º oitavas • 9º–24º playoff' : 'Champions • Europa • Conference • queda'}>
           <div className="table-wrap">
             <table className="t">
               <thead><tr><th>#</th><th>Clube</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th></tr></thead>
               <tbody>
                 {table.map((r, i) => {
-                  const z = i < 8 ? 'var(--good)' : i < 24 ? 'var(--warn, #e6b94d)' : 'var(--bad, #e5534b)';
+                  const z = zoneOf(comp, i, table.length);
                   return (
                     <tr key={r.clubId}>
-                      <td style={{ color: z, fontWeight: 700 }}>{i + 1}</td>
+                      <td style={{ color: z?.color, fontWeight: 700 }} title={z?.label}>{i + 1}</td>
                       <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{clubById(r.clubId).name}</span></td>
                       <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
                     </tr>
@@ -151,21 +191,21 @@ export function ChampionsScreen() {
           </div>
         </Card>
       )}
-      {tab === 'mata' && CHAMPIONS_KO_ORDER.map((st) => {
+      {curTab === 'mata' && UEFA_KO.map((st) => {
         const list = games.filter((f) => f.stage === st);
         return (
-          <Card key={st} title={`Champions • ${st}`} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
+          <Card key={st} title={`${def.short} • ${st}`} aside={list[0] ? fmtDate(list[0].kickoff) : 'aguardando'}>
             {list.length === 0 && <span className="small muted">Definido ao fim da fase anterior.</span>}
             <div className="list">{list.map((f) => <div key={f.id}>{f.leg && <div className="tiny muted">{f.leg === 1 ? 'Ida' : 'Volta'}</div>}<Row f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
           </Card>
         );
       })}
-      {tab === 'campeoes' && (
-        <Card title="Campeões da Champions">
-          {past.length === 0 && !champ && <Empty>O primeiro campeão do jogo sai na final de {fmtDate(fin.kickoff)}.</Empty>}
+      {curTab === 'campeoes' && (
+        <Card title={`Campeões • ${def.name}`}>
+          {past.length === 0 && !champ && <Empty>O primeiro campeão do jogo sai ao fim da temporada {season}.</Empty>}
           <div className="list">
-            {champ && <div className="list-item"><span className="muted">{L.season}</span><Crest clubId={champ} size={24} /><span className="grow">{clubById(champ).name}</span><span className="tiny muted">{championsRun(L, champ)}</span></div>}
-            {past.map((h) => <div key={h.season} className="list-item"><span className="muted">{h.season}</span><Crest clubId={h.champions!} size={24} /><span className="grow">{clubById(h.champions!).name}</span></div>)}
+            {champ && !past.some((p) => p.c === champ && p.y === L.season) && <div className="list-item"><span className="muted">{season}</span><Crest clubId={champ} size={24} /><span className="grow">{clubById(champ).name}</span></div>}
+            {past.map((h) => <div key={h.y} className="list-item"><span className="muted">{h.y - 1}/{String(h.y).slice(2)}</span><Crest clubId={h.c} size={24} /><span className="grow">{clubById(h.c).name}</span></div>)}
           </div>
         </Card>
       )}
@@ -173,3 +213,4 @@ export function ChampionsScreen() {
     </div>
   );
 }
+void standings;

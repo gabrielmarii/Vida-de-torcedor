@@ -78,3 +78,29 @@ html[data-cbn='copa-mundo']:not([data-theme='light']) { --bg: #030a1f; --bg2: #0
 html[data-cbn='copa-feminina']:not([data-theme='light']) { --bg: #14061f; --bg2: #1d0a2e; --card: #2c1245; --card2: #3b1a5c; --accent: #ffd23f; --accent2: #ffe58a; --wine: #7b2cbf; --on-accent: #2a1d00; --line: color-mix(in srgb, #ffd23f 16%, transparent); --line2: color-mix(in srgb, #ffd23f 30%, transparent); }
 html[data-cbn='copa-america']:not([data-theme='light']) { --bg: #041229; --bg2: #072042; --card: #0b3050; --card2: #104060; --accent: #ffcf3a; --accent2: #ffe38a; --wine: #0e7c66; --on-accent: #2a2000; --line: color-mix(in srgb, #ffcf3a 16%, transparent); --line2: color-mix(in srgb, #ffcf3a 30%, transparent); }
 html[data-cbn='olimpiadas']:not([data-theme='light']) { --bg: #060a1c; --bg2: #0a1230; --card: #121d4a; --card2: #1a2a64; --accent: #f2c14e; --accent2: #f8dc94; --wine: #2144a8; --on-accent: #241a00; --line: color-mix(in srgb, #f2c14e 16%, transparent); --line2: color-mix(in srgb, #f2c14e 30%, transparent); }
+
+/* Europa: ligas nacionais, Europa League e Conference (cores inspiradas nas identidades; só estilo simulado) */
+[data-cb='europa'], [data-cbn='europa'] { --cb1: #1d0b00; --cb2: #8a3a00; --cb-ac: #ff8a1f;
+  --cb-pat: radial-gradient(220px 150px at 15% 10%, rgba(255,138,31,.5), transparent 70%), radial-gradient(180px 140px at 90% 90%, rgba(255,200,120,.3), transparent 70%); }
+[data-cb='conference'], [data-cbn='conference'] { --cb1: #04200f; --cb2: #0c6a34; --cb-ac: #3de08a;
+  --cb-pat: radial-gradient(220px 150px at 80% 10%, rgba(61,224,138,.45), transparent 70%), radial-gradient(160px 120px at 10% 95%, rgba(150,255,200,.25), transparent 70%); }
+[data-cb='premier'], [data-cbn='premier'] { --cb1: #1c0838; --cb2: #4a1380; --cb-ac: #00ff85;
+  --cb-pat: radial-gradient(220px 150px at 12% 12%, rgba(0,255,133,.35), transparent 70%), radial-gradient(200px 150px at 88% 92%, rgba(233,0,82,.4), transparent 70%); }
+[data-cb='laliga'], [data-cbn='laliga'] { --cb1: #1a0a08; --cb2: #7a1f10; --cb-ac: #ff6a3d;
+  --cb-pat: radial-gradient(220px 150px at 85% 8%, rgba(255,160,40,.45), transparent 70%), radial-gradient(180px 140px at 8% 90%, rgba(255,90,60,.35), transparent 70%); }
+[data-cb='calcio'], [data-cbn='calcio'] { --cb1: #04142a; --cb2: #0a4d8c; --cb-ac: #2ec4ff;
+  --cb-pat: radial-gradient(220px 150px at 10% 10%, rgba(46,196,255,.45), transparent 70%), radial-gradient(180px 140px at 90% 92%, rgba(0,160,90,.35), transparent 70%); }
+[data-cb='bundesliga'], [data-cbn='bundesliga'] { --cb1: #1a0206; --cb2: #8a0a1a; --cb-ac: #ff2a3d;
+  --cb-pat: radial-gradient(220px 150px at 82% 8%, rgba(255,42,61,.45), transparent 70%), radial-gradient(180px 140px at 10% 92%, rgba(255,255,255,.14), transparent 70%); }
+[data-cb='ligue1'], [data-cbn='ligue1'] { --cb1: #040f26; --cb2: #0f2d6b; --cb-ac: #e0f23a;
+  --cb-pat: radial-gradient(220px 150px at 14% 10%, rgba(224,242,58,.4), transparent 70%), radial-gradient(180px 140px at 88% 92%, rgba(60,120,255,.35), transparent 70%); }
+[data-cb='liga-pt'], [data-cbn='liga-pt'] { --cb1: #03180d; --cb2: #0a6a38; --cb-ac: #ff4a3d;
+  --cb-pat: radial-gradient(220px 150px at 85% 10%, rgba(255,74,61,.4), transparent 70%), radial-gradient(180px 140px at 10% 92%, rgba(0,200,110,.35), transparent 70%); }
+html[data-cbn='europa']:not([data-theme='light']) { --bg: #120700; --bg2: #240d00; --card: #3a1600; --card2: #4d1d00; --accent: #ff8a1f; --accent2: #ff8a1f; --wine: #8a3a00; --on-accent: #07090a; --line: color-mix(in srgb, #ff8a1f 16%, transparent); --line2: color-mix(in srgb, #ff8a1f 30%, transparent); }
+html[data-cbn='conference']:not([data-theme='light']) { --bg: #021509; --bg2: #04200f; --card: #08381c; --card2: #0c4a26; --accent: #3de08a; --accent2: #3de08a; --wine: #0c6a34; --on-accent: #07090a; --line: color-mix(in srgb, #3de08a 16%, transparent); --line2: color-mix(in srgb, #3de08a 30%, transparent); }
+html[data-cbn='premier']:not([data-theme='light']) { --bg: #12052a; --bg2: #1c0838; --card: #2d1054; --card2: #3a1568; --accent: #00ff85; --accent2: #00ff85; --wine: #4a1380; --on-accent: #07090a; --line: color-mix(in srgb, #00ff85 16%, transparent); --line2: color-mix(in srgb, #00ff85 30%, transparent); }
+html[data-cbn='laliga']:not([data-theme='light']) { --bg: #120706; --bg2: #1d0c09; --card: #34140d; --card2: #461b11; --accent: #ff6a3d; --accent2: #ff6a3d; --wine: #7a1f10; --on-accent: #07090a; --line: color-mix(in srgb, #ff6a3d 16%, transparent); --line2: color-mix(in srgb, #ff6a3d 30%, transparent); }
+html[data-cbn='calcio']:not([data-theme='light']) { --bg: #030e1e; --bg2: #061b36; --card: #0b2f5a; --card2: #103e74; --accent: #2ec4ff; --accent2: #2ec4ff; --wine: #0a4d8c; --on-accent: #07090a; --line: color-mix(in srgb, #2ec4ff 16%, transparent); --line2: color-mix(in srgb, #2ec4ff 30%, transparent); }
+html[data-cbn='bundesliga']:not([data-theme='light']) { --bg: #120104; --bg2: #200309; --card: #3c0711; --card2: #4f0a16; --accent: #ff2a3d; --accent2: #ff2a3d; --wine: #8a0a1a; --on-accent: #07090a; --line: color-mix(in srgb, #ff2a3d 16%, transparent); --line2: color-mix(in srgb, #ff2a3d 30%, transparent); }
+html[data-cbn='ligue1']:not([data-theme='light']) { --bg: #030b1c; --bg2: #061431; --card: #0b2352; --card2: #102e68; --accent: #e0f23a; --accent2: #e0f23a; --wine: #0f2d6b; --on-accent: #07090a; --line: color-mix(in srgb, #e0f23a 16%, transparent); --line2: color-mix(in srgb, #e0f23a 30%, transparent); }
+html[data-cbn='liga-pt']:not([data-theme='light']) { --bg: #021009; --bg2: #031c10; --card: #06331c; --card2: #0a4527; --accent: #ff4a3d; --accent2: #ff4a3d; --wine: #0a6a38; --on-accent: #07090a; --line: color-mix(in srgb, #ff4a3d 16%, transparent); --line2: color-mix(in srgb, #ff4a3d 30%, transparent); }

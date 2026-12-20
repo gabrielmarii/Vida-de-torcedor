@@ -5,6 +5,7 @@
 import { WORLD_CLUBS } from './world';
 import { CHAMPIONS_CLUBS } from './champions';
 import { NATION_CLUBS } from './nations';
+import { EURO_CLUBS } from './euroClubs';
 
 export interface ClubDef {
   id: string;
@@ -107,7 +108,7 @@ export const FOREIGN_CLUBS: ClubDef[] = [
   { id: 'bolivar', name: 'Bolívar', short: 'BOL', cityId: 'la-paz', stadium: 'Hernando Siles', capacity: 41143, colors: ['#6cace4', '#ffffff'], strength: 70, rivals: [] },
 ];
 
-export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS];
+export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS, ...EURO_CLUBS];
 // seleções ficam fora de ALL_CLUBS (não são times do jogador), mas clubById as acha
 const BY_ID = new Map([...ALL_CLUBS, ...NATION_CLUBS].map((c) => [c.id, c]));
 export const clubById = (id: string) => BY_ID.get(id)!;

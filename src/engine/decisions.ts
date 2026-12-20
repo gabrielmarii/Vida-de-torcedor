@@ -7,9 +7,9 @@ import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, SUPERCOPA } from '../data
 import { INTERCONTINENTAL, MUNDIAL, VENUES, isMundialYear, type Venue } from '../data/world';
 import { finalInfo, type FinalInfo } from './finals';
 import { ESTADUAL_KO, PLAYOFF_STAGE, contDay, continentalOf, estadualKoSize, nextWednesday, wednesdayNear } from './league';
-import { CHAMPIONS, CHAMPIONS_KO_ORDER } from '../data/champions';
-import { championsFinalInfo } from './champions';
-import { DAY, HOUR, MIN, startOfDay, weekday, weekdayOnOrAfter } from './time';
+import { EURO_DEFS, EURO_UEFA, UEFA_KO, type EuroUefaId } from '../data/euro';
+import { uefaFinalInfo } from './euro';
+import { DAY, HOUR, MIN, startOfDay, weekday } from './time';
 import type { Fixture, GameState, LeagueState } from './types';
 import { KO_DAYS, KO_ORDER, intercontinentalDay, mundialStart, venueOf } from './world';
 
@@ -143,17 +143,20 @@ function intercontinental(s: GameState): CompCalendar {
   return { id: 'intercontinental', name: INTERCONTINENTAL.full, emoji: INTERCONTINENTAL.emoji, mine, phases, note: 'Em Doha (Catar). O campeão da Libertadores entra no Dérbi das Américas.' };
 }
 
-function champions(s: GameState, L: LeagueState): CompCalendar | null {
-  if (!L.champions) return null;
-  const fin = championsFinalInfo(L.season, s.createdAt);
-  const phases = CHAMPIONS_KO_ORDER.map((stage) => {
-    const games = L.fixtures.filter((f) => f.comp === 'champions' && f.stage === stage);
-    if (stage === 'Final') return row(stage, games, [fin.kickoff], { venue: games[0] ? venueOf(games[0]) : fin.venue });
-    const [m, d] = CHAMPIONS.ko[stage];
-    const ida = weekdayOnOrAfter(L.season, m, d, 2) + 14 * HOUR;
-    return row(stage, games, [ida, ida + 7 * DAY + DAY], { legs: true });
+function uefa(s: GameState, L: LeagueState, comp: EuroUefaId): CompCalendar | null {
+  const E = L.euro;
+  if (!E?.ko[comp]) return null;
+  const def = EURO_DEFS[comp];
+  const fin = uefaFinalInfo(comp, E.season, s.createdAt);
+  const phases = UEFA_KO.map((stage) => {
+    const games = L.fixtures.filter((f) => f.comp === comp && f.stage === stage);
+    const days = E.ko[comp]![stage];
+    if (stage === 'Final') return row(stage, games, [fin.day + 16 * HOUR], { venue: games[0] ? venueOf(games[0]) : VENUES[fin.venue] });
+    return row(stage, games, days.map((d) => d + 14 * HOUR), { legs: true });
   });
-  return { id: 'champions', name: CHAMPIONS.full, emoji: CHAMPIONS.emoji, mine: false, phases, note: `Fase de liga de fevereiro a maio (8 rodadas, terça e quarta). Final em jogo único${fin.real ? ' (sede oficial)' : ' (sede sorteada pelo jogo)'}. Calendário compactado para caber na temporada.` };
+  const lp = L.fixtures.filter((f) => f.comp === comp && !f.stage);
+  const first = lp.length ? new Date(Math.min(...lp.map((f) => f.kickoff))) : null;
+  return { id: comp, name: def.full, emoji: def.emoji, mine: false, phases, note: `Calendário real ${E.season}/${String(E.season + 1).slice(2)}${first ? `: fase de liga de ${first.toISOString().slice(5, 7)}/${first.toISOString().slice(0, 4)}` : ''} com ${def.games} jogos por clube. Final em jogo único${fin.real ? ' (sede oficial)' : ' (sede sorteada pelo jogo)'}.` };
 }
 
 function mundial(s: GameState, L: LeagueState): CompCalendar | null {
@@ -173,7 +176,7 @@ export function decisionCalendar(s: GameState): CompCalendar[] {
   const L = s.league;
   const out: (CompCalendar | null)[] = [supercopa(s), copa(s), ...(L.continental ? CONT_IDS.map((c) => continental(s, c)) : []), brasileirao(s), serieB(s)];
   for (const e of ESTADUAIS) if (L.fixtures.some((f) => f.comp === 'estadual' && f.group === e.uf)) out.push(estadual(s, e.uf, e.name));
-  out.push(champions(s, L), intercontinental(s), mundial(s, L));
+  out.push(...EURO_UEFA.map((c) => uefa(s, L, c)), intercontinental(s), mundial(s, L));
   return out.filter((c): c is CompCalendar => !!c);
 }
 

@@ -67,12 +67,12 @@ describe('Outros jogos', () => {
 });
 
 describe('reserva completa para cidade nova', () => {
-  it('pacote de jogo da Champions em Dortmund fecha (voo, hotel e ingresso)', async () => {
+  it('pacote de jogo da Bundesliga em Dortmund fecha (voo, hotel e ingresso)', async () => {
     const { bookPlan } = await import('../tripPlanner');
     const s = createGame(input);
     s.finance.balance = 200000;
     s.docs = { rgIssued: s.now - 100 * DAY, passport: { number: 'X', issued: s.now - DAY, expires: s.now + 3000 * DAY } } as never;
-    const f = s.league.fixtures.filter((x) => x.comp === 'champions' && x.home === 'dortmund' && x.kickoff > s.now + 40 * DAY).sort((a, b) => a.kickoff - b.kickoff)[0];
+    const f = s.league.fixtures.filter((x) => x.comp === 'bundesliga' && x.home === 'dortmund' && x.kickoff > s.now + 40 * DAY).sort((a, b) => a.kickoff - b.kickoff)[0];
     expect(f).toBeTruthy();
     s.now = f.kickoff - 30 * DAY;
     const pk = packagesForFixture(s, f);

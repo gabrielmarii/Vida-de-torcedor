@@ -72,6 +72,16 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     tagline: 'A noite das estrelas', kicker: 'A FINAL DA CHAMPIONS', c1: '#060b3a', c2: '#2a1a9a', accent: '#d58bff', ink: '#f2f0ff',
     pattern: 'estrelas', anthem: 'A bola de estrelas, o hino e o maior palco do futebol europeu em jogo único.', fanTag: 'a Europa', parade: 'Desfile europeu', finalName: 'Final da Champions League',
   },
+  europa: {
+    id: 'europa', name: 'Europa League', short: 'Europa League', trophy: 'Taça da Europa League', emoji: '🟠',
+    tagline: 'A noite laranja', kicker: 'A FINAL DA EUROPA LEAGUE', c1: '#1d0b00', c2: '#8a3a00', accent: '#ff8a1f', ink: '#fff3e6',
+    pattern: 'estrelas', anthem: 'Jogo único e a segunda taça mais cobiçada da Europa.', fanTag: 'a Europa League', parade: 'Desfile da Europa League', finalName: 'Final da Europa League',
+  },
+  conference: {
+    id: 'conference', name: 'Conference League', short: 'Conference', trophy: 'Taça da Conference League', emoji: '🟢',
+    tagline: 'Quem chega lá, brilha', kicker: 'A FINAL DA CONFERENCE LEAGUE', c1: '#04200f', c2: '#0c6a34', accent: '#3de08a', ink: '#eafff3',
+    pattern: 'louros', anthem: 'A taça do continente para quem sonha com a Europa.', fanTag: 'a Conference', parade: 'Desfile da Conference League', finalName: 'Final da Conference League',
+  },
   estadual: {
     id: 'estadual', name: 'Estadual', short: 'Estadual', trophy: 'Taça do Estadual', emoji: '🏆',
     tagline: 'Quem manda no estado', kicker: 'A FINAL DO ESTADUAL', c1: '#2a0508', c2: '#8a1620', accent: '#ffcf4a', ink: '#fff4ee',

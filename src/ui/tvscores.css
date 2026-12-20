@@ -127,3 +127,13 @@
 .sel-goal { margin-top: 3px; padding: 2px 8px; font-weight: 900; font-size: 13px; letter-spacing: .08em; color: var(--sc1); background: var(--sc2); border-radius: 6px; animation: sel-goal .5s ease-out; }
 @keyframes sel-bump { 0% { transform: scale(1.5); } 100% { transform: none; } }
 @keyframes sel-goal { 0% { transform: translateX(-20px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* Europa: ligas, Europa League, Conference e supercopas */
+.eu-sc[data-eu='europa'] { --sc1: #2a1100; --sc2: #ff8a1f; }
+.eu-sc[data-eu='conference'] { --sc1: #052a14; --sc2: #3de08a; }
+.eu-sc[data-eu='premier'], .eu-sc[data-eu='super-eng'] { --sc1: #38003c; --sc2: #00ff85; }
+.eu-sc[data-eu='laliga'], .eu-sc[data-eu='super-esp'] { --sc1: #1c1410; --sc2: #ff6a3d; }
+.eu-sc[data-eu='calcio'], .eu-sc[data-eu='super-ita'] { --sc1: #0b3d91; --sc2: #2ec4ff; }
+.eu-sc[data-eu='bundesliga'], .eu-sc[data-eu='super-ger'] { --sc1: #8a0a1a; --sc2: #ffffff; }
+.eu-sc[data-eu='ligue1'], .eu-sc[data-eu='super-fra'] { --sc1: #091c3e; --sc2: #dae025; }
+.eu-sc[data-eu='liga-pt'], .eu-sc[data-eu='super-por'] { --sc1: #00502a; --sc2: #ff4a3d; }

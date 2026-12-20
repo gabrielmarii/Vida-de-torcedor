@@ -14,7 +14,7 @@ import { venueOf } from './world';
 import { shiftOn } from './work';
 import type { Competition, Fixture, GameState } from './types';
 
-export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'selecoes';
+export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'ligas' | 'selecoes';
 
 /** Grupos de campeonato do filtro (cada um lista as competições internas). */
 export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: Competition[] }[] = [
@@ -22,7 +22,8 @@ export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: 
   { id: 'nacional', label: 'Brasileirão e Série B', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b'] },
   { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa'] },
   { id: 'continental', label: 'Libertadores e Sula', emoji: '🌎', comps: ['libertadores', 'sulamericana', 'recopa'] },
-  { id: 'europa', label: 'Champions', emoji: '⭐', comps: ['champions'] },
+  { id: 'europa', label: 'Champions e Europa', emoji: '⭐', comps: ['champions', 'europa', 'conference', 'super-uefa'] },
+  { id: 'ligas', label: 'Ligas da Europa', emoji: '🌍', comps: ['premier', 'laliga', 'calcio', 'bundesliga', 'ligue1', 'liga-pt', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por'] },
   { id: 'fifa', label: 'Mundial e Intercontinental', emoji: '🌍', comps: ['mundial', 'intercontinental'] },
   { id: 'selecoes', label: 'Seleções', emoji: '🇧🇷', comps: ['selecoes'] },
 ];
@@ -117,7 +118,7 @@ function hotness(s: GameState, f: Fixture): number {
   if (isClassic(f)) v += 14;
   if (isFinal(f)) v += 30;
   else if (f.stage) v += 8;
-  if (f.comp === 'champions' || f.comp === 'libertadores' || f.comp === 'mundial') v += 6;
+  if (f.comp === 'champions' || f.comp === 'europa' || f.comp === 'libertadores' || f.comp === 'mundial') v += 6;
   if (f.comp === 'selecoes') v += 10;
   return Math.round(v);
 }

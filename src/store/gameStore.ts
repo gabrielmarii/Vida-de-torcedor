@@ -8,7 +8,7 @@ import { MIN } from '../engine/time';
 import { guardRun, nextPlanStart } from '../engine/tripGuard';
 import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
-import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, writeActive } from './saves';
+import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, serializeGame, writeActive } from './saves';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
@@ -321,7 +321,7 @@ export function saveNow() {
 let saveFailWarned = false;
 
 export function exportSave(): string {
-  return JSON.stringify(useGame.getState().game);
+  return useGame.getState().game ? serializeGame(useGame.getState().game!) : 'null';
 }
 
 /** Importa um save como NOVO slot e abre ele (não sobrescreve nenhum jogo). */
@@ -329,7 +329,7 @@ export function importSave(json: string): boolean {
   const g = parseSave(json);
   if (!g) return false;
   saveNow();
-  const id = addSlotFromJson(JSON.stringify(g), g, 'Importado');
+  const id = addSlotFromJson(serializeGame(g), g, 'Importado');
   if (!id) return false;
   setActiveSlot(id);
   useGame.getState().setGame(g);
