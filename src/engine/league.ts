@@ -1011,11 +1011,13 @@ export function fitKickoff(all: Fixture[], f: Fixture) {
   if (!clubs.length) return;
   const busy = all.filter((x) => x !== f && (clubs.includes(x.home) || clubs.includes(x.away)));
   const free = (t: number) => busy.every((x) => Math.abs(x.kickoff - t) >= MIN_GAP);
+  const tod = base - startOfDay(base);
   for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
     // evita dias de jogo de fim de semana (sábado/domingo) para as copas continentais
-    const t = base + k * DAY;
-    if ([0, 6].includes(weekday(t))) continue;
-    if (free(t)) { f.kickoff = t; return; }
+    const day = startOfDay(base) + k * DAY;
+    if ([0, 6].includes(weekday(day))) continue;
+    // mesmo dia com outro horário de noite (19h, 21h30) antes de mudar de dia
+    for (const h of [tod, 19 * HOUR, 21 * HOUR + 30 * MIN]) if (free(day + h)) { f.kickoff = day + h; return; }
   }
 }
 
