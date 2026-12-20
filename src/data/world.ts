@@ -73,6 +73,11 @@ export const VENUES: Record<string, Venue> = {
   'hard-rock': { id: 'hard-rock', stadium: 'Hard Rock Stadium', cityId: 'miami', capacity: 64767 },
   'camping-world': { id: 'camping-world', stadium: 'Camping World Stadium', cityId: 'orlando', capacity: 60219 },
   'inter-co': { id: 'inter-co', stadium: 'Inter&Co Stadium', cityId: 'orlando', capacity: 25500 },
+  // supercopas, torneios de verão e Datas FIFA (estádios reais)
+  'al-awwal': { id: 'al-awwal', stadium: 'Al-Awwal Park (Riad)', cityId: 'riad', capacity: 25000 },
+  'johan-cruyff-arena': { id: 'johan-cruyff-arena', stadium: 'Johan Cruyff Arena', cityId: 'amsterda', capacity: 54990 },
+  azteca: { id: 'azteca', stadium: 'Estadio Ciudad de México (Azteca)', cityId: 'cidade-do-mexico', capacity: 83264 },
+  'saitama-2002': { id: 'saitama-2002', stadium: 'Saitama Stadium 2002', cityId: 'saitama', capacity: 63700 },
   // sedes de finais únicas (Copa do Brasil, Libertadores e Sul-Americana)
   pacaembu: { id: 'pacaembu', stadium: 'Estádio do Pacaembu', cityId: 'sao-paulo', capacity: 40000 },
   maracana: { id: 'maracana', stadium: 'Maracanã', cityId: 'rio', capacity: 78838 },

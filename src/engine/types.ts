@@ -390,7 +390,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -548,6 +548,8 @@ export interface LeagueState {
   nations?: Partial<Record<CupId, NationCupState>>;
   /** Edições já encerradas (campeão, vice e campanha do Brasil). */
   nationsHistory?: NationHist[];
+  /** Temporada em que os torneios de verão, supercopas e Datas FIFA já foram montados. */
+  friendliesYear?: number;
   /** Seleções já com força e elenco criados. */
   nationsInit?: boolean;
 }
