@@ -8,11 +8,14 @@ export function Scenery({ tab }: { tab: TabId }) {
   if (!on) return null;
   const id = sceneFor(tab);
   return (
+    <>
+    <div className="stadium-bg" aria-hidden />
     <div className="scenery" aria-hidden data-scene={id}>
       <svg key={id} className="sc-svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMin slice" focusable="false">
         {ART[id]()}
       </svg>
     </div>
+    </>
   );
 }
 

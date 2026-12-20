@@ -83,3 +83,24 @@ html[data-eco] .scenery *, html[data-eco] .sc-svg { animation: none !important; 
 @media (prefers-reduced-motion: reduce) { .scenery *, .sc-svg { animation: none !important; } }
 /* celular deitado: faixa mais baixa */
 @media (orientation: landscape) and (max-height: 520px) { .scenery { height: 100vh; opacity: .6; } }
+
+/* Fundo de estádio lotado (foto procedural escurecida) em todas as telas, com tinta do clube e cartões translúcidos.
+   Sem backdrop-filter (pesado no celular): o desfoque já está na imagem. */
+.stadium-bg {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cb1, var(--club)) 38%, transparent), transparent 55%),
+    linear-gradient(180deg, rgba(6, 4, 9, .2), rgba(6, 4, 9, .62)),
+    url('./estadio-lotado.jpg') center top / cover no-repeat;
+  background-color: var(--bg);
+}
+[data-theme='light'] .stadium-bg { opacity: .25; }
+.scenery[data-scene='estadio'] { display: none; }
+html[data-fundos] .card:not(.flat):not(.themed) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .04), transparent 40%),
+    color-mix(in srgb, var(--card) 78%, transparent);
+}
+html[data-fundos] .card.flat { background: rgba(255, 255, 255, .04); }
+html[data-fundos][data-theme='light'] .card:not(.flat):not(.themed) { background: color-mix(in srgb, var(--card) 85%, transparent); }
+@media (orientation: landscape) and (max-height: 520px) { .stadium-bg { background-position: center 20%; } }
