@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { CITIES, STATES, cityById } from '../../data/cities';
 import { CLUBS, SERIE_B_CLUBS, ALL_CLUBS, clubById } from '../../data/clubs';
 import { EDU_NAMES, EDU_ORDER, JOBS } from '../../data/jobs';
-import { FINANCIAL_STARTS, PERSONALITIES, START_DATE, createGame } from '../../engine/newGame';
+import { FINANCIAL_STARTS, MAX_START_MONEY, PERSONALITIES, START_DATE, clampMoney, createGame, startBanks, suggestedBalance } from '../../engine/newGame';
 import { ageAt, dateParts, fmtDate, mk } from '../../engine/time';
 import { brl } from '../../engine/util';
 import type { EducationLevel, FinancialStart, Personality } from '../../engine/types';
@@ -39,8 +39,16 @@ export function CharacterCreation() {
     return mk(y || 2000, m || 1, d || 1);
   }, [birth]);
   const age = ageAt(birthTs, START_DATE);
+  const [balance, setBalance] = useState<number | null>(null); // null = do perfil
+  const [savings, setSavings] = useState<number | null>(null);
+  const [bankId, setBankId] = useState('caixa');
   const jobs = JOBS.filter((j) => EDU_ORDER.indexOf(j.education) <= EDU_ORDER.indexOf(education));
 
+  const selJob = jobId ? jobs.find((j) => j.id === jobId) ?? null : null;
+  const banks = startBanks(financial, selJob?.salary ?? null);
+  const bank = banks.some((b) => b.id === bankId) ? bankId : 'caixa';
+  const bal = balance ?? FINANCIAL_STARTS[financial].balance;
+  const sav = savings ?? FINANCIAL_STARTS[financial].savings;
   const steps = ['Identidade', 'Origem', 'Aparência', 'Time do coração', 'Vida'];
   const valid = [
     firstName.trim().length >= 2 && lastName.trim().length >= 2 && age >= 16 && age <= 80,
@@ -53,7 +61,7 @@ export function CharacterCreation() {
   const start = () => {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
-      avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial,
+      avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial, balance: bal, savings: sav, bankId: bank,
       jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education,
     });
     setGame(g);
@@ -182,7 +190,7 @@ export function CharacterCreation() {
             <div className="field"><label>Situação financeira inicial</label>
               <div className="grid g3 collapse">
                 {(Object.keys(FINANCIAL_STARTS) as FinancialStart[]).map((k) => (
-                  <button key={k} className={`option-card ${financial === k ? 'on' : ''}`} onClick={() => setFinancial(k)}>
+                  <button key={k} className={`option-card ${financial === k ? 'on' : ''}`} onClick={() => { setFinancial(k); setBalance(null); setSavings(null); }}>
                     <div className="bold">{FINANCIAL_STARTS[k].label}</div>
                     <div className="small muted">{FINANCIAL_STARTS[k].desc}</div>
                     <div className="small gold" style={{ marginTop: 6 }}>Saldo {brl(FINANCIAL_STARTS[k].balance)} • Poupança {brl(FINANCIAL_STARTS[k].savings)}</div>
@@ -199,9 +207,28 @@ export function CharacterCreation() {
               <div className="field"><label>Profissão inicial</label>
                 <select className="input" value={jobId ?? ''} onChange={(e) => setJob(e.target.value || null)}>
                   <option value="">Desempregado (procurar depois)</option>
-                  {jobs.map((j) => <option key={j.id} value={j.id}>{j.title} — {brl(j.salary)}</option>)}
+                  {jobs.map((j) => <option key={j.id} value={j.id}>{j.title} — {brl(j.salary)} • {j.days.length}d • {j.sector}</option>)}
                 </select>
               </div>
+            </div>
+            <div className="field"><label>Saldo inicial na conta</label>
+              <div className="row wrap" style={{ gap: 6 }}>
+                {[0, 500, 2000, 5000, 10000, 25000, 50000].map((v) => (
+                  <button key={v} className={`chip ${bal === v ? 'on' : ''}`} onClick={() => setBalance(v)}>{brl(v)}</button>
+                ))}
+                <button className="chip" onClick={() => setBalance(suggestedBalance(selJob?.salary ?? null))}>✨ Sugerido: {brl(suggestedBalance(selJob?.salary ?? null))}</button>
+              </div>
+              <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                <label className="tiny dim" style={{ flex: 1 }}>Saldo (R$)<input className="input" type="number" inputMode="numeric" min={0} max={MAX_START_MONEY} step={100} value={bal} onChange={(e) => setBalance(clampMoney(Number(e.target.value)))} /></label>
+                <label className="tiny dim" style={{ flex: 1 }}>Poupança (R$)<input className="input" type="number" inputMode="numeric" min={0} max={MAX_START_MONEY} step={100} value={sav} onChange={(e) => setSavings(clampMoney(Number(e.target.value)))} /></label>
+              </div>
+              <p className="tiny dim" style={{ margin: '4px 0 0' }}>Saldo e poupança (até {brl(MAX_START_MONEY)} cada). O perfil acima define moradia e limite do cartão.</p>
+            </div>
+            <div className="field"><label>Banco principal (onde o salário cai)</label>
+              <select className="input" value={bank} onChange={(e) => setBankId(e.target.value)}>
+                {banks.map((b) => <option key={b.id} value={b.id}>{b.name} — {b.fee ? `tarifa ${brl(b.fee)}/mês` : 'sem tarifa'}</option>)}
+              </select>
+              {selJob && <p className="tiny dim" style={{ margin: '4px 0 0' }}>{selJob.perks?.length ? `Benefícios: ${selJob.perks.join(', ')}.` : ''}{selJob.vr ? ` Vale-refeição de ${brl(selJob.vr)} por mês.` : ''}</p>}
             </div>
             <div className="field"><label>Personalidade</label>
               <div className="grid auto-sm">

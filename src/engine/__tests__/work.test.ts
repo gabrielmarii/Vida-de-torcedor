@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { jobDef } from '../../data/jobs';
+import { JOBS, jobDef } from '../../data/jobs';
+import { financeDaily } from '../finance';
 import { createGame, type NewGameInput } from '../newGame';
 import { DAY, HOUR, mk, startOfDay, weekday } from '../time';
 import { applySchedule, askPromotion, careerInfo, matchClashes, requestDayOff, requestVacation, severance, shiftHours, shiftOn, thirteenth, workDaily } from '../work';
@@ -98,5 +99,30 @@ describe('sistema de trabalho', () => {
     const list = matchClashes(s, 60);
     for (const c of list) expect(weekday(c.shiftDay)).toBeGreaterThanOrEqual(1);
     expect(Array.isArray(list)).toBe(true);
+  });
+});
+
+describe('profissões e saldo inicial', () => {
+  it('saldo e banco escolhidos valem; limites aplicados', () => {
+    const s = createGame({ ...input, balance: 7000, savings: 1230, bankId: 'nubank' });
+    expect(s.finance.balance).toBe(7000);
+    expect(s.finance.savings).toBe(1230);
+    expect(s.finance.mainBank).toBe('nubank');
+    const t = createGame({ ...input, balance: 9e9, savings: -5, bankId: 'inexistente' });
+    expect(t.finance.balance).toBe(100000);
+    expect(t.finance.savings).toBe(0);
+    expect(t.finance.mainBank).toBe('caixa');
+    expect(createGame(input).finance.balance).toBe(3500);
+  });
+  it('novas profissões existem e promoções apontam para cargos reais', () => {
+    for (const id of ['bancario', 'medico', 'designer', 'cozinheiro', 'policial']) expect(jobDef(id)).toBeTruthy();
+    for (const j of JOBS) if (j.promotesTo) expect(jobDef(j.promotesTo)).toBeTruthy();
+  });
+  it('vale-refeição cai com o salário', () => {
+    const s = createGame({ ...input, jobId: 'bancario', education: 'medio' });
+    s.finance.pendingSalary = 1000;
+    s.now = mk(2027, 2, 5, 9);
+    financeDaily(s);
+    expect(s.finance.transactions.some((x) => x.amount === jobDef('bancario').vr && /Vale-refeição/.test(x.desc))).toBe(true);
   });
 });

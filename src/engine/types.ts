@@ -260,6 +260,9 @@ export interface JobDef {
   overtime: boolean;
   remote: boolean;
   promotesTo?: string;
+  /** Vale-refeição/alimentação mensal (R$), pago com o salário. */
+  vr?: number;
+  perks?: string[];
   /** Modelos de trabalho permitidos (padrão: só presencial). */
   modes?: WorkMode[];
   defaultMode?: WorkMode;
