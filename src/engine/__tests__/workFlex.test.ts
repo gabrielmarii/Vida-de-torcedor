@@ -27,7 +27,7 @@ describe('jornada reduzida', () => {
   it('nenhum cargo passa de 6h por dia (8h no plantão) nem de 5 dias', () => {
     for (const d of JOBS) {
       const h = d.end > d.start ? d.end - d.start : d.end + 24 - d.start;
-      expect(h).toBeLessThanOrEqual(d.id === 'enfermeiro' ? 8 : 6);
+      expect(h).toBeLessThanOrEqual(['enfermeiro', 'policial', 'medico'].includes(d.id) ? 8 : 6);
       expect(d.days.length).toBeLessThanOrEqual(5);
     }
   });

@@ -8,7 +8,7 @@ import { planById, planPrice } from './socio';
 import { torcidaById } from '../data/torcidas';
 import { housingById } from '../data/lifestyle';
 import { housingBills, housingEvicted, housingRepossessed, mortgagePaid } from './housing';
-import { COURSES } from '../data/jobs';
+import { COURSES, mealAid } from '../data/jobs';
 import { lifeBills } from './life';
 import { DAY, dateParts, fmtDate, mk } from './time';
 import type { BankAccount, Bill, CardHolder, GameState, InvestKind, SavingsGoal, TaxReturn, TxCategory, YearTotals } from './types';
@@ -694,7 +694,9 @@ export function financeDaily(s: GameState) {
     const v = Math.round(s.finance.pendingSalary * 100) / 100;
     earn(s, v, 'salario', `Salário — ${s.job?.company ?? 'último emprego'}`);
     s.finance.pendingSalary = 0;
-    notify(s, 'Salário recebido! 💰', `${brl(v, true)} caiu na sua conta.`, 'dinheiro');
+    const vr = s.job ? mealAid(s.job.defId) : 0;
+    if (vr > 0 && s.job) earn(s, vr, 'salario', `Vale-refeição — ${s.job.company}`);
+    notify(s, 'Salário recebido! 💰', `${brl(v, true)} caiu na sua conta.${vr > 0 ? ` + vale-refeição de ${brl(vr)}.` : ''}`, 'dinheiro');
   }
   dailyBills(s);
   for (const h of cardHolders(s)) invoiceDue(s, h);

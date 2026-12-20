@@ -71,6 +71,7 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
           </div>
         </div>
         <p className="tiny dim">Setor: {def.sector} • {MODE_EMOJI[modeOf(j)]} {MODE_NAME[modeOf(j)]} • nível {levelName(j)} • {isFlex(j) ? `${monthlyHours(j)}h por mês` : `${shiftHours(j)}h por dia`} • desde {fmtDate(j.hiredAt)}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. </p>
+        {!!def.perks?.length && <p className="tiny dim">🎁 Benefícios: {def.perks.join(', ')}.{def.vr ? ` Vale-refeição de ${brl(def.vr)} cai junto do salário.` : ''}</p>}
         <p className="tiny dim">Regras: falta sem atestado desconta o dia e o DSR; 2 faltas em 30 dias = advertência, 3 = justa causa. Consulta marcada no horário vira atestado. Feriados, férias e folgas do banco de horas são pagos. 13º em 30/11 e 20/12. Rescisão se demitido sem justa causa hoje: {brl(severance(j, g.now).total)}.</p>
       </Card>
 

@@ -1,5 +1,6 @@
 import { ensureFood } from './food';
 import { ensureBoteco } from './boteco';
+import { BANKS, type BankDef } from '../data/banks';
 import { ensureHome } from './housing';
 import { ensureFriends } from './friends';
 import { ensureGifts } from './gifts';
@@ -40,8 +41,25 @@ export interface NewGameInput {
   clubId: string;
   financial: FinancialStart;
   jobId: string | null;
+  /** Saldo e poupança escolhidos livremente (substituem os do perfil financeiro). */
+  balance?: number;
+  savings?: number;
+  /** Banco principal (padrão: Caixa). */
+  bankId?: string;
   personality: Personality;
   education: EducationLevel;
+}
+
+export const MAX_START_MONEY = 100000;
+export const clampMoney = (v: number) => Math.max(0, Math.min(MAX_START_MONEY, Math.round((Number.isFinite(v) ? v : 0) / 10) * 10));
+
+/** Saldo sugerido para a profissão: cerca de 1,5 salário (sem emprego, uma reserva mínima). */
+export const suggestedBalance = (salary: number | null) => (salary ? clampMoney(salary * 1.5) : 800);
+
+/** Bancos que aceitam abrir conta no começo (score do perfil e renda da profissão). */
+export function startBanks(financial: FinancialStart, salary: number | null): BankDef[] {
+  const score = FINANCIAL_STARTS[financial].score;
+  return BANKS.filter((b) => !b.minWealth && b.minScore <= score && b.minIncome <= (salary ?? 0));
 }
 
 export const FINANCIAL_STARTS: Record<FinancialStart, { label: string; balance: number; savings: number; card: number; score: number; housing: string; desc: string }> = {
@@ -94,8 +112,9 @@ export function createGame(input: NewGameInput): GameState {
       seasonsFollowed: 0,
     },
     finance: {
-      balance: fin.balance,
-      savings: fin.savings,
+      balance: clampMoney(input.balance ?? fin.balance),
+      savings: clampMoney(input.savings ?? fin.savings),
+      mainBank: input.bankId && BANKS.some((b) => b.id === input.bankId) ? input.bankId : 'caixa',
       investments: { cdb: 0, acoes: 0, cripto: 0, tesouro: 0, fii: 0 },
       creditScore: fin.score,
       cardLimit: fin.card,
