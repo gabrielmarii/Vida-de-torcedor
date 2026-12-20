@@ -1,5 +1,5 @@
 import { venueOf } from '../../engine/world';
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 const PlacesMapScreen = lazy(() => import('./PlacesMap').then((m) => ({ default: m.PlacesMapScreen })));
 import { AlertTriangle, ArrowLeftRight, Landmark, Repeat, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, Map as MapIcon, MapPin, Minus, Plane, Plus, Route, Star, Ticket, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -10,6 +10,7 @@ import { AIRLINES, BAGGAGE, BUS_CATEGORIES, BUS_COMPANIES, URBAN_MODES } from '.
 import { FUEL_PRICE } from '../../data/lifestyle';
 import { DAY, HOUR, MIN, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtDateTime, fmtDuration, fmtTime, fmtWeekdayDate, startOfDay, weekday } from '../../engine/time';
 import { brl } from '../../engine/util';
+import { planAllRoutes, type PlannedRoute } from '../../engine/allRoutes';
 import { IDEAL_REST_HOURS, STADIUM_BASE_MIN, WORKFIT_TONE, caravansFor, carTrip, checkArrival, recommendModes, returnSuggestions, searchBuses, searchFlights, urbanCost, workFit, type WorkFit } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
 import { stayOff, travelOff } from '../../engine/socio';
@@ -232,6 +233,7 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
   const [pax, setPax] = useState(1 + initialIds.length);
   const [companions, setCompanions] = useState<string[]>(initialIds);
   const plan = planId ? ensureVoyage(g).plans.find((p) => p.id === planId) : undefined;
+  const [want, setWant] = useState<string | null>(null);
 
   const pickFixture = (id: string) => {
     setFixtureId(id);
@@ -360,6 +362,11 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
               <button className="btn sm" onClick={() => setBackDate(dayKey((fixture ? fixture.kickoff : goTs) + DAY))}>+ Volta</button>
             </div>
           )}
+          <AllRoutes from={from} to={to} goTs={goTs} backTs={backTs} fixture={fixture} pax={pax} onPick={(r) => {
+            if (r.mode === 'caravana') { setMode('caravana'); return; }
+            setMode(r.mode);
+            if (r.mode !== 'carro') setWant(r.go.id);
+          }} />
           <div className="mode-cards">
             {MODES.map((m) => {
               const info = summary[m.id];
@@ -376,7 +383,7 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
             })}
           </div>
           {(mode === 'aviao' || mode === 'onibus') && (
-            <Results mode={mode} from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} planId={planId} onDate={(t) => setGoDate(dayKey(t))} onBack={(t) => setBackDate(dayKey(t))} />
+            <Results mode={mode} from={from} to={to} date={goTs} back={backTs} pax={pax} companions={companions} fixture={fixture} planId={planId} want={want} onDate={(t) => setGoDate(dayKey(t))} onBack={(t) => setBackDate(dayKey(t))} />
           )}
           {mode === 'carro' && <CarPlan from={from} to={to} date={goTs} back={backTs} companions={companions} fixture={fixture} />}
           {mode === 'caravana' && <Caravans fixture={fixture} pax={pax} companions={companions} planId={planId} />}
@@ -386,9 +393,45 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
   );
 }
 
+/** Todos os roteiros possíveis, já calculados: ida, volta e encaixe com o trabalho. */
+function AllRoutes({ from, to, goTs, backTs, fixture, pax, onPick }: { from: string; to: string; goTs: number; backTs: number | null; fixture: Fixture | null; pax: number; onPick: (r: PlannedRoute) => void }) {
+  const g = useGame((s) => s.game)!;
+  const [open, setOpen] = useState(true);
+  const [all, setAll] = useState(false);
+  const routes = useMemo(() => planAllRoutes(g, from, to, goTs, backTs, fixture, pax), [from, to, goTs, backTs, fixture?.id, pax, dayKey(g.now), !!g.car, g.job?.title]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!routes.length) return null;
+  const shown = all ? routes : routes.slice(0, 5);
+  return (
+    <div className="ret-box" data-testid="all-routes">
+      <div className="row between" style={{ gap: 8 }}>
+        <b className="small">🧭 Todos os roteiros ({routes.length})</b>
+        <button className="btn ghost sm" onClick={() => setOpen(!open)}>{open ? 'Recolher' : 'Ver'}</button>
+      </div>
+      {open && <div className="tiny muted">{backTs ? 'Ida e volta' : 'Só ida'} • valores por pessoa{g.job && backTs ? ` • meta: em casa ${IDEAL_REST_HOURS}h antes do trabalho` : ''}. Toque para reservar.</div>}
+      {open && shown.map((r) => {
+        const tone = r.fit ? WORKFIT_TONE[r.fit.level] : 'good';
+        return (
+          <button key={r.id} className={`ret-row ${tone}`} onClick={() => onPick(r)}>
+            <span className="ret-tag">{r.title}{r.rented ? ' alugado' : ''}</span>
+            <span className="ret-main">
+              <b>{fmtShort(r.go.depart)} {fmtTime(r.go.depart)} → {fmtTime(r.go.arrive)}{r.back ? ` • volta ${fmtShort(r.back.depart)} ${fmtTime(r.back.depart)} → ${fmtTime(r.back.arrive)}` : ''}</b>
+              <span className="tiny muted">{r.go.company}{r.back && r.back.company !== r.go.company ? ` / ${r.back.company}` : ''} • {brl(r.perPerson)} • {fmtDuration(r.travelMin)} na estrada/ar</span>
+              {r.arrival && <span className="tiny">{r.arrival.message}</span>}
+              {r.fit && <span className="tiny">{r.fit.detail}</span>}
+              {r.tags.length > 0 && <span className="tiny">{r.tags.join(' • ')}</span>}
+            </span>
+            {r.fit && <span className={`chip tiny ${tone}`}>{r.fit.label}</span>}
+          </button>
+        );
+      })}
+      {open && routes.length > 5 && <button className="btn ghost sm" onClick={() => setAll(!all)}>{all ? 'Mostrar menos' : `Ver os outros ${routes.length - 5}`}</button>}
+    </div>
+  );
+}
+
 type Sort = 'horario' | 'preco' | 'rapido';
 
-function Results({ mode, from, to, date, back, pax, companions, fixture, planId, onDate, onBack }: { mode: 'aviao' | 'onibus'; from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null; planId?: string; onDate: (t: number) => void; onBack: (t: number) => void }) {
+function Results({ mode, from, to, date, back, pax, companions, fixture, planId, want, onDate, onBack }: { mode: 'aviao' | 'onibus'; from: string; to: string; date: number; back: number | null; pax: number; companions: string[]; fixture: Fixture | null; planId?: string; want?: string | null; onDate: (t: number) => void; onBack: (t: number) => void }) {
   const g = useGame((s) => s.game)!;
   const [carrier, setCarrier] = useState('todas');
   const [cat, setCat] = useState('todas');
@@ -420,6 +463,11 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, planId,
   const fastest = avail.length ? avail.reduce((a, b) => (b.arrive - b.depart < a.arrive - a.depart ? b : a)).id : null;
   const sorted = [...list].sort((a, b) => (sort === 'preco' ? a.price - b.price : sort === 'rapido' ? (a.arrive - a.depart) - (b.arrive - b.depart) : a.depart - b.depart));
   const backHome = !!back && from === g.character.homeCityId && !!g.job;
+  useEffect(() => {
+    if (!want) return;
+    const o = search(from, to, date, g.now).find((x) => x.id === want);
+    if (o) { setLeg('ida'); setPick(o); }
+  }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="stack">
