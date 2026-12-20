@@ -362,7 +362,10 @@ let lastWrite = 0;
 useGame.subscribe((st, prev) => {
   if (st.game === prev.game) return;
   if (saveTimer) return;
-  const wait = Math.max(600, 4000 - (Date.now() - lastWrite));
+  // relógio correndo (principalmente jogo ao vivo): grava a cada 15 s, pois o save tem MBs e trava celular fraco.
+  // Ao pausar, minimizar ou sair o jogo é gravado na hora (veja abaixo).
+  const every = st.speed > 0 || st.skip || st.auto ? 15000 : 4000;
+  const wait = Math.max(600, every - (Date.now() - lastWrite));
   saveTimer = setTimeout(() => { saveTimer = null; lastWrite = Date.now(); saveNow(); }, wait);
 });
 useGame.subscribe((st, prev) => {

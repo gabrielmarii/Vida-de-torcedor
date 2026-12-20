@@ -1,6 +1,7 @@
 // Núcleo da simulação: avança o relógio em passos de 15 minutos e
 // interliga vida pessoal, trabalho, viagens, partidas e finanças.
 
+import { scanList, scanWindow } from './scan';
 import { braReaction } from './nations';
 import { venueOf } from './world';
 import { cityById } from '../data/cities';
@@ -585,16 +586,23 @@ function processCommitments(s: GameState, t0: number, t1: number) {
   }
 }
 
+let lastFullScan = -1;
 function processMatches(s: GameState, t0: number, t1: number) {
   const my = s.character.clubId;
-  for (const f of s.league.fixtures) {
-    if (f.played) continue;
+  const visit = (f: Fixture) => {
+    if (f.played) return;
     // jogos do seu time e jogos de outros times em que você tem ingresso (ex.: final do Mundial como torcedor)
-    if ((f.home === my || f.away === my || s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido') || s.tvPicks?.includes(f.id)) && f.kickoff > t0 && f.kickoff <= t1) onKickoff(s, f);
+    if (f.kickoff > t0 && f.kickoff <= t1 && (f.home === my || f.away === my || s.tickets.some((x) => x.fixtureId === f.id && x.status === 'valido') || s.tvPicks?.includes(f.id))) onKickoff(s, f);
     const end = f.kickoff + 115 * MIN;
     if (end > t0 && end <= t1) onFullTime(s, f);
     else if (end <= t0) onFullTime(s, f); // segurança: partidas esquecidas
-  }
+  };
+  // uma varredura completa por dia (pega partidas esquecidas); nos demais passos só a janela do relógio
+  const day = Math.floor(t1 / DAY);
+  if (day !== lastFullScan) {
+    lastFullScan = day;
+    scanList(s.league.fixtures, (f) => !f.played && f.kickoff <= t1, visit);
+  } else scanWindow(s.league.fixtures, t0 - 116 * MIN, t1, visit);
 }
 
 // ---------- Rotina diária ----------

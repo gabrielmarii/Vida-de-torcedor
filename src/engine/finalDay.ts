@@ -9,6 +9,7 @@
 // Resenha, viagens e estante. O módulo é "observador": sim.ts chama
 // finalDayStep a cada passo; o estado mora em s.finalDay (ensureFinalDay migra).
 
+import { scanWindow } from './scan';
 import { cupTheme } from '../data/nations';
 import { FINAL_THEMES, FINAL_THEME_FALLBACK, type FinalTheme } from '../data/finalThemes';
 import { clubById } from '../data/clubs';
@@ -58,12 +59,25 @@ export function ensureFinalDay(s: GameState): FinalDayState {
 
 const isMine = (s: GameState, f: Fixture) => f.home === s.character.clubId || f.away === s.character.clubId;
 
+// maior rodada por campeonato: calculada uma vez por calendário (antes varria todos os jogos a cada consulta)
+let maxKey = '';
+const maxMemo: Record<string, number> = {};
+function maxRound(s: GameState, comp: string): number {
+  const fx = s.league.fixtures;
+  const key = `${s.league.season}|${fx.length}|${fx[0]?.id}|${fx[fx.length - 1]?.id}`;
+  if (key !== maxKey) { maxKey = key; for (const k of Object.keys(maxMemo)) delete maxMemo[k]; }
+  if (maxMemo[comp] === undefined) {
+    let max = 0;
+    for (const x of fx) if (x.comp === comp && !x.stage && x.round > max) max = x.round;
+    maxMemo[comp] = max;
+  }
+  return maxMemo[comp];
+}
+
 /** Última rodada do campeonato de pontos corridos (Brasileirão ou Série B). */
 function isDecider(s: GameState, f: Fixture): boolean {
   if ((f.comp !== 'brasileirao' && f.comp !== 'serie-b') || f.stage) return false;
-  let max = 0;
-  for (const x of s.league.fixtures) if (x.comp === f.comp && !x.stage && x.round > max) max = x.round;
-  return max > 0 && f.round === max;
+  return f.round === maxRound(s, f.comp);
 }
 
 /** Id do tema visual da partida ou null se for um jogo comum. */
@@ -156,15 +170,15 @@ function push(s: GameState, f: Fixture, key: string, emoji: string, title: strin
 
 export function finalDayStep(s: GameState, _t0: number, t1: number) {
   const mine = my(s);
-  for (const f of s.league.fixtures) {
-    // filtros baratos primeiro: este passo roda a cada 15 minutos do jogo
-    if (f.home !== mine && f.away !== mine) continue;
+  // filtros baratos na lista original: este passo roda a cada 15 minutos do jogo
+  scanWindow(s.league.fixtures, t1 - 4 * DAY, t1 + 8 * DAY, (f) => {
+    if (f.home !== mine && f.away !== mine) return;
     const left = f.kickoff - t1;
-    if (f.played ? t1 - f.kickoff >= 4 * DAY : left <= 0 || left > 8 * DAY) continue;
-    if (!finalThemeId(s, f)) continue;
+    if (f.played ? t1 - f.kickoff >= 4 * DAY : left <= 0 || left > 8 * DAY) return;
+    if (!finalThemeId(s, f)) return;
     if (!f.played) preFinal(s, f, runOf(s, f), left, t1);
     else postFinal(s, f, runOf(s, f), t1);
-  }
+  });
 }
 
 function preFinal(s: GameState, f: Fixture, run: FinalRun, left: number, t1: number) {

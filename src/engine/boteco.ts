@@ -4,6 +4,7 @@
 // Integra: Alimentação (refeição registrada), Amizades (afinidade/vínculo), Dia de jogo
 // (encontro "boteco"), Memórias, conquistas e a conta bancária.
 
+import { scanFilter, scanFind } from './scan';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { BOTECO, LEVELS, MENU, levelFor, menuById, nextLevel, type BotecoLevel } from '../data/boteco';
@@ -88,7 +89,8 @@ export const botecoOpenAt = (t: number) => { const h = hourOf(t); return h >= BO
 
 /** Jogo do seu time hoje: do meio-dia (6h antes) até 4h depois do apito. */
 export function matchPromo(s: GameState, t = s.now): Fixture | null {
-  return s.league.fixtures.find((f) => myFixture(s, f) && dayKey(f.kickoff) === dayKey(t) && t >= f.kickoff - 6 * HOUR && t <= f.kickoff + 4 * HOUR) ?? null;
+  const win = (f: Fixture) => t >= f.kickoff - 6 * HOUR && t <= f.kickoff + 4 * HOUR;
+  return scanFind(s.league.fixtures, win, (f) => myFixture(s, f) && dayKey(f.kickoff) === dayKey(t) && win(f)) ?? null;
 }
 
 export function itemPrice(s: GameState, itemId: string, t = s.now): number {
@@ -236,8 +238,9 @@ export const activeReservations = (s: GameState) => ensureBoteco(s).reservations
 export const reservationFor = (s: GameState, fixtureId: string) => activeReservations(s).find((r) => r.fixtureId === fixtureId);
 
 export function reservableFixtures(s: GameState, limit = 6): Fixture[] {
-  return s.league.fixtures
-    .filter((f) => myFixture(s, f) && !f.played && f.kickoff > s.now && f.kickoff - s.now <= 40 * DAY)
+  const now = s.now;
+  const near = (f: Fixture) => !f.played && f.kickoff > now && f.kickoff - now <= 40 * DAY;
+  return scanFilter(s.league.fixtures, near, (f) => near(f) && myFixture(s, f))
     .sort((a, b) => a.kickoff - b.kickoff)
     .slice(0, limit);
 }
