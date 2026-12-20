@@ -46,6 +46,24 @@ export function MatchDayCard() {
   const rows = schedule(g, f, plan);
   const nextRow = rows.find((r) => r.t > g.now && r.key !== 'trabalho');
   const clash = rows.find((r) => r.key === 'trabalho' && r.tone === 'bad');
+  if (f.played) {
+    // Depois do apito final: resumo de uma linha, sem etapas nem linha do tempo repetida.
+    const last = plan.log[plan.log.length - 1];
+    return (
+      <Card className="md-card md-compact" title="Dia de jogo" icon={<CalendarClock size={20} />} aside={<span className="chip">{fmtWeekdayDate(f.kickoff)}</span>}>
+        <div className="md-head">
+          <Crest clubId={f.home} size={28} />
+          <div className="grow">
+            <div className="bold">{clubById(f.home).short} {f.hg} x {f.ag} {clubById(f.away).short}</div>
+            {last && <div className="tiny muted">{last.emoji} {last.text}</div>}
+          </div>
+          <Crest clubId={f.away} size={28} />
+        </div>
+        {diaries.length > 0 && <div className="row wrap mt"><button className="btn" onClick={() => setOpen('diario')}>📚 Diários ({diaries.length})</button></div>}
+        {open === 'diario' && <DiariesModal onClose={() => setOpen(null)} />}
+      </Card>
+    );
+  }
   const showMap = plan.watch === 'estadio' && ['caminho', 'encontro', 'fila', 'arquibancada', 'jogo', 'volta'].includes(plan.stage);
   return (
     <Card className="md-card" title={today ? 'Hoje é dia de jogo!' : 'Dia de jogo'} icon={<CalendarClock size={20} />} aside={<span className="chip">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)}</span>}>
