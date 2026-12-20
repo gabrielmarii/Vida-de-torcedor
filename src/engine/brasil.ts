@@ -471,3 +471,13 @@ export function ensureBrasil(s: GameState) {
     progressRegional(s);
   }
 }
+
+/** Divisão nacional em que o clube joga agora (para a tabela e o rótulo da tela inicial). */
+export function divisionInfo(L: LeagueState, clubId: string): { comp: 'brasileirao' | 'serie-b' | 'serie-c' | 'serie-d'; label: string; group?: string } {
+  const d = L.divisions ?? { a: CLUBS.map((c) => c.id), b: SERIE_B_CLUBS.map((c) => c.id) } as { a: string[]; b: string[]; c?: string[]; d?: string[] };
+  if (d.a.includes(clubId)) return { comp: 'brasileirao', label: 'Série A' };
+  if (d.b.includes(clubId)) return { comp: 'serie-b', label: 'Série B' };
+  if (d.c?.includes(clubId)) return { comp: 'serie-c', label: 'Série C' };
+  if (d.d?.includes(clubId)) return { comp: 'serie-d', label: 'Série D', group: groupOfClub(L, 'serie-d', clubId) };
+  return { comp: 'serie-b', label: 'Série B' };
+}

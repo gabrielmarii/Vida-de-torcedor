@@ -786,7 +786,9 @@ export function closeSeason(s: GameState, attended: number) {
   const champion = table[0].clubId;
   const cup = cupChampion(L);
   const inA = div.a.includes(my);
-  const myTable = inA ? table : tableB;
+  const inC = !inA && !div.b.includes(my) && (div.c ?? []).includes(my);
+  const inD = !inA && !div.b.includes(my) && !inC && (div.d ?? []).includes(my);
+  const myTable = inA ? table : inC ? standings(L, 'serie-c') : inD ? standings(L, 'serie-d', L.fixtures.find((f) => f.comp === 'serie-d' && f.group && (f.home === my || f.away === my))?.group) : tableB;
   const myIdx = myTable.findIndex((r) => r.clubId === my);
   const relegated = table.slice(-4).map((r) => r.clubId);
   const promoted = serieBPromoted(L);
@@ -820,7 +822,7 @@ export function closeSeason(s: GameState, attended: number) {
   const myWorld = mundialRun(L, my);
   const myRun = [continentalRun(L, my), myWorld && `Mundial • ${myWorld}`, itc === my ? 'Intercontinental • Campeão' : null].filter(Boolean).join(' / ') || null;
   const qualified = continentalQualifiers(table.map((r) => r.clubId), cup, lib, sula);
-  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, champions: ucl, supercopa: sc, recopa: rc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
+  L.history.unshift({ season: L.season, champion, cupChampion: cup, myClubPos: myIdx + 1, myClubPts: myIdx >= 0 ? myTable[myIdx].pts : 0, attended, myDivision: inA ? 'A' : inC ? 'C' : inD ? 'D' : 'B', serieBChampion: tableB[0]?.clubId, relegated, promoted, estaduais, libertadores: lib, sulamericana: sula, intercontinental: itc, mundial: cwc, champions: ucl, supercopa: sc, recopa: rc, libPoints: libRankingPoints(L), ...(myRun ? { myContinental: myRun } : {}) });
   (L.titles[champion] ??= []).push(`Brasileirão ${L.season}`);
   if (tableB[0]) (L.titles[tableB[0].clubId] ??= []).push(`Série B ${L.season}`);
   if (cup) (L.titles[cup] ??= []).push(`Copa ${L.season}`);

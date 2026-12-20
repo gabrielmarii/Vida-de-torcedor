@@ -2,11 +2,12 @@ import { venueOf } from '../../engine/world';
 import { useState } from 'react';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
+import { divisionInfo } from '../../engine/brasil';
 import { useNav } from '../nav';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { fanLevel } from '../../data/progression';
-import { BROADCAST_KIND, nextFixtureOf, standings, divisionsOf, compLabel, compName } from '../../engine/league';
+import { BROADCAST_KIND, nextFixtureOf, standings, compLabel, compName } from '../../engine/league';
 import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
 import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl, brlCompact } from '../../engine/util';
@@ -34,8 +35,8 @@ export function HomeScreen() {
   const [exact, setExact] = useState(false);
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
-  const inA = divisionsOf(g.league).a.includes(club.id);
-  const table = standings(g.league, inA ? 'brasileirao' : 'serie-b');
+  const div = divisionInfo(g.league, club.id);
+  const table = standings(g.league, div.comp, div.group);
   const pos = table.findIndex((r) => r.clubId === club.id) + 1;
   const lvl = fanLevel(g.fan.xp);
   const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
@@ -51,7 +52,7 @@ export function HomeScreen() {
             <h1 className="ellipsis">{club.name}</h1>
             <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
             <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
-              <span className="chip on">🏆 {inA ? 'Série A' : 'Série B'} {g.league.season}</span>
+              <span className="chip on">🏆 {div.label} {g.league.season}</span>
               <span className="chip">⭐ {lvl.name}</span>
             </div>
           </div>

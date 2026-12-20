@@ -19,8 +19,8 @@ export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' 
 /** Grupos de campeonato do filtro (cada um lista as competições internas). */
 export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: Competition[] }[] = [
   { id: 'todas', label: 'Todos', emoji: '🌎', comps: [] },
-  { id: 'nacional', label: 'Brasileirão e Série B', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b'] },
-  { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa'] },
+  { id: 'nacional', label: 'Brasileirão e Séries B, C e D', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b', 'serie-c', 'serie-d'] },
+  { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa', 'nordeste', 'verde', 'copinha'] },
   { id: 'continental', label: 'Libertadores e Sula', emoji: '🌎', comps: ['libertadores', 'sulamericana', 'recopa'] },
   { id: 'europa', label: 'Champions', emoji: '⭐', comps: ['champions'] },
   { id: 'fifa', label: 'Mundial e Intercontinental', emoji: '🌍', comps: ['mundial', 'intercontinental'] },

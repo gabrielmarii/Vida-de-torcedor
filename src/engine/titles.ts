@@ -22,7 +22,7 @@ export interface TitleGroup {
 const GAME_NAMES: [string, TitleKey][] = [
   ['Copa do Mundo Feminina', 'copa-feminina'], ['Copa do Mundo', 'copa-mundo'], ['Copa América', 'copa-america'], ['Olimpíadas', 'olimpiadas'],
   ['Mundial de Clubes', 'mundial'], ['Recopa Sul-Americana', 'recopa'], ['Intercontinental', 'intercontinental'], ['Libertadores', 'libertadores'],
-  ['Brasileirão', 'brasileirao'], ['Supercopa do Brasil', 'supercopa'], ['Copa', 'copa'], ['Sul-Americana', 'sulamericana'], ['Série B', 'serieb'],
+  ['Brasileirão', 'brasileirao'], ['Supercopa do Brasil', 'supercopa'], ['Copa', 'copa'], ['Sul-Americana', 'sulamericana'], ['Série B', 'serieb'], ['Série C', 'seriec'], ['Série D', 'seried'], ['Copa do Nordeste', 'nordeste'], ['Copa Verde', 'verde'], ['Copa São Paulo de Futebol Júnior', 'copinha'],
   ...ESTADUAIS.map((e) => [e.name, 'estadual'] as [string, TitleKey]),
 ];
 

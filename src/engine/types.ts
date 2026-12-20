@@ -490,7 +490,7 @@ export interface SeasonRecord {
   myClubPts: number;
   attended: number;
   /** Divisão do seu time na temporada. */
-  myDivision?: 'A' | 'B';
+  myDivision?: 'A' | 'B' | 'C' | 'D';
   serieBChampion?: string;
   relegated?: string[];
   promoted?: string[];

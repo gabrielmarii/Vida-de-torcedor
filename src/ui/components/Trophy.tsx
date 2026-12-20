@@ -37,6 +37,11 @@ const LOOKS: Record<TitleKey, Look> = {
   recopa: { m: GOLD, base: '#3a1010', base2: '#7a2222', shape: 'cup' },
   supercopa: { m: GOLD, base: '#101a3a', base2: '#2a3f86', shape: 'cup' },
   serieb: { m: SILVER, base: '#202020', base2: '#444', shape: 'cup' },
+  seriec: { m: SILVER, base: '#10261a', base2: '#2a5a3a', shape: 'cup' },
+  seried: { m: SILVER, base: '#1c1c10', base2: '#4a4a22', shape: 'cup' },
+  nordeste: { m: GOLD, base: '#3a1a08', base2: '#a8481a', shape: 'tall' },
+  verde: { m: GOLD, base: '#0a2e14', base2: '#1d7a3a', shape: 'tall' },
+  copinha: { m: GOLD, base: '#3a0f10', base2: '#c4161c', shape: 'cup' },
   estadual: { m: GOLD, base: '#241508', base2: '#4d2f12', shape: 'cup' },
 };
 

@@ -102,6 +102,31 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
     tagline: 'Rumo ao ouro', kicker: 'A FINAL OLÍMPICA', c1: '#0a0f26', c2: '#2144a8', accent: '#f2c14e', ink: '#f4f6ff',
     pattern: 'hexagonos', anthem: 'Pódio, medalha no peito e hino tocando para quem sobe ao degrau mais alto.', fanTag: 'as Olimpíadas', parade: 'Desfile dos medalhistas', finalName: 'Final olímpica',
   },
+  'serie-c': {
+    id: 'serie-c', name: 'Série C', short: 'Série C', trophy: 'Taça da Série C', emoji: '🏆',
+    tagline: 'A final da terceira divisão', kicker: 'A GRANDE FINAL DA SÉRIE C', c1: '#0b1a12', c2: '#1d5a3a', accent: '#8fe36a', ink: '#f2fff7',
+    pattern: 'louros', anthem: 'Ida e volta para decidir o campeão da Série C: quem levanta a taça sai de cabeça erguida.', fanTag: 'a Série C', parade: 'Festa do título da Série C', finalName: 'Final da Série C',
+  },
+  'serie-d': {
+    id: 'serie-d', name: 'Série D', short: 'Série D', trophy: 'Taça da Série D', emoji: '🏆',
+    tagline: 'Do interior para o Brasil', kicker: 'A GRANDE FINAL DA SÉRIE D', c1: '#141a0b', c2: '#4a5a1d', accent: '#e8e36a', ink: '#fbfff2',
+    pattern: 'diagonais', anthem: 'Cidades inteiras param para a final da Série D: ida e volta, cheia de histórias.', fanTag: 'a Série D', parade: 'Festa do título da Série D', finalName: 'Final da Série D',
+  },
+  nordeste: {
+    id: 'nordeste', name: 'Copa do Nordeste', short: 'Nordeste', trophy: 'Taça da Copa do Nordeste', emoji: '🏆',
+    tagline: 'O Nordeste em campo', kicker: 'A GRANDE FINAL DA COPA DO NORDESTE', c1: '#2a1004', c2: '#a8481a', accent: '#ffcf3a', ink: '#fff7ec',
+    pattern: 'ondas', anthem: 'A taça mais disputada do Nordeste, em ida e volta, com estádio lotado nas duas pontas.', fanTag: 'a Copa do Nordeste', parade: 'Carreata da Copa do Nordeste', finalName: 'Final da Copa do Nordeste',
+  },
+  verde: {
+    id: 'verde', name: 'Copa Verde', short: 'Copa Verde', trophy: 'Taça da Copa Verde', emoji: '🏆',
+    tagline: 'Norte e Centro-Oeste decidem', kicker: 'A GRANDE FINAL DA COPA VERDE', c1: '#06180c', c2: '#1d7a3a', accent: '#f5d12e', ink: '#f2fff7',
+    pattern: 'louros', anthem: 'Norte, Centro-Oeste e Espírito Santo decidem a Copa Verde em dois jogos.', fanTag: 'a Copa Verde', parade: 'Carreata da Copa Verde', finalName: 'Final da Copa Verde',
+  },
+  copinha: {
+    id: 'copinha', name: 'Copinha', short: 'Copinha', trophy: 'Taça da Copa São Paulo', emoji: '🏆',
+    tagline: 'A cada 25 de janeiro, nasce um craque', kicker: 'A GRANDE FINAL DA COPINHA', c1: '#2a0a0c', c2: '#c4161c', accent: '#ffffff', ink: '#fff5f5',
+    pattern: 'estrelas', anthem: '25 de janeiro, aniversário de São Paulo: a garotada decide a Copinha no Pacaembu.', fanTag: 'a Copinha', parade: 'Festa da Copinha', finalName: 'Final da Copinha',
+  },
   brasileirao: {
     id: 'brasileirao', name: 'Brasileirão', short: 'Brasileirão', trophy: 'Taça do Brasileirão', emoji: '🏆',
     tagline: 'Tudo se decide hoje', kicker: 'RODADA DECISIVA DO BRASILEIRÃO', c1: '#06140f', c2: '#0b5a38', accent: '#f5d12e', ink: '#f2fff7',
@@ -116,7 +141,7 @@ export const FINAL_THEMES: Record<string, FinalTheme> = {
 
 /** Que troféu (da Estante) cada tema de decisão disputa. */
 export function titleKeyOf(themeId: string): TitleKey {
-  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', supercopa: 'supercopa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb', 'copa-mundo': 'copa-mundo', 'copa-feminina': 'copa-feminina', 'copa-america': 'copa-america', olimpiadas: 'olimpiadas' };
+  const m: Record<string, TitleKey> = { libertadores: 'libertadores', sulamericana: 'sulamericana', copa: 'copa', supercopa: 'supercopa', intercontinental: 'intercontinental', mundial: 'mundial', brasileirao: 'brasileirao', 'serie-b': 'serieb', 'serie-c': 'seriec', 'serie-d': 'seried', nordeste: 'nordeste', verde: 'verde', copinha: 'copinha', 'copa-mundo': 'copa-mundo', 'copa-feminina': 'copa-feminina', 'copa-america': 'copa-america', olimpiadas: 'olimpiadas' };
   return m[themeId] ?? 'estadual';
 }
 

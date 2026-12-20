@@ -27,7 +27,7 @@ describe('Outros jogos', () => {
   it('filtra por campeonato, lugar e busca', () => {
     const s = createGame(input);
     const only = listOtherGames(s, { ...DEFAULT_FILTER, days: 200, group: 'nacional' }, 500);
-    expect(only.every((r) => r.f.comp === 'brasileirao' || r.f.comp === 'serie-b')).toBe(true);
+    expect(only.every((r) => ['brasileirao', 'serie-b', 'serie-c', 'serie-d'].includes(r.f.comp))).toBe(true);
     const near = listOtherGames(s, { ...DEFAULT_FILTER, days: 200, where: 'perto' }, 500);
     expect(near.every((r) => r.trip.km <= 400)).toBe(true);
     const q = listOtherGames(s, { ...DEFAULT_FILTER, days: 200, q: 'maracanã' }, 500);

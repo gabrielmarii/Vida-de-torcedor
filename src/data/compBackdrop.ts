@@ -10,7 +10,9 @@ export type BackdropId = 'estaduais' | 'paulistao' | 'brasileirao' | 'copa' | 's
 export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): BackdropId {
   switch (f.comp) {
     case 'estadual': return f.group === 'SP' ? 'paulistao' : 'estaduais';
-    case 'brasileirao': case 'serie-b': return 'brasileirao';
+    case 'brasileirao': case 'serie-b': case 'serie-c': case 'serie-d': return 'brasileirao';
+    case 'nordeste': case 'verde': return 'estaduais';
+    case 'copinha': return 'paulistao';
     case 'selecoes': return cupTheme(f.cup ?? 'copa-mundo');
     default: return f.comp as BackdropId;
   }
