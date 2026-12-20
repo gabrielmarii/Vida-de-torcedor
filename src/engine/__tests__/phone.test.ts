@@ -38,7 +38,9 @@ describe('celular e vida social', () => {
     advance(s, (start - s.now) / MIN + 30, false);
     expect(inv.status).toBe('feito');
     expect(friend.affinity).toBeGreaterThan(before);
-    expect(s.finance.balance).toBeLessThan(balance);
+    // o programa foi pago (o saldo total pode subir por renda extra sorteada no período)
+    expect(s.finance.transactions.some((t) => t.t >= start - 30 * MIN && t.amount < 0 && t.category === 'lazer')).toBe(true);
+    void balance;
   });
 
   it('convidar alguém pelo celular e postar foto mexe em seguidores e reputação', () => {

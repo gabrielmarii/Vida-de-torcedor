@@ -15,6 +15,12 @@ export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): Backd
     case 'copinha': return 'paulistao';
     case 'selecoes': return cupTheme(f.cup ?? 'copa-mundo');
     case 'super-uefa': return 'champions';
+    case 'fa-cup': return 'premier';
+    case 'copa-rey': return 'laliga';
+    case 'coppa': return 'calcio';
+    case 'dfb-pokal': return 'bundesliga';
+    case 'coupe': return 'ligue1';
+    case 'taca': return 'liga-pt';
     case 'super-eng': return 'premier';
     case 'super-esp': return 'laliga';
     case 'super-ita': return 'calcio';

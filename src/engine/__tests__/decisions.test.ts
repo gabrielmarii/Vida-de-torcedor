@@ -43,7 +43,9 @@ describe('finais únicas e calendário de decisões', () => {
     const cal = decisionCalendar(s);
     for (const id of ['supercopa', 'copa', 'libertadores', 'sulamericana', 'brasileirao', 'serie-b', 'intercontinental', 'mundial']) expect(cal.some((c) => c.id === id)).toBe(true);
     expect(cal.filter((c) => c.id.startsWith('estadual-')).length).toBeGreaterThan(5);
-    for (const c of cal) for (const p of c.phases) {
+    // as copas nacionais da Europa já estão em andamento (fases de 2026 e de janeiro já jogadas)
+    for (const cup of ['fa-cup', 'copa-rey', 'coppa', 'dfb-pokal', 'coupe', 'taca']) expect(cal.some((c) => c.id === cup), cup).toBe(true);
+    for (const c of cal.filter((x) => !['fa-cup', 'copa-rey', 'coppa', 'dfb-pokal', 'coupe', 'taca'].includes(x.id))) for (const p of c.phases) {
       expect(p.from).toBeGreaterThan(mk(2027, 1, 1));
       expect(p.to).toBeLessThan(mk(2028, 1, 1));
       expect(p.status).not.toBe('jogado');

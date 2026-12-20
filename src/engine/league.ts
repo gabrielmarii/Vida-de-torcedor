@@ -1,5 +1,6 @@
 import { ALL_CLUBS, CLUBS, SERIE_B_CLUBS, SERIE_C_POOL, clubById, isRival } from '../data/clubs';
 import { EURO_CLUBS } from '../data/euroClubs';
+import { CUP_CLUBS } from '../data/copasClubs';
 import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, RECOPA, SUPERCOPA, isContinental } from '../data/competitions';
 import { finalInfo } from './finals';
 import { cityById } from '../data/cities';
@@ -229,7 +230,7 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
   }
 }
 
-const EURO_ONLY_IDS = new Set(EURO_CLUBS.map((c) => c.id));
+const EURO_ONLY_IDS = new Set([...EURO_CLUBS, ...CUP_CLUBS].map((c) => c.id));
 
 export function newLeague(seed: number, season: number, myClub: string): LeagueState {
   const rng = createRng(hashSeed('init', seed));

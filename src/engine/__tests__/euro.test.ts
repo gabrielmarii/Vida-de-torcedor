@@ -3,7 +3,7 @@ import { createGame, type NewGameInput } from '../newGame';
 import { applyOutcome, closeSeason, progressCompetitions, rollOutcome, standings } from '../league';
 import { euroWinner, euroCompsOf } from '../euro';
 import { EU_CLUB, EU_LEAGUE, EU_ROWS, EU_UEFA } from '../../data/euroSeason';
-import { EURO_DEFS, EURO_LEAGUES, EURO_UEFA } from '../../data/euro';
+import { EURO_CUPS, EURO_DEFS, EURO_LEAGUES, EURO_UEFA } from '../../data/euro';
 import { ALL_CLUBS } from '../../data/clubs';
 import { ROSTERS_EURO } from '../../data/rostersEuro';
 import { ROSTERS } from '../../data/rosters';
@@ -56,7 +56,7 @@ describe('Europa: dados reais 2026/27', () => {
     const s = createGame(input);
     const L = s.league;
     for (let guard = 0; guard < 120; guard++) {
-      const left = L.fixtures.filter((f) => !f.played && (EURO_LEAGUES as string[]).concat(EURO_UEFA as string[], ['super-uefa']).includes(f.comp)).sort((a, b) => a.kickoff - b.kickoff);
+      const left = L.fixtures.filter((f) => !f.played && (EURO_LEAGUES as string[]).concat(EURO_UEFA as string[], EURO_CUPS as string[], ['super-uefa', 'super-esp']).includes(f.comp)).sort((a, b) => a.kickoff - b.kickoff);
       if (!left.length) break;
       for (const f of left) applyOutcome(s, f, rollOutcome(s, f));
       progressCompetitions(s);
@@ -70,7 +70,7 @@ describe('Europa: dados reais 2026/27', () => {
     const s = createGame(input);
     const before = s.league.fixtures.filter((f) => f.comp === 'laliga').length;
     for (let guard = 0; guard < 80; guard++) {
-      const left = s.league.fixtures.filter((f) => !f.played && !(EURO_LEAGUES as string[]).concat(EURO_UEFA as string[]).includes(f.comp)).sort((a, b) => a.kickoff - b.kickoff);
+      const left = s.league.fixtures.filter((f) => !f.played && !(EURO_LEAGUES as string[]).concat(EURO_UEFA as string[], EURO_CUPS as string[], ['super-esp']).includes(f.comp)).sort((a, b) => a.kickoff - b.kickoff);
       if (!left.length) break;
       for (const f of left) applyOutcome(s, f, rollOutcome(s, f));
       progressCompetitions(s);
@@ -82,7 +82,7 @@ describe('Europa: dados reais 2026/27', () => {
   it('três temporadas seguidas: clubes, rebaixamentos e vagas continuam coerentes', () => {
     const s = createGame(input);
     const L = s.league;
-    const all = (EURO_LEAGUES as string[]).concat(EURO_UEFA as string[], ['super-uefa', 'super-eng', 'super-ita', 'super-ger', 'super-fra', 'super-por']);
+    const all = (EURO_LEAGUES as string[]).concat(EURO_UEFA as string[], EURO_CUPS as string[], ['super-uefa', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por']);
     for (let season = 2026; season < 2029; season++) {
       expect(L.euro?.season).toBe(season);
       for (let guard = 0; guard < 200 && L.euro!.season === season; guard++) {

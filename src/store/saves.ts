@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import type { GameState } from '../engine/types';
 import { EURO_CLUBS } from '../data/euroClubs';
+import { CUP_CLUBS } from '../data/copasClubs';
 
-const EURO_ONLY = new Set(EURO_CLUBS.map((c) => c.id));
+const EURO_ONLY = new Set([...EURO_CLUBS, ...CUP_CLUBS].map((c) => c.id));
 /**
  * Serializa o jogo. Os elencos dos clubes só europeus (centenas de jogadores) não vão no save: são refeitos
  * dos dados reais ao carregar (ensureEuroClubs), o que mantém o save pequeno.

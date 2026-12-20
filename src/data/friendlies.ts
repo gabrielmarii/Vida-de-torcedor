@@ -1,5 +1,5 @@
 // Torneios de verão, supercopas e amistosos de Datas FIFA. Nomes, sedes, estádios, meses e formatos são os
-// reais (Supercopa da Espanha em Jidá, Supercopa da Itália em Riad, Community Shield em Wembley, Troféu Joan
+// reais (Supercopa da Itália em Riad, Community Shield em Wembley, Troféu Joan
 // Gamper, Troféu Santiago Bernabéu, Audi Cup em anos ímpares...). Quem joga em cada edição, os resultados e
 // as datas exatas dentro do mês são SIMULADOS (o jogo não conhece o sorteio real do ano que vem).
 
@@ -35,11 +35,6 @@ export interface TourDef {
 const EU_TV = ['ESPN', 'Disney+', 'CazéTV'];
 
 export const TOURS: TourDef[] = [
-  {
-    id: 'supercopa-espanha', name: 'Supercopa da Espanha', short: 'Supercopa ESP', emoji: '🏆', kind: 'cup4', anchor: [1, 7], wd: 3, time: [14, 30],
-    venue: 'king-abdullah', pool: ['real-madrid', 'barcelona', 'atletico-madrid', 'ath-bilbao', 'villarreal'], always: ['real-madrid', 'barcelona'], decisive: true, tv: EU_TV,
-    note: 'Quatro clubes em semifinais e final, em janeiro, no King Abdullah Sports City (Jidá, Arábia Saudita), como nas últimas edições.',
-  },
   {
     id: 'supercopa-italia', name: 'Supercopa da Itália', short: 'Supercopa ITA', emoji: '🏆', kind: 'cup4', anchor: [1, 2], wd: 5, time: [15, 0],
     venue: 'al-awwal', pool: ['inter', 'milan', 'juventus', 'napoli', 'atalanta', 'roma'], decisive: true, tv: EU_TV,

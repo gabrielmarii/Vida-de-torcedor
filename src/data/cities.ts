@@ -4,6 +4,7 @@
 import { CHAMPIONS_HOMES } from './champions';
 import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
 import { EURO_AIRPORTS, EURO_HOMES } from './euroClubs';
+import { CUP_AIRPORTS, CUP_HOMES } from './copasClubs';
 import { BR_EXTRA_CITIES } from './brasilClubs';
 
 export interface Airport {
@@ -216,7 +217,7 @@ const WORLD_HOMES_BASE: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
-] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
+] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).concat(CUP_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
 export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES.map((c) => {
   const airports = CAPITAL_AIRPORTS[c.id.slice(4)] ?? [];
   return airports.length ? { ...c, airports, busStation: `Estação rodoviária de ${c.name}` } : c;
