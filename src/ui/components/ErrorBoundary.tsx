@@ -1,3 +1,4 @@
+import { isChunkError, reloadOnceForNewVersion } from '../chunkReload';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 /**
@@ -9,10 +10,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onHome?: () 
 
   static getDerivedStateFromError(error: Error) { return { error }; }
 
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Erro na tela:', error, info.componentStack); }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    if (isChunkError(error)) reloadOnceForNewVersion(); console.error('Erro na tela:', error, info.componentStack); }
 
   render() {
     if (!this.state.error) return this.props.children;
+    if (isChunkError(this.state.error)) {
+      return (
+        <div className="card" role="alert" style={{ margin: 16, padding: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Nova versão disponível</h3>
+          <p className="small muted">Seu jogo está salvo. Recarregue para atualizar.</p>
+          <button className="btn" onClick={() => window.location.reload()}>Recarregar</button>
+        </div>
+      );
+    }
     return (
       <div className="card" role="alert" style={{ margin: 16, padding: 16 }}>
         <h3 style={{ marginTop: 0 }}>Esta tela travou</h3>

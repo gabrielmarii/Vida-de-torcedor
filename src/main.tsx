@@ -32,7 +32,9 @@ import { initPerf } from './ui/perf';
 import { initScenery } from './ui/components/Scenery';
 import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
+import { initChunkReload } from './ui/chunkReload';
 
+initChunkReload();
 applyTheme();
 initPerf();
 initScenery();
