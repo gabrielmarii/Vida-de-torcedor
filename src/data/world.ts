@@ -74,6 +74,7 @@ export const VENUES: Record<string, Venue> = {
   'camping-world': { id: 'camping-world', stadium: 'Camping World Stadium', cityId: 'orlando', capacity: 60219 },
   'inter-co': { id: 'inter-co', stadium: 'Inter&Co Stadium', cityId: 'orlando', capacity: 25500 },
   // sedes de finais únicas (Copa do Brasil, Libertadores e Sul-Americana)
+  pacaembu: { id: 'pacaembu', stadium: 'Estádio do Pacaembu', cityId: 'sao-paulo', capacity: 40000 },
   maracana: { id: 'maracana', stadium: 'Maracanã', cityId: 'rio', capacity: 78838 },
   'mane-garrincha': { id: 'mane-garrincha', stadium: 'Arena BRB Mané Garrincha', cityId: 'brasilia', capacity: 72788 },
   mineirao: { id: 'mineirao', stadium: 'Mineirão', cityId: 'belo-horizonte', capacity: 61846 },

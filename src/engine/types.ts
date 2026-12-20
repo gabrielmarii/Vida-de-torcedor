@@ -390,7 +390,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes';
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha';
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -531,7 +531,7 @@ export interface LeagueState {
   cupClubs: string[];
   seasonClosed: boolean;
   /** Séries A e B da temporada (saves antigos ganham na migração). */
-  divisions?: { a: string[]; b: string[] };
+  divisions?: { a: string[]; b: string[]; c?: string[]; d?: string[] };
   /** Grupos da Libertadores e da Sul-Americana da temporada (saves antigos ganham em ensureContinental). */
   continental?: Record<ContinentalComp, { groups: Record<string, string[]> }>;
   /** Copa do Mundo de Clubes da temporada (só nos anos de Mundial). */

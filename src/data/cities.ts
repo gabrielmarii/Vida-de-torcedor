@@ -3,6 +3,7 @@
 
 import { CHAMPIONS_HOMES } from './champions';
 import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
+import { BR_EXTRA_CITIES } from './brasilClubs';
 
 export interface Airport {
   code: string;
@@ -182,7 +183,7 @@ const WORLD_HOMES_BASE: City[] = ([
 ] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? [], busStation: HOME_AIRPORTS[id] ? `Estação rodoviária de ${name}` : '', metro: false }));
 export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES];
 
-const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES].map((c) => [c.id, c]));
+const CITY_MAP = new Map([...CITIES, ...WORLD_HOMES, ...BR_EXTRA_CITIES].map((c) => [c.id, c]));
 export const cityById = (id: string) => CITY_MAP.get(id)!;
 /** Cidades do Brasil (onde o personagem pode morar). */
 export const BR_CITIES = CITIES.filter((c) => c.country === 'Brasil');
