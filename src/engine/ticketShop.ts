@@ -198,7 +198,7 @@ export interface ETicket {
 const SIDE_NAME: Record<string, string> = { N: 'NORTE', S: 'SUL', L: 'LESTE', O: 'OESTE' };
 const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 const digits = (key: string, n: number) => { let out = ''; let h = hashStr(key); while (out.length < n) { out += String(h); h = hashStr(`${key}${h}`); } return out.slice(0, n); };
-const COMP_CODE: Record<string, string> = { brasileirao: 'BR', 'serie-b': 'SB', copa: 'CB', libertadores: 'CL', sulamericana: 'CS', supercopa: 'SC', recopa: 'RC', estadual: 'ES', mundial: 'MC', intercontinental: 'IC', champions: 'UCL', selecoes: 'SEL' };
+const COMP_CODE: Record<string, string> = { brasileirao: 'BR', 'serie-b': 'SB', copa: 'CB', libertadores: 'CL', sulamericana: 'CS', supercopa: 'SC', recopa: 'RC', estadual: 'ES', mundial: 'MC', intercontinental: 'IC', champions: 'UCL', selecoes: 'SEL', amistoso: 'AM' };
 
 /** Dados do e-Ticket de um lugar (todos fictícios: números, documento e apólice são simulados). */
 export function eTicketOf(s: GameState, f: Fixture, t: Ticket, index = 0): ETicket {
