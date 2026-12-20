@@ -75,6 +75,11 @@ export function MatchDayCard() {
         </div>
         <Crest clubId={f.away} size={36} />
       </div>
+      <div className="row wrap md-actions">
+        {(plan.stage === 'plano' || plan.stage === 'ritual') && !f.played && <button className="btn primary" onClick={() => setOpen('plano')}>🚶 Ir ao jogo</button>}
+        {plan.stage !== 'plano' && plan.stage !== 'ritual' && <button className="btn" onClick={() => setOpen('plano')}>📖 Linha do tempo</button>}
+        {diaries.length > 0 && <button className="btn" onClick={() => setOpen('diario')}>📚 Diários ({diaries.length})</button>}
+      </div>
       <div className="md-stages">
         {STAGES.map((s, i) => (
           <div key={s.label} className={`md-stage ${i < idx ? 'done' : i === idx ? 'now' : ''}`}><span>{s.emoji}</span><em>{s.label}</em></div>
@@ -89,11 +94,6 @@ export function MatchDayCard() {
         <div className="small muted mt">Próximo: {nextRow.emoji} {nextRow.label} às {fmtTime(nextRow.t)}{p?.auto !== false ? ' • plano automático, personalize!' : ''}</div>
       ) : null}
       {clash && plan.stage === 'plano' && <Notice tone="warn">💼 {clash.detail}</Notice>}
-      <div className="row wrap mt">
-        {(plan.stage === 'plano' || plan.stage === 'ritual') && !f.played && <button className="btn primary" onClick={() => setOpen('plano')}>🗓️ Planejar o dia</button>}
-        {plan.stage !== 'plano' && plan.stage !== 'ritual' && <button className="btn" onClick={() => setOpen('plano')}>📖 Linha do tempo</button>}
-        {diaries.length > 0 && <button className="btn" onClick={() => setOpen('diario')}>📚 Diários ({diaries.length})</button>}
-      </div>
       {open === 'plano' && <MatchDayPlanner f={f} onClose={() => setOpen(null)} />}
       {open === 'diario' && <DiariesModal onClose={() => setOpen(null)} />}
     </Card>

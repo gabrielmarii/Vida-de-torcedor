@@ -69,3 +69,7 @@
 .md-chants { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .md-flags { padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); margin-bottom: 8px; }
 .md-flags .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* Botões de ação logo abaixo do confronto, visíveis sem rolar. */
+.md-actions { margin: 8px 0 10px; }
+.md-actions .btn.primary { flex: 1 1 auto; min-height: 46px; font-size: 1rem; }
