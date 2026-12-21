@@ -40,6 +40,8 @@ import { arenaDaily, arenaOnFullTime, arenaOnLate } from './arena';
 import { festaOnFullTime } from './festa';
 import { fanLifeDaily, fanLifeOnFullTime } from './fanLife';
 import { lifeUpDaily } from './lifeUp';
+import { routineStep } from './routine';
+import { digestDaily } from './digest';
 import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
 import { fanCelebrateDaily, fanCelebrateOnBra } from './fanCelebrate';
 import { processHolds } from './groupPay';
@@ -679,6 +681,7 @@ function daily(s: GameState) {
   giftsDaily(s);
   fanLifeDaily(s);
   lifeUpDaily(s);
+  digestDaily(s);
   fanFamilyDaily(s);
   fanCelebrateDaily(s);
   for (const b of birthdaysOn(s, today)) {
@@ -789,6 +792,7 @@ export function step(s: GameState, dt: number) {
   crewStep(s);
   meals(s, t0, t1);
   flexAuto(s, t0, t1);
+  routineStep(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;
   s.now = t1;
