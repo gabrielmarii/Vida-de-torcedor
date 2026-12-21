@@ -590,7 +590,7 @@ export interface Ticket {
   price: number; // total
   boughtAt: number;
   urbanMode: UrbanMode;
-  status: 'valido' | 'usado' | 'perdido';
+  status: 'valido' | 'usado' | 'perdido' | 'revendido';
   /** por que o ingresso virou 'perdido' (aparece em Ingressos históricos) */
   lostReason?: string;
   gift?: boolean;
@@ -846,6 +846,8 @@ export interface GameState {
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */
   tripPlans?: import('./tripPlanner').TripPlan[];
+  /** alertas de preço, seguro, checklist, roteiro compartilhado e mapas offline (engine/tripExtras.ts) */
+  travelExtras?: import('./tripExtras').TravelExtras;
   /** Eurotrips: roteiros por várias cidades da Europa (engine/eurotrip.ts) */
   euroTrips?: import('./eurotrip').EuroPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
@@ -871,6 +873,8 @@ export interface GameState {
   matchDay?: import('./matchDay').MatchDayState;
   /** Antes e depois do jogo: churrasco, bar, rádio, palpite, mesa, clipes, ressaca moral, rituais, carona (engine/preAfter.ts). */
   preAfter?: import('./preAfter').PreAfterState;
+  /** Jogo ao vivo mais rico: palpite do jogo, ranking e minigames de bola parada (engine/liveBoost.ts). */
+  liveBoost?: import('./liveBoost').LiveBoostState;
   /** Semana da final: eventos e histórico das decisões do seu time (engine/finalDay.ts; ensureFinalDay migra). */
   finalDay?: import('./finalDay').FinalDayState;
   commitments: Commitment[];

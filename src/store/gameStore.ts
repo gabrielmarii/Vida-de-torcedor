@@ -4,11 +4,11 @@ import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from '../engine/types';
 import { advance, finishActivity } from '../engine/sim';
 import { liveFixture, nextMyKickoff } from '../engine/live';
-import { MIN } from '../engine/time';
+import { MIN, startOfDay } from '../engine/time';
 import { guardRun, nextPlanStart } from '../engine/tripGuard';
 import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
-import { activeSlotId, addSlotFromJson, migrateLegacy, readSlot, setActiveSlot, serializeGame, writeActive } from './saves';
+import { activeSlotId, addSlotFromJson, compactStorage, migrateLegacy, readSlot, setActiveSlot, serializeGame, storageUsage, unpackText, writeActive } from './saves';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
@@ -243,6 +243,13 @@ export const useGame = create<Store>((set, get) => ({
       if (guardMsg) { set({ game: work, skip: null, speed: 0 }); get().toast(guardMsg, false); return; }
       const sk = autoSkip(game, work);
       set(sk ? { game: work, skip: sk } : { game: work });
+    } else if (startOfDay(game.now + minutes * MIN) !== startOfDay(game.now)) {
+      // Virada do dia: a rotina diária (campeonatos, celular, finanças) é pesada. Fora do immer ela é ~4x mais rápida
+      // e o resultado é idêntico; assim o relógio não "engasga" à meia-noite.
+      const work = structuredClone(game) as GameState;
+      advance(work, minutes);
+      const sk = autoSkip(game, work);
+      set(sk ? { game: work, skip: sk } : { game: work });
     } else get().act((s) => advance(s, minutes));
     const g2 = get().game!;
     if (kickoffHit && liveFixture(g2)) {
@@ -318,25 +325,51 @@ export function loadGame(): GameState | null {
 export function saveNow() {
   const g = useGame.getState().game;
   if (!g) return; // sem jogo ativo: os slots ficam como estão
-  if (writeActive(g)) useGame.setState({ lastSaved: Date.now() });
+  if (writeActive(g)) { useGame.setState({ lastSaved: Date.now() }); checkStorage(); }
   else if (Date.now() - lastFailWarn > 30000) {
     lastFailWarn = Date.now();
     useGame.getState().toast('⚠️ NÃO consegui salvar! Seu progresso recente pode se perder. Apague jogos antigos em Meus jogos ou use Exportar save.', false);
   }
 }
 let lastFailWarn = 0;
+let lastUsageCheck = 0;
+let lastUsageWarn = 0;
+/** A cada ~1 min: se o armazenamento passa de 80%, comprime o que dá; se continua alto, avisa (no máximo a cada 10 min). */
+function checkStorage() {
+  const now = Date.now();
+  if (now - lastUsageCheck < 60_000) return;
+  lastUsageCheck = now;
+  let u = storageUsage();
+  if (u.pct < 80) return;
+  compactStorage();
+  u = storageUsage();
+  if (u.pct >= 80 && now - lastUsageWarn > 600_000) {
+    lastUsageWarn = now;
+    useGame.getState().toast(`💾 Armazenamento do jogo em ${u.pct}%. Exporte e apague saves antigos em Meus jogos para não perder progresso.`, false);
+  }
+}
 
 export function exportSave(): string {
   return useGame.getState().game ? serializeGame(useGame.getState().game!) : 'null';
 }
 
 /** Importa um save como NOVO slot e abre ele (não sobrescreve nenhum jogo). */
-export function importSave(json: string): boolean {
-  const g = parseSave(json);
+export function importSave(text: string): boolean {
+  const json = unpackText(text);
+  const g = json ? parseSave(json) : null;
   if (!g) return false;
   saveNow();
   const id = addSlotFromJson(serializeGame(g), g, 'Importado');
   if (!id) return false;
+  setActiveSlot(id);
+  useGame.getState().setGame(g);
+  return true;
+}
+
+/** Recarrega o slot ativo do armazenamento (usado depois de restaurar backup), sem gravar o estado atual por cima. */
+export function reloadActive(id: string): boolean {
+  const g = parseSave(readSlot(id));
+  if (!g) return false;
   setActiveSlot(id);
   useGame.getState().setGame(g);
   return true;

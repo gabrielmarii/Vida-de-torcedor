@@ -64,3 +64,25 @@
 /* janelas ficam claras */
 [data-theme='light'] .modal { background: var(--bg); color: var(--text); }
 [data-theme='light'] .modal-head { background: var(--bg); }
+
+/* ---- Revisão do tema claro (PR menus) ----
+   Superfícies que eram "preto translúcido sobre escuro" viram um tom quente leve; o planejador de passagens
+   (fundo azul-escuro fixo) vira ilha escura como o resto. */
+[data-theme='light'] :is(.seg, .cal-cell, .agenda-item, .club-pick button, .option-card, .next-ev, .mode-card, .date-strip button, .opt-card, .seat-box, .price-box,
+  .stay-kind, .hang, .ret-box, .route-end, .date-tile, .legs, .rent-row, .rent-emoji, .spot-fav, .socio-status, .plan-card, .mem-item, .org-pick, .day-mode, .spot-open) {
+  background: rgba(120, 40, 50, .05);
+}
+[data-theme='light'] .seg button.on, [data-theme='light'] .option-card.on, [data-theme='light'] .club-pick button.on, [data-theme='light'] .date-strip button.on { background: var(--accent); color: #fff; }
+[data-theme='light'] .seg button { color: var(--muted); }
+[data-theme='light'] .seg button.on { color: #fff; }
+[data-theme='light'] :is(.planner-hero, .search-hero) {
+  --bg: #100509; --bg2: #18080e; --card: #231016; --card2: #2e141d;
+  --line: rgba(255, 170, 170, 0.09); --line2: rgba(255, 170, 170, 0.17);
+  --text: #f8ecee; --muted: #c9a7ad; --dim: #94737a;
+  --accent: #ff5f57; --accent2: #ff9277; --on-accent: #2a0710;
+  color: var(--text);
+}
+[data-theme='light'] :is(.planner-hero, .search-hero) :is(select, input) { background: rgba(255, 255, 255, .08); color: var(--text); border-color: var(--line2); }
+[data-theme='light'] .game-strip { background: color-mix(in srgb, #fff 88%, var(--accent)); }
+[data-theme='light'] .sr-box, [data-theme='light'] .fav-chip, [data-theme='light'] .kbd { background: #fff; }
+[data-theme='light'] .notif-day { background: var(--bg); }

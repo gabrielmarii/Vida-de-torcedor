@@ -12,6 +12,7 @@ import { COUNTRY_GEO, FILTERS, buildPlaces, clubName, matchesFilter, placeStats,
 import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { Card, Crest, Empty, Modal, Seg, Stat } from '../components/ui';
+import { OfflineMaps } from './TripExtras';
 
 const W = 360;
 const S = GEO_SCALE;
@@ -195,6 +196,8 @@ export function PlacesMapScreen() {
           </div>
         )}
       </Card>
+
+      <OfflineMaps />
 
       {sel && <PlaceModal p={sel} onClose={() => setOpen(null)} />}
       {ghost && (

@@ -12,7 +12,7 @@ import type { InvestKind, TxCategory } from '../../engine/types';
 import { ClubOwner } from './ClubOwner';
 import { Luxury } from './Luxury';
 import { BudgetChart, DebtTab, GoalCoach, HistoryTab } from './LifeMoney';
-import { Bar, Card, Empty, Seg, Stat, Tabs } from '../components/ui';
+import { Bar, Card, Empty, GroupTabs, Seg, Stat } from '../components/ui';
 
 type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'dividas' | 'historico' | 'imposto' | 'extrato' | 'clube' | 'luxo';
 
@@ -28,7 +28,12 @@ export function FinanceScreen() {
   return (
     <div className="stack">
       <h2 className="page-title">Finanças</h2>
-      <Tabs value={sub} onChange={setSub} tabs={[{ id: 'resumo', label: 'Resumo' }, { id: 'bancos', label: 'Bancos' }, { id: 'loteria', label: 'Mega-Sena' }, { id: 'orcamento', label: 'Orçamento e metas' }, { id: 'contas', label: 'Contas' }, { id: 'cartao', label: 'Cartão' }, { id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'dividas', label: '⚠️ Dívidas' }, { id: 'historico', label: '📈 Histórico' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'clube', label: '🏢 Meu clube' }, { id: 'luxo', label: '💎 Alto padrão' }, { id: 'extrato', label: 'Extrato' }]} />
+      <GroupTabs value={sub} onChange={setSub} groups={[
+        { id: 'resumo', label: '💰 Resumo', items: [{ id: 'resumo', label: 'Resumo' }, { id: 'extrato', label: 'Extrato' }, { id: 'orcamento', label: 'Orçamento e metas' }] },
+        { id: 'bancos', label: '🏦 Bancos e contas', items: [{ id: 'bancos', label: 'Bancos' }, { id: 'cartao', label: 'Cartão' }, { id: 'contas', label: 'Contas' }] },
+        { id: 'investir', label: '📈 Investir e dívidas', items: [{ id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'dividas', label: '⚠️ Dívidas' }, { id: 'historico', label: '📈 Histórico' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'loteria', label: 'Mega-Sena' }] },
+        { id: 'patrimonio', label: '💎 Patrimônio', items: [{ id: 'clube', label: '🏢 Meu clube' }, { id: 'luxo', label: '💎 Alto padrão' }] },
+      ]} />
       {sub === 'resumo' && <><Summary /><FriendDebts /></>}
       {sub === 'bancos' && <Banks />}
       {sub === 'loteria' && <Lottery />}

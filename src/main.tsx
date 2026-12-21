@@ -28,29 +28,37 @@ import './ui/landscape.css';
 import './ui/polish.css';
 import './ui/scenery.css';
 import './ui/perf.css';
-import { applyTheme } from './ui/theme';
+import './ui/menus.css';
+import { applyTheme, watchSystemTheme } from './ui/theme';
+import { applyA11y } from './ui/menuPrefs';
 import { initPerf } from './ui/perf';
 import { initScenery } from './ui/components/Scenery';
 import { initSoundtrack } from './audio/soundtrack';
+import { initStadiumAudio } from './audio/stadium';
 import { App } from './ui/App';
 import { initChunkReload } from './ui/chunkReload';
+import { installErrorLog } from './store/errorLog';
 
+installErrorLog();
 initChunkReload();
 applyTheme();
+watchSystemTheme();
+applyA11y();
 initPerf();
 initScenery();
 initSoundtrack();
+initStadiumAudio();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
 
-// abertura: some depois que o jogo montou
+// abertura: a tela de abertura some assim que o jogo pintou o primeiro quadro (sem espera fixa)
 const splash = document.getElementById('splash');
 if (splash) {
-  setTimeout(() => {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     splash.classList.add('out');
-    setTimeout(() => splash.remove(), 600);
-  }, 650);
+    setTimeout(() => splash.remove(), 500);
+  }));
 }

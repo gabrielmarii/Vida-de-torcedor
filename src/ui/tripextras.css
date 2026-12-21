@@ -1,0 +1,58 @@
+.te-cmp{display:grid;gap:2px;font-size:12px}
+.te-cmp-row{display:grid;grid-template-columns:96px repeat(var(--cols),1fr);gap:4px;padding:4px 0;border-bottom:1px solid var(--line,#ffffff14)}
+.te-cmp-label{align-self:center}
+.te-cmp-cell{padding:4px 6px;border-radius:6px;background:#ffffff08;word-break:break-word}
+.te-cmp-cell.best{background:#1f6f4a55;color:#bff5d8;font-weight:700}
+.te-seat-now{margin:6px 0}
+.te-seatmap{max-height:240px;overflow:auto;display:grid;gap:3px;padding:6px;background:#00000026;border-radius:10px}
+.te-seat-row{display:flex;gap:3px;align-items:center;justify-content:center}
+.te-seat-row>span{width:20px;text-align:right;margin-right:4px}
+.te-seat{width:26px;height:24px;border-radius:5px;border:1px solid #ffffff22;background:#2a7a55;color:#fff;font-size:11px}
+.te-seat.aisle{margin-right:14px}
+.te-seat.extra{background:#8a6a1f}
+.te-seat:disabled{background:#333;color:#666}
+.te-seat.on{outline:2px solid #f5c542;background:#3fbf86}
+.te-card{background:linear-gradient(135deg,#1b3a63,#0f2142);border-radius:14px;padding:12px;color:#fff;display:grid;gap:10px}
+.te-card-top,.te-card-route{display:flex;justify-content:space-between;align-items:center}
+.te-card-route b{font-size:26px;display:block}
+.te-card-route .right{text-align:right}
+.te-card-route span.tiny{display:block;opacity:.75}
+.te-plane{font-size:22px}
+.te-card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.te-card-grid span{display:block;opacity:.65}
+.te-card-grid b{font-size:13px}
+.te-bars{display:flex;gap:1px;height:46px;background:#fff;padding:6px;border-radius:6px;align-items:stretch;justify-content:center}
+.te-bars i{background:#111;display:block}
+.te-card-foot{text-align:center;font-size:12px;opacity:.9}
+.te-plans{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.te-plan{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff08;color:inherit}
+.te-plan.on{border-color:#f5c542;background:#f5c54215}
+.te-gal{position:relative}
+.te-gal-main{width:100%;height:auto;aspect-ratio:16/10;border-radius:12px;display:block}
+.te-gal-cap{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:11px;padding:2px 8px;border-radius:99px}
+.te-gal-thumbs{display:flex;gap:6px;margin-top:6px;overflow-x:auto}
+.te-gal-thumbs button{width:56px;flex:none;padding:0;border-radius:8px;overflow:hidden;border:2px solid transparent;background:none}
+.te-gal-thumbs button.on{border-color:#f5c542}
+.te-gal-thumbs svg{display:block;width:100%;height:auto;aspect-ratio:16/10}
+.te-scores{display:grid;gap:3px}
+.te-scores>div{display:grid;grid-template-columns:110px 1fr 28px;gap:6px;align-items:center}
+.te-bar{height:6px;border-radius:99px;background:#ffffff18;overflow:hidden}
+.te-bar i{display:block;height:100%;background:#f5c542}
+.te-review{padding:6px 0;border-bottom:1px solid #ffffff10}
+.te-map{width:100%;max-height:300px;border-radius:12px;display:block}
+.te-pin-info{padding:6px 2px;min-height:24px}
+.te-quick{display:grid;gap:2px;padding:10px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1a}
+.te-check{display:grid;gap:4px;margin-top:6px}
+.te-check-row{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;background:#ffffff08}
+.te-check-row.done{opacity:.75}
+.te-check-row.warn{box-shadow:inset 3px 0 #e0a030}
+.te-check-row.bad{box-shadow:inset 3px 0 #d05050}
+.te-check-row.good{box-shadow:inset 3px 0 #3fbf86}
+.te-tick{width:22px;height:22px;border-radius:6px;border:2px solid #ffffff44;background:none;color:#3fbf86;display:grid;place-items:center;flex:none;padding:0}
+.te-check-row.done .te-tick{background:#3fbf8633;border-color:#3fbf86}
+.te-snap{display:grid;gap:2px;margin:8px 0;padding:8px;border-radius:10px;background:#ffffff08}
+.te-it{display:grid;gap:3px;margin-bottom:4px}
+.te-shared{margin-top:8px;padding:8px;border-radius:10px;background:#ffffff08}
+.te-cmp-bar{position:sticky;bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#142a47;border:1px solid #f5c54255;margin-top:6px}
+.te-pick{margin-right:6px;transform:scale(1.2)}
+@media (max-height:520px) and (orientation:landscape){.te-seatmap{max-height:140px}.te-map{max-height:200px}}

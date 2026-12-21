@@ -27,6 +27,7 @@ import { FlagArt } from '../screens/FestaScreen';
 import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, standBonus, standExtraLine } from '../../engine/stand';
 import { derbyLine } from '../../engine/derby';
 import { ArenaLive, ArenaPre } from './ArenaLive';
+import { ArcadeHost, CrowdStrip, GuessCard, GuessResult, LiveOptions, PostMatch, ReplayButton, ReplayModal, StatsPlus, useLiveCrowd } from './LiveExtras';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
@@ -86,7 +87,9 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const home = clubById(f.home);
   const away = clubById(f.away);
   const flash = useGoalFlash(v, f, my);
-  const mySide = f.home === my ? 0 : 1;
+  const mySide: 0 | 1 = f.home === my ? 0 : 1;
+  const [replay, setReplay] = useState(false);
+  const crowd = useLiveCrowd(f, v, mySide, !pre && !finished, how !== 'estadio');
   const theme = finalThemeFor(g, f);
   const ambient = ambientLine(f, how, my, now, v.score, g.torcida && f.home === my ? torcidaById(g.torcida.orgId)?.short : undefined);
   const phaseSkip = v.clock.phase === '1T' ? { t: f.kickoff + FIRST_HALF_END * MIN, l: 'Intervalo' } : v.clock.phase === 'INT' ? { t: f.kickoff + SECOND_HALF_START * MIN, l: '2º tempo' } : v.clock.phase === '2T' ? { t: f.kickoff + MATCH_END * MIN, l: 'Fim de jogo' } : null;
@@ -99,6 +102,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
           {finished ? <span className="chip tiny">ENCERRADO</span> : <span className="live-badge"><span className="live-dot" /> AO VIVO</span>}
           <CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={20} />
           <span className="tiny muted grow ellipsis">{compLabel(f)} • {venueOf(f).stadium}</span>
+          <LiveOptions />
           <button className="icon-btn" onClick={onClose} aria-label="Minimizar"><ChevronDown size={18} /></button>
         </div>
 
@@ -124,6 +128,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
         {pre ? (
           <div className="live-body">
             <FlagPicker f={f} />
+            <GuessCard f={f} />
             <ArenaPre f={f} />
             {hasAnthem(f) && f.kickoff - now <= 3600_000 && <AnthemScene f={f} />}
             <LineupPreview f={f} now={now} actions={
@@ -141,6 +146,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 <div className="small bold">{HOW_TEXT[how](f)}{ticket ? ` • ${ticketPlace(ticket)}` : ''}</div>
                 {derbyLine(g, f) && <div className="tiny bold" style={{ color: 'var(--accent, #e8b84a)' }}>⚔️ CLÁSSICO • {derbyLine(g, f)}</div>}
                 <div key={ambient} className="small muted now-line">“{ambient}”</div>
+                {!finished && <CrowdStrip crowd={crowd} />}
                 {how === 'estadio' && !finished && <StandStrip f={f} elapsed={v.clock.elapsed} diff={v.score[mySide] - v.score[1 - mySide]} lastGoalMine={v.lastGoal && v.clock.elapsed - v.lastGoal.at < 4 ? (v.lastGoal.side === 'home' ? f.home : f.away) === my : null} />}
                 {how === 'estadio' && !finished && <ArenaLive f={f} elapsed={v.clock.elapsed} />}
               </div>
@@ -153,10 +159,12 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 {tvKind && <div className="pitch-globo">{tvKind === 'paulista' ? <PaulistaScore f={f} v={v} finished={finished} /> : tvKind === 'champions' ? <ChampionsScore f={f} v={v} finished={finished} /> : tvKind === 'selecao' ? <SelecaoScore f={f} v={v} finished={finished} /> : tvKind === 'euro' ? <EuroScore f={f} v={v} finished={finished} /> : tvKind === 'libertadores' || tvKind === 'sulamericana' || tvKind === 'recopa' ? <ContinentalScore f={f} v={v} finished={finished} cup={tvKind} /> : tvKind === 'supercopa' ? <SupercopaScore f={f} v={v} finished={finished} /> : tvKind === 'sportv' ? <SporTVScore f={f} v={v} finished={finished} /> : tvKind === 'band' ? <BandScore f={f} v={v} finished={finished} /> : <GloboScore f={f} v={v} finished={finished} />}</div>}
                 {flash && <div key={flash.key} className={`goal-flash ${flash.mine ? 'mine' : 'theirs'}`}><b>{flash.mine ? 'GOOOOOL!' : 'Gol do adversário…'}</b><span>{flash.text}</span></div>}
               </LivePitch>
+              <div className="row wrap gap" style={{ padding: '0 12px' }}><ReplayButton v={v} onOpen={() => setReplay(true)} /></div>
+              {finished && <><PostMatch f={f} v={v} fields={fields} mySide={mySide} /><GuessResult f={f} /></>}
               {v.feed[0] && <div className={`last-ev k-${v.feed[0].kind}`}><span>{ICON[v.feed[0].kind]}</span><span className="ellipsis2">{v.feed[0].text}</span></div>}
               <LineupTabs f={f} v={v} m={m} fields={fields} elapsed={finished ? MATCH_END : v.clock.elapsed} tab={tab} setTab={setTab}>
                 {{
-                  stats: <Stats v={v} />,
+                  stats: <><Stats v={v} /><StatsPlus f={f} v={v} /></>,
                   feed: (
                     <div className="live-feed">
                       {v.feed.length === 0 && <div className="small muted center">Aguardando o apito inicial…</div>}
@@ -178,6 +186,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
           </>
         )}
 
+        {!pre && !finished && <ArcadeHost f={f} elapsed={v.clock.elapsed} enabled={!pre} />}
+        {replay && <ReplayModal f={f} v={v} m={m} onClose={() => setReplay(false)} />}
         {!pre && <div className="live-controls">
           {finished ? (
             <button className="btn primary block" onClick={onClose}>Fechar</button>

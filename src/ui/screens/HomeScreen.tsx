@@ -1,5 +1,6 @@
 import { venueOf } from '../../engine/world';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { HOME_CARDS, useMenuPrefs } from '../menuPrefs';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { divisionInfo } from '../../engine/brasil';
@@ -33,6 +34,8 @@ export function HomeScreen() {
   const { go } = useNav();
   const [tab, setTab] = useState<'jogo' | 'agenda'>('jogo');
   const [exact, setExact] = useState(false);
+  const [custom, setCustom] = useState(false);
+  const home = useMenuPrefs((st) => st.home);
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
   const div = divisionInfo(g.league, club.id);
@@ -81,24 +84,25 @@ export function HomeScreen() {
         </Notice>
       )}
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
+      <div className="home-tabs">
+        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
+        <button className="btn sm ghost" onClick={() => setCustom(true)} aria-label="Personalizar o Início">⚙️ Personalizar</button>
+      </div>
+      {custom && <HomeCustomize onClose={() => setCustom(false)} />}
 
-      {tab === 'jogo' && (
-        <div className="home-cols">
-         <div className="home-main">
-          <MatchDayCard />
-          <ClubMoodCard />
-          <CrisisCards compact />
-          {next ? <NextMatchCard /> : <Card>
+      {tab === 'jogo' && (() => {
+        const cards: Record<string, ReactNode> = {
+          diadejogo: <MatchDayCard />,
+          clima: <ClubMoodCard />,
+          crises: <CrisisCards compact />,
+          proximo: next ? <NextMatchCard /> : <Card>
             <Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty>
             <div className="row wrap center-row">
               <button className="btn" onClick={() => setTab('agenda')}><CalendarDays size={16} /> Ver agenda</button>
               <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
             </div>
-          </Card>}
-         </div>
-         <div className="home-side">
-          <div className="grid g3">
+          </Card>,
+          atalhos: <div className="grid g3">
             <Card className="center quick" onClick={() => go('time', 'ingressos')}>
               <span className="quick-ico"><Ticket size={26} color="var(--accent)" /></span>
               <div className="muted quick-lbl">{validTickets ? `${validTickets} ingresso(s)` : 'Ingressos'}</div>
@@ -111,8 +115,8 @@ export function HomeScreen() {
               <span className="quick-ico display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos ? `${pos}º` : '–'}</span>
               <div className="muted quick-lbl">Classificação</div>
             </Card>
-          </div>
-          <Card title="Rotina rápida" icon={<Zap size={20} />}>
+          </div>,
+          rotina: <Card title="Rotina rápida" icon={<Zap size={20} />}>
             <div className="row wrap">
               <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
               <button className="btn" onClick={() => go('perfil', 'comida')}>🍽️ Comer / mercado</button>
@@ -129,19 +133,25 @@ export function HomeScreen() {
               <Meter label="Sono" value={g.needs.sleep} />
               <Meter label="Alimentação" value={g.needs.satiety} />
             </div>
-          </Card>
-          <CareerHomeCard />
-          <Card title="Como você está" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil</button>}>
+          </Card>,
+          carreira: <CareerHomeCard />,
+          estado: <Card title="Como você está" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil</button>}>
             <div className="grid g2 collapse">
               <Meter label="Saúde" value={g.needs.health} />
               <Meter label="Energia" value={g.needs.energy} />
               <Meter label="Felicidade" value={g.needs.happiness} />
               <Meter label="Estresse" value={g.needs.stress} tone="inverse" />
             </div>
-          </Card>
-         </div>
-        </div>
-      )}
+          </Card>,
+        };
+        const col = (c: 'main' | 'side') => home.order.filter((id) => HOME_CARDS.find((x) => x.id === id)?.col === c && !home.hidden.includes(id)).map((id) => <Fragment key={id}>{cards[id]}</Fragment>);
+        return (
+          <div className="home-cols">
+            <div className="home-main">{col('main')}</div>
+            <div className="home-side">{col('side')}</div>
+          </div>
+        );
+      })()}
 
       {tab === 'agenda' && <UpcomingCard />}
 
@@ -264,5 +274,50 @@ function CareerHomeCard() {
       </div>
       {next && <div className="tiny muted mt">Próximo: {next.title} • {fmtDateTime(next.start)}</div>}
     </Card>
+  );
+}
+
+/** Escolher quais cartões aparecem no Início e em que ordem (vale só neste aparelho). */
+function HomeCustomize({ onClose }: { onClose: () => void }) {
+  const home = useMenuPrefs((s) => s.home);
+  const setHidden = useMenuPrefs((s) => s.setHidden);
+  const move = useMenuPrefs((s) => s.moveCard);
+  const reset = useMenuPrefs((s) => s.resetHome);
+  const section = (col: 'main' | 'side', title: string) => {
+    const ids = home.order.filter((id) => HOME_CARDS.find((c) => c.id === id)?.col === col);
+    return (
+      <div>
+        <div className="upper tiny muted">{title}</div>
+        <div className="list mt">
+          {ids.map((id, i) => {
+            const c = HOME_CARDS.find((x) => x.id === id)!;
+            const shown = !home.hidden.includes(id);
+            return (
+              <div key={id} className="list-item">
+                <label className="grow row" style={{ gap: 8, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={shown} onChange={(e) => setHidden(id, !e.target.checked)} />
+                  <span className="small">{c.label}</span>
+                </label>
+                <button className="btn sm ghost" disabled={i === 0} aria-label={`Subir ${c.label}`} onClick={() => move(id, -1)}>↑</button>
+                <button className="btn sm ghost" disabled={i === ids.length - 1} aria-label={`Descer ${c.label}`} onClick={() => move(id, 1)}>↓</button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+  return (
+    <Modal title="⚙️ Personalizar o Início" onClose={onClose}>
+      <p className="small muted" style={{ marginTop: 0 }}>Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
+      <div className="stack">
+        {section('main', 'Principal')}
+        {section('side', 'Lateral')}
+      </div>
+      <div className="row mt" style={{ justifyContent: 'space-between' }}>
+        <button className="btn" onClick={reset}>Restaurar padrão</button>
+        <button className="btn primary" onClick={onClose}>Pronto</button>
+      </div>
+    </Modal>
   );
 }

@@ -77,6 +77,31 @@ export const CHANCE = [
   'Que lançamento! {p} domina, mas o zagueiro chega para o corte providencial.', '{p} tenta o chapéu e a bola passa por cima do travessão.',
   'O {c} chega com perigo pela esquerda e {p} finaliza em cima do marcador.', 'Bate-rebate na área, ninguém acerta o chute! {p} quase aproveita.',
 ];
+
+/** Variações extras de lances (mais jogadas diferentes: bola aérea, contra-ataque, drible, finalização de longe). */
+export const CHANCE_EXTRA = [
+  'Jogada de linha de fundo do {c}! {p} cruza rasteiro e ninguém chega para completar.', '{p} dá um drible desconcertante no lateral e cruza para a área, a zaga limpa.',
+  'Lançamento de trinta metros do {c}: {p} cabeceia, mas sem direção.', '{p} ganha na corrida, entra na área e é travado no último instante.',
+  'Chute colocado de {p} de fora da área, a bola sai rente à trave!', 'Boa troca de passes do {c} pelo meio, {p} finaliza e a bola bate na zaga.',
+  'Bola alçada na área, {p} sobe mais alto que todos, mas cabeceia para fora.', 'Passe açucarado para {p}, que domina mal e desperdiça a oportunidade.',
+  'Saída de bola errada do {o} e {p} aproveita! Finaliza forte, pra fora por pouco.', '{p} vira o jogo para a ponta, o ataque do {c} respira e cria perigo.',
+  'Sequência de toques de calcanhar, {p} quase surpreende a defesa!', 'Pressão alta do {c} funciona: {p} rouba a bola e chuta, bloqueado.',
+  'Cobrança rápida, {p} acha o companheiro livre, mas a bandeira cancela.', 'Bola longa nas costas da defesa, {p} corre sozinho e chuta em cima do goleiro!',
+  '{p} tenta de bicicleta na área e a bola explode no zagueiro. Que ousadia!', 'Passe de letra de {p}, que quase libera o companheiro na cara do gol.',
+];
+export const FALTA_EXTRA = [
+  'Jogo truncado no meio-campo, muita marcação e pouca bola rolando.', 'O árbitro conversa com {p} depois de falta forte. Cartão está perto.',
+  'Falta do {o} em {p} perto da lateral. O {c} cobra com a bola no alto.', 'Banco de reservas do {c} reclama muito da marcação do árbitro.',
+];
+/** Frases por momento do jogo (começo, pressão final, jogo morno). */
+export const SITUACIONAL = {
+  inicio: ['O {c} começa a partida mais agressivo, marcando alto.', 'Os times se estudam nos primeiros minutos, sem pressa.', 'Primeiros minutos de muita disputa de bola no meio-campo.'],
+  fim_perdendo: ['O {c} joga tudo no ataque, só pensa no empate!', 'Pressão total do {c}, a bola não sai do campo do {o}.', 'O banco do {c} pede velocidade, falta pouco!'],
+  fim_ganhando: ['O {c} segura a bola no campo de ataque, o relógio é aliado.', 'Cera no {c}: o time administra a vantagem no canto da bandeira.', 'O {c} fecha os espaços e joga pelo erro do {o}.'],
+  fim_empate: ['Jogo aberto no fim! Os dois times arriscam por uma vitória de última hora.', 'Os minutos finais são de nervos à flor da pele no estádio.'],
+  morno: ['O jogo esfria e a torcida pede mais velocidade do time.', 'Muitos passes sem objetivo e a partida perde ritmo.'],
+};
+
 export const TRAVE = [
   'NA TRAVE! {p} acerta o poste e o estádio inteiro leva a mão à cabeça!', 'Uhhh! {p} carimba o travessão!', 'No pé da trave! {p} quase marca um golaço.',
   'BATEU E VOLTOU! {p} explode no poste e a bola não quer entrar!', 'Que azar! {p} chuta com categoria, trave! O goleiro estava vencido!',

@@ -62,6 +62,7 @@ import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
 import { dayTripsDaily } from './dayTrip';
+import { insuranceOnCancel, rollMishaps, tripExtrasDaily } from './tripExtras';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
@@ -73,6 +74,7 @@ import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
+import { liveBoostOnFullTime } from './liveBoost';
 import { preAfterDaily, preAfterOnFullTime, preAfterStep } from './preAfter';
 import { finalDayStep } from './finalDay';
 import { clubMoodDaily, clubMoodOnCoach, clubMoodOnFullTime, clubMoodOnSeason, clubMoodStep, isMajorTitle, titleFestStart } from './clubMood';
@@ -248,6 +250,7 @@ function departBooking(s: GameState, b: TravelBooking) {
       b.status = 'remarcar';
       notify(s, 'Voo cancelado ❌', `${o.company} cancelou o voo ${o.code}. Remarque sem custo na aba Viagens.`, 'perigo');
       b.incidents.push('Voo cancelado pela companhia');
+      insuranceOnCancel(s, b);
       return;
     }
     if (r.chance(0.1)) { const g = `${r.pick(['A', 'B', 'C'])}${r.int(1, 30)}`; inc.push(`Mudança de portão: ${b.gate} → ${g}`); b.gate = g; }
@@ -269,6 +272,7 @@ function departBooking(s: GameState, b: TravelBooking) {
       b.status = 'remarcar';
       notify(s, 'Viagem cancelada ❌', `${o.company} cancelou a viagem das ${fmtTime(o.depart)}. Remarque sem custo.`, 'perigo');
       b.incidents.push('Viagem cancelada pela empresa');
+      insuranceOnCancel(s, b);
       return;
     }
     if (r.chance(0.22)) { const d = r.int(15, 100); delay += d; inc.push(`Trânsito intenso: +${d} min`); }
@@ -285,11 +289,13 @@ function departBooking(s: GameState, b: TravelBooking) {
     b.status = 'remarcar';
     notify(s, 'Voo cancelado pelo tempo ⛈️', `${o.company} cancelou o voo ${o.code} por causa do temporal. Remarque sem custo na aba Viagens.`, 'perigo');
     b.incidents.push(...wx.notes);
+    insuranceOnCancel(s, b);
     return;
   }
   delay += wx.delay;
   inc.push(...wx.notes);
   b.delayMin = delay;
+  inc.push(...rollMishaps(s, b, delay));
   b.incidents.push(...inc);
   b.status = 'em-andamento';
   // carro: se você chegou atrasado ao ponto de partida, a saída é quando você chega
@@ -543,6 +549,7 @@ function onFullTime(s: GameState, f: Fixture) {
   clubLifeOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
   preAfterOnFullTime(s, f, result, how);
+  liveBoostOnFullTime(s, f);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
@@ -658,6 +665,7 @@ function daily(s: GameState) {
   tripPlansDaily(s);
   eurotripDaily(s);
   dayTripsDaily(s);
+  tripExtrasDaily(s);
   seasonPassDaily(s);
   caravanDaily(s);
   botecoDaily(s);

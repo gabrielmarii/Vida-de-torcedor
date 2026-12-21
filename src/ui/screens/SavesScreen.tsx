@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Copy, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from 'lucide-react';
-import { useGame, importSave, startNewSlot, switchSlot } from '../../store/gameStore';
-import { MAX_SLOTS, activeSlotId, deleteSlot, duplicateSlot, listSlots, readSlot, renameSlot, useSlotsUI, type SlotMeta } from '../../store/saves';
+import { ArrowLeft, Copy, History, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { useGame, importSave, startNewSlot, switchSlot, reloadActive as switchSlotForce } from '../../store/gameStore';
+import { MAX_SLOTS, activeSlotId, deleteSlot, duplicateSlot, hasBackup, listSlots, packText, readSlot, renameSlot, restoreBackup, storageUsage, useSlotsUI, type SlotMeta } from '../../store/saves';
+import { DeviceHealthButton } from '../components/DeviceHealth';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { fmtDate } from '../../engine/time';
@@ -21,6 +22,8 @@ export function SavesScreen() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [del, setDel] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const usage = storageUsage();
   const [text, setText] = useState('');
   const full = slots.length >= MAX_SLOTS;
 
@@ -39,9 +42,24 @@ export function SavesScreen() {
     const raw = readSlot(s.id);
     if (!raw) return;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
-    a.download = `minha-vida-meu-futebol-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    // arquivo comprimido (~10x menor); a importação aceita este formato e o JSON antigo
+    a.href = URL.createObjectURL(new Blob([packText(raw)], { type: 'text/plain' }));
+    a.download = `minha-vida-meu-futebol-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.vmf`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  const restore = (s: SlotMeta) => {
+    const wasActive = s.id === active;
+    if (!restoreBackup(s.id)) { toast('Não deu pra restaurar o backup.', false); return; }
+    setRestoring(null);
+    if (wasActive) { if (switchSlotForce(s.id)) toast('Backup restaurado.'); } else toast('Backup restaurado. Abra o save para continuar.');
+  };
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      if (importSave(txt)) { setOpen(false); toast('Save importado em novo slot!'); } else toast('Arquivo inválido, de versão antiga ou sem espaço.', false);
+    } catch { toast('Não consegui ler o arquivo.', false); }
   };
 
   return (
@@ -83,12 +101,19 @@ export function SavesScreen() {
                   <button className="btn danger" onClick={() => remove(s.id)}><Trash2 size={16} /> Excluir</button>
                   <button className="btn" onClick={() => setDel(null)}>Cancelar</button>
                 </div>
+              ) : restoring === s.id ? (
+                <div className="row wrap mt">
+                  <span className="small">Voltar ao backup de {s.backupAt ? new Date(s.backupAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}? O save atual vira o novo backup.</span>
+                  <button className="btn primary" onClick={() => restore(s)}>Restaurar</button>
+                  <button className="btn" onClick={() => setRestoring(null)}>Cancelar</button>
+                </div>
               ) : (
                 <div className="row wrap mt">
                   <button className="btn primary" onClick={() => open(s.id)}><FolderOpen size={16} /> {isActive ? 'Continuar' : 'Abrir'}</button>
                   <button className="btn" onClick={() => { setRenaming(s.id); setName(s.name); }}><Pencil size={16} /> Renomear</button>
                   <button className="btn" disabled={full} onClick={() => { if (!duplicateSlot(s.id)) toast('Não deu pra duplicar (limite ou armazenamento cheio).', false); }}><Copy size={16} /> Duplicar</button>
                   <button className="btn" onClick={() => download(s)}><Download size={16} /> Exportar</button>
+                  {hasBackup(s.id) && <button className="btn" onClick={() => setRestoring(s.id)}><History size={16} /> Backup</button>}
                   <button className="btn danger" onClick={() => setDel(s.id)}><Trash2 size={16} /></button>
                 </div>
               )}
@@ -96,9 +121,16 @@ export function SavesScreen() {
           );
         })}
         <button className="btn primary" disabled={full} onClick={create}><Plus size={16} /> Novo jogo</button>
+        {usage.pct >= 80 && <p className="tiny warn">💾 Armazenamento em {usage.pct}%: exporte e apague saves antigos.</p>}
+        <DeviceHealthButton />
         {full && <p className="tiny warn">Limite de {MAX_SLOTS} saves: exclua um para criar outro.</p>}
         <details className="card flat">
           <summary className="small muted" style={{ cursor: 'pointer' }}>Importar save exportado</summary>
+          <label className="btn mt" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            <Upload size={16} /> Escolher arquivo (.vmf ou .json)
+            <input type="file" accept=".vmf,.json,.txt,text/plain,application/json" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          <p className="tiny dim">Ou cole o texto:</p>
           <textarea className="input mt" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Cole aqui o texto do save" />
           <button className="btn mt" onClick={() => { if (importSave(text)) { setText(''); setOpen(false); toast('Save importado em novo slot!'); } else toast('Save inválido ou sem espaço.', false); }}><Upload size={16} /> Importar</button>
         </details>
