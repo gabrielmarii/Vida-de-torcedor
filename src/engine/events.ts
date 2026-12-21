@@ -29,6 +29,7 @@ import { resolveClubMoodEvent } from './clubMood';
 import { resolveFamilyEvent } from './fanFamily';
 import { resolveCelebrateEvent } from './fanCelebrate';
 import { resolveFriendEvent } from './friendsEvents';
+import { resolveLifeUpEvent } from './lifeUp';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
   s.pendingEvents.push({ ...e, id: uid(s, 'ev'), t: s.now });
@@ -218,6 +219,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (cmRes !== null) return cmRes;
   const wkRes = resolveWorkEvent(s, action, startActivity);
   if (wkRes !== null) return wkRes;
+  const luRes = resolveLifeUpEvent(s, action);
+  if (luRes !== null) return luRes;
   const frRes = resolveFriendEvent(s, action, ev.data);
   if (frRes !== null) return frRes;
   switch (action) {

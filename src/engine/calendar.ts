@@ -6,7 +6,8 @@ import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { birthdaysOn } from './social';
 import { compLabel } from './league';
-import { DAY, HOUR, MIN, dayKey, holidayOn, overlaps, startOfDay } from './time';
+import { DAY, HOUR, MIN, dateParts, dayKey, holidayOn, overlaps, startOfDay } from './time';
+import { brl } from './util';
 import type { GameState } from './types';
 import { overtimeWindow, shiftsBetween } from './work';
 
@@ -110,6 +111,12 @@ export function agenda(s: GameState, from: number, to: number): AgendaItem[] {
     if (bl.paid || bl.due < from || bl.due > to) continue;
     items.push({ id: 'bl-' + bl.id, kind: 'contas', title: `Vence: ${bl.name}`, start: startOfDay(bl.due), end: startOfDay(bl.due) + DAY, allDay: true, blocking: false });
   }
+  // vida financeira no mesmo calendário: parcelas, faturas, prazos de metas e salário
+  const money = (id: string, title: string, t0: number) => { if (t0 >= from && t0 <= to) items.push({ id, kind: 'contas', title, start: startOfDay(t0), end: startOfDay(t0) + DAY, allDay: true, blocking: false }); };
+  for (const l of s.finance.loans) money('ln-' + l.id, `💳 Parcela do empréstimo: ${brl(l.monthly)}`, l.nextDue);
+  for (const inv of s.finance.invoices) if (inv.status === 'fechada') money('iv-' + inv.id, `💳 Fatura do cartão: ${brl(inv.amount - inv.paid)}`, inv.due);
+  for (const g of s.finance.goals ?? []) if (g.deadline && !g.done) money('gl-' + g.id, `${g.emoji} Prazo da meta: ${g.name}`, g.deadline);
+  if (s.job) for (let d = startOfDay(from); d <= to; d += DAY) if (dateParts(d).d === 5) money('sal-' + d, '💰 Salário cai na conta', d);
   for (let d = startOfDay(from); d <= to; d += DAY) {
     const h = holidayOn(d);
     if (h) items.push({ id: 'h-' + d, kind: 'feriado', title: `Feriado: ${h}`, start: d, end: d + DAY, allDay: true, blocking: false });

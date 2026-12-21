@@ -25,12 +25,13 @@ import { useNav } from '../nav';
 import { useSlotsUI } from '../../store/saves';
 import { SceneryToggle } from '../components/Scenery';
 import { PreAfterScreen } from './PreAfter';
+import { PlanScreen, RewardsCard } from './LifePlan';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -44,6 +45,7 @@ export function ProfileScreen() {
         { id: 'museu', label: '🏛️ Museu', items: [{ id: 'museu', label: 'Museu' }] },
         { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
         { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
+        { id: 'planejar', label: '🗓️ Planejar', items: [{ id: 'planejar', label: 'Rotina, aniversários e resumo do ano' }] },
         { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
@@ -60,7 +62,8 @@ export function ProfileScreen() {
       {sub === 'moradia' && <HousingScreen />}
       {sub === 'comida' && <FoodScreen />}
       {sub === 'torcedor' && <FanLifeScreen />}
-      {sub === 'conquistas' && <Achievements />}
+      {sub === 'conquistas' && <><RewardsCard /><Achievements /></>}
+      {sub === 'planejar' && <PlanScreen />}
       {sub === 'config' && <Config />}
     </div>
   );
@@ -199,7 +202,7 @@ function Achievements() {
               <div style={{ fontSize: 28, filter: at ? 'none' : 'grayscale(1)' }}>{a.emoji}</div>
               <div className="bold small">{a.name}</div>
               <div className="tiny muted">{a.desc}</div>
-              <div className="tiny gold">{at ? `✓ ${fmtDate(at)}` : `+${a.xp} XP`}</div>
+              <div className="tiny gold">{at ? `✓ ${fmtDate(at)}` : `+${a.xp} XP`} • 🎁 {brl(Math.round((a.xp * 3) / 10) * 10)}</div>
             </div>
           );
         })}

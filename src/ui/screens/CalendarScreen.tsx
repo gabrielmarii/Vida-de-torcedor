@@ -15,7 +15,7 @@ const NOISE = ['contas', 'feriado', 'aniversario', 'hospedagem'];
 
 const LEGEND: [keyof typeof AGENDA_COLORS, string][] = [
   ['jogo', 'Jogo do time'], ['jogo-ingresso', 'Jogo com ingresso'], ['trabalho', 'Trabalho'], ['viagem', 'Viagem'],
-  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas'], ['compromisso', 'Compromisso'], ['passeio', 'Passeio'], ['aluguel', 'Aluguel de carro'],
+  ['hospedagem', 'Hospedagem'], ['feriado', 'Feriado/folga'], ['aniversario', 'Aniversário'], ['contas', 'Contas e finanças'], ['compromisso', 'Compromisso'], ['passeio', 'Passeio'], ['aluguel', 'Aluguel de carro'],
 ];
 
 export function CalendarScreen() {
@@ -44,7 +44,9 @@ export function CalendarScreen() {
     if (view === 'prox') return [startOfDay(g.now), startOfDay(g.now) + 30 * DAY] as const;
     return [sel, sel + DAY] as const;
   }, [g.now, view, sel, y, m]);
-  const items = useMemo(() => agenda(g, range[0], range[1]), [g, range]);
+  const [hide, setHide] = useState<string[]>([]);
+  const allItems = useMemo(() => agenda(g, range[0], range[1]), [g, range]);
+  const items = useMemo(() => allItems.filter((i) => !hide.includes(i.kind)), [allItems, hide]);
   const dayItems = (d: number) => items.filter((i) => i.start < d + DAY && i.end > d);
   const today = startOfDay(g.now);
 
@@ -62,7 +64,7 @@ export function CalendarScreen() {
     if (c) setEdit({ id: c.id, title: c.title, start: c.start, dur: Math.round((c.end - c.start) / MIN) });
   };
   const jump = (it: AgendaItem) => { setSel(startOfDay(it.start)); setView('dia'); };
-  const conflicts = items.filter((i) => i.conflict && i.end > g.now);
+  const conflicts = allItems.filter((i) => i.conflict && i.end > g.now);
 
   const head = (
     <div className="row between wrap">
@@ -86,6 +88,14 @@ export function CalendarScreen() {
         <button className="btn sm" onClick={() => setSel(today)}>Hoje</button>
         <button className="btn sm" onClick={() => setAdding(true)}><Plus size={14} /> Compromisso</button>
         {sel > today && <button className="btn sm" onClick={() => skipTo(sel + 7 * 60 * MIN, `Até ${fmtDate(sel)} 7h`)}>⏩ Avançar até {fmtDate(sel)} 7h</button>}
+      </div>
+
+      <div className="row wrap" style={{ gap: 6 }} aria-label="Filtrar calendário">
+        {LEGEND.map(([k, label]) => (
+          <button key={k} type="button" className={`chip ${hide.includes(k) ? '' : 'on'}`} onClick={() => setHide(hide.includes(k) ? hide.filter((x) => x !== k) : [...hide, k])}>
+            <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: AGENDA_COLORS[k], marginRight: 4 }} />{label}
+          </button>
+        ))}
       </div>
 
       {conflicts.length > 0 && (

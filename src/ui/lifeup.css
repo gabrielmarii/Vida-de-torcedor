@@ -1,0 +1,23 @@
+/* Vida e finanças melhores: gráficos, rotina semanal, histórico */
+.lm-chart { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.lm-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 160px; display: grid; gap: 4px; font-size: var(--fs-sm, 13px); }
+.lm-legend li { display: flex; gap: 6px; align-items: center; }
+.lm-legend li span { flex: 1; color: var(--muted); }
+.lm-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.lm-track { position: relative; }
+.lm-tick { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--gold); border-radius: 1px; pointer-events: none; }
+.lm-months { height: 120px; align-items: flex-end; }
+.lm-mcol { background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: flex-end; height: 100%; flex: 1; }
+.lm-mcol .b { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; }
+.lm-mcol.sel { outline: 1px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
+.lm-week { position: relative; display: grid; grid-template-columns: 26px repeat(7, 1fr); gap: 4px; }
+.lm-hours { position: relative; margin-top: 34px; height: 270px; font-size: 10px; color: var(--dim); }
+.lm-hours span { position: absolute; right: 2px; transform: translateY(-50%); }
+.lm-day { min-width: 0; }
+.lm-dh { text-align: center; font-size: 11px; font-weight: 700; line-height: 1.1; height: 30px; }
+.lm-dh small { display: block; font-weight: 400; color: var(--muted); }
+.lm-day.today .lm-dh { color: var(--gold); }
+.lm-col { position: relative; height: 270px; background: rgba(255,255,255,.04); border-radius: 6px; overflow: hidden; }
+.lm-day.today .lm-col { box-shadow: 0 0 0 1px var(--gold) inset; }
+.lm-blk { position: absolute; left: 2px; right: 2px; border-radius: 4px; opacity: .92; }
+@media (orientation: landscape) and (max-height: 520px) { .lm-col, .lm-hours { height: 190px; } }

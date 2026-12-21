@@ -15,6 +15,7 @@ import './ui/globo.css';
 import './ui/climate.css';
 import './ui/tvscores.css';
 import './ui/banks.css';
+import './ui/lifeup.css';
 import './ui/giftpix.css';
 import './ui/soft.css';
 import './ui/light.css';

@@ -920,6 +920,8 @@ export interface GameState {
   clubLife?: import('./clubLife').ClubLifeState;
   /** Vida de torcedor: orçamento, mala, superstições, família e celebrações (engine/fanLife.ts; ensureFanLife cria). */
   fanLife?: import('./fanLife').FanLifeState;
+  /** Vida e finanças: histórico por categoria, dívidas, eventos no trabalho, recompensas e resumo do ano (engine/lifeUp.ts). */
+  lifeUp?: import('./lifeUp').LifeUpState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */
