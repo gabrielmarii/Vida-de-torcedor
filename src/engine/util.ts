@@ -44,7 +44,10 @@ export function uid(s: GameState, prefix = 'id') {
 }
 
 export function notify(s: GameState, title: string, body: string, kind: Notification['kind'] = 'info') {
-  s.notifications.unshift({ id: uid(s, 'n'), t: s.now, title, body, kind, read: false });
+  // Modo resumo: avisos de baixa urgência já entram lidos (sem selo) e vão para o resumo da semana.
+  const quiet = !!s.digest?.quiet && (kind === 'info' || kind === 'social' || kind === 'dinheiro' || kind === 'trabalho');
+  if (quiet) s.digest!.silenced = (s.digest!.silenced ?? 0) + 1;
+  s.notifications.unshift({ id: uid(s, 'n'), t: s.now, title, body, kind, read: quiet });
   if (s.notifications.length > 150) s.notifications.length = 150;
 }
 

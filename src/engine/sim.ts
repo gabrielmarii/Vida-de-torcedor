@@ -41,6 +41,8 @@ import { festaOnFullTime } from './festa';
 import { fanLifeDaily, fanLifeOnFullTime } from './fanLife';
 import { lifeUpDaily } from './lifeUp';
 import { scaleNeedsDrop } from './difficulty';
+import { routineStep } from './routine';
+import { digestDaily } from './digest';
 import { sagaDaily, sagaOnSeasonEnd } from './saga';
 import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
 import { fanCelebrateDaily, fanCelebrateOnBra } from './fanCelebrate';
@@ -683,6 +685,7 @@ function daily(s: GameState) {
   giftsDaily(s);
   fanLifeDaily(s);
   lifeUpDaily(s);
+  digestDaily(s);
   sagaDaily(s);
   fanFamilyDaily(s);
   fanCelebrateDaily(s);
@@ -795,6 +798,7 @@ export function step(s: GameState, dt: number) {
   crewStep(s);
   meals(s, t0, t1);
   flexAuto(s, t0, t1);
+  routineStep(s, t0, t1);
   updateNeeds(s, dt / HOUR);
   if (s.activity && s.activity.until <= t1) s.activity = null;
   s.now = t1;

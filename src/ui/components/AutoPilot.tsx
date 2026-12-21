@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bot, Square, Play } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
-import { AUTO_OPTS, AUTO_PRESETS, type AutoOpts } from '../../engine/autopilot';
+import { AUTO_OPTS, AUTO_PRESETS, type AutoOpts, type AutoReport } from '../../engine/autopilot';
 import { nextMyKickoff } from '../../engine/live';
 import { DAY, HOUR, fmtDate, fmtWeekdayDate, startOfDay } from '../../engine/time';
 import { brl } from '../../engine/util';
@@ -73,19 +73,12 @@ export function AutoBar() {
 
 const diff = (a: number, b: number) => (b - a > 0 ? `+${b - a}` : `${b - a}`);
 
-/** Resumo do período no piloto automático. */
-export function AutoReportModal() {
-  const rep = useGame((s) => s.autoReport);
-  const close = useGame((s) => s.closeAutoReport);
-  const startAuto = useGame((s) => s.startAuto);
-  const game = useGame((s) => s.game);
-  if (!rep || !game) return null;
-  const r = rep.report;
-  if (r.stopped?.reason === 'evento' && game.pendingEvents.length) return null; // resolve o evento primeiro
+/** Corpo do resumo (piloto automático e resumos semanal/mensal). */
+export function ReportBody({ r }: { r: AutoReport }) {
   const stopped = r.stopped;
   const good = (k: string, d: number) => (k === 'Estresse' ? d <= 0 : d >= 0);
   return (
-    <Modal title={stopped ? `⏸️ ${stopped.title}` : '🤖 Resumo do período'} onClose={close}>
+    <>
       {stopped && <div className="auto-stop"><b>{stopped.title}</b><div className="small">{stopped.body}</div></div>}
       <div className="small muted">{fmtWeekdayDate(r.from)} → {fmtWeekdayDate(r.to)} ({r.days} {r.days === 1 ? 'dia' : 'dias'})</div>
       <div className="upper tiny muted mt">Dinheiro</div>
@@ -106,6 +99,23 @@ export function AutoReportModal() {
       {r.games.length > 0 && (<><div className="upper tiny muted mt">Jogos do seu time</div>{r.games.map((j, i) => <div key={i} className="small">⚽ {j.text} <span className="tiny muted">({j.how})</span></div>)}</>)}
       {r.highlights.length > 0 && (<><div className="upper tiny muted mt">Acontecimentos</div><ul className="auto-list">{r.highlights.map((h, i) => <li key={i} className="small">{h}</li>)}</ul></>)}
       {r.alerts.length > 0 && (<><div className="upper tiny muted mt">Avisos</div><ul className="auto-list">{r.alerts.map((h, i) => <li key={i} className="small">{h.kind === 'perigo' ? '🚨' : '⚠️'} {h.title}</li>)}</ul></>)}
+    </>
+  );
+}
+
+/** Resumo do período no piloto automático. */
+export function AutoReportModal() {
+  const rep = useGame((s) => s.autoReport);
+  const close = useGame((s) => s.closeAutoReport);
+  const startAuto = useGame((s) => s.startAuto);
+  const game = useGame((s) => s.game);
+  if (!rep || !game) return null;
+  const r = rep.report;
+  if (r.stopped?.reason === 'evento' && game.pendingEvents.length) return null; // resolve o evento primeiro
+  const stopped = r.stopped;
+  return (
+    <Modal title={stopped ? `⏸️ ${stopped.title}` : '🤖 Resumo do período'} onClose={close}>
+      <ReportBody r={r} />
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         {rep.resume && <button className="btn primary grow" onClick={() => { startAuto(rep.resume!.target, rep.resume!.label, rep.resume!.opts, rep.resume!); }}><Play size={15} /> Seguir até {fmtDate(rep.resume.target)}</button>}
         <button className="btn grow" onClick={close}>Fechar</button>
