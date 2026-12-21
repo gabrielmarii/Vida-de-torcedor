@@ -35,6 +35,7 @@ const stageIdx = (st: MdStage) => (st === 'plano' ? -1 : STAGES.findIndex((x) =>
 /** Card "Dia de jogo" na tela inicial (aparece até 3 dias antes e no dia seguinte). */
 export function MatchDayCard() {
   const g = useGame((s) => s.game)!;
+  const nav = useNav();
   const [open, setOpen] = useState<'plano' | 'diario' | null>(null);
   const f = matchDayFixture(g);
   const diaries = g.matchDay?.diaries ?? [];
@@ -79,6 +80,7 @@ export function MatchDayCard() {
         {(plan.stage === 'plano' || plan.stage === 'ritual') && !f.played && <button className="btn primary" onClick={() => setOpen('plano')}>🚶 Ir ao jogo</button>}
         {plan.stage !== 'plano' && plan.stage !== 'ritual' && <button className="btn" onClick={() => setOpen('plano')}>📖 Linha do tempo</button>}
         {diaries.length > 0 && <button className="btn" onClick={() => setOpen('diario')}>📚 Diários ({diaries.length})</button>}
+        <button className="btn" onClick={() => nav.go('perfil', 'antesdepois')}>🍖 Antes e depois</button>
       </div>
       <div className="md-stages">
         {STAGES.map((s, i) => (

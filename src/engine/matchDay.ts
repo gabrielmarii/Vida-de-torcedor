@@ -9,6 +9,7 @@
 // estado mora em s.matchDay (ensureMatchDay migra saves antigos).
 
 import { botecoMeetup } from './boteco';
+import { barPriceFactor, barPicked, carpoolAdjust, legendBoost, legendRecord, listenRadio } from './preAfter';
 import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
@@ -395,6 +396,8 @@ function doRitual(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
   md.lastRoute = p.route;
   if (p.rituals.includes('radio')) { s.fan.passion = clamp(s.fan.passion + 0.3); parts.push('Ouviu a escalação no rádio'); }
   if (p.rituals.includes('reza')) { n.stress = clamp(n.stress - 3); parts.push(`Fez uma promessa para vencer o ${opp.name}`); }
+  const lg = legendBoost(s, p.shirtId, p.rituals);
+  if (lg) parts.push(lg);
   log(p, t, '⏰', 'Acordou em dia de jogo', parts.join(' • ') || 'Sem ritual hoje. Só ansiedade.');
 }
 
@@ -406,7 +409,7 @@ function depart(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
   const route = p.route === 'carro' && !s.car ? 'uber' : p.route;
   const urban = urbanCost(route, STADIUM_BASE_MIN);
   const tf = trafficFactor(s, f, route, 'ida');
-  const minutes = Math.max(8, Math.round(urban.minutes * tf));
+  let minutes = Math.max(8, Math.round(urban.minutes * tf));
   let price = urban.price;
   let extra = '';
   if (route === 'carro') {
@@ -414,6 +417,10 @@ function depart(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
     price = flanelinha ? 30 : urban.price;
     extra = flanelinha ? ' Estacionou com o flanelinha (R$ 30).' : ` Estacionamento oficial (${brl(urban.price)}).`;
   }
+  const cp = carpoolAdjust(s, f, route, price);
+  price = cp.price; minutes += cp.extraMin; extra += cp.note;
+  const radio = p.rituals.includes('radio') ? listenRadio(s, f, route, minutes, tf) : null;
+  if (radio) extra += ` ${radio}.`;
   if (!pay(s, p, price, 'transporte', `${routeName(route)} até o ${venue.stadium}`)) extra += ' Sem dinheiro para o transporte: foi a pé.';
   s.counters[`md-urban:${f.id}`] = 1;
   const meet = meetsBefore(p);
@@ -512,6 +519,7 @@ function postGame(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
     const l = (md.shirts[p.shirtId] ??= { v: 0, e: 0, d: 0 });
     if (res === 'V') l.v += 1; else if (res === 'E') l.e += 1; else l.d += 1;
   }
+  legendRecord(s, p.shirtId, p.rituals, res);
   const score = `${clubById(f.home).short} ${f.hg} x ${f.ag} ${clubById(f.away).short}`;
   p.stage = 'pos';
   if (p.how === 'estadio' || p.how === 'bar') {
@@ -745,12 +753,13 @@ function runPlan(s: GameState, p: MatchDayPlan, f: Fixture, t0: number, t1: numb
       doRitual(s, p, f, t1);
       const ff = cityFoodFactor(s.location.cityId);
       const beers = DRINK_COUNT[p.drinkLevel];
-      pay(s, p, Math.round((beers * 11 + 45) * ff), 'lazer', 'Jogo no bar com os amigos');
+      const bar = barPicked(s, f.id);
+      pay(s, p, Math.round((beers * 11 + 45) * ff * barPriceFactor(s, f.id)), 'lazer', `Jogo no ${bar.name}`);
       recordMeal(s, 'lanche', 'Petiscos no bar (jogo)', '🍻', 0, 30, -0.5, 2);
       p.drinks += beers;
       for (const id of p.withIds) { const x = s.people.find((y) => y.id === id); if (x) { x.affinity = clamp(x.affinity + 5); x.lastContact = t1; } }
       s.needs.happiness = clamp(s.needs.happiness + 3);
-      log(p, t1, '🍻', 'Chegou no bar', `${withText(s, p.withIds) ? `Mesa com ${withText(s, p.withIds)}` : 'Mesa em frente ao telão'} • ${beers ? `${beers} cervejas` : 'só refri'} e petiscos.`, 'good');
+      log(p, t1, bar.emoji, `Chegou no ${bar.name}`, `${withText(s, p.withIds) ? `Mesa com ${withText(s, p.withIds)}` : 'Mesa em frente ao telão'} • ${beers ? `${beers} cervejas` : 'só refri'} e petiscos.`, 'good');
       begin(s, 'bar-jogo', 'Jogo no bar com os amigos', t1, 40 + 130);
       s.activity!.timed = undefined;
       p.stage = 'encontro';
