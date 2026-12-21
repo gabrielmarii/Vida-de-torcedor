@@ -1,3 +1,4 @@
+import { spendHooks } from './spendHooks';
 import { bankById } from '../data/banks';
 import { clubById } from '../data/clubs';
 import { banksMonthly } from './banks';
@@ -109,6 +110,7 @@ function tx(s: GameState, amount: number, category: TxCategory, desc: string, me
     if (category === 'saude') yt.saude -= amount;
     else if (category === 'educacao') yt.educacao -= amount;
     if (s.finance.budget?.[category]) budgetCheck(s, category);
+    for (const h of spendHooks) h(s, category, -amount);
   }
 }
 

@@ -38,6 +38,9 @@ import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { standOnFullTime } from './stand';
 import { arenaDaily, arenaOnFullTime, arenaOnLate } from './arena';
 import { festaOnFullTime } from './festa';
+import { fanLifeDaily, fanLifeOnFullTime } from './fanLife';
+import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
+import { fanCelebrateDaily, fanCelebrateOnBra } from './fanCelebrate';
 import { processHolds } from './groupPay';
 import { dreamSync } from './dream';
 import { connectionInfo, hasPriority, processPlans, voyageDaily, voyageOnArrive, voyageOnStadium, voyageOnStayDone } from './voyage';
@@ -439,6 +442,7 @@ function onFullTime(s: GameState, f: Fixture) {
     const t = s.tickets.find((x) => x.fixtureId === f.id && x.status === 'usado');
     const e = s.matchLog.find((x) => x.fixtureId === f.id);
     braReaction(s, f, watchedTv || e?.how === 'estadio');
+    fanCelebrateOnBra(s, f, watchedTv || e?.how === 'estadio');
     if (t && e?.how === 'estadio') {
       const stadium = venueOf(f).stadium;
       s.fan.gamesAttended += 1;
@@ -458,6 +462,7 @@ function onFullTime(s: GameState, f: Fixture) {
   const entry = s.matchLog.find((e) => e.fixtureId === f.id);
   const how = entry?.how ?? 'perdeu';
   if (entry) entry.result = result;
+  fanLifeOnFullTime(s, f, result, how);
   const classic = isClassic(f);
   const final = isFinal(f);
   const opp = clubById(f.home === my ? f.away : f.home);
@@ -487,6 +492,7 @@ function onFullTime(s: GameState, f: Fixture) {
     standOnFullTime(s, f);
     arenaOnFullTime(s, f);
     festaOnFullTime(s, f);
+    fanFamilyOnStadium(s, f, result);
     voyageOnStadium(s, f, result);
     fanTripOnGame(s, f, true);
     dreamSync(s);
@@ -662,6 +668,9 @@ function daily(s: GameState) {
   carDaily(s, yesterday);
   friendsDaily(s);
   giftsDaily(s);
+  fanLifeDaily(s);
+  fanFamilyDaily(s);
+  fanCelebrateDaily(s);
   for (const b of birthdaysOn(s, today)) {
     if (b.self) {
       s.needs.happiness = clamp(s.needs.happiness + 15);

@@ -918,6 +918,8 @@ export interface GameState {
   clubMood?: import('./clubMood').ClubMoodState;
   /** Clube e torcida: eleição, vaquinhas, CT, base, camarote, apostas, bolão (engine/clubLife.ts). */
   clubLife?: import('./clubLife').ClubLifeState;
+  /** Vida de torcedor: orçamento, mala, superstições, família e celebrações (engine/fanLife.ts; ensureFanLife cria). */
+  fanLife?: import('./fanLife').FanLifeState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */

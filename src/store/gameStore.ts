@@ -27,6 +27,7 @@ import { ensureFood } from '../engine/food';
 import { ensureBoteco } from '../engine/boteco';
 import { ensureClubMood } from '../engine/clubMood';
 import { ensureClubLife } from '../engine/clubLife';
+import { ensureFanLife } from '../engine/fanLife';
 import { ensureHome } from '../engine/housing';
 import { ensureMoney } from '../engine/finance';
 import { ensureLottery } from '../engine/lottery';
@@ -282,6 +283,7 @@ export function migrateGame(g: GameState): GameState {
   ensureBoteco(g);
   ensureClubMood(g);
   ensureClubLife(g);
+  ensureFanLife(g);
   ensureHome(g);
   ensureMoney(g);
   ensureLottery(g);

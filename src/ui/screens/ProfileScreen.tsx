@@ -16,6 +16,7 @@ import { StatsScreen } from './StatsScreen';
 import { shirtSummary } from '../../engine/shirts';
 import { Museum } from './Museum';
 import { LifeEvents } from './LifeEvents';
+import { FanLifeScreen } from './FanLife';
 import { CareerScreen } from './CareerScreen';
 import { FoodScreen } from './FoodScreen';
 import { HealthScreen } from './HealthScreen';
@@ -29,7 +30,7 @@ import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/u
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -43,7 +44,7 @@ export function ProfileScreen() {
         { id: 'museu', label: '🏛️ Museu', items: [{ id: 'museu', label: 'Museu' }] },
         { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
         { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
-        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
       {sub === 'perfil' && <Profile />}
@@ -58,6 +59,7 @@ export function ProfileScreen() {
       {sub === 'saude' && <HealthScreen />}
       {sub === 'moradia' && <HousingScreen />}
       {sub === 'comida' && <FoodScreen />}
+      {sub === 'torcedor' && <FanLifeScreen />}
       {sub === 'conquistas' && <Achievements />}
       {sub === 'config' && <Config />}
     </div>
