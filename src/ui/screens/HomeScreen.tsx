@@ -5,6 +5,7 @@ import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, T
 import { useGame } from '../../store/gameStore';
 import { divisionInfo } from '../../engine/brasil';
 import { useNav } from '../nav';
+import { GoalsHomeCard } from './Goals';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { fanLevel } from '../../data/progression';
@@ -134,6 +135,7 @@ export function HomeScreen() {
               <Meter label="Alimentação" value={g.needs.satiety} />
             </div>
           </Card>,
+          metas: <GoalsHomeCard onOpen={() => go('perfil', 'metas')} />,
           carreira: <CareerHomeCard />,
           estado: <Card title="Como você está" icon={<CircleDot size={20} />} aside={<button className="btn sm" onClick={() => go('perfil')}>Perfil</button>}>
             <div className="grid g2 collapse">

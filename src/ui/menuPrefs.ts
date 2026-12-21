@@ -24,6 +24,7 @@ export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] =
   { id: 'proximo', label: 'Próximo jogo', col: 'main' },
   { id: 'atalhos', label: 'Atalhos (ingressos, viagens, tabela)', col: 'side' },
   { id: 'rotina', label: 'Rotina rápida', col: 'side' },
+  { id: 'metas', label: 'Metas de longo prazo', col: 'side' },
   { id: 'carreira', label: 'Carreira', col: 'side' },
   { id: 'estado', label: 'Como você está', col: 'side' },
 ];

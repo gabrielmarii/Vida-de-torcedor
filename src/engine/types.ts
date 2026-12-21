@@ -926,6 +926,10 @@ export interface GameState {
   fanLife?: import('./fanLife').FanLifeState;
   /** Vida e finanças: histórico por categoria, dívidas, eventos no trabalho, recompensas e resumo do ano (engine/lifeUp.ts). */
   lifeUp?: import('./lifeUp').LifeUpState;
+  /** Modo de dificuldade (engine/difficulty.ts). Ausente = realista. */
+  difficulty?: import('./difficulty').DifficultyId;
+  /** Metas de longo prazo (engine/goals.ts). */
+  goals?: import('./goals').GoalsState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */

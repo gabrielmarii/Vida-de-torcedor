@@ -11,6 +11,7 @@ import { housingById } from '../data/lifestyle';
 import { housingBills, housingEvicted, housingRepossessed, mortgagePaid } from './housing';
 import { COURSES, mealAid } from '../data/jobs';
 import { lifeBills } from './life';
+import { difficultyOf } from './difficulty';
 import { DAY, dateParts, fmtDate, mk } from './time';
 import type { BankAccount, Bill, CardHolder, GameState, InvestKind, SavingsGoal, TaxReturn, TxCategory, YearTotals } from './types';
 import { R, brl, clamp, notify, uid } from './util';
@@ -256,11 +257,15 @@ export function monthlyBills(s: GameState): Omit<Bill, 'id' | 'due' | 'paid' | '
   return list;
 }
 
+/** Contas de contrato (aluguel, financiamento, seguro, carro) não mudam com o modo de dificuldade. */
+const CONTRACT_BILLS: Bill['kind'][] = ['aluguel', 'financiamento', 'seguro', 'carro', 'condominio', 'iptu', 'imposto'];
+
 export function generateMonthBills(s: GameState) {
   const { y, m } = dateParts(s.now);
   const due = mk(y, m, 10, 12);
+  const bk = difficultyOf(s).bills;
   for (const b of monthlyBills(s)) {
-    s.finance.bills.push({ ...b, id: uid(s, 'b'), due, paid: false, overdueDays: 0, fine: 0 });
+    s.finance.bills.push({ ...b, amount: bk === 1 || CONTRACT_BILLS.includes(b.kind) ? b.amount : Math.round(b.amount * bk * 100) / 100, id: uid(s, 'b'), due, paid: false, overdueDays: 0, fine: 0 });
   }
   // mantém apenas o histórico recente
   s.finance.bills = s.finance.bills.filter((b) => !b.paid || s.now - b.due < 70 * DAY);
@@ -693,7 +698,7 @@ export function financeDaily(s: GameState) {
     banksMonthly(s);
   }
   if (d === 5 && s.finance.pendingSalary > 0) {
-    const v = Math.round(s.finance.pendingSalary * 100) / 100;
+    const v = Math.round(s.finance.pendingSalary * difficultyOf(s).income * 100) / 100;
     earn(s, v, 'salario', `Salário — ${s.job?.company ?? 'último emprego'}`);
     s.finance.pendingSalary = 0;
     const vr = s.job ? mealAid(s.job.defId) : 0;

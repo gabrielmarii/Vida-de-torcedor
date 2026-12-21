@@ -37,7 +37,7 @@ export function LiveOptions() {
           <label className="tiny muted col" style={{ gap: 2 }}>Volume {Math.round(p.volume * 100)}%
             <input type="range" min={0} max={100} step={10} value={Math.round(p.volume * 100)} onChange={(e) => setStadiumPrefs({ volume: Number(e.target.value) / 100 })} aria-label="Volume do estádio" />
           </label>
-          <label className="small"><input type="checkbox" checked={arc} onChange={(e) => { setArc(e.target.checked); setArcadeEnabled(e.target.checked); }} /> Minigames de pênalti e escanteio</label>
+          <label className="small"><input type="checkbox" checked={arc} onChange={(e) => { setArc(e.target.checked); setArcadeEnabled(e.target.checked); }} /> Minigames: pênalti, escanteio, grito da torcida e quiz</label>
         </div>
       )}
     </span>

@@ -26,13 +26,14 @@ import { useSlotsUI } from '../../store/saves';
 import { SceneryToggle } from '../components/Scenery';
 import { PreAfterScreen } from './PreAfter';
 import { PlanScreen, RewardsCard } from './LifePlan';
+import { DifficultyCard, GoalsScreen } from './Goals';
 import { A11yPanel } from '../components/QuickMenu';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'metas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -40,7 +41,7 @@ export function ProfileScreen() {
   return (
     <div className="stack">
       <GroupTabs value={sub} onChange={setSub} groups={[
-        { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
+        { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'metas', label: '🎯 Metas' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
         { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'planejar', label: '🗓️ Planejar' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
@@ -58,6 +59,7 @@ export function ProfileScreen() {
       {sub === 'comida' && <FoodScreen />}
       {sub === 'torcedor' && <FanLifeScreen />}
       {sub === 'conquistas' && <><RewardsCard /><Achievements /></>}
+      {sub === 'metas' && <GoalsScreen />}
       {sub === 'planejar' && <PlanScreen />}
       {sub === 'config' && <Config />}
     </div>
@@ -214,6 +216,7 @@ function Config() {
   const g = useGame((s) => s.game)!;
   return (
     <div className="stack">
+      <DifficultyCard />
       <Card title="Meus jogos" icon={<Settings size={20} />}>
         <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
         <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
