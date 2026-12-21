@@ -58,7 +58,7 @@ function Shirt({ kit, num, size = 30 }: { kit: Kit; num?: number; size?: number 
   );
 }
 
-function PitchLines() {
+export function PitchLines() {
   return (
     <g className="pitch-lines" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="0.35">
       <rect x="0.4" y="0.4" width={PITCH_W - 0.8} height={PITCH_H - 0.8} />
@@ -195,7 +195,7 @@ export function LivePitch({ f, v, m, fields, live, children }: { f: Fixture; v: 
           const k = kitOf(d.side, d.gk);
           const glow = d.hot === 'gol' || d.hot === 'chute';
           return (
-            <g key={d.id} transform={`translate(${d.x.toFixed(2)} ${d.y.toFixed(2)})`} className={`dot ${d.ball ? 'has-ball' : ''}`}>
+            <g key={d.id} style={{ transform: `translate(${d.x.toFixed(2)}px, ${d.y.toFixed(2)}px)` }} className={`dot ${d.ball ? 'has-ball' : ''}`}>
               {(glow || d.ball) && <circle r="3.4" fill="none" stroke={d.hot === 'gol' ? '#ffc94d' : 'rgba(255,255,255,.7)'} strokeWidth="0.4" />}
               <circle r="2.15" fill={k.main} stroke={k.trim} strokeWidth="0.55" />
               <text y="0.95" textAnchor="middle" fontSize="2.7" fontWeight="800" fill={k.text} fontFamily="Barlow Condensed, Inter, sans-serif">{d.num}</text>
@@ -209,6 +209,7 @@ export function LivePitch({ f, v, m, fields, live, children }: { f: Fixture; v: 
         })}
         <circle cx={frame.referee.x} cy={frame.referee.y} r="1.25" fill="#111" stroke="#ffd400" strokeWidth="0.4" />
         <ellipse cx={frame.ball.x + 0.4} cy={frame.ball.y + 0.9} rx="0.9" ry="0.45" fill="rgba(0,0,0,.35)" />
+        {isLive && <ellipse cx={frame.ball.x - 0.9} cy={frame.ball.y + 0.2} rx="1.8" ry="0.5" fill="rgba(255,255,255,.18)" className="ball-trail" />}
         <circle cx={frame.ball.x} cy={frame.ball.y - frame.ball.lift * 0.5} r={0.95 + frame.ball.lift * 0.05} fill="#fff" stroke="#111" strokeWidth="0.25" />
       </svg>
       {wx.raining && <div className={`pitch-rain ${wx.cond === 'tempestade' ? 'storm' : ''}`} aria-hidden>{Array.from({ length: wx.cond === 'tempestade' ? 46 : 28 }).map((_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${((i * 53) % 70) / 100}s` }} />)}</div>}
@@ -229,7 +230,7 @@ export const MATCH_TABS: { id: MatchTab; label: string }[] = [
   { id: 'cond', label: 'Condição' }, { id: 'notas', label: 'Notas' }, { id: 'stats', label: 'Estatísticas' }, { id: 'plano', label: 'Plano de jogo' }, { id: 'lances', label: 'Lances' },
 ];
 
-function statsOf(feed: LiveItem[], name: string, side: 'home' | 'away', gk: boolean) {
+export function statsOf(feed: LiveItem[], name: string, side: 'home' | 'away', gk: boolean) {
   let goals = 0, yellow = 0, red = false, saves = 0;
   for (const i of feed) {
     if ((i.kind === 'gol' || i.kind === 'penalti') && i.player === name) goals++;

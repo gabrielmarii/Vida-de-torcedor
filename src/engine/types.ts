@@ -871,6 +871,8 @@ export interface GameState {
   matchDay?: import('./matchDay').MatchDayState;
   /** Antes e depois do jogo: churrasco, bar, rádio, palpite, mesa, clipes, ressaca moral, rituais, carona (engine/preAfter.ts). */
   preAfter?: import('./preAfter').PreAfterState;
+  /** Jogo ao vivo mais rico: palpite do jogo, ranking e minigames de bola parada (engine/liveBoost.ts). */
+  liveBoost?: import('./liveBoost').LiveBoostState;
   /** Semana da final: eventos e histórico das decisões do seu time (engine/finalDay.ts; ensureFinalDay migra). */
   finalDay?: import('./finalDay').FinalDayState;
   commitments: Commitment[];

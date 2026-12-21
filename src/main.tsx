@@ -31,6 +31,7 @@ import { applyTheme } from './ui/theme';
 import { initPerf } from './ui/perf';
 import { initScenery } from './ui/components/Scenery';
 import { initSoundtrack } from './audio/soundtrack';
+import { initStadiumAudio } from './audio/stadium';
 import { App } from './ui/App';
 import { initChunkReload } from './ui/chunkReload';
 import { installErrorLog } from './store/errorLog';
@@ -41,6 +42,7 @@ applyTheme();
 initPerf();
 initScenery();
 initSoundtrack();
+initStadiumAudio();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
