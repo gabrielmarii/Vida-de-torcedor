@@ -12,6 +12,7 @@ import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
 import { Scenery, SceneryToggle } from './components/Scenery';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DeviceHealthButton } from './components/DeviceHealth';
 const PhoneScreen = lazy(() => import('./screens/PhoneScreen').then((m) => ({ default: m.PhoneScreen })));
 import { unreadCount } from '../engine/phone';
 import { useGame, TICK_MS } from '../store/gameStore';
@@ -162,6 +163,7 @@ function GameShell() {
             ))}
           </div>
           <EcoToggle />
+          <DeviceHealthButton />
           <SceneryToggle />
         </Modal>
       )}
@@ -189,7 +191,7 @@ function EcoToggle() {
   return (
     <button className="btn eco-btn" onClick={() => { const n = ECO_NEXT[m]; setEco(n); setM(n); }}>
       🔋 Modo economia: {ECO_LABEL[m]}{m === 'auto' ? (ecoActive(m) ? ' (ativo neste aparelho)' : ' (inativo)') : ''}
-      <small style={{ display: 'block', opacity: 0.7 }}>Menos animação e desfoque. Toque para alternar.</small>
+      <small style={{ display: 'block', opacity: 0.7 }}>Menos animação e desfoque. Toque para alternar; detalhes em Aparelho.</small>
     </button>
   );
 }

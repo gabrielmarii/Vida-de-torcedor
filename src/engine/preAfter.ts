@@ -8,6 +8,7 @@
 // e preAfterOnFullTime; matchDay.ts chama os ganchos de caminho/bar/ritual.
 // Estado opcional em s.preAfter (ensurePreAfter migra saves antigos).
 
+import { scanWindow } from './scan';
 import { clubById } from '../data/clubs';
 import { squadFor } from './brasil';
 import { unlock } from './achievements';
@@ -805,11 +806,12 @@ export function preAfterStep(s: GameState, t0: number, t1: number) {
       }
     }
   }
-  for (const f of s.league.fixtures) {
-    if (!isMine(s, f) || f.kickoff > t1 || f.kickoff < t0 - DAY) continue;
+  if (!Object.keys(a.preds).length) return;
+  scanWindow(s.league.fixtures, t0 - DAY, t1, (f) => {
+    if (!isMine(s, f)) return;
     const p = a.preds[f.id];
     if (p && !p.done && f.kickoff <= t1) resolvePrediction(s, f);
-  }
+  });
 }
 
 /** Uma vez por dia (junto do boteco). */

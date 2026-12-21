@@ -1,4 +1,5 @@
 import { isChunkError, reloadOnceForNewVersion } from '../chunkReload';
+import { logError } from '../../store/errorLog';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 /**
@@ -11,7 +12,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onHome?: () 
   static getDerivedStateFromError(error: Error) { return { error }; }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (isChunkError(error)) reloadOnceForNewVersion(); console.error('Erro na tela:', error, info.componentStack); }
+    if (isChunkError(error)) reloadOnceForNewVersion(); else logError('tela', error); console.error('Erro na tela:', error, info.componentStack); }
 
   render() {
     if (!this.state.error) return this.props.children;
