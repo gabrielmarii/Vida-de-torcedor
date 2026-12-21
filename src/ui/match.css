@@ -34,7 +34,9 @@
 /* Campo ao vivo */
 .pitch-wrap { position: relative; margin: 10px 12px 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 28px -14px rgba(0,0,0,.7); }
 .pitch-svg { display: block; width: 100%; height: auto; aspect-ratio: 109 / 72; }
-.pitch-svg .dot { will-change: transform; }
+.pitch-svg .dot { will-change: transform; transition: transform .07s linear; }
+:root[data-eco] .pitch-svg .dot { transition-duration: .09s; }
+@media (prefers-reduced-motion: reduce) { .pitch-svg .dot { transition: none; } }
 .pitch-note { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 .pitch-note.sub { top: auto; bottom: 8px; background: rgba(54,211,153,.25); border: 1px solid rgba(54,211,153,.6); }
 .pitch-note.tag { background: rgba(255,201,77,.22); border: 1px solid rgba(255,201,77,.6); color: var(--gold); }

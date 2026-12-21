@@ -12,7 +12,7 @@ import { MIN } from './time';
 import type { Fixture, GameState, LiveItem, LiveMatch, MatchLogEntry, SquadPlayer } from './types';
 import { R, clamp } from './util';
 import { buildSheet, type TeamSheet } from './lineup';
-import { AMARELO, CHANCE, DEFESA, ESCANTEIO, FALTA, IMPEDIMENTO, PEN_FOR, REPLAY, TRAVE, VAR_OK, VERMELHO, fillTpl, goalContext, goalText, toneOf } from './narrator';
+import { AMARELO, CHANCE, CHANCE_EXTRA, FALTA_EXTRA, SITUACIONAL, DEFESA, ESCANTEIO, FALTA, IMPEDIMENTO, PEN_FOR, REPLAY, TRAVE, VAR_OK, VERMELHO, fillTpl, goalContext, goalText, toneOf } from './narrator';
 
 /** Duração (em minutos reais) de cada fase. */
 export const FIRST_HALF_END = 47; // 45 + 2 de acréscimo
@@ -121,6 +121,33 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
   for (const e of outcome.events) if (e.type === 'gol' || e.type === 'penalti') { const idx = e.side === 'home' ? 0 : 1; shots[idx]++; onTarget[idx]++; }
   shots[0] += r.int(2, 6); shots[1] += r.int(1, 5);
   corners[0] += r.int(1, 4); corners[1] += r.int(0, 3);
+
+  // Lances extras: mais variedade e frases por momento do jogo. Usam uma semente própria
+  // para não mexer no sorteio do resultado.
+  {
+    const xr = createRng(hashSeed('narr-x', f.id));
+    const n = xr.int(4, 7);
+    for (let i = 0; i < n; i++) {
+      const side: 'home' | 'away' = xr.chance(pHome) ? 'home' : 'away';
+      const idx = side === 'home' ? 0 : 1;
+      const minute = xr.int(3, 92);
+      const p = attacker(() => xr.next(), sheets[side]).name;
+      if (xr.chance(0.78)) { push(minute, 'chance', fill(pick(CHANCE_EXTRA, xr.int(0, 99)), side, p), side); shots[idx]++; }
+      else push(minute, 'falta', fill(pick(FALTA_EXTRA, xr.int(0, 99)), side, p), side);
+      items[items.length - 1].player = p;
+    }
+    let ch = 0, ca = 0;
+    const goalsAt = (m: number) => { ch = 0; ca = 0; for (const e of outcome.events) if ((e.type === 'gol' || e.type === 'penalti') && e.minute <= m) { if (e.side === 'home') ch++; else ca++; } };
+    const sit = (minute: number, list: readonly string[], side: 'home' | 'away') => {
+      push(minute, 'falta', fill(pick(list, xr.int(0, 99)), side, ''), undefined);
+    };
+    sit(xr.int(2, 5), SITUACIONAL.inicio, xr.chance(0.5) ? 'home' : 'away');
+    goalsAt(80);
+    if (ch === ca) sit(xr.int(82, 88), SITUACIONAL.fim_empate, 'home');
+    else { const loser: 'home' | 'away' = ch < ca ? 'home' : 'away'; sit(xr.int(80, 86), SITUACIONAL.fim_perdendo, loser); sit(xr.int(86, 91), SITUACIONAL.fim_ganhando, loser === 'home' ? 'away' : 'home'); }
+    goalsAt(60);
+    if (ch + ca === 0) sit(xr.int(55, 70), SITUACIONAL.morno, 'home');
+  }
 
   // Substituições: quem faz gol ou leva cartão sem ser titular entra antes (lesão de um companheiro)
   // e as trocas normais só tiram quem não tem lance depois.
