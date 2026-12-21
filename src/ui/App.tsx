@@ -2,7 +2,7 @@ import { menuBackdropId, menuFixture } from '../data/compBackdrop';
 import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { liveFixture } from '../engine/live';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGrid, Search } from 'lucide-react';
 import { IcCalendario, IcCompras, IcFinancas, IcInicio, IcPerfil, IcSocial, IcTelefone, IcTime, IcTrabalho, IcViagens, type IconProps } from './icons';
 import { Skeleton } from './components/Skeleton';
 import { FxLayer } from './components/Fx';
@@ -31,6 +31,8 @@ const ShopScreen = lazy(() => import('./screens/ShopScreen').then((m) => ({ defa
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
 import { EventModal } from './components/EventModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
+import { A11yPanel, FavoritesBar, GameStrip, SearchModal, ShortcutsModal, TutorialModal, useShortcuts } from './components/QuickMenu';
+import { useMenuPrefs } from './menuPrefs';
 import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { AutoBar, AutoReportModal } from './components/AutoPilot';
@@ -106,6 +108,18 @@ function GameShell() {
   const dismiss = useGame((s) => s.dismissToast);
   const [notifOpen, setNotifOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tutoOpen, setTutoOpen] = useState(false);
+  const tutorialSeen = useMenuPrefs((s) => s.tutorialSeen);
+  const setTutorialSeen = useMenuPrefs((s) => s.setTutorialSeen);
+  useShortcuts({ search: () => setSearchOpen(true), help: () => setHelpOpen(true), notif: () => setNotifOpen(true), menu: () => setMoreOpen(true) });
+  useEffect(() => {
+    if (tutorialSeen) return;
+    const id = setTimeout(() => setTutoOpen(true), 1200);
+    return () => clearTimeout(id);
+  }, [tutorialSeen]);
+  const closeTuto = () => { setTutoOpen(false); setTutorialSeen(true); };
   const inMore = !PRIMARY.includes(tab);
   const moreTab = NAV.find((n) => n.id === tab && inMore);
   const cbn = useGame((s) => (s.game ? menuBackdropId(s.game) : undefined));
@@ -126,15 +140,20 @@ function GameShell() {
       <Scenery tab={tab} />
       <nav className="side-nav" data-cbn={cbn}>
         <div className="brand"><Brand size="md" logo={40} /></div>
+        <button className="nav-item nav-search" onClick={() => setSearchOpen(true)} title="Buscar telas (Ctrl+K)">
+          <span className="nav-ico"><Search size={20} /></span> Buscar <kbd className="kbd">Ctrl K</kbd>
+        </button>
         {NAV.map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} onClick={() => go(n.id)}>
             <span className="nav-ico"><n.icon size={20} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span> {n.label}
           </button>
         ))}
+        <div className="side-favs"><FavoritesBar onPick={() => undefined} /></div>
       </nav>
       <div className="main">
-        <TopBar onBell={() => setNotifOpen(true)} />
+        <TopBar onBell={() => setNotifOpen(true)} onSearch={() => setSearchOpen(true)} />
         <AutoBar />
+        <GameStrip />
         <main className="content" key={tab + (sub ?? '')}>
           <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<Skeleton />}><Screen /></Suspense></ErrorBoundary>
         </main>
@@ -162,11 +181,24 @@ function GameShell() {
               </button>
             ))}
           </div>
+          <FavoritesBar onPick={() => setMoreOpen(false)} />
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <button className="btn" onClick={() => { setMoreOpen(false); setSearchOpen(true); }}>🔍 Buscar telas</button>
+            <button className="btn" onClick={() => { setMoreOpen(false); setTutoOpen(true); }}>👋 Rever tutorial</button>
+            <button className="btn hide-touch" onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>⌨️ Atalhos</button>
+          </div>
+          <details className="more-opts">
+            <summary>♿ Aparência e acessibilidade</summary>
+            <A11yPanel />
+          </details>
           <EcoToggle />
           <DeviceHealthButton />
           <SceneryToggle />
         </Modal>
       )}
+      {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
+      {helpOpen && <ShortcutsModal onClose={() => setHelpOpen(false)} />}
+      {tutoOpen && <TutorialModal onClose={closeTuto} />}
       <FxLayer />
       <NowWidget />
       <LiveMatchHost />

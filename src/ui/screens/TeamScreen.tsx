@@ -58,8 +58,7 @@ export function TeamScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'outros', label: 'Outros jogos' }, { id: 'socio', label: 'Sócio' }, { id: 'estadio', label: '🪑 Estádio' }] },
-        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }] },
-        { id: 'selecoes', label: '🇧🇷 Seleções', items: [{ id: 'selecoes', label: 'Copas' }] },
+        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }, { id: 'selecoes', label: '🇧🇷 Seleções' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }, { id: 'vidaclube', label: '🗳️ Clube e torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
       ]} />
