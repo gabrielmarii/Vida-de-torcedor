@@ -36,6 +36,7 @@ import { memoriesOnArrive, memoriesOnStadiumGame, memoryOnShirt, memoryOnSeason,
 import { socioCheckin, socioDaily } from './socio';
 import { torcidaDaily, torcidaOnArrive, torcidaOnGame } from './torcida';
 import { standOnFullTime } from './stand';
+import { arenaDaily, arenaOnFullTime, arenaOnLate } from './arena';
 import { festaOnFullTime } from './festa';
 import { processHolds } from './groupPay';
 import { dreamSync } from './dream';
@@ -403,6 +404,7 @@ function onKickoff(s: GameState, f: Fixture) {
         weatherAtStadium(s, f.kickoff, venueOf(f).cityId, ticket.sector === 'camarote' || ticket.sector === 'cadeira-especial');
         entry.how = 'estadio';
         entry.late = lateMin > 0;
+        arenaOnLate(s, f, lateMin);
         s.activity = { kind: 'estadio', label: `No ${venueOf(f).stadium}`, start: s.now, until: f.kickoff + 150 * MIN };
         notify(s, lateMin > 0 ? `Chegou atrasado (${lateMin} min) 🏃` : 'Bola rolando! 🏟️', `Você está no ${venueOf(f).stadium} para ${clubById(f.home).name} x ${clubById(f.away).name}.`, 'jogo');
       }
@@ -478,6 +480,7 @@ function onFullTime(s: GameState, f: Fixture) {
     socioCheckin(s, f, classic);
     torcidaOnGame(s, f, result, classic, away);
     standOnFullTime(s, f);
+    arenaOnFullTime(s, f);
     festaOnFullTime(s, f);
     voyageOnStadium(s, f, result);
     fanTripOnGame(s, f, true);
@@ -616,6 +619,7 @@ function daily(s: GameState) {
   foodDaily(s);
   healthDaily(s);
   climateDaily(s);
+  arenaDaily(s);
   housingDaily(s);
   workFlexDaily(s, yesterday);
   workDaily(s, yesterday);

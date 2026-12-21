@@ -1,6 +1,7 @@
 // Festa da torcida: bandeirão personalizado (desenho, tamanho, frase) e mosaico com
 // pirotecnia legal nos jogos grandes. Custa dinheiro, conta com a organizada, mexe no
 // CLIMA da arquibancada e vira Memória. O placar NÃO muda: é só a vivência da festa.
+import { permitOk } from './arena';
 import { clubById } from '../data/clubs';
 import { charge, type PayMethod } from './finance';
 import { isClassic, isFinal } from './league';
@@ -115,6 +116,7 @@ export function carryFlag(s: GameState, fixtureId: string, flagId: string): Res 
   if (fe.carry[f.id]) return fail('Você já escolheu o bandeirão desse jogo.');
   const t = s.tickets.find((x) => x.fixtureId === f.id && (x.status === 'valido' || x.status === 'usado'));
   const crowd = 1 + (t?.companions?.length ?? 0) + (torcidaActive(s) ? 2 : 0);
+  if (flag.size !== 'p' && !permitOk(s, f.id, 'custom')) return fail('Bandeirão médio/gigante precisa de autorização da organização do estádio (peça antes).');
   if (crowd < SIZES[flag.size].people) return fail(`Esse tamanho pede ${SIZES[flag.size].people} pessoas para abrir (leve acompanhantes ou vá com a organizada).`);
   fe.carry[f.id] = flag.id;
   s.needs.happiness = clamp(s.needs.happiness + 2);

@@ -15,6 +15,7 @@ import { cityById } from '../data/cities';
 import { URBAN_MODES } from '../data/companies';
 import { isClassic, isFinal, matchWinner } from './league';
 import { createRng, hashSeed } from './rng';
+import { nightReturnRisk } from './arena';
 import { DAY, HOUR, MIN, dayKey, fmtTime, hourOf, startOfDay } from './time';
 import { STADIUM_BASE_MIN, urbanCost } from './travel';
 import { statusAt, chargeAny, startActivity } from './sim';
@@ -599,6 +600,8 @@ function startReturn(s: GameState, p: MatchDayPlan, f: Fixture, t: number) {
     price = Math.round(urban.price * surge);
     notes.push(`Preço dinâmico ${surge.toFixed(1).replace('.', ',')}x na saída`);
   }
+  const nightNote = nightReturnRisk(s, f, route, p.withIds.length);
+  if (nightNote) notes.push(nightNote);
   if (route === 'carro') { price = 0; notes.push('Saída do estacionamento demorou'); }
   if (route === 'metro' || route === 'onibus-urbano') notes.push(r.pick(['Plataforma lotada, todo mundo cantando', 'Ônibus cheio de torcedor', 'Esperou dois trens passarem cheios']));
   pay(s, p, price, 'transporte', `Volta do ${venue.stadium} (${routeName(route)})`);

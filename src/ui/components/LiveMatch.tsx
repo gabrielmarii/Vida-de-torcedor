@@ -26,6 +26,7 @@ import { SIZES, canCarry, carriedFlag, carryFlag } from '../../engine/festa';
 import { FlagArt } from '../screens/FestaScreen';
 import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, standBonus, standExtraLine } from '../../engine/stand';
 import { derbyLine } from '../../engine/derby';
+import { ArenaLive, ArenaPre } from './ArenaLive';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
 const ICON: Record<LiveItem['kind'], string> = {
@@ -123,6 +124,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
         {pre ? (
           <div className="live-body">
             <FlagPicker f={f} />
+            <ArenaPre f={f} />
             {hasAnthem(f) && f.kickoff - now <= 3600_000 && <AnthemScene f={f} />}
             <LineupPreview f={f} now={now} actions={
               <>
@@ -140,6 +142,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 {derbyLine(g, f) && <div className="tiny bold" style={{ color: 'var(--accent, #e8b84a)' }}>⚔️ CLÁSSICO • {derbyLine(g, f)}</div>}
                 <div key={ambient} className="small muted now-line">“{ambient}”</div>
                 {how === 'estadio' && !finished && <StandStrip f={f} elapsed={v.clock.elapsed} diff={v.score[mySide] - v.score[1 - mySide]} lastGoalMine={v.lastGoal && v.clock.elapsed - v.lastGoal.at < 4 ? (v.lastGoal.side === 'home' ? f.home : f.away) === my : null} />}
+                {how === 'estadio' && !finished && <ArenaLive f={f} elapsed={v.clock.elapsed} />}
               </div>
               {result && (
                 <div className={`live-result ${result}`}>
