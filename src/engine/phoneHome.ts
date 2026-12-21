@@ -5,6 +5,7 @@ import { agenda } from './calendar';
 import { ensureDream, nextGameAt, nextDream } from './dream';
 import { unreadCount } from './phone';
 import { freshCount } from './podcasts';
+import { mediaBadge, tvInviteActive } from './media';
 import { DAY, HOUR, hourOf, startOfDay } from './time';
 import type { GameState } from './types';
 import { brl } from './util';
@@ -12,7 +13,7 @@ import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { dreamById } from '../data/dreamStadiums';
 
-export type PhoneAppId = 'resenha' | 'fotorcida' | 'galeria' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'viagens' | 'estadios' | 'rango' | 'saude' | 'noticias' | 'notas' | 'podcasts';
+export type PhoneAppId = 'resenha' | 'fotorcida' | 'galeria' | 'banco' | 'carteira' | 'socio' | 'agenda' | 'viagens' | 'estadios' | 'rango' | 'saude' | 'noticias' | 'notas' | 'podcasts' | 'midia';
 
 export interface PhoneAlert {
   id: string;
@@ -51,6 +52,8 @@ export function phoneAlerts(s: GameState, max = 5): PhoneAlert[] {
   }
   const today = agenda(s, now, startOfDay(now) + DAY).filter((i) => !i.allDay && i.start > now);
   if (today.length) add({ id: 'agenda', app: 'agenda', emoji: '📅', text: `Hoje: ${today[0].title}${today.length > 1 ? ` (+${today.length - 1})` : ''}`, tone: today.some((i) => i.conflict) ? 'warn' : 'info' });
+  const tv = tvInviteActive(s);
+  if (tv) add({ id: 'tv', app: 'midia', emoji: '📺', text: `Convite de TV: ${tv.show}`, tone: 'good' });
   if (s.needs.satiety < 25) add({ id: 'fome', app: 'rango', emoji: '🍽️', text: 'Fome batendo: peça algo no Rango', tone: 'warn' });
   if (s.needs.health < 35) add({ id: 'saude', app: 'saude', emoji: '🩺', text: 'Saúde baixa: hora de se cuidar', tone: 'bad' });
   const d = ensureDream(s);
@@ -77,6 +80,8 @@ export function phoneBadges(s: GameState): Partial<Record<PhoneAppId, number>> {
   if (raw) b.galeria = raw;
   const fresh = freshCount(s);
   if (fresh) b.podcasts = fresh;
+  const md = mediaBadge(s);
+  if (md) b.midia = md;
   const wishes = ensureDream(s).wishes.length;
   if (wishes) b.estadios = wishes;
   return b;

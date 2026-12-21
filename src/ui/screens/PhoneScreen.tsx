@@ -32,6 +32,7 @@ import '../dream.css';
 import { shortName, isFamilyRole } from '../../engine/people';
 import { PersonEditor } from './PersonEditor';
 import { PodcastsApp } from './Podcasts';
+import { MidiaApp } from './Midia';
 import { peekAlarms, upcomingAlarms } from '../../engine/roundAgenda';
 import { SocioCard } from '../components/SocioCard';
 import { activePlan } from '../../engine/socio';
@@ -54,6 +55,7 @@ const APPS: { id: AppId; name: string; icon: string; bg: string; desc: string; d
   { id: 'rango', name: 'Rango', icon: '🛵', bg: 'linear-gradient(135deg,#ffb547,#e25b00)', desc: 'Pedir comida' },
   { id: 'saude', name: 'Saúde', icon: '🩺', bg: 'linear-gradient(135deg,#ff6b81,#a31545)', desc: 'Energia, sono, humor e atalhos' },
   { id: 'podcasts', name: 'Podcasts', icon: '🎧', bg: 'linear-gradient(135deg,#8e44ad,#3a1c71)', desc: 'Podcasts e clube de leitura do time' },
+  { id: 'midia', name: 'Mídia', icon: '📻', bg: 'linear-gradient(135deg,#e8472b,#7a1230)', desc: 'Rádio, podcast, TV, jornal, memes e a resenha da família' },
   { id: 'noticias', name: 'Notícias', icon: '📰', bg: 'linear-gradient(135deg,#4a6178,#1d2b3a)', desc: 'O que rola no futebol' },
   { id: 'notas', name: 'Notas', icon: '📝', bg: 'linear-gradient(135deg,#f6d365,#d9a400)', desc: 'Lembretes' },
 ];
@@ -180,6 +182,7 @@ export function PhoneScreen() {
               {app === 'rango' && <RangoApp />}
               {app === 'saude' && <HealthApp />}
               {app === 'podcasts' && <PodcastsApp />}
+              {app === 'midia' && <MidiaApp />}
               {app === 'noticias' && <NewsApp />}
               {app === 'notas' && <NotesApp />}
             </div>

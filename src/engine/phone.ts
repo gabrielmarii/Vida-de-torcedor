@@ -22,6 +22,7 @@ import { canSpont, freqMult, freshLine, personCanSpont, rememberSent, liveReacti
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
 import { derbyChoose, derbyOnFullTime, derbyWeek, type Stance } from './derby';
+import { mediaOnMatch, mediaReply } from './media';
 import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
 
 export interface Res { ok: boolean; msg: string }
@@ -319,6 +320,7 @@ export function chooseReply(s: GameState, chatId: string, msgId: string, action:
   }
   msg.answered = true;
   if (kind === 'fr') return friendReply(s, action);
+  if (kind === 'media') return mediaReply(s, sender, action);
   if (kind === 'say') {
     const [text, aff] = [a, Number(b ?? 2)];
     if (aff >= 1 && text.length >= 6 && sender) {
@@ -644,6 +646,7 @@ export function phoneOnMatch(s: GameState, f: Fixture, result: 'V' | 'E' | 'D', 
   const score = `${clubById(f.home).short} ${f.hg} x ${f.ag} ${clubById(f.away).short}`;
   const classic = isClassic(f);
   zoeiraOnMatch(s, f, result);
+  mediaOnMatch(s, f, result);
   // apostas com rivais
   for (const k of Object.keys(s.counters)) {
     if (!k.startsWith('aposta-') || !k.endsWith('-' + f.id)) continue;

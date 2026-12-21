@@ -930,6 +930,8 @@ export interface GameState {
   friends?: import('./friends').FriendsState;
   /** Podcasts e Clube de Leitura do torcedor (engine/podcasts.ts; ensurePodcasts cria). */
   podcasts?: import('./podcasts').PodState;
+  /** Resenha e mídia: rádio, podcast, TV, jornal, memes, rival do escritório, família (engine/media.ts). */
+  media?: import('./media').MediaState;
   /** Agenda de rodada: alarmes dos jogos, viagens e compromissos (engine/roundAgenda.ts; ensureAlarms cria). */
   alarms?: import('./roundAgenda').AlarmsState;
   /** Presentes, Pix personalizado, limites e gostos descobertos (engine/gifts.ts; ensureGifts cria). */
