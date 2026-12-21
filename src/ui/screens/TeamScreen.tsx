@@ -26,6 +26,7 @@ import { ticketPlace } from '../../engine/stadium';
 import type { Fixture } from '../../engine/types';
 import { Card, CompMark, Crest, Empty, Modal, Notice, PeoplePicker, GroupTabs, Seg, SimTag, Stat } from '../components/ui';
 import { TicketStub } from '../components/TicketStub';
+import { ResaleModal } from './TripExtras';
 import { DigitalTicket, GameSaleCard, TicketShopModal } from '../components/TicketShop';
 import { ScalperCard } from '../components/ScalperCard';
 import { stubOf } from '../../engine/ticketStub';
@@ -550,6 +551,7 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
   const [buying, setBuying] = useState<string | null>(initialFixture ?? null);
   const [barFor, setBarFor] = useState<string | null>(null);
   const [digital, setDigital] = useState<string | null>(null);
+  const [resale, setResale] = useState<string | null>(null);
   const upcomingF = clubFixtures(g.league, my).filter((f) => !f.played && f.kickoff > g.now).slice(0, 8);
   const mine = g.tickets.filter((t) => t.status === 'valido' && g.league.fixtures.some((x) => x.id === t.fixtureId));
   const past = g.tickets.filter((t) => t.status !== 'valido').slice(-15).reverse();
@@ -564,6 +566,7 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
             <TicketStub key={t.id} stub={stubOf(g, f, t)} onClick={() => setDigital(t.id)}>
               <span className="tiny muted grow">{t.qty}x {ticketPlace(t)}{t.companions.length ? ` • com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')}` : ''}</span>
               <span className="small gold">{brl(t.price)}</span>
+              {!t.gift && f.kickoff > g.now && <button className="btn sm ghost" data-testid="resale-btn" onClick={(e) => { e.stopPropagation(); setResale(t.id); }}>🔁 Revender</button>}
             </TicketStub>
           );
         })}</div>
@@ -581,17 +584,18 @@ function Tickets({ initialFixture, initialCompanions, planId }: { initialFixture
         {past.length === 0 && <Empty>Seus ingressos usados aparecem aqui e na coleção.</Empty>}
         <div className="stack">{past.map((t) => {
           const f = g.league.fixtures.find((x) => x.id === t.fixtureId);
-          const why = t.status === 'perdido' ? t.lostReason ?? 'Não foi usado.' : 'Você entrou no estádio.';
+          const why = t.status === 'perdido' || t.status === 'revendido' ? t.lostReason ?? 'Não foi usado.' : 'Você entrou no estádio.';
           if (!f) return <div key={t.id} className="list-item small"><span>{t.status === 'usado' ? '✅' : '❌'}</span><span className="grow">Temporada anterior • {ticketPlace(t)}</span><span className="muted">{t.status}</span></div>;
           return (
             <TicketStub key={t.id} stub={stubOf(g, f, t)} compact>
-              <span className="tiny muted grow">{t.status === 'usado' ? '✅ Usado' : '❌ Perdido'} • {why}</span>
+              <span className="tiny muted grow">{t.status === 'usado' ? '✅ Usado' : t.status === 'revendido' ? '🔁 Passou adiante' : '❌ Perdido'} • {why}</span>
             </TicketStub>
           );
         })}</div>
       </Card>
       {buying && <TicketShopModal fixtureId={buying} initialCompanions={buying === initialFixture ? initialCompanions : undefined} planId={buying === initialFixture ? planId : undefined} onClose={() => setBuying(null)} />}
       {digital && <DigitalTicket ticketId={digital} onClose={() => setDigital(null)} />}
+      {resale && <ResaleModal ticketId={resale} onClose={() => setResale(null)} />}
       {barFor && <BarModal fixtureId={barFor} onClose={() => setBarFor(null)} onConfirm={(ids) => { if (run((s) => watchAtBar(s, s.league.fixtures.find((x) => x.id === barFor)!, ids))) setBarFor(null); }} />}
     </div>
   );

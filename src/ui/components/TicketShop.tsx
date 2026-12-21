@@ -26,6 +26,7 @@ import { SECTOR_COLORS, SeatGrid, StadiumMap } from './StadiumMap';
 import { GroupPayBox, effectiveGroup, groupPayNow, initialGroupPay } from './GroupPay';
 import { TicketStub } from './TicketStub';
 import '../ticketshop.css';
+import { QuickBuyModal } from '../screens/TripExtras';
 
 type Step = 'fila' | 'setor' | 'lugares' | 'galera' | 'pagar' | 'ok';
 const STEPS: { id: Step; label: string }[] = [{ id: 'setor', label: 'Setor' }, { id: 'lugares', label: 'Lugares' }, { id: 'galera', label: 'Galera' }, { id: 'pagar', label: 'Pagar' }];
@@ -51,6 +52,7 @@ export function GameSaleCard({ f, onBuy, extra }: { f: Fixture; onBuy: () => voi
   const opensAt = salesOpenAt(g, f);
   const pre = presaleDays(g, f) > 0 && g.now < f.kickoff - 20 * DAY;
   const v = venueOf(f);
+  const [quick, setQuick] = useState(false);
   return (
     <div className={`ts-game ${has ? 'has' : ''}`}>
       <Crest clubId={f.home === my ? f.away : f.home} size={34} />
@@ -67,8 +69,10 @@ export function GameSaleCard({ f, onBuy, extra }: { f: Fixture; onBuy: () => voi
       </div>
       <div className="ts-game-act">
         {extra}
+        {!has && open && d?.label !== 'esgotado' && <button className="btn sm" data-testid="quick-buy" title="Compra rápida" onClick={() => setQuick(true)}>⚡</button>}
         {has ? <span className="chip good">comprado</span> : <button className="btn sm primary" disabled={!open || d?.label === 'esgotado'} onClick={onBuy}>{!open ? 'Em breve' : d?.label === 'esgotado' ? 'Esgotado' : pre ? 'Pré-venda' : 'Comprar'}</button>}
       </div>
+      {quick && <QuickBuyModal fixtureId={f.id} onClose={() => setQuick(false)} onFull={onBuy} />}
     </div>
   );
 }

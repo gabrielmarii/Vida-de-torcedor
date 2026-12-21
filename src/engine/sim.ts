@@ -61,6 +61,7 @@ import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
 import { tripCrewDaily } from './tripCrew';
 import { dayTripsDaily } from './dayTrip';
+import { insuranceOnCancel, rollMishaps, tripExtrasDaily } from './tripExtras';
 import { mundialPassDaily } from './mundialTrip';
 import { crewStep } from './mundialCrew';
 import { lifeDaily, runLifeCommitment } from './life';
@@ -247,6 +248,7 @@ function departBooking(s: GameState, b: TravelBooking) {
       b.status = 'remarcar';
       notify(s, 'Voo cancelado ❌', `${o.company} cancelou o voo ${o.code}. Remarque sem custo na aba Viagens.`, 'perigo');
       b.incidents.push('Voo cancelado pela companhia');
+      insuranceOnCancel(s, b);
       return;
     }
     if (r.chance(0.1)) { const g = `${r.pick(['A', 'B', 'C'])}${r.int(1, 30)}`; inc.push(`Mudança de portão: ${b.gate} → ${g}`); b.gate = g; }
@@ -268,6 +270,7 @@ function departBooking(s: GameState, b: TravelBooking) {
       b.status = 'remarcar';
       notify(s, 'Viagem cancelada ❌', `${o.company} cancelou a viagem das ${fmtTime(o.depart)}. Remarque sem custo.`, 'perigo');
       b.incidents.push('Viagem cancelada pela empresa');
+      insuranceOnCancel(s, b);
       return;
     }
     if (r.chance(0.22)) { const d = r.int(15, 100); delay += d; inc.push(`Trânsito intenso: +${d} min`); }
@@ -284,11 +287,13 @@ function departBooking(s: GameState, b: TravelBooking) {
     b.status = 'remarcar';
     notify(s, 'Voo cancelado pelo tempo ⛈️', `${o.company} cancelou o voo ${o.code} por causa do temporal. Remarque sem custo na aba Viagens.`, 'perigo');
     b.incidents.push(...wx.notes);
+    insuranceOnCancel(s, b);
     return;
   }
   delay += wx.delay;
   inc.push(...wx.notes);
   b.delayMin = delay;
+  inc.push(...rollMishaps(s, b, delay));
   b.incidents.push(...inc);
   b.status = 'em-andamento';
   // carro: se você chegou atrasado ao ponto de partida, a saída é quando você chega
@@ -657,6 +662,7 @@ function daily(s: GameState) {
   tripPlansDaily(s);
   eurotripDaily(s);
   dayTripsDaily(s);
+  tripExtrasDaily(s);
   seasonPassDaily(s);
   caravanDaily(s);
   botecoDaily(s);

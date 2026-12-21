@@ -14,7 +14,7 @@ import { planAllRoutes, type PlannedRoute } from '../../engine/allRoutes';
 import { IDEAL_REST_HOURS, STADIUM_BASE_MIN, WORKFIT_TONE, caravansFor, carTrip, checkArrival, recommendModes, returnSuggestions, searchBuses, searchFlights, urbanCost, workFit, type WorkFit } from '../../engine/travel';
 import { searchStays, nightsOf } from '../../engine/lodging';
 import { stayOff, travelOff } from '../../engine/socio';
-import { CLASS_MULT, bagPerkDiscount, bookRentalTrip, bookStay, bookTransport, cancelBooking, cancelStay, checkIn, rebook, transportTotal } from '../../engine/actions';
+import { CLASS_MULT, bagPerkDiscount, bookRentalTrip, bookStay, bookTransport, cancelBooking, cancelStay, rebook, transportTotal } from '../../engine/actions';
 import { clubFixtures } from '../../engine/league';
 import { createRng, hashSeed } from '../../engine/rng';
 import type { PayMethod } from '../../engine/finance';
@@ -39,6 +39,8 @@ import { BUS_VOUCHER_CAP } from '../../data/loyalty';
 import { airportInfo, busStationInfo } from '../../data/terminals';
 import type { AccessMode } from '../../engine/types';
 import { scheduledVisits } from '../../engine/tourism';
+import { BoardingCardModal, CheckInModal, CompareModal, InsuranceModal, PreparoScreen, StayGalleryModal } from './TripExtras';
+import { insuranceOf, nextTripChecklist, seatLabel, stayProfile } from '../../engine/tripExtras';
 import { CarRental, GROUP_EMOJI, RentalBadge, type RentPrefill } from './CarRental';
 import { PICKUP_MIN, placeForArrival, placeKey, placeLabel, rentalPlaces, rentalPrice, rentalsFor, searchRentals, type RentalQuote } from '../../engine/rental';
 import { RENTAL_COMPANIES, RENTAL_GROUPS } from '../../data/rentals';
@@ -51,7 +53,7 @@ import { canHold } from '../../engine/groupPay';
 import { Garage } from './Garage';
 import { carTripBlock, rangeKm, unitOf } from '../../engine/carUse';
 
-type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe' | 'eurotrip' | 'caravana' | 'tour';
+type Sub = 'planejar' | 'batevolta' | 'imperdiveis' | 'sonhos' | 'roteiro' | 'minhas' | 'passeios' | 'hospedagem' | 'aluguel' | 'exterior' | 'passaporte' | 'milhas' | 'grupo' | 'terminais' | 'carro' | 'mapa' | 'passe' | 'eurotrip' | 'caravana' | 'tour' | 'preparo';
 type Mode = 'aviao' | 'onibus' | 'carro' | 'caravana';
 
 const MODE_ICON = { aviao: '✈️', onibus: '🚌', carro: '🚗', caravana: '🚐' };
@@ -76,7 +78,7 @@ export function TravelScreen() {
   const openGame = (fixtureId: string) => { setGameFix(fixtureId); setSub('planejar'); window.scrollTo({ top: 0 }); };
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
-    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'caravana', 'passe', 'batevolta', 'minhas', 'grupo'] },
+    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'caravana', 'passe', 'batevolta', 'minhas', 'preparo', 'grupo'] },
     { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'eurotrip', 'imperdiveis', 'sonhos', 'passeios', 'tour', 'mapa'] },
     { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
     { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
@@ -91,6 +93,7 @@ export function TravelScreen() {
     { id: 'roteiro', label: 'Planejar viagem', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'eurotrip', label: 'Eurotrip', icon: Globe2, badge: (g.euroTrips ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
+    { id: 'preparo', label: 'Preparo', icon: BookOpen, badge: nextTripChecklist(g)?.pending ?? 0 },
     { id: 'mapa', label: 'Meu mapa', icon: MapIcon },
     { id: 'tour', label: 'Estádios históricos', icon: Landmark },
     { id: 'passeios', label: 'Passeios', icon: Camera, badge: tours },
@@ -123,6 +126,7 @@ export function TravelScreen() {
       {sub === 'roteiro' && <TripPlanner key={planFor ? `${planFor.cityId}-${planFor.nights}` : 'livre'} initialCity={planFor} onRent={openRent} onTours={openTours} />}
       {sub === 'eurotrip' && <Eurotrip />}
       {sub === 'mapa' && <Suspense fallback={<div className="small muted">Carregando mapa…</div>}><PlacesMapScreen /></Suspense>}
+      {sub === 'preparo' && <PreparoScreen onGo={(id) => { setSub(id as Sub); window.scrollTo({ top: 0 }); }} />}
       {sub === 'minhas' && <MyTrips onTours={openTours} onRent={openRent} />}
       {sub === 'passeios' && <Sightseeing key={tourCity ?? 'auto'} initialCity={tourCity} />}
       {sub === 'hospedagem' && <Lodging key={nav.params.plan ?? 'livre'} prefill={nav.params.stayCity ? { city: nav.params.stayCity, inDate: nav.params.stayIn, outDate: nav.params.stayOut, guests: Number(nav.params.stayGuests) || 1, plan: nav.params.plan } : undefined} />}
@@ -398,6 +402,8 @@ function AllRoutes({ from, to, goTs, backTs, fixture, pax, onPick }: { from: str
   const g = useGame((s) => s.game)!;
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
+  const [cmp, setCmp] = useState<string[]>([]);
+  const [showCmp, setShowCmp] = useState(false);
   const routes = useMemo(() => planAllRoutes(g, from, to, goTs, backTs, fixture, pax), [from, to, goTs, backTs, fixture?.id, pax, dayKey(g.now), !!g.car, g.job?.title]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!routes.length) return null;
   const shown = all ? routes : routes.slice(0, 5);
@@ -411,7 +417,9 @@ function AllRoutes({ from, to, goTs, backTs, fixture, pax, onPick }: { from: str
       {open && shown.map((r) => {
         const tone = r.fit ? WORKFIT_TONE[r.fit.level] : 'good';
         return (
-          <button key={r.id} className={`ret-row ${tone}`} onClick={() => onPick(r)}>
+          <div key={r.id} className="row" style={{ gap: 4, alignItems: 'stretch' }}>
+          <label className="te-pick" title="Comparar" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Comparar roteiro" checked={cmp.includes(r.id)} onChange={() => setCmp(cmp.includes(r.id) ? cmp.filter((x) => x !== r.id) : [...cmp, r.id].slice(-3))} /></label>
+          <button className={`ret-row ${tone}`} style={{ flex: 1 }} onClick={() => onPick(r)}>
             <span className="ret-tag">{r.title}{r.rented ? ' alugado' : ''}</span>
             <span className="ret-main">
               <b>{fmtShort(r.go.depart)} {fmtTime(r.go.depart)} → {fmtTime(r.go.arrive)}{r.back ? ` • volta ${fmtShort(r.back.depart)} ${fmtTime(r.back.depart)} → ${fmtTime(r.back.arrive)}` : ''}</b>
@@ -422,8 +430,13 @@ function AllRoutes({ from, to, goTs, backTs, fixture, pax, onPick }: { from: str
             </span>
             {r.fit && <span className={`chip tiny ${tone}`}>{r.fit.label}</span>}
           </button>
+          </div>
         );
       })}
+      {open && cmp.length >= 2 && (
+        <div className="te-cmp-bar"><span className="small">{cmp.length} roteiros marcados</span><span className="row" style={{ gap: 6 }}><button className="btn ghost sm" onClick={() => setCmp([])}>Limpar</button><button className="btn primary sm" data-testid="compare-btn" onClick={() => setShowCmp(true)}>⚖️ Comparar lado a lado</button></span></div>
+      )}
+      {showCmp && <CompareModal routes={routes.filter((r) => cmp.includes(r.id))} pax={pax} onClose={() => setShowCmp(false)} />}
       {open && routes.length > 5 && <button className="btn ghost sm" onClick={() => setAll(!all)}>{all ? 'Mostrar menos' : `Ver os outros ${routes.length - 5}`}</button>}
     </div>
   );
@@ -796,6 +809,9 @@ function rentAfter(g: GameState, b: TravelBooking, onRent: (p: RentPrefill) => v
 function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRebook: () => void; onTours?: () => void; onRent?: () => void }) {
   const g = useGame((s) => s.game)!;
   const [mapBig, setMapBig] = useState(false);
+  const [ciOpen, setCiOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [insOpen, setInsOpen] = useState(false);
   const run = useGame((s) => s.run);
   const o = b.option;
   const [label, tone] = STATUS[b.status];
@@ -807,7 +823,7 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
     ['Data', fmtWeekdayDate(o.depart)],
     [o.mode === 'aviao' ? 'Embarque' : 'Saída', fmtTime(o.mode === 'aviao' ? o.depart - 40 * MIN : o.depart)],
     ...(b.gate ? [['Portão', b.gate] as [string, string]] : []),
-    ...(b.seats.length ? [['Assento', b.seats.join(', ')] as [string, string]] : []),
+    ...(b.seats.length ? [['Assento', (o.mode === 'aviao' ? b.seats.map(seatLabel) : b.seats).join(', ')] as [string, string]] : []),
     ['Classe', b.category || '—'],
     ['Pessoas', String(b.passengers)],
   ];
@@ -844,7 +860,9 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
         <span className="gold bold">{brl(b.price)}</span>
         <span className="grow" />
         {b.checkedIn && <span className="chip tiny good">✓ check-in feito</span>}
-        {canCheckIn && <button className="btn sm primary" onClick={() => run((s) => checkIn(s, b.id))}>Fazer check-in</button>}
+        {canCheckIn && <button className="btn sm primary" onClick={() => setCiOpen(true)}>Check-in e assento</button>}
+        {(b.checkedIn || o.mode === 'onibus') && b.status !== 'cancelada' && <button className="btn sm" onClick={() => setCardOpen(true)}>🎫 Cartão</button>}
+        {(o.mode === 'aviao' || o.mode === 'onibus') && ['confirmada', 'em-andamento', 'concluida'].includes(b.status) && (insuranceOf(g, b.id) || b.status === 'confirmada') && <button className="btn sm" onClick={() => setInsOpen(true)}>🛡️ {insuranceOf(g, b.id) ? 'Seguro' : 'Seguro viagem'}</button>}
         {o.mode === 'aviao' && b.status === 'confirmada' && !b.checkedIn && !canCheckIn && <span className="tiny muted">check-in abre 48h antes</span>}
         {b.status === 'confirmada' && o.mode !== 'caravana' && <button className="btn sm" onClick={() => run((s) => cancelBooking(s, b.id))}>Cancelar</button>}
         {(b.status === 'remarcar' || b.status === 'perdida') && <button className="btn sm primary" onClick={onRebook}>Remarcar</button>}
@@ -853,6 +871,9 @@ function BoardingPass({ b, onRebook, onTours, onRent }: { b: TravelBooking; onRe
         {onTours && <button className="btn sm" onClick={onTours}><Camera size={14} /> Passeios</button>}
       </div>
       {mapBig && <TripMapModal bookingId={b.id} onClose={() => setMapBig(false)} />}
+      {ciOpen && <CheckInModal bookingId={b.id} onClose={() => setCiOpen(false)} />}
+      {cardOpen && <BoardingCardModal bookingId={b.id} onClose={() => setCardOpen(false)} />}
+      {insOpen && <InsuranceModal bookingId={b.id} onClose={() => setInsOpen(false)} />}
     </div>
   );
 }
@@ -890,6 +911,7 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
   const [gp, setGp] = useState(() => initialGroupPay(crew, plan?.id, Date.parse((prefill?.inDate ?? dayKey(g.now + DAY)) + 'T00:00:00Z'), g.now));
   const [sort, setSort] = useState<'preco' | 'nota' | 'perto'>('preco');
   const [pick, setPick] = useState<Omit<Stay, 'id' | 'status'> | null>(null);
+  const [gallery, setGallery] = useState<Omit<Stay, 'id' | 'status'> | null>(null);
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
   const inTs = Date.parse(inDate + 'T00:00:00Z');
   const outTs = Date.parse(outDate + 'T00:00:00Z');
@@ -977,10 +999,12 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
                 <div><b className="gold">{brl(r.nightly)}</b><span className="tiny muted"> /noite</span><div className="tiny muted">{brl(r.total)} no total</div></div>
                 <button className="btn sm primary" onClick={() => setPick(r)}>Reservar</button>
               </div>
+              <button className="btn ghost sm" data-testid="stay-photos" onClick={() => setGallery(r)}>📷 Fotos e avaliações • {stayProfile(r.name, r.kind, r.rating).verdict}</button>
             </div>
           </div>
         ))}
       </div>
+      {gallery && <StayGalleryModal stay={gallery} onClose={() => setGallery(null)} onReserve={() => setPick(gallery)} />}
       {pick && eff && (
         <Modal title="Confirmar hospedagem" onClose={() => setPick(null)}>
           <div className="stay-booked" style={{ ['--g' as string]: STAY_META[pick.kind].grad }}>
