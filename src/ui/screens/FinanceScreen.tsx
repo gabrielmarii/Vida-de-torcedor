@@ -11,9 +11,10 @@ import { brl } from '../../engine/util';
 import type { InvestKind, TxCategory } from '../../engine/types';
 import { ClubOwner } from './ClubOwner';
 import { Luxury } from './Luxury';
+import { BudgetChart, DebtTab, GoalCoach, HistoryTab } from './LifeMoney';
 import { Bar, Card, Empty, GroupTabs, Seg, Stat } from '../components/ui';
 
-type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'imposto' | 'extrato' | 'clube' | 'luxo';
+type Sub = 'resumo' | 'bancos' | 'loteria' | 'orcamento' | 'contas' | 'cartao' | 'investir' | 'emprestimo' | 'dividas' | 'historico' | 'imposto' | 'extrato' | 'clube' | 'luxo';
 
 const CAT_NAMES: Record<TxCategory, string> = {
   salario: 'Salário', moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', transporte: 'Transporte', futebol: 'Futebol', viagens: 'Viagens',
@@ -30,7 +31,7 @@ export function FinanceScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'resumo', label: '💰 Resumo', items: [{ id: 'resumo', label: 'Resumo' }, { id: 'extrato', label: 'Extrato' }, { id: 'orcamento', label: 'Orçamento e metas' }] },
         { id: 'bancos', label: '🏦 Bancos e contas', items: [{ id: 'bancos', label: 'Bancos' }, { id: 'cartao', label: 'Cartão' }, { id: 'contas', label: 'Contas' }] },
-        { id: 'investir', label: '📈 Investir e dívidas', items: [{ id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'loteria', label: 'Mega-Sena' }] },
+        { id: 'investir', label: '📈 Investir e dívidas', items: [{ id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'dividas', label: '⚠️ Dívidas' }, { id: 'historico', label: '📈 Histórico' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'loteria', label: 'Mega-Sena' }] },
         { id: 'patrimonio', label: '💎 Patrimônio', items: [{ id: 'clube', label: '🏢 Meu clube' }, { id: 'luxo', label: '💎 Alto padrão' }] },
       ]} />
       {sub === 'resumo' && <><Summary /><FriendDebts /></>}
@@ -41,6 +42,8 @@ export function FinanceScreen() {
       {sub === 'cartao' && <CardTab />}
       {sub === 'investir' && <Invest />}
       {sub === 'emprestimo' && <Loans />}
+      {sub === 'dividas' && <DebtTab />}
+      {sub === 'historico' && <HistoryTab />}
       {sub === 'imposto' && <Tax />}
       {sub === 'clube' && <ClubOwner />}
       {sub === 'luxo' && <Luxury />}
@@ -363,6 +366,7 @@ function BudgetGoals() {
   const totalBudget = status.reduce((a, b) => a + b.limit, 0);
   return (
     <div className="stack">
+      <BudgetChart />
       <Card title="Orçamento do mês" icon={<Receipt size={20} />} aside={totalBudget ? `${brl(status.reduce((a, b) => a + b.spent, 0))} de ${brl(totalBudget)}` : undefined}>
         {status.length === 0 && <Empty>Defina um teto por categoria. Você recebe alerta aos 80% e quando estourar.</Empty>}
         <div className="col">
@@ -410,6 +414,7 @@ function BudgetGoals() {
         </div>
         <div className="field mt"><label>Valor por aporte</label><input className="input" type="number" min={10} step={50} value={move} onChange={(e) => setMove(Math.max(1, Number(e.target.value)))} /></div>
       </Card>
+      <GoalCoach />
       <Card title="Nova meta" icon={<PiggyBank size={20} />}>
         <div className="row wrap" style={{ gap: 6 }}>
           {GOAL_PRESETS.map((p) => <button key={p.name} className="btn sm" onClick={() => { setGName(p.name); setGTarget(p.target); }}>{p.emoji} {p.name}</button>)}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Briefcase, GraduationCap, Store, TrendingUp, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
+import { WorkLogCard } from './LifePlan';
 import { useNav } from '../nav';
 import { BUSINESSES, COURSES, EDU_NAMES, jobDef } from '../../data/jobs';
 import { WEEKDAYS_SHORT, DAY, dayKey, fmtDate } from '../../engine/time';
@@ -24,7 +25,7 @@ export function WorkScreen() {
     <div className="stack">
       <h2 className="page-title">Trabalho e carreira</h2>
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'emprego', label: 'Meu emprego' }, { id: 'vagas', label: 'Vagas' }, { id: 'estudos', label: 'Estudos' }, { id: 'negocio', label: 'Negócio próprio' }, { id: 'renda', label: 'Renda extra' }]} />
-      {sub === 'emprego' && <MyJob onSearch={() => setSub('vagas')} />}
+      {sub === 'emprego' && <><MyJob onSearch={() => setSub('vagas')} /><WorkLogCard /></>}
       {sub === 'vagas' && <Offers />}
       {sub === 'estudos' && <Studies />}
       {sub === 'negocio' && <Business />}
