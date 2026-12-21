@@ -1,0 +1,6 @@
+.arena-live, .arena-pre { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.arena-pre { padding: 8px 10px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 12px; background: rgba(255,255,255,.04); }
+.arena-vend { padding-top: 2px; }
+.arena-plaque { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: linear-gradient(135deg, #3a2f12, #1c1708); border: 1px solid #b08d2f; color: #f3d98a; font-size: 13px; }
+.arena-seat { padding: 12px; border-radius: 14px; background: linear-gradient(135deg, var(--club, #7a1020), #111); color: #fff; }
+.arena-seat b { font-size: 18px; }

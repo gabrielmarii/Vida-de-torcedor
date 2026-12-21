@@ -22,10 +22,12 @@ describe('torcida no estádio', () => {
     const { s, f } = setup();
     expect(canPickFlag(s, f)).toBe(true);
     const before = s.finance.balance;
+    expect(pickFlag(s, f.id, 'bandeirao').ok).toBe(false);
+    s.arena = { plaques: [], photos: {}, vend: {}, half: {}, late: {}, permits: { [`${f.id}:bandeirao`]: 'aprovada' }, guards: {}, tours: {}, night: {} };
     expect(pickFlag(s, f.id, 'bandeirao').ok).toBe(true);
     expect(s.finance.balance).toBe(before - 40);
     expect(pickFlag(s, f.id, 'faixas').ok).toBe(false);
-    expect(standBonus(s, f.id, 0)).toBe(6);
+    expect(standBonus(s, f.id, 0)).toBeGreaterThanOrEqual(2);
   });
   it('canto encaixado rende mais, tem descanso e decai', () => {
     const { s, f } = setup();

@@ -21,6 +21,7 @@ import { bookRental, checkRental, checkRentalTrip, depositSource, rentalPrice, r
 import { carTrip } from './travel';
 import type { CarStopPick } from './roadStops';
 import { docCheck, isIntlTrip, localPrice, tripCountry } from './abroad';
+import { seatTicketDiscount } from './arena';
 import { presaleDays, shopPrice, socioTicketDiscount, stayOff, travelOff } from './socio';
 import { torcidaActive, torcidaTicketOff } from './torcida';
 import { awardQuote, cardPoints, freeBagPerk, refundMiles, spendMiles, useBusVoucher } from './voyage';
@@ -98,7 +99,7 @@ export function buyTicket(s: GameState, f: Fixture, sector: SeatSector, qty: num
   if (qty < 1 || qty > MAX_TICKETS) return fail(`Quantidade inválida.`);
   const gErr = groupPayError(s, group, f.kickoff);
   if (gErr) return fail(gErr);
-  const socioOff = socioTicketDiscount(s, f, unit);
+  const socioOff = socioTicketDiscount(s, f, unit) + seatTicketDiscount(s, f, unit);
   const stadiumCity = venueOf(f).cityId;
   const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
   const net = unit * qty - socioOff;

@@ -5,6 +5,7 @@ import { DAY, HOUR } from './time';
 import { blockAllowed, blockPrice, salesOpenAt } from './actions';
 import { IOF_CARD } from '../data/international';
 import { socioTicketDiscount, presaleDays } from './socio';
+import { seatTicketDiscount } from './arena';
 import { torcidaTicketOff } from './torcida';
 import { blockAvailability, demandFor, hashStr, stadiumLayout, type StadiumBlock, type StadiumLayout } from './stadium';
 import { venueOf } from './world';
@@ -30,7 +31,7 @@ export interface TicketQuote {
 /** Valor exato da compra (a mesma conta de buyTicket). */
 export function ticketQuote(s: GameState, f: Fixture, block: StadiumBlock, qty: number): TicketQuote {
   const unit = blockPrice(s, f, block);
-  const socioOff = socioTicketDiscount(s, f, unit);
+  const socioOff = socioTicketDiscount(s, f, unit) + seatTicketDiscount(s, f, unit);
   const stadiumCity = venueOf(f).cityId;
   const abroad = cityById(stadiumCity).country !== cityById(s.character.homeCityId).country;
   const gross = unit * qty;

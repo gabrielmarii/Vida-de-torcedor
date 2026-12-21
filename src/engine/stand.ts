@@ -2,6 +2,7 @@
 // Mexem no CLIMA da arquibancada, na sua voz (energia), no humor e na narração.
 // O resultado da partida NÃO muda: é só a vivência de quem está no estádio.
 import { clubById } from '../data/clubs';
+import { arenaBonus, permitOk, needsPermit } from './arena';
 import { festaBonus, festaLine } from './festa';
 import { charge, type PayMethod } from './finance';
 import type { Fixture, GameState } from './types';
@@ -49,6 +50,7 @@ export function pickFlag(s: GameState, fixtureId: string, flag: FlagId, pay: Pay
   const def = FLAGS.find((x) => x.id === flag);
   if (!f || !def) return { ok: false, msg: 'Jogo não encontrado.' };
   if (!canPickFlag(s, f)) return { ok: false, msg: 'Só dá para levar bandeirão com ingresso, antes do apito.' };
+  if (needsPermit(flag as never) && !permitOk(s, f.id, flag as never)) return { ok: false, msg: `${def.name} precisa de autorização da organização do estádio (peça antes de pagar).` };
   const st = ensureStand(s);
   if (st.flags[f.id]) return { ok: false, msg: 'Você já escolheu o que levar nesse jogo.' };
   const res = charge(s, def.cost, 'futebol', `${def.name} — ${clubById(f.home).short} x ${clubById(f.away).short}`, pay);
@@ -70,7 +72,8 @@ export function chantBoost(s: GameState, fixtureId: string, elapsed: number): nu
 /** Bônus total no clima: bandeirão/faixas + cantos recentes. */
 export function standBonus(s: GameState, fixtureId: string, elapsed: number): number {
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));
-  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed) + festaBonus(s, fixtureId, elapsed);
+  const fx = s.league.fixtures.find((x) => x.id === fixtureId);
+  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed) + festaBonus(s, fixtureId, elapsed) + (fx ? arenaBonus(s, fx) : 0);
 }
 
 export function chantReadyIn(s: GameState, fixtureId: string, elapsed: number): number {

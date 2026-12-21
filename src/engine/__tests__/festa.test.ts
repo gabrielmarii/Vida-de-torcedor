@@ -3,6 +3,7 @@ import { createGame, type NewGameInput } from '../newGame';
 import { DAY } from '../time';
 import { bigGames, callHelpers, carriedFlag, carryFlag, festaBonus, festaOnFullTime, mosaicInfo, orderFlag, planMosaic } from '../festa';
 import { isBigGame } from '../festa';
+import { ensureArena } from '../arena';
 
 const input: NewGameInput = {
   firstName: 'Teste', lastName: 'Silva', birth: 0, homeCityId: 'sao-paulo', country: 'Brasil',
@@ -21,6 +22,7 @@ function setup() {
 describe('festa da torcida', () => {
   it('encomenda bandeirão, cobra e só leva quando pronto', () => {
     const { s, f } = setup();
+    ensureArena(s).permits[`${f.id}:custom`] = 'aprovada';
     const before = s.finance.balance;
     expect(orderFlag(s, { pattern: 'listras', size: 'm', msg: 'ab', invert: false }).ok).toBe(false);
     expect(orderFlag(s, { pattern: 'listras', size: 'm', msg: 'Até o fim, juntos' }).ok).toBe(true);
@@ -35,6 +37,7 @@ describe('festa da torcida', () => {
   });
   it('gigante pede gente; desgasta e some no fim', () => {
     const { s, f } = setup();
+    ensureArena(s).permits[`${f.id}:custom`] = 'aprovada';
     s.tickets[0].companions = [];
     orderFlag(s, { pattern: 'xadrez', size: 'g', msg: 'Todo jogo é final' });
     s.now += 8 * DAY;
