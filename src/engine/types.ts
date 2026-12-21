@@ -869,6 +869,8 @@ export interface GameState {
   lottery?: import('./lottery').LotteryState;
   /** Dia de jogo completo: planos, diários e camisas da sorte (engine/matchDay.ts; ensureMatchDay migra). */
   matchDay?: import('./matchDay').MatchDayState;
+  /** Antes e depois do jogo: churrasco, bar, rádio, palpite, mesa, clipes, ressaca moral, rituais, carona (engine/preAfter.ts). */
+  preAfter?: import('./preAfter').PreAfterState;
   /** Semana da final: eventos e histórico das decisões do seu time (engine/finalDay.ts; ensureFinalDay migra). */
   finalDay?: import('./finalDay').FinalDayState;
   commitments: Commitment[];

@@ -23,12 +23,13 @@ import { HousingScreen } from './HousingScreen';
 import { useNav } from '../nav';
 import { useSlotsUI } from '../../store/saves';
 import { SceneryToggle } from '../components/Scenery';
+import { PreAfterScreen } from './PreAfter';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'conquistas' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -42,7 +43,7 @@ export function ProfileScreen() {
         { id: 'museu', label: '🏛️ Museu', items: [{ id: 'museu', label: 'Museu' }] },
         { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
         { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
-        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
       {sub === 'perfil' && <Profile />}
@@ -52,6 +53,7 @@ export function ProfileScreen() {
       {sub === 'memorias' && <Memories />}
       {sub === 'album' && <Album />}
       {sub === 'eventos' && <LifeEvents />}
+      {sub === 'antesdepois' && <PreAfterScreen />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} onHealth={() => setSub('saude')} />}
       {sub === 'saude' && <HealthScreen />}
       {sub === 'moradia' && <HousingScreen />}

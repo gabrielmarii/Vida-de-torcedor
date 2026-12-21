@@ -1,0 +1,26 @@
+/* Antes e depois do jogo (ui/screens/PreAfter.tsx) */
+.pa-pages { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pa-pages::-webkit-scrollbar { display: none; }
+.pa-pages button { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); font-size: var(--fs-sm, 14px); cursor: pointer; white-space: nowrap; }
+.pa-pages button.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .12); font-weight: 700; }
+.pa-select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); font-size: var(--fs-sm, 14px); }
+.pa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pa-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); text-align: left; cursor: pointer; }
+.pa-opt.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .08); }
+.pa-opt:disabled { opacity: .5; cursor: default; }
+.pa-emoji { font-size: 26px; line-height: 1; }
+.pa-bar { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); text-align: left; cursor: pointer; width: 100%; }
+.pa-bar.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .08); }
+.pa-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pa-chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); font-size: var(--fs-xs, 12px); cursor: pointer; }
+.pa-chip i { font-style: normal; opacity: .6; margin-left: 4px; }
+.pa-chip.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .16); font-weight: 700; }
+.pa-form { display: flex; gap: 6px; }
+.pa-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: #6b7280; }
+.pa-dot.V { background: #16a34a; }
+.pa-dot.D { background: #dc2626; }
+.pa-rank.me { font-weight: 800; color: var(--gold, #f6c453); }
+.pa-clip { gap: 8px; align-items: center; }
+.pa-ritual { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); margin-top: 8px; }
+.pa-ritual.legend { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .08); }
+@media (orientation: landscape) and (max-height: 520px) { .pa-grid { grid-template-columns: repeat(4, 1fr); } }

@@ -68,6 +68,7 @@ import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
+import { preAfterDaily, preAfterOnFullTime, preAfterStep } from './preAfter';
 import { finalDayStep } from './finalDay';
 import { clubMoodDaily, clubMoodOnCoach, clubMoodOnFullTime, clubMoodOnSeason, clubMoodStep, isMajorTitle, titleFestStart } from './clubMood';
 import { friendsDaily, recordShared } from './friends';
@@ -531,6 +532,7 @@ function onFullTime(s: GameState, f: Fixture) {
   phoneOnMatch(s, f, result, how);
   clubMoodOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
+  preAfterOnFullTime(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
@@ -648,6 +650,7 @@ function daily(s: GameState) {
   seasonPassDaily(s);
   caravanDaily(s);
   botecoDaily(s);
+  preAfterDaily(s);
   alarmsDaily(s);
   podcastsDaily(s);
   mediaDaily(s);
@@ -748,6 +751,7 @@ export function step(s: GameState, dt: number) {
   processTravel(s, t0, t1);
   processMatches(s, t0, t1);
   matchDayStep(s, t0, t1);
+  preAfterStep(s, t0, t1);
   botecoStep(s, t0, t1);
   alarmsStep(s, t0, t1);
   podcastsStep(s, t0, t1);
