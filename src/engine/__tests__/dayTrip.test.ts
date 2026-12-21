@@ -115,7 +115,9 @@ describe('bate e volta', () => {
     expect(go.option.toCity).toBe('sorocaba');
     expect(back.option.toCity).toBe('itapetininga');
     expect(s.commitments.filter((c) => c.kind === 'passeio').length).toBe(t.spots.length);
-    advance(s, (back.option.arrive - s.now) / 60_000 + 26 * 60);
+    const until = back.option.arrive + 26 * 60_000 * 60;
+    // eventos aleatórios pausam o relógio: descarta e segue até o fim
+    for (let i = 0; i < 30 && s.now < until; i++) { s.pendingEvents = []; advance(s, (until - s.now) / 60_000); }
     expect(s.location.cityId).toBe('itapetininga');
     expect(ensureDayTrips(s)[0].status).toBe('concluido');
     expect(s.achievements['bate-volta-1']).toBeTruthy();
