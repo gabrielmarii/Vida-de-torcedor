@@ -50,6 +50,7 @@ import { caravanDaily, caravanOnArrive } from './caravan';
 import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { podcastsDaily, podcastsStep } from './podcasts';
+import { mediaDaily } from './media';
 import { alarmsDaily, alarmsStep } from './roundAgenda';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
@@ -644,6 +645,7 @@ function daily(s: GameState) {
   botecoDaily(s);
   alarmsDaily(s);
   podcastsDaily(s);
+  mediaDaily(s);
   mundialPassDaily(s);
   carDaily(s, yesterday);
   friendsDaily(s);
