@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Sun, Bell, ChevronDown, Map as MapIcon, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Sun, Bell, Search, ChevronDown, Map as MapIcon, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
 import { useGame, SPEED_HINT, SPEED_LABEL, type Speed } from '../../store/gameStore';
 import { cityById } from '../../data/cities';
 import { clubById } from '../../data/clubs';
@@ -18,14 +18,15 @@ import { AutoSection } from './AutoPilot';
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** Tempo restante em formato curto ("1h20", "35min"). */
-import { getTheme, setTheme, type Theme } from '../theme';
+import { effectiveTheme, getTheme, setTheme, type Theme } from '../theme';
 import { SoundButton } from './SoundPanel';
 export const left = (ms: number) => fmtDuration(Math.max(0, Math.round(ms / MIN)));
 
 // ---------- Barra superior ----------
 
-export function TopBar({ onBell }: { onBell: () => void }) {
+export function TopBar({ onBell, onSearch }: { onBell: () => void; onSearch?: () => void }) {
   const [theme, setThemeState] = useState<Theme>(getTheme());
+  useEffect(() => { const h = () => setThemeState(getTheme()); window.addEventListener('mvmf-theme', h); return () => window.removeEventListener('mvmf-theme', h); }, []);
   const g = useGame((s) => s.game)!;
   const speed = useGame((s) => s.speed);
   const skip = useGame((s) => s.skip);
@@ -63,8 +64,9 @@ export function TopBar({ onBell }: { onBell: () => void }) {
             <span className="tiny bold">{SPEED_LABEL[(speed || lastSpeed.current) as Speed]}</span>
           </button>
           <button className="icon-btn" title="Pular tempo" onClick={() => setSheet(true)}><SkipForward size={16} /></button>
-          <button className="icon-btn" title={theme === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = theme === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{theme === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
+          <button className="icon-btn" title={effectiveTheme(theme) === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = effectiveTheme(theme) === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{effectiveTheme(theme) === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
           <SoundButton />
+          {onSearch && <button className="icon-btn" title="Buscar telas (Ctrl+K)" aria-label="Buscar telas" onClick={onSearch}><Search size={16} /></button>}
           <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
         </div>
       </div>

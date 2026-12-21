@@ -1,0 +1,88 @@
+/* Menus e telas (PR menus): busca global, favoritos, faixa "Ir ao jogo", Início personalizável,
+   notificações filtráveis, tutorial, atalhos de teclado e acessibilidade. */
+
+/* ---- Busca ---- */
+.sr-box { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--card); }
+.sr-box .input { flex: 1; border: 0; background: transparent; padding: 11px 0; min-width: 0; outline: none; }
+.sr-list { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; max-height: 56vh; overflow-y: auto; }
+.sr-h { padding: 6px 4px 2px; }
+.sr-row { display: flex; align-items: center; border-radius: 12px; border: 1px solid transparent; }
+.sr-row.sel, .sr-row:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: var(--line2); }
+.sr-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 8px; text-align: left; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+.sr-ico { font-size: 20px; width: 28px; text-align: center; }
+.sr-star { background: none; border: 0; color: var(--dim); padding: 10px; cursor: pointer; border-radius: 10px; }
+.sr-star.on { color: var(--gold); }
+.sr-group { border-top: 1px solid var(--line); padding: 2px 0; }
+.sr-group > summary { cursor: pointer; padding: 10px 4px; font-weight: 700; list-style: none; }
+.sr-group > summary::-webkit-details-marker { display: none; }
+.sr-group > summary::after { content: '›'; float: right; opacity: .6; transition: transform .15s; }
+.sr-group[open] > summary::after { transform: rotate(90deg); }
+
+/* ---- Favoritos ---- */
+.fav-bar { margin-top: 12px; }
+.fav-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fav-chip { display: inline-flex; align-items: center; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); overflow: hidden; }
+.fav-chip button { background: none; border: 0; color: inherit; font: inherit; font-size: 13px; padding: 7px 10px; cursor: pointer; }
+.fav-chip .x { padding: 7px 9px 7px 2px; opacity: .6; }
+.side-favs { margin-top: auto; padding: 8px 6px 0; }
+.side-favs .fav-chips { flex-direction: column; align-items: stretch; }
+.side-favs .fav-chip { border-radius: 10px; }
+.side-favs .fav-chip button:first-child { flex: 1; text-align: left; }
+.nav-search { margin-bottom: 4px; }
+.nav-search .kbd { margin-left: auto; }
+
+/* ---- Faixa "Ir ao jogo" ---- */
+.game-strip { display: flex; align-items: center; gap: 8px; max-width: 1240px; margin: 6px auto 0; padding: 6px 10px; width: calc(100% - 24px); border: 1px solid var(--line2); border-radius: 14px; background: color-mix(in srgb, var(--card) 92%, var(--accent)); }
+.game-strip .btn { flex-shrink: 0; }
+
+/* ---- Início personalizável ---- */
+.home-tabs { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.home-tabs > .tabs { flex: 1; min-width: 0; }
+
+/* ---- Notificações ---- */
+.notif-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.notif-filters .chip { flex-shrink: 0; cursor: pointer; }
+.notif-group { margin-top: 10px; }
+.notif-day { position: sticky; top: -1px; padding: 6px 0; background: var(--bg2); z-index: 1; }
+
+/* ---- Menu "Mais" e tutorial ---- */
+.more-opts { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px; }
+.more-opts > summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+.more-opts[open] > summary { margin-bottom: 8px; }
+.tuto { text-align: center; padding: 8px 4px; }
+.tuto-ico { font-size: 52px; line-height: 1.1; }
+.tuto-dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.tuto-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line2); }
+.tuto-dots i.on { background: var(--accent); }
+.kbd { display: inline-block; min-width: 24px; padding: 2px 8px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 7px; font: 600 12px/1.5 ui-monospace, monospace; background: var(--card); color: var(--text); white-space: nowrap; }
+@media (hover: none) and (pointer: coarse) { .hide-touch, .nav-search .kbd { display: none !important; } }
+
+/* ---- Acessibilidade ---- */
+html[data-fs='115'], html[data-fs='130'] { zoom: var(--ui-zoom, 1); }
+/* a tela útil encolhe com o zoom: unidades de altura de tela voltam ao tamanho real */
+html[data-fs='115'] { --vh-fix: 0.8696; }
+html[data-fs='130'] { --vh-fix: 0.7692; }
+html[data-fs='115'] .app, html[data-fs='130'] .app { min-height: calc(100vh * var(--vh-fix)); }
+html[data-fs='115'] .side-nav, html[data-fs='130'] .side-nav { height: calc(100vh * var(--vh-fix)); }
+html[data-fs='115'] .modal, html[data-fs='130'] .modal { max-height: calc(92vh * var(--vh-fix) - var(--safe-top)); }
+html[data-fs='115'] .live-sheet, html[data-fs='130'] .live-sheet { height: calc(100dvh * var(--vh-fix) - var(--safe-top) - 10px); }
+html[data-fs='115'] .sr-list, html[data-fs='130'] .sr-list { max-height: calc(56vh * var(--vh-fix)); }
+
+html[data-contrast='high'] {
+  --text: #ffffff; --muted: #f0dde1; --dim: #d9c0c6;
+  --line: rgba(255, 255, 255, 0.34); --line2: rgba(255, 255, 255, 0.6);
+}
+html[data-contrast='high'] .card, html[data-contrast='high'] .tile, html[data-contrast='high'] .list-item { border: 1px solid var(--line2); }
+html[data-contrast='high'] .btn, html[data-contrast='high'] .chip { border: 1px solid var(--line2); }
+html[data-contrast='high'][data-theme='light'] {
+  --text: #000000; --muted: #3a1f25; --dim: #5b3a42;
+  --line: rgba(60, 0, 15, 0.4); --line2: rgba(60, 0, 15, 0.75);
+  --accent: #b01818; --gold: #8a5a00; --good: #0d6e47; --bad: #a3182a; --info: #1c4fa8;
+}
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+}
+:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 2px; }
+.sr-box .input:focus-visible { outline: none; }
+.sr-box:focus-within { border-color: var(--accent); }
+.eco-btn { display: block; width: 100%; white-space: normal; text-align: left; height: auto; margin-top: 8px; }

@@ -25,6 +25,7 @@ import { useNav } from '../nav';
 import { useSlotsUI } from '../../store/saves';
 import { SceneryToggle } from '../components/Scenery';
 import { PreAfterScreen } from './PreAfter';
+import { A11yPanel } from '../components/QuickMenu';
 import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
@@ -38,13 +39,8 @@ export function ProfileScreen() {
   return (
     <div className="stack">
       <GroupTabs value={sub} onChange={setSub} groups={[
-        { id: 'perfil', label: 'Perfil', items: [{ id: 'perfil', label: 'Perfil' }] },
-        { id: 'carreira', label: '⚽ Carreira', items: [{ id: 'carreira', label: 'Carreira' }] },
-        { id: 'stats', label: '📊 Estatísticas', items: [{ id: 'stats', label: 'Estatísticas' }] },
-        { id: 'museu', label: '🏛️ Museu', items: [{ id: 'museu', label: 'Museu' }] },
-        { id: 'moradia', label: '🏠 Moradia', items: [{ id: 'moradia', label: 'Moradia' }] },
-        { id: 'conquistas', label: 'Conquistas', items: [{ id: 'conquistas', label: 'Conquistas' }] },
-        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
+        { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
       {sub === 'perfil' && <Profile />}
@@ -219,6 +215,10 @@ function Config() {
       <Card title="Meus jogos" icon={<Settings size={20} />}>
         <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
         <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
+      </Card>
+      <Card title="Tema e acessibilidade" icon={<Settings size={20} />}>
+        <p className="small muted" style={{ marginTop: 0 }}>Tema claro, escuro ou automático, texto maior e alto contraste. Fica salvo neste aparelho.</p>
+        <A11yPanel />
       </Card>
       <Card title="Aparência" icon={<Settings size={20} />}>
         <p className="small muted">Fundos ilustrados mudam por tela e acompanham as cores do clube e do campeonato. Desligue se o aparelho estiver lento.</p>
