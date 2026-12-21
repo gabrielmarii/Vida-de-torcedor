@@ -22,7 +22,7 @@ const fresh = () => {
   return s;
 };
 const homeGame = (s: GameState) => upcoming(s, 12).find((f) => f.home === 'corinthians' && f.kickoff - s.now > 12 * HOUR)!;
-const finish = (s: GameState, f: Fixture, hg: number, ag: number) => {
+const finish = (_s: GameState, f: Fixture, hg: number, ag: number) => {
   f.played = true; f.hg = hg; f.ag = ag;
   f.events = [];
   for (let i = 0; i < hg; i++) f.events.push({ minute: 10 + i * 20, type: 'gol', side: 'home', player: 'Craque' });
