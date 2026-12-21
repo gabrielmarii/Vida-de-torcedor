@@ -1,0 +1,10 @@
+.saga-hero{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:linear-gradient(135deg,var(--accent-d,#5a1a2a),var(--card,#1b1b22))}
+.saga-emoji{font-size:34px}
+.saga-title{font-size:19px;font-weight:700}
+.saga-timeline{display:flex;flex-direction:column;gap:8px}
+.saga-ch{padding:10px 12px;border-radius:12px;border-left:4px solid var(--muted,#888);background:rgba(255,255,255,.04)}
+.saga-ch.bom{border-left-color:#3fb950}
+.saga-ch.ruim{border-left-color:#f85149}
+.saga-ch.next{opacity:.7;border-left-style:dashed}
+.saga-due{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+@media (orientation:landscape) and (max-height:520px){.saga-hero{padding:8px}.saga-title{font-size:16px}}

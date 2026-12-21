@@ -930,6 +930,8 @@ export interface GameState {
   difficulty?: import('./difficulty').DifficultyId;
   /** Metas de longo prazo (engine/goals.ts). */
   goals?: import('./goals').GoalsState;
+  /** Enredo: eventos variados, consequências, raros e temporadas em capítulos (engine/saga.ts). */
+  saga?: import('./saga').SagaState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */
