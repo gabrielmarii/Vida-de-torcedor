@@ -30,6 +30,7 @@ import { resolveFamilyEvent } from './fanFamily';
 import { resolveCelebrateEvent } from './fanCelebrate';
 import { resolveFriendEvent } from './friendsEvents';
 import { resolveLifeUpEvent } from './lifeUp';
+import { baseCooldownOk, markBase, resolveSagaEvent, rollStoryEvent } from './saga';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
   s.pendingEvents.push({ ...e, id: uid(s, 'ev'), t: s.now });
@@ -169,13 +170,15 @@ function nextHomeGame(s: GameState) {
 
 export function rollDailyEvent(s: GameState) {
   const r = R(s);
-  if (!r.chance(0.32)) return;
-  const pool = EVENTS.filter((e) => e.when(s));
+  if (!r.chance(0.34)) return;
+  if (r.chance(0.5) && rollStoryEvent(s)) return;
+  const pool = EVENTS.filter((e) => baseCooldownOk(s, e.id) && e.when(s));
   const total = pool.reduce((a, e) => a + e.weight, 0);
   let x = r.next() * total;
   for (const e of pool) {
     x -= e.weight;
     if (x <= 0) {
+      markBase(s, e.id);
       e.run(s);
       return;
     }
@@ -219,6 +222,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (cmRes !== null) return cmRes;
   const wkRes = resolveWorkEvent(s, action, startActivity);
   if (wkRes !== null) return wkRes;
+  const sgRes = resolveSagaEvent(s, action, ev.data, startActivity);
+  if (sgRes !== null) return sgRes;
   const luRes = resolveLifeUpEvent(s, action);
   if (luRes !== null) return luRes;
   const frRes = resolveFriendEvent(s, action, ev.data);
