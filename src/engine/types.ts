@@ -788,6 +788,8 @@ export interface OwnedItem {
   stub?: import('./ticketStub').TicketStub;
   /** Camisa da Camisaria: time, temporada, tamanho, estado, raridade (ver engine/shirts.ts). */
   shirt?: import('../data/shirts').ShirtInfo;
+  /** Peça das coleções: bola, cachecol, revista, pôster, moeda, medalha (ver engine/collections.ts). */
+  col?: import('../data/collections').ColInfo;
 }
 
 export interface Notification {
