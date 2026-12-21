@@ -10,6 +10,7 @@ import { isFlex } from './work';
 import { setAutoWork } from './workFlex';
 import { setFoodPrefs } from './food';
 import { guardRun, planSoon } from './tripGuard';
+import { digestSinks } from './digest';
 import type { GameState, TxCategory } from './types';
 
 export type AutoGames = 'parar' | 'simular';
@@ -55,10 +56,19 @@ export function autoSnap(s: GameState): AutoSnap {
   };
 }
 
-const bump = (snap: AutoSnap, k: string, n = 1) => { snap.log[k] = (snap.log[k] ?? 0) + n; };
+/** Contadores extras (resumo semanal/mensal) que também recebem o que a rotina faz. */
+let sinks: Record<string, number>[] = [];
+const bump = (snap: AutoSnap, k: string, n = 1) => {
+  snap.log[k] = (snap.log[k] ?? 0) + n;
+  for (const l of sinks) l[k] = (l[k] ?? 0) + n;
+};
+let running = false;
+export const isAutoRunning = () => running;
+export const setAutoSinks = (l: Record<string, number>[]) => { sinks = l; };
 
 /** Uma rodada de decisões do personagem (no máximo uma ação por passo). */
 export function autopilotDecide(s: GameState, o: AutoOpts, snap: AutoSnap) {
+  setAutoSinks(digestSinks(s));
   if (s.location.transit || s.pendingEvents.length) return;
   const day = dayKey(s.now);
   const h = hourOf(s.now);
@@ -139,6 +149,7 @@ export function autopilotPrep(s: GameState) {
 export function autopilotAdvance(s: GameState, target: number, o: AutoOpts, snap: AutoSnap, budgetMs = 45): AutoStop | null {
   const prevAuto = s.finance.autopay;
   s.finance.autopay = true;
+  running = true;
   const t0 = performance.now();
   let out: AutoStop | null = null;
   const STEP_MIN = 15 * MIN;
@@ -163,6 +174,7 @@ export function autopilotAdvance(s: GameState, target: number, o: AutoOpts, snap
     if (performance.now() - t0 > budgetMs) break;
   }
   s.finance.autopay = prevAuto;
+  running = false;
   return out;
 }
 

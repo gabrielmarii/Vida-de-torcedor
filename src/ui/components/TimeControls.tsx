@@ -14,6 +14,7 @@ import { Crest, Meter, Modal } from './ui';
 import { ClimaSheet } from './ClimaSheet';
 import { TripMap, TripMapModal } from './TripMap';
 import { AutoSection } from './AutoPilot';
+import { RoutineSection } from './RoutinePanel';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -123,6 +124,7 @@ export function TimeSheet({ onClose }: { onClose: () => void }) {
         <button className="btn" onClick={() => go(() => skipTo(tomorrow7, 'Até amanhã 7h'))}><Sunrise size={15} /> Amanhã 7h</button>
       </div>
       <AutoSection onClose={onClose} />
+      <RoutineSection onClose={onClose} />
       <div className="upper tiny muted mt">Pular até o próximo acontecimento</div>
       <div className="col" style={{ marginTop: 6 }}>
         {items.length === 0 && <span className="small muted">Nada agendado nos próximos dias.</span>}

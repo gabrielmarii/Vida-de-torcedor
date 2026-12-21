@@ -3,6 +3,8 @@ import { useGame } from '../../store/gameStore';
 import { DAY, fmtDate, fmtTime, startOfDay } from '../../engine/time';
 import type { Notification } from '../../engine/types';
 import { Empty, Modal } from './ui';
+import { DigestModal } from './RoutinePanel';
+import { unseenDigests } from '../../engine/digest';
 
 const ICON: Record<string, string> = { info: 'ℹ️', sucesso: '🏅', alerta: '⚠️', perigo: '🚨', jogo: '⚽', viagem: '🧳', dinheiro: '💰', social: '💬', trabalho: '💼' };
 
@@ -41,6 +43,8 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const now = useGame((s) => s.game!.now);
   const act = useGame((s) => s.act);
   const [filter, setFilter] = useState<Filter>('todas');
+  const [digest, setDigest] = useState(false);
+  const unseen = useGame((s) => unseenDigests(s.game!));
   // quem já estava lido ou não ao abrir (a leitura é marcada ao fechar)
   useEffect(() => () => { act((s) => s.notifications.forEach((n) => (n.read = true))); }, [act]);
   const f = FILTERS.find((x) => x.id === filter)!;
@@ -48,6 +52,8 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const groups = useMemo(() => groupNotifications(list.filter(f.match).slice(0, 120), now), [list, f, now]);
   return (
     <Modal title="Notificações" onClose={onClose}>
+      <button className="btn" style={{ marginBottom: 8 }} onClick={() => setDigest(true)}>📰 Resumos da semana e do mês{unseen > 0 ? ` (${unseen} novo${unseen > 1 ? 's' : ''})` : ''}</button>
+      {digest && <DigestModal onClose={() => setDigest(false)} />}
       {list.length === 0 && <Empty>Nenhuma notificação.</Empty>}
       {list.length > 0 && (
         <div className="notif-filters" role="tablist" aria-label="Filtrar notificações">
