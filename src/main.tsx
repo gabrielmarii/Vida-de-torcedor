@@ -33,7 +33,9 @@ import { initScenery } from './ui/components/Scenery';
 import { initSoundtrack } from './audio/soundtrack';
 import { App } from './ui/App';
 import { initChunkReload } from './ui/chunkReload';
+import { installErrorLog } from './store/errorLog';
 
+installErrorLog();
 initChunkReload();
 applyTheme();
 initPerf();
@@ -45,11 +47,11 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// abertura: some depois que o jogo montou
+// abertura: a tela de abertura some assim que o jogo pintou o primeiro quadro (sem espera fixa)
 const splash = document.getElementById('splash');
 if (splash) {
-  setTimeout(() => {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     splash.classList.add('out');
-    setTimeout(() => splash.remove(), 600);
-  }, 650);
+    setTimeout(() => splash.remove(), 500);
+  }));
 }

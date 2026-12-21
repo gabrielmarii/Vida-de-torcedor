@@ -32,6 +32,8 @@ export interface SlotMeta {
   now: number;
   balance: number;
   season: number;
+  /** quando o backup automático deste slot foi feito (relógio real) */
+  backupAt?: number;
 }
 
 interface Index { active: string | null; slots: SlotMeta[]; }
@@ -93,7 +95,78 @@ export const activeSlotId = () => readIndex().active;
 /** Save comprimido (lossless) guardado quando o localStorage (~5 MB no celular) não comporta o JSON puro. */
 const LZ_PREFIX = 'lz1:';
 const unpack = (v: string | null): string | null => (v && v.startsWith(LZ_PREFIX) ? LZ.decompressFromUTF16(v.slice(LZ_PREFIX.length)) : v);
+/** Texto de um save exportado (JSON puro ou comprimido `lz1:`) → JSON puro; null se estiver corrompido. */
+export const unpackText = (v: string): string | null => {
+  const s = v.trim();
+  if (!s.startsWith(LZ_PREFIX)) return s;
+  try { return LZ.decompressFromUTF16(s.slice(LZ_PREFIX.length)); } catch { return null; }
+};
+/** Comprime o JSON para exportar (arquivo ~10x menor). */
+export const packText = (json: string): string => LZ_PREFIX + LZ.compressToUTF16(json);
 export const readSlot = (id: string) => { try { return unpack(localStorage.getItem(slotKey(id))); } catch { return null; } };
+
+// ---------- Backup automático e uso do armazenamento ----------
+const backupKey = (id: string) => `minha-vida-meu-futebol:backup:${id}`;
+/** Intervalo mínimo (tempo real) entre backups de um mesmo slot. */
+export const BACKUP_EVERY_MS = 10 * 60_000;
+/** Estimativa conservadora da cota do localStorage (caracteres). */
+export const STORAGE_LIMIT = 5_000_000;
+
+/** Guarda (comprimida) a versão que está prestes a ser substituída. Nunca lança erro. */
+function backupPrevious(ix: Index, cur: SlotMeta): void {
+  try {
+    if (Date.now() - (cur.backupAt ?? 0) < BACKUP_EVERY_MS) return;
+    const prev = localStorage.getItem(slotKey(cur.id));
+    if (!prev) return;
+    const packed = prev.startsWith(LZ_PREFIX) ? prev : LZ_PREFIX + LZ.compressToUTF16(prev);
+    localStorage.setItem(backupKey(cur.id), packed);
+    cur.backupAt = Date.now();
+  } catch { /* sem espaço para o backup: o save principal tem prioridade */ }
+  void ix;
+}
+export const hasBackup = (id: string): boolean => { try { return localStorage.getItem(backupKey(id)) !== null; } catch { return false; } };
+/** JSON do backup do slot (ou null). */
+export const readBackup = (id: string): string | null => { try { return unpack(localStorage.getItem(backupKey(id))); } catch { return null; } };
+/** Troca o save do slot pelo backup. O save atual não é perdido: vira o novo backup. */
+export function restoreBackup(id: string): boolean {
+  const ix = readIndex();
+  const s = ix.slots.find((x) => x.id === id);
+  try {
+    const b = localStorage.getItem(backupKey(id));
+    const cur = localStorage.getItem(slotKey(id));
+    if (!s || !b) return false;
+    localStorage.setItem(slotKey(id), b);
+    if (cur) { try { localStorage.setItem(backupKey(id), cur.startsWith(LZ_PREFIX) ? cur : LZ_PREFIX + LZ.compressToUTF16(cur)); } catch { /* ok */ } }
+    s.backupAt = Date.now();
+    return writeIndex(ix);
+  } catch { return false; }
+}
+
+/** Uso do localStorage deste jogo (caracteres) contra a cota estimada. */
+export function storageUsage(): { used: number; limit: number; pct: number } {
+  let used = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('minha-vida-meu-futebol')) used += k.length + (localStorage.getItem(k)?.length ?? 0);
+    }
+  } catch { /* sem acesso */ }
+  return { used, limit: STORAGE_LIMIT, pct: Math.min(100, Math.round((used / STORAGE_LIMIT) * 100)) };
+}
+
+/** Comprime os saves e backups que ainda estão em JSON puro (menos o aberto, que é regravado toda hora). */
+export function compactStorage(): number {
+  const before = storageUsage().used;
+  try {
+    const ix = readIndex();
+    const keys = ix.slots.filter((s) => s.id !== ix.active).map((s) => slotKey(s.id)).concat(ix.slots.map((s) => backupKey(s.id)));
+    for (const k of keys) {
+      const v = localStorage.getItem(k);
+      if (v && !v.startsWith(LZ_PREFIX)) { try { localStorage.setItem(k, LZ_PREFIX + LZ.compressToUTF16(v)); } catch { /* segue */ } }
+    }
+  } catch { /* ok */ }
+  return Math.max(0, before - storageUsage().used);
+}
 
 /**
  * Grava um slot sem nunca perder o save anterior: tenta o JSON puro (rápido); se estourar a cota,
@@ -130,8 +203,13 @@ export function writeActive(g: GameState): boolean {
       ix.slots.push(cur);
       ix.active = cur.id;
     }
-    if (!putSlot(cur.id, serializeGame(g))) return false;
-    Object.assign(cur, meta(g));
+    const json = serializeGame(g);
+    backupPrevious(ix, cur);
+    if (!putSlot(cur.id, json)) return false;
+    // conferência: o que foi gravado tem que ter o tamanho certo (setItem que falha calado não pode passar)
+    const back = localStorage.getItem(slotKey(cur.id));
+    if (!back || (!back.startsWith(LZ_PREFIX) && back.length !== json.length)) return false;
+    Object.assign(cur, meta(g, { backupAt: cur.backupAt }));
     return writeIndex(ix);
   } catch { return false; }
 }
@@ -173,6 +251,6 @@ export function deleteSlot(id: string) {
   const ix = readIndex();
   ix.slots = ix.slots.filter((s) => s.id !== id);
   if (ix.active === id) ix.active = null;
-  try { localStorage.removeItem(slotKey(id)); } catch { /* ignora */ }
+  try { localStorage.removeItem(slotKey(id)); localStorage.removeItem(backupKey(id)); } catch { /* ignora */ }
   writeIndex(ix);
 }
