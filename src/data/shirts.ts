@@ -22,6 +22,12 @@ export interface ShirtInfo {
   /** Personalização (nome e número nas costas). */
   printName?: string;
   printNumber?: number;
+  /** Na moldura (quadro de autografadas). */
+  framed?: boolean;
+  /** Veio de troca e é falsificada (só se sabe depois de conferir). */
+  fake?: boolean;
+  /** Autenticidade já conferida. */
+  checked?: boolean;
 }
 
 export const PRINT_FEE = 90;

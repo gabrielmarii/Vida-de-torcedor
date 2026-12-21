@@ -120,6 +120,7 @@ export function wearShirt(s: GameState, invId: string): Res {
   const it = s.inventory.find((x) => x.id === invId);
   if (!it?.shirt) return fail('Camisa não encontrada.');
   const sh = it.shirt;
+  if (sh.framed) return fail('Essa camisa está na moldura. Tire do quadro para vestir.');
   if (sh.lastWorn && s.now - sh.lastWorn < 12 * HOUR) return fail('Você já vestiu essa camisa há pouco.');
   sh.lastWorn = s.now;
   sh.worn += 1;
@@ -135,7 +136,7 @@ export function wearShirt(s: GameState, invId: string): Res {
 /** Valor atual de mercado da peça (estado e valorização contam). */
 export function shirtWorth(i: OwnedItem): number {
   if (!i.shirt) return i.value;
-  return Math.round(i.value * (0.55 + i.shirt.condition / 100 * 0.45) * (i.shirt.printName ? 0.85 : 1));
+  return Math.round(i.value * (0.55 + i.shirt.condition / 100 * 0.45) * (i.shirt.printName ? 0.85 : 1) * (i.shirt.fake ? 0.08 : 1) * (i.shirt.framed ? 1.12 : 1));
 }
 
 /** Todo dia 1: peças raras/lendárias/autografadas valorizam (usada a valorização guardada em value). */

@@ -63,6 +63,7 @@ import { lifeDaily, runLifeCommitment } from './life';
 import { ownershipMonthly } from './ownership';
 import { luxuryMonthly } from './luxury';
 import { shirtsMonthly } from './shirts';
+import { collectionsMonthly } from './collections';
 import { careerDaily, runCareerCommitment } from './career';
 import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
@@ -627,7 +628,7 @@ function daily(s: GameState) {
   if (d === 1) businessMonthly(s);
   if (d === 1) ownershipMonthly(s);
   if (d === 1) luxuryMonthly(s);
-  if (d === 1) shirtsMonthly(s);
+  if (d === 1) { shirtsMonthly(s); collectionsMonthly(s); }
   if (weekday(today) === 1 || s.jobOffers.length === 0) refreshJobOffers(s);
   socialDaily(s);
   lifeDaily(s);
