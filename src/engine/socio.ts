@@ -8,6 +8,7 @@ import { cityById } from '../data/cities';
 import { charge, type PayMethod } from './finance';
 import { clubHue, recordMemory } from './memories';
 import { doTimedAction } from './sim';
+import { termSocioFactor } from './clubLife';
 import { DAY, dateParts, fmtDate, fmtTime, startOfDay } from './time';
 import type { Fixture, GameState, SocioMembership, SocioPlanId } from './types';
 import { R, brl, clamp, notify, uid } from './util';
@@ -63,7 +64,8 @@ export function ensureSocio(s: GameState): SocioMembership | null {
 export function planPrice(s: GameState, id: SocioPlanId, clubId = s.character.clubId) {
   const p = planById(id);
   const big = clubById(clubId).capacity >= 40000;
-  return big ? p.monthly : Math.floor(p.monthly * 0.7) + 0.9;
+  const base = big ? p.monthly : Math.floor(p.monthly * 0.7) + 0.9;
+  return Math.round(base * termSocioFactor(s) * 100) / 100;
 }
 
 export function socioStatus(s: GameState): 'ativo' | 'suspenso' | null {

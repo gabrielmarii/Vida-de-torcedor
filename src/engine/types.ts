@@ -914,6 +914,8 @@ export interface GameState {
   derby?: import('./derby').DerbyState;
   /** Humor do clube: festa de título e crise (engine/clubMood.ts; ensureClubMood migra). */
   clubMood?: import('./clubMood').ClubMoodState;
+  /** Clube e torcida: eleição, vaquinhas, CT, base, camarote, apostas, bolão (engine/clubLife.ts). */
+  clubLife?: import('./clubLife').ClubLifeState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */
