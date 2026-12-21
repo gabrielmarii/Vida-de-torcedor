@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type NewGameInput } from '../newGame';
 import { answerBox, askPlayer, clubLifeDaily, clubLifeOnFullTime, clubLifeOnStadium, donate, ensureClubLife, friendBet, joinPool, visitCT, vote, watchYouth } from '../clubLife';
 import { joinSocio } from '../socio';
-import { DAY, HOUR, startOfDay } from '../time';
+import { DAY, HOUR } from '../time';
 import type { Fixture, GameState } from '../types';
 
 const input: NewGameInput = {
