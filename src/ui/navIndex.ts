@@ -104,6 +104,7 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'perfil', sub: 'carreira', label: 'Carreira de jogador', kw: 'peneira base contrato' },
   { tab: 'perfil', sub: 'stats', label: 'Estatísticas', kw: 'números recordes' },
   { tab: 'perfil', sub: 'museu', label: 'Meu museu', kw: 'conquistas salas' },
+  { tab: 'perfil', sub: 'lenda', label: 'Lenda do Torcedor', kw: 'final zerar salão da fama estátua hino novo+ modo lenda' },
   { tab: 'perfil', sub: 'moradia', label: 'Moradia', kw: 'casa aluguel mudar cidade contas' },
   { tab: 'perfil', sub: 'conquistas', label: 'Conquistas', kw: 'medalhas recompensas' },
   { tab: 'perfil', sub: 'vida', label: 'Vida pessoal', kw: 'rotina humor' },

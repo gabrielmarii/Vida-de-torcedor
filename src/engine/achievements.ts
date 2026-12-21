@@ -3,6 +3,7 @@ import type { GameState } from './types';
 import { notify } from './util';
 import { memoryFromAchievement } from './memories';
 import { checkGoals } from './goals';
+import { checkLenda, checkSecret } from './lenda';
 
 export function unlock(s: GameState, id: string) {
   if (s.achievements[id]) return;
@@ -49,4 +50,6 @@ export function checkAchievements(s: GameState) {
   if ([s.finance.savings, inv.cdb, inv.acoes, inv.cripto, inv.tesouro ?? 0, inv.fii ?? 0].filter((v) => v > 0).length >= 3) unlock(s, 'carteira-diversa');
   if (Object.values(s.finance.tax ?? {}).some((x) => x.filedAt && !x.fined)) unlock(s, 'declarou-ir');
   checkGoals(s);
+  checkLenda(s);
+  checkSecret(s);
 }

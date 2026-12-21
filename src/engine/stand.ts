@@ -1,6 +1,7 @@
 // Torcida no estádio: bandeirão escolhido antes do jogo e cantos durante a partida.
 // Mexem no CLIMA da arquibancada, na sua voz (energia), no humor e na narração.
 // O resultado da partida NÃO muda: é só a vivência de quem está no estádio.
+import { anthemVerse } from './lenda';
 import { clubById } from '../data/clubs';
 import { arenaBonus, permitOk, needsPermit } from './arena';
 import { festaBonus, festaLine } from './festa';
@@ -118,7 +119,7 @@ export function standOnFullTime(s: GameState, f: Fixture) {
 /** Linha de narração do canto mais recente (ou da bandeira no começo). */
 export function standExtraLine(s: GameState, fixtureId: string, elapsed: number): string | null {
   const sg = s.stand?.sung[fixtureId];
-  if (sg?.last && elapsed - sg.at < 3) return CHANTS.find((c) => c.id === sg.last)!.verse;
+  if (sg?.last && elapsed - sg.at < 3) return (sg.last === 'hino' ? anthemVerse(s) : null) ?? CHANTS.find((c) => c.id === sg.last)!.verse;
   const fl = festaLine(s, fixtureId, elapsed);
   if (fl) return fl;
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));

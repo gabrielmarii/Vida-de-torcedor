@@ -930,6 +930,8 @@ export interface GameState {
   difficulty?: import('./difficulty').DifficultyId;
   /** Metas de longo prazo (engine/goals.ts). */
   goals?: import('./goals').GoalsState;
+  /** Final do jogo: Lenda do Torcedor (engine/lenda.ts). */
+  lenda?: import('./lenda').LendaState;
   /** Rotina automática com regras do jogador (engine/routine.ts). */
   routine?: import('./routine').RoutineState;
   /** Resumos semanal/mensal e modo silencioso (engine/digest.ts). */

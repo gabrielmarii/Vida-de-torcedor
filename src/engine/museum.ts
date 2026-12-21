@@ -125,6 +125,8 @@ export function buildMuseum(s: GameState): MuseumReport {
   }));
   const jogos = featuredMatches(s);
   const marcos = lifeMarks(s);
+  if (s.lenda?.statue) marcos.unshift({ id: 'lenda:estatua', art: '🗿', title: `Estátua de ${s.character.firstName}`, sub: 'Museu do clube', t: s.lenda.statue.at, hue: 45, text: s.lenda.statue.plaque, lines: [{ label: 'Pose', value: s.lenda.statue.pose }] });
+  if (s.lenda?.doneAt !== undefined) marcos.unshift({ id: 'lenda:fim', art: '🏆', title: 'Lenda do Torcedor', sub: 'Salão da Fama', t: s.lenda.doneAt, hue: 45, text: 'Todas as metas cumpridas.', lines: [] });
   const viagens = tripExhibits(s);
   const ingressos: Exhibit[] = (s.inventory ?? []).filter((i) => i.category === 'ingresso' && i.stub).map((i) => ({
     id: `ing:${i.id}`, art: '🎫', title: i.name, sub: fmtDate(i.acquiredAt), t: i.acquiredAt, hue: 40, stub: i.stub, lines: [{ label: 'Guardado em', value: fmtDate(i.acquiredAt) }],
