@@ -1,0 +1,13 @@
+/* Vida de torcedor */
+.fl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.fl-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fl-row:first-of-type { border-top: 0; }
+.fl-emoji { font-size: 26px; flex: none; width: 34px; text-align: center; }
+.fl-big { font-size: var(--fs-xl, 22px); font-weight: 800; }
+.fl-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; border: 1px solid var(--line); margin-left: 4px; }
+.fl-tag.good { color: #4ade80; border-color: #4ade80; }
+.fl-tag.bad { color: #f87171; border-color: #f87171; }
+.fl-tag.warn { color: #fbbf24; border-color: #fbbf24; }
+.fl-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); }
+.fl-log { max-height: 220px; overflow: auto; }
+@media (orientation: landscape) and (max-height: 520px) { .fl-log { max-height: 140px; } }
