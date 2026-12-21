@@ -40,6 +40,7 @@ import { arenaDaily, arenaOnFullTime, arenaOnLate } from './arena';
 import { festaOnFullTime } from './festa';
 import { fanLifeDaily, fanLifeOnFullTime } from './fanLife';
 import { lifeUpDaily } from './lifeUp';
+import { scaleNeedsDrop } from './difficulty';
 import { routineStep } from './routine';
 import { digestDaily } from './digest';
 import { sagaDaily, sagaOnSeasonEnd } from './saga';
@@ -122,6 +123,7 @@ export function statusAt(s: GameState, t = s.now): { status: Status; absentFromW
 
 function updateNeeds(s: GameState, dtH: number) {
   const n = s.needs;
+  const before = { sleep: n.sleep, satiety: n.satiety, energy: n.energy };
   const st = statusAt(s);
   const job = s.job;
   if (st.status === 'trabalho' && job) {
@@ -179,6 +181,7 @@ function updateNeeds(s: GameState, dtH: number) {
   if (n.sleep < 15) { n.health -= 0.3 * dtH; n.stress += 1 * dtH; n.energy = Math.min(n.energy, 30); }
   if (n.stress > 80) n.health -= 0.35 * dtH;
   foodNeeds(s, n, dtH);
+  scaleNeedsDrop(s, before);
   healthNeeds(s, n, dtH, st.status);
   if (n.health < 100 && n.satiety > 40 && n.sleep > 40 && n.stress < 60) n.health += 0.15 * dtH;
   const baseline = 55 + homeHappy(s) + (s.relationship.status !== 'solteiro' ? 5 : 0) + (s.fan.passion - 50) / 10;

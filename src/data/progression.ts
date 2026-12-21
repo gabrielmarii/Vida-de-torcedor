@@ -134,4 +134,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sonho-set-sul', name: 'Caldeirões da América', desc: 'Complete a coleção dos caldeirões sul-americanos.', emoji: '🔥', xp: 600 },
   { id: 'sonho-set-europa', name: 'Noites europeias', desc: 'Complete a coleção dos estádios europeus.', emoji: '🌍', xp: 500 },
   { id: 'sonho-set-capitais', name: 'Casas dos gigantes paulistas', desc: 'Conheça os cinco estádios paulistas da coleção.', emoji: '🔱', xp: 300 },
+  { id: 'metas-5', name: 'Cumpridor de metas', desc: 'Resgate 5 metas de longo prazo.', emoji: '🎯', xp: 200 },
+  { id: 'metas-15', name: 'Obstinado', desc: 'Resgate 15 metas de longo prazo.', emoji: '🧗', xp: 800 },
+  { id: 'quiz-gabarito', name: 'Cabeça de craque', desc: 'Gabarite o quiz do intervalo.', emoji: '🧠', xp: 60 },
 ];

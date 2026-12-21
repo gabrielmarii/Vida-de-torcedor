@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { DifficultyPicker } from './Goals';
+import type { DifficultyId } from '../../engine/difficulty';
 import { Logo, Wordmark } from '../brand';
 import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { CITIES, STATES, cityById } from '../../data/cities';
@@ -31,6 +33,7 @@ export function CharacterCreation() {
   const [education, setEducation] = useState<EducationLevel>('medio');
   const [jobId, setJob] = useState<string | null>('aux-adm');
   const [personality, setPersonality] = useState<Personality>('equilibrado');
+  const [difficulty, setDifficulty] = useState<DifficultyId>('realista');
   const [importText, setImportText] = useState('');
   const [importErr, setImportErr] = useState(false);
 
@@ -62,7 +65,7 @@ export function CharacterCreation() {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
       avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial, balance: bal, savings: sav, bankId: bank,
-      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education,
+      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty,
     });
     setGame(g);
     saveNow();
@@ -187,6 +190,10 @@ export function CharacterCreation() {
 
         {step === 4 && (
           <div className="stack">
+            <div className="field"><label>Modo de jogo</label>
+              <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+              <p className="tiny dim" style={{ margin: '4px 0 0' }}>Dá para mudar depois em Perfil › Jogo.</p>
+            </div>
             <div className="field"><label>Situação financeira inicial</label>
               <div className="grid g3 collapse">
                 {(Object.keys(FINANCIAL_STARTS) as FinancialStart[]).map((k) => (

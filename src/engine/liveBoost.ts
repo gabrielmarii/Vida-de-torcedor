@@ -37,6 +37,14 @@ export interface LiveBoostState {
   rank: GuessRank;
   arcade: Record<string, ArcadeRec>;
   arcadeStat: { tries: number; hits: number; pts: number };
+  /** Grito da torcida e quiz do intervalo (engine/liveGames.ts). */
+  games?: LiveGamesState;
+}
+export interface LiveGamesState {
+  shout: { tries: number; great: number; pts: number; done: Record<string, number> };
+  quiz: { games: number; right: number; perfect: number; earned: number; done: Record<string, number> };
+  /** placares exatos no palpite, de todas as temporadas */
+  exactTotal: number;
 }
 
 const blank = (season: number): GuessRank => ({ season, games: 0, pts: 0, exact: 0, best: 0, friends: {} });
@@ -48,6 +56,14 @@ export function ensureLiveBoost(s: GameState): LiveBoostState {
   a.arcade ??= {};
   a.arcadeStat ??= { tries: 0, hits: 0, pts: 0 };
   return a;
+}
+export function ensureLiveGames(s: GameState): LiveGamesState {
+  const a = ensureLiveBoost(s);
+  const g = (a.games ??= {} as LiveGamesState);
+  g.shout ??= { tries: 0, great: 0, pts: 0, done: {} };
+  g.quiz ??= { games: 0, right: 0, perfect: 0, earned: 0, done: {} };
+  g.exactTotal ??= 0;
+  return g;
 }
 export const peekLiveBoost = (s: GameState): LiveBoostState => s.liveBoost ?? ensureLiveBoost({ league: { season: s.league.season } } as unknown as GameState);
 
@@ -113,7 +129,7 @@ export function liveBoostOnFullTime(s: GameState, f: Fixture) {
   const rk = a.rank;
   rk.games += 1; rk.pts += pts; rk.best = Math.max(rk.best, pts);
   const exact = g.pick.home === act.home && g.pick.away === act.away;
-  if (exact) { rk.exact += 1; unlock(s, 'olho-clinico'); }
+  if (exact) { rk.exact += 1; ensureLiveGames(s).exactTotal += 1; unlock(s, 'olho-clinico'); }
   g.friends = [];
   for (const c of crew(s).slice(0, 5)) {
     const fp = friendPick(s, f, c.id);

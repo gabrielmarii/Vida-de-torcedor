@@ -25,6 +25,7 @@ import { COMPANIES } from '../data/jobs';
 import { clubById } from '../data/clubs';
 import { estadualOf } from '../data/competitions';
 import { notify } from './util';
+import { DIFFICULTIES, type DifficultyId } from './difficulty';
 import { generateMonthBills } from './finance';
 
 export const SAVE_VERSION = 1;
@@ -48,6 +49,8 @@ export interface NewGameInput {
   bankId?: string;
   personality: Personality;
   education: EducationLevel;
+  /** Modo de dificuldade (padrão: realista, o jogo de sempre). */
+  difficulty?: DifficultyId;
 }
 
 export const MAX_START_MONEY = 100000;
@@ -81,6 +84,7 @@ export function createGame(input: NewGameInput): GameState {
   const fin = FINANCIAL_STARTS[input.financial];
   const s: GameState = {
     version: SAVE_VERSION,
+    ...(input.difficulty && input.difficulty !== 'realista' ? { difficulty: input.difficulty } : {}),
     rng: seed,
     now: START_DATE,
     createdAt: seed,
@@ -112,8 +116,8 @@ export function createGame(input: NewGameInput): GameState {
       seasonsFollowed: 0,
     },
     finance: {
-      balance: clampMoney(input.balance ?? fin.balance),
-      savings: clampMoney(input.savings ?? fin.savings),
+      balance: clampMoney((input.balance ?? fin.balance) * DIFFICULTIES[input.difficulty ?? 'realista'].start),
+      savings: clampMoney((input.savings ?? fin.savings) * DIFFICULTIES[input.difficulty ?? 'realista'].start),
       mainBank: input.bankId && BANKS.some((b) => b.id === input.bankId) ? input.bankId : 'caixa',
       investments: { cdb: 0, acoes: 0, cripto: 0, tesouro: 0, fii: 0 },
       creditScore: fin.score,
