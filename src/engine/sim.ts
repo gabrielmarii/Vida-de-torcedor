@@ -52,6 +52,7 @@ import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fa
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { podcastsDaily, podcastsStep } from './podcasts';
 import { mediaDaily } from './media';
+import { clubLifeDaily, clubLifeOnFullTime, clubLifeOnStadium } from './clubLife';
 import { alarmsDaily, alarmsStep } from './roundAgenda';
 import { tripPlansDaily } from './tripPlanner';
 import { eurotripDaily } from './eurotrip';
@@ -480,6 +481,7 @@ function onFullTime(s: GameState, f: Fixture) {
     const newStadium = !fan.stadiums.includes(stadium);
     if (newStadium) fan.stadiums.push(stadium);
     socioCheckin(s, f, classic);
+    clubLifeOnStadium(s, f, result);
     torcidaOnGame(s, f, result, classic, away);
     standOnFullTime(s, f);
     arenaOnFullTime(s, f);
@@ -530,6 +532,7 @@ function onFullTime(s: GameState, f: Fixture) {
   notify(s, title, `${score} — ${compLabel(f)}. ${how === 'estadio' ? 'Você estava lá!' : how === 'tv' ? 'Você assistiu pela TV.' : how === 'bar' ? 'Você assistiu no bar com os amigos.' : 'Você acompanhou pelo rádio/celular.'}`, 'jogo');
   phoneOnMatch(s, f, result, how);
   clubMoodOnFullTime(s, f, result);
+  clubLifeOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
@@ -638,6 +641,7 @@ function daily(s: GameState) {
   socioDaily(s);
   torcidaDaily(s);
   clubMoodDaily(s);
+  clubLifeDaily(s);
   docsDaily(s);
   voyageDaily(s);
   tripCrewDaily(s);
