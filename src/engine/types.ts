@@ -590,7 +590,7 @@ export interface Ticket {
   price: number; // total
   boughtAt: number;
   urbanMode: UrbanMode;
-  status: 'valido' | 'usado' | 'perdido';
+  status: 'valido' | 'usado' | 'perdido' | 'revendido';
   /** por que o ingresso virou 'perdido' (aparece em Ingressos históricos) */
   lostReason?: string;
   gift?: boolean;
@@ -846,6 +846,8 @@ export interface GameState {
   stays: Stay[];
   /** Roteiros e pacotes de viagem (engine/tripPlanner.ts; saves antigos ganham em ensureTrips). */
   tripPlans?: import('./tripPlanner').TripPlan[];
+  /** alertas de preço, seguro, checklist, roteiro compartilhado e mapas offline (engine/tripExtras.ts) */
+  travelExtras?: import('./tripExtras').TravelExtras;
   /** Eurotrips: roteiros por várias cidades da Europa (engine/eurotrip.ts) */
   euroTrips?: import('./eurotrip').EuroPlan[];
   /** bate e volta (ida e volta no mesmo dia) */
