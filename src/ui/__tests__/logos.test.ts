@@ -5,10 +5,11 @@ import { CHAMPIONS_CLUBS } from '../../data/champions';
 import { AIRLINES, BUS_COMPANIES } from '../../data/companies';
 import { RENTAL_COMPANIES } from '../../data/rentals';
 import { BROADCAST_KIND } from '../../engine/league';
+import { LIGAS_SEM_ESCUDO } from '../../data/ligasMundo';
 import { brandLogo, clubLogo, compLogo, logoCount } from '../logos';
 
 /** Ficaram de fora de propósito (sem arquivo confiável): usam o visual estilizado. */
-const NO_CLUB_LOGO = ['fluminense-de-feira'];
+const NO_CLUB_LOGO = ['fluminense-de-feira', ...LIGAS_SEM_ESCUDO];
 const NO_BRAND_LOGO = ['sky', 'transpen', 'crucero', 'pluma', 'ega', 'tap', 'airfrance', 'britishairways', 'iberia', 'ita', 'emirates', 'klm', 'lufthansa', 'ryanair', 'easyjet', 'vueling', 'flixbus', 'flixbus-nac', 'eurostar', 'tgv', 'italo', 'renfe', 'cp', 'db', 'railjet', 'ns', 'avanti'];
 
 describe('logos reais', () => {

@@ -83,6 +83,9 @@ describe('Mais campeonatos: calendário e temporada', () => {
     expect(n('sub17')).toBe(190);
     expect(n('lib-sub20')).toBe(24);
     expect(n('copa-fem')).toBe(16);
+    const half = (k: number) => (k * (k - 1)) / 2;
+    const liga = { colombia: 16, chile: 16, paraguai: 12, mexico: 18, mls: 20, arabia: 18, holanda: 18, turquia: 18, japao: 20 } as const;
+    for (const [c, k] of Object.entries(liga)) expect(n(c), c).toBe(half(k));
     const ids = L.fixtures.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(L.fixtures.every((f) => Number.isFinite(f.kickoff))).toBe(true);
@@ -121,6 +124,8 @@ describe('Mais campeonatos: calendário e temporada', () => {
     expect(n('lib-sub20')).toBe(24 + 7);
     expect(maisChampion(L, 'sub17')).toBeTruthy();
     expect(maisChampion(L, 'lib-sub20')).toBeTruthy();
+    for (const c of ['colombia', 'chile', 'paraguai', 'mexico', 'mls', 'arabia', 'holanda', 'turquia', 'japao'] as const) expect(maisChampion(L, c), c).toBeTruthy();
+    expect(L.fixtures.every((f) => !['colombia', 'mls', 'japao'].includes(f.comp) || (clubById(f.home) && clubById(f.away)))).toBe(true);
     expect(L.fixtures.filter((f) => f.comp === 'lib-sub20').every((f) => !!f.venue)).toBe(true);
     for (const c of ['copa-arg', 'copa-uru', 'copa-sub20', 'copa-fem'] as const) expect(maisChampion(L, c), c).toBeTruthy();
     expect(L.fixtures.filter((f) => f.comp === 'copa-uru' && f.stage === 'Final').every((f) => f.venue === 'centenario')).toBe(true);

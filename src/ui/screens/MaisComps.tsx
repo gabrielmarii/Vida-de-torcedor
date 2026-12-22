@@ -6,7 +6,7 @@ import { useGame } from '../../store/gameStore';
 import { baseClubId, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { isClassic, standings } from '../../engine/league';
-import { MAIS_DEFS, MAIS_IDS, baseStars, femId, maisChampion, maisGroups, sub17Id, sub20Id, type MaisComp } from '../../engine/mais';
+import { LIGA_IDS, MAIS_DEFS, MAIS_IDS, baseStars, femId, maisChampion, maisGroups, sub17Id, sub20Id, type LigaComp, type MaisComp } from '../../engine/mais';
 import { venueOf } from '../../engine/world';
 import { salesOpen } from '../../engine/actions';
 import { fmtDate, fmtTime } from '../../engine/time';
@@ -17,6 +17,7 @@ import { useNav } from '../nav';
 import { Game, Rows } from './BrasilComps';
 
 const KO: Record<MaisComp, string[]> = {
+  ...Object.fromEntries(LIGA_IDS.map((l) => [l, [] as string[]])) as Record<LigaComp, string[]>,
   'fem-a1': ['Quartas de final', 'Semifinal', 'Final'],
   'fem-lib': ['Quartas de final', 'Semifinal', 'Final'],
   sub20: ['Quartas de final', 'Semifinal', 'Final'],
@@ -30,7 +31,8 @@ const KO: Record<MaisComp, string[]> = {
   'lib-sub20': ['Quartas de final', 'Semifinal', 'Final'],
   'copa-fem': ['Fase de 32', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'],
 };
-const ADVANCE: Record<MaisComp, number> = { 'fem-a1': 8, 'fem-a2': 2, 'fem-lib': 2, sub20: 8, 'copa-sub20': 0, 'copa-arg': 0, argentina: 8, 'copa-uru': 0, uruguai: 1, sub17: 8, 'lib-sub20': 2, 'copa-fem': 0 };
+const ADVANCE: Record<MaisComp, number> = {
+  ...Object.fromEntries(LIGA_IDS.map((l) => [l, 1])) as Record<LigaComp, number>, 'fem-a1': 8, 'fem-a2': 2, 'fem-lib': 2, sub20: 8, 'copa-sub20': 0, 'copa-arg': 0, argentina: 8, 'copa-uru': 0, uruguai: 1, sub17: 8, 'lib-sub20': 2, 'copa-fem': 0 };
 const CUPS_ONLY = new Set<MaisComp>(['copa-sub20', 'copa-arg', 'copa-uru', 'copa-fem']);
 const BASE_COMPS = new Set<string>(['sub17', 'sub20', 'copa-sub20', 'lib-sub20']);
 

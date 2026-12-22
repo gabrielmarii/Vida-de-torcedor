@@ -5,6 +5,7 @@
 
 import { CLUBS, SUB20_SUFFIX, baseClubId, clubById, isRival } from '../data/clubs';
 import { cityById } from '../data/cities';
+import { LIGAS_DEFS } from '../data/ligasMundo';
 import { ARG_IDS, FEM_A1, FEM_A2, FEM_LIB_BR_INITIAL, FEM_LIB_FOREIGN, FEM_LIB_HOSTS, FEM_SUFFIX, LIB_SUB20_FOREIGN, SUB17_SUFFIX, URU_IDS } from '../data/mais';
 import { DAY, HOUR, MIN, mk, startOfDay, weekday } from './time';
 import { createRng, hashSeed, type Rng } from './rng';
@@ -13,7 +14,12 @@ import { bracketOrder, fitFree } from './brasil';
 import { scanFilter } from './scan';
 import type { Fixture, GameState, LeagueState, SquadPlayer } from './types';
 
-export const MAIS_IDS = ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20', 'argentina', 'copa-arg', 'uruguai', 'copa-uru', 'sub17', 'lib-sub20', 'copa-fem'] as const;
+/** Ligas do mundo (data/ligasMundo.ts): turno único, líder é o campeão. */
+export const LIGA_IDS = ['colombia', 'chile', 'paraguai', 'mexico', 'mls', 'arabia', 'holanda', 'turquia', 'japao'] as const;
+export type LigaComp = (typeof LIGA_IDS)[number];
+export const isLiga = (c: string): c is LigaComp => (LIGA_IDS as readonly string[]).includes(c);
+
+export const MAIS_IDS = ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20', 'argentina', 'copa-arg', 'uruguai', 'copa-uru', 'sub17', 'lib-sub20', 'copa-fem', ...LIGA_IDS] as const;
 export type MaisComp = (typeof MAIS_IDS)[number];
 export const isMais = (c: string): c is MaisComp => (MAIS_IDS as readonly string[]).includes(c);
 
@@ -30,7 +36,26 @@ export interface MaisDef {
   tags: string[];
 }
 
+/** Calendário simulado de cada liga: [mês, dia, dia da semana do 1º jogo, rodadas por semana]. */
+const LIGA_CAL: Record<LigaComp, { start: [number, number, number]; when: string; tv: string[][]; slots: number[][] }> = {
+  colombia: { start: [1, 31, 6], when: 'fevereiro a junho', tv: [['ESPN', 'Disney+'], ['ESPN']], slots: [[0, 20, 0], [1, 18, 0], [1, 20, 30], [2, 19, 30]] },
+  chile: { start: [2, 7, 6], when: 'fevereiro a junho', tv: [['ESPN'], ['Disney+']], slots: [[0, 20, 0], [1, 16, 0], [1, 18, 30], [2, 21, 0]] },
+  paraguai: { start: [2, 14, 6], when: 'fevereiro a junho', tv: [['ESPN'], ['Disney+']], slots: [[0, 18, 0], [1, 15, 30], [1, 20, 0], [2, 19, 0]] },
+  mexico: { start: [1, 10, 5], when: 'janeiro a maio', tv: [['ESPN', 'Disney+'], ['ESPN']], slots: [[0, 21, 0], [1, 17, 0], [1, 19, 0], [2, 21, 0]] },
+  mls: { start: [2, 21, 6], when: 'fevereiro a julho', tv: [['Disney+', 'ESPN'], ['Disney+']], slots: [[0, 21, 0], [1, 17, 0], [1, 22, 30], [0, 18, 30]] },
+  arabia: { start: [8, 14, 5], when: 'agosto a dezembro', tv: [['CazéTV', 'YouTube'], ['YouTube']], slots: [[0, 15, 0], [0, 17, 45], [1, 15, 0], [1, 17, 45]] },
+  holanda: { start: [8, 8, 6], when: 'agosto a dezembro', tv: [['ESPN', 'Disney+'], ['ESPN']], slots: [[0, 14, 30], [0, 16, 45], [1, 12, 15], [1, 14, 30]] },
+  turquia: { start: [8, 8, 6], when: 'agosto a dezembro', tv: [['ESPN'], ['Disney+']], slots: [[0, 14, 0], [0, 17, 0], [1, 17, 0], [1, 20, 0]] },
+  japao: { start: [2, 21, 6], when: 'fevereiro a junho', tv: [['DAZN'], ['DAZN', 'YouTube']], slots: [[0, 3, 0], [0, 5, 0], [1, 3, 0], [1, 6, 30]] },
+};
+const LIGA_MAIS_DEFS = Object.fromEntries(LIGAS_DEFS.map((l) => {
+  const n = l.clubs.length;
+  return [l.id, { id: l.id as LigaComp, name: l.name, short: l.short, full: l.name, emoji: l.flag, code: l.code, tags: [''],
+    rules: `${n} clubes de ${l.country}, pontos corridos em turno único (${n - 1} rodadas). O líder ao fim das rodadas é o campeão. Clubes reais, tabela e resultados simulados.`, when: LIGA_CAL[l.id as LigaComp].when } satisfies MaisDef];
+})) as Record<LigaComp, MaisDef>;
+
 export const MAIS_DEFS: Record<MaisComp, MaisDef> = {
+  ...LIGA_MAIS_DEFS,
   'fem-a1': { id: 'fem-a1', name: 'Brasileirão Feminino', short: 'Fem. A1', full: 'Campeonato Brasileiro de Futebol Feminino (A1)', emoji: '👩‍🦰', code: 'FA1', tags: [''],
     rules: '16 clubes, pontos corridos em turno único (15 rodadas). Os 8 primeiros fazem quartas, semifinal e final em ida e volta. Os 4 melhores vão à Libertadores Feminina do ano seguinte.', when: 'março a agosto' },
   'fem-lib': { id: 'fem-lib', name: 'Libertadores Feminina', short: 'Lib. Fem.', full: 'Copa Libertadores Feminina', emoji: '🏆', code: 'FLB', tags: [''],
@@ -57,7 +82,10 @@ export const MAIS_DEFS: Record<MaisComp, MaisDef> = {
     rules: '16 clubes, Apertura e Clausura em turno único (15 rodadas cada). Os campeões dos dois turnos decidem o título no Estádio Centenário (se for o mesmo clube, ele já é o campeão). Peñarol x Nacional sempre no Centenário.', when: 'fevereiro a dezembro' },
 };
 
+const LIGA_TV = Object.fromEntries(LIGA_IDS.map((l) => [l, LIGA_CAL[l].tv])) as Record<LigaComp, string[][]>;
+const LIGA_SLOTS = Object.fromEntries(LIGA_IDS.map((l) => [l, LIGA_CAL[l].slots])) as Record<LigaComp, number[][]>;
 const BROADCAST: Record<MaisComp, string[][]> = {
+  ...LIGA_TV,
   'fem-a1': [['CazéTV'], ['SporTV'], ['CazéTV', 'SporTV']],
   'fem-lib': [['ESPN', 'Disney+'], ['CazéTV']],
   sub20: [['CazéTV'], ['SporTV']],
@@ -78,6 +106,7 @@ const firstOn = (y: number, m: number, d: number, wd: number) => { let t = mk(y,
 const nextDow = (after: number, gapDays: number, dow: number) => { let t = startOfDay(after) + gapDays * DAY; while (weekday(t) !== dow) t += DAY; return t; };
 
 const SLOTS: Record<MaisComp, number[][]> = {
+  ...LIGA_SLOTS,
   'fem-a1': [[0, 16, 0], [1, 10, 0], [1, 15, 30], [0, 19, 0], [1, 18, 0], [0, 14, 0], [1, 12, 0], [2, 19, 30]],
   'fem-lib': [[0, 16, 0], [0, 19, 0]],
   sub20: [[0, 10, 0], [0, 15, 0], [1, 10, 0], [1, 15, 0]],
@@ -225,6 +254,11 @@ export function maisFixtures(season: number, seed: number, inp: MaisInput): Fixt
     // o clássico é sempre no Centenário
     for (const f of fx) if ((f.home === 'penarol' && f.away === 'nacional-uru') || (f.home === 'nacional-uru' && f.away === 'penarol')) f.venue = 'centenario';
     out.push(...fx);
+  }
+  // ligas do mundo
+  for (const l of LIGAS_DEFS) {
+    const [m, d, wd] = LIGA_CAL[l.id as LigaComp].start;
+    out.push(...leagueRounds(l.id as LigaComp, season, seed, '', undefined, l.clubs, firstOn(season, m, d, wd), undefined));
   }
   out.push(...cupFirstStages(season, seed, inp));
   return out;
@@ -492,6 +526,13 @@ export function progressMais(s: GameState) {
 
 // ---------- Resultados ----------
 
+/** Classificação final de uma liga do mundo (só quando todas as rodadas já foram jogadas). */
+function ligaTable(L: LeagueState, comp: LigaComp): string[] | null {
+  const g = L.fixtures.filter((f) => f.comp === comp);
+  if (!g.length || g.some((f) => !f.played)) return null;
+  return standings(L, comp).map((r) => r.clubId);
+}
+
 /** Campeão da edição (tag '' para as competições sem edições). */
 export function maisChampion(L: LeagueState, comp: MaisComp, tag = ''): string | null {
   if (comp === 'uruguai') {
@@ -501,6 +542,7 @@ export function maisChampion(L: LeagueState, comp: MaisComp, tag = ''): string |
     const c = uruTurnWinner(L, 'Clausura');
     return a && c && a === c ? a : null;
   }
+  if (isLiga(comp)) return ligaTable(L, comp)?.[0] ?? null;
   const f = L.fixtures.filter((x) => x.comp === comp && x.stage === 'Final' && (tag ? x.group === tag : true));
   if (!f.length || f.some((x) => !x.played)) return null;
   const dec = f.find((x) => x.leg === 2) ?? f[0];
@@ -509,6 +551,7 @@ export function maisChampion(L: LeagueState, comp: MaisComp, tag = ''): string |
 
 /** Vice-campeão da edição, se já houver final. */
 export function maisRunnerUp(L: LeagueState, comp: MaisComp, tag = ''): string | null {
+  if (isLiga(comp)) return ligaTable(L, comp)?.[1] ?? null;
   const champ = maisChampion(L, comp, tag);
   const f = L.fixtures.find((x) => x.comp === comp && x.stage === 'Final' && (tag ? x.group === tag : true));
   if (!champ || !f) return null;

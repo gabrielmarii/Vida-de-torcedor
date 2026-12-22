@@ -9,6 +9,7 @@ import { EURO_CLUBS } from './euroClubs';
 import { CUP_CLUBS } from './copasClubs';
 import { REGIONAL_CLUBS } from './brasilClubs';
 import { ESTADUAIS } from './competitions';
+import { LIGAS_NEW } from './ligasMundo';
 import { ARG_NEW, URU_NEW, FEM_ADJ, FEM_SUFFIX, LIB_SUB20_FOREIGN, SUB17_SUFFIX, femBases } from './mais';
 
 export interface ClubDef {
@@ -112,7 +113,7 @@ export const FOREIGN_CLUBS: ClubDef[] = [
   { id: 'bolivar', name: 'Bolívar', short: 'BOL', cityId: 'la-paz', stadium: 'Hernando Siles', capacity: 41143, colors: ['#6cace4', '#ffffff'], strength: 70, rivals: [] },
 ];
 
-export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...REGIONAL_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS, ...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW];
+export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...REGIONAL_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS, ...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW, ...LIGAS_NEW];
 /** Equipes sub-20 da Copinha: id "<clube>-sub20", mesmo escudo e cidade do clube principal (não entram em ALL_CLUBS). */
 export const SUB20_SUFFIX = '-sub20';
 export const baseClubId = (id: string) => id.replace(/-(sub20|sub17|fem)$/, '');

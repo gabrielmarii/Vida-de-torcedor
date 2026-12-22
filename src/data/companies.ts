@@ -2,6 +2,7 @@
 // disponibilidade são GERADOS PELO SIMULADOR (não são dados reais).
 
 import { EURO_AIRPORT_CODES } from './euroClubs';
+import { LIGAS_ROUTES } from './ligasMundo';
 
 export interface Airline {
   id: string;
@@ -59,6 +60,14 @@ for (const a of AIRLINES) {
   else if (a.lowcost) add();
   // Liga argentina: Rosário, Córdoba, Mendoza, Tucumán e Santa Fé, sempre com conexão em Buenos Aires (Aeroparque)
   if (['latam', 'gol', 'azul', 'aerolineas'].includes(a.id)) for (const c of AR_AIRPORT_CODES) if (!a.intl.dest.includes(c)) { a.intl.dest.push(c); (a.intl.via ??= {})[c] = 'AEP'; }
+}
+
+// Ligas do mundo (Colômbia, Chile, Paraguai, México, MLS, Arábia, Holanda, Turquia, Japão): voos sempre com conexão no hub da companhia
+for (const r of LIGAS_ROUTES) {
+  for (const a of AIRLINES) {
+    if (!a.intl || !r.airlines.includes(a.id)) continue;
+    for (const c of r.codes) if (!a.intl.dest.includes(c)) { a.intl.dest.push(c); (a.intl.via ??= {})[c] = r.hub; }
+  }
 }
 
 export const BUS_CATEGORIES = [
