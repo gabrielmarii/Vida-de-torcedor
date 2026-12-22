@@ -7,3 +7,15 @@
 .hub-ch td, .hub-ch th { padding: 5px 4px; }
 .hub-bad { color: var(--bad); font-weight: 700; }
 .hub-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
+.hub-comps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; touch-action: pan-x; }
+.hub-comps::-webkit-scrollbar { display: none; }
+.hub-comps .chip { flex: none; cursor: pointer; white-space: nowrap; }
+.hub-comps .chip.on { background: var(--accent, var(--gold)); color: #111; font-weight: 700; }
+.hub-news { align-items: flex-start; gap: 8px; border-left: 3px solid transparent; padding-left: 8px; }
+.hub-news.good { border-left-color: var(--good); }
+.hub-news.bad { border-left-color: var(--bad); }
+.hub-news.warn { border-left-color: var(--gold); }
+.hub-ico { flex: none; width: 22px; text-align: center; }
+.hub-star { margin-top: 10px; text-align: left; white-space: normal; cursor: pointer; }
+.hub-tie { gap: 6px; }
+.hub-me { color: var(--accent, var(--gold)); font-weight: 700; }

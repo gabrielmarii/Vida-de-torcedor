@@ -109,6 +109,15 @@ describe('Mais campeonatos: calendário e temporada', () => {
     expect(n('sub20')).toBe(190 + 14);
     expect(n('fem-lib')).toBe(24 + 7);
     expect(n('argentina')).toBe(364 + 2 * 15);
+    expect(n('fem-a2')).toBe(120);
+    expect(n('copa-arg')).toBe(12 + 8 + 4 + 2 + 1);
+    expect(n('copa-uru')).toBe(8 + 4 + 2 + 1);
+    expect(n('copa-sub20')).toBe(16 + 8 + 4 + 2 + 1);
+    for (const c of ['copa-arg', 'copa-uru', 'copa-sub20'] as const) expect(maisChampion(L, c), c).toBeTruthy();
+    expect(L.fixtures.filter((f) => f.comp === 'copa-uru' && f.stage === 'Final').every((f) => f.venue === 'centenario')).toBe(true);
+    // acesso e rebaixamento do feminino fecham 16 e 16 clubes sem repetição
+    const a2 = standings(L, 'fem-a2');
+    expect(a2).toHaveLength(16);
     expect(L.fixtures.filter((f) => f.comp === 'uruguai' && f.stage === 'Final').length).toBeLessThanOrEqual(1);
     expect(maisChampion(L, 'fem-a1')).toBeTruthy();
     expect(maisChampion(L, 'fem-lib')).toBeTruthy();
@@ -122,6 +131,8 @@ describe('Mais campeonatos: calendário e temporada', () => {
     expect(L.fixtures.filter((f) => isMais(f.comp)).every((f) => f.played && Number.isFinite(f.hg) && Number.isFinite(f.ag))).toBe(true);
     // jogos enxutos: só gols
     expect(L.fixtures.filter((f) => isMais(f.comp)).every((f) => f.events.every((e) => e.type === 'gol' || e.type === 'penalti'))).toBe(true);
+    const down = standings(L, 'fem-a1').slice(-2).map((r) => r.clubId.replace('-fem', ''));
+    const up = standings(L, 'fem-a2').slice(0, 2).map((r) => r.clubId.replace('-fem', ''));
     const top4 = standings(L, 'fem-a1').slice(0, 4).map((r) => r.clubId.replace('-fem', ''));
     closeSeason(s, 0);
     expect(L.mais?.femQual).toEqual(top4);
@@ -132,6 +143,25 @@ describe('Mais campeonatos: calendário e temporada', () => {
     const libBr = L.fixtures.filter((f) => f.comp === 'fem-lib').flatMap((f) => [f.home, f.away]).filter((c) => top4.map((x) => x + '-fem').includes(c));
     expect(new Set(libBr).size).toBe(4);
     expect(L.season).toBe(2028);
+    // acesso e rebaixamento do feminino
+    expect(L.mais!.femA1).toHaveLength(16);
+    expect(L.mais!.femA2).toHaveLength(16);
+    for (const c of up) expect(L.mais!.femA1).toContain(c);
+    for (const c of down) expect(L.mais!.femA2).toContain(c);
+    const a1next = new Set(L.fixtures.filter((f) => f.comp === 'fem-a1').flatMap((f) => [f.home, f.away]));
+    for (const c of up) expect(a1next.has(c + '-fem')).toBe(true);
+    for (const c of down) expect(a1next.has(c + '-fem')).toBe(false);
+    expect(L.fixtures.filter((f) => f.comp === 'copa-arg' && f.stage === 'Primeira fase')).toHaveLength(12);
+  });
+
+  it('save da etapa anterior ganha as copas e o A2 sem perder o resto', () => {
+    const s = createGame(input);
+    const keep = s.league.fixtures.filter((f) => !['fem-a2', 'copa-arg', 'copa-uru', 'copa-sub20'].includes(f.comp));
+    s.league.fixtures = keep;
+    ensureMais(s);
+    expect(s.league.fixtures.filter((f) => f.comp === 'fem-a2')).toHaveLength(120);
+    expect(s.league.fixtures.filter((f) => f.comp === 'copa-sub20' && f.stage === 'Fase de 32')).toHaveLength(16);
+    expect(s.league.fixtures.filter((f) => f.comp === 'fem-a1')).toHaveLength(120 + 0);
   });
 
   it('rótulos das competições', () => {
@@ -167,7 +197,7 @@ describe('Mais campeonatos: ingresso, saves e Outros jogos', () => {
     s.now = mk(2027, 3, 1);
     const fem = listOtherGames(s, { ...DEFAULT_FILTER, group: 'feminino', days: 90 }, 500);
     expect(fem.length).toBeGreaterThan(5);
-    expect(fem.every((r) => ['fem-a1', 'fem-lib', 'sub20'].includes(r.f.comp))).toBe(true);
+    expect(fem.every((r) => ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20'].includes(r.f.comp))).toBe(true);
     const ar = listOtherGames(s, { ...DEFAULT_FILTER, group: 'americas', days: 90 }, 500);
     expect(ar.length).toBeGreaterThan(5);
     expect(ar.some((r) => r.cityName === 'Buenos Aires')).toBe(true);

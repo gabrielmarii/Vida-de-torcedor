@@ -40,3 +40,12 @@ resultados são SIMULADOS, no calendário aproximado de cada campeonato.
 ## Fora desta etapa
 
 Divisões de acesso (Fem. A2, Sub-17), Copa Argentina e Copa do Uruguai, rebaixamento e promedios, Copa Libertadores Sub-20, Sul-Americana Feminina.
+
+## Etapa 2 (PR campeonatos imersivos)
+
+- **Novos campeonatos** (em `engine/mais.ts`, mesmo molde): `fem-a2` (Fem. A2, 16 clubes), `copa-arg` (Copa Argentina: 28 clubes, 4 entram direto nas oitavas, semis e final no neutro), `copa-uru` (Copa do Uruguai: 16 clubes, final no Centenário) e `copa-sub20` (Copa do Brasil Sub-20: 32 clubes das Séries A e B).
+- **Copas de jogo único**: a primeira fase nasce em `maisFixtures` (`cupFirstStages`); as próximas em `progressMais` (`Tour.cup`, `Tour.byes`). Quartas às quartas-feiras para não bater com a liga.
+- **Acesso e rebaixamento no feminino**: ao fechar a temporada, 2 últimos da A1 caem e 2 primeiros da A2 sobem (`L.mais.femA1/femA2`; `FEM_A2` em `data/mais.ts`).
+- **Base**: `baseStars()` (artilheiros da equipe sub-20 do clube no Brasileiro Sub-20, Copa Sub-20 e Copinha) em Tabelas › Feminino, Sub-20 e Américas; vira notícia "Joia da base" no fim do ano.
+- **Central dos campeonatos** (`engine/compStory.ts`, `ui/screens/CompHub.tsx`): abas Manchetes (liga e copa), Chave das copas (ida e volta somadas), campanha do seu time, craque da rodada, sequências; agora cobre Copa do Brasil, Libertadores, Sul-Americana, Champions e as competições novas.
+- Saves antigos ganham só as competições que faltam (`ensureMais`). Nada novo vai para o save além de `femA1/femA2`.
