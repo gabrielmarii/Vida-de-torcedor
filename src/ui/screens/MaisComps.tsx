@@ -6,7 +6,7 @@ import { useGame } from '../../store/gameStore';
 import { baseClubId, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { isClassic, standings } from '../../engine/league';
-import { MAIS_DEFS, MAIS_IDS, baseStars, femId, maisChampion, maisGroups, sub20Id, type MaisComp } from '../../engine/mais';
+import { MAIS_DEFS, MAIS_IDS, baseStars, femId, maisChampion, maisGroups, sub17Id, sub20Id, type MaisComp } from '../../engine/mais';
 import { venueOf } from '../../engine/world';
 import { salesOpen } from '../../engine/actions';
 import { fmtDate, fmtTime } from '../../engine/time';
@@ -26,15 +26,19 @@ const KO: Record<MaisComp, string[]> = {
   'copa-uru': ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'],
   argentina: ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'],
   uruguai: ['Final'],
+  sub17: ['Quartas de final', 'Semifinal', 'Final'],
+  'lib-sub20': ['Quartas de final', 'Semifinal', 'Final'],
+  'copa-fem': ['Fase de 32', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'],
 };
-const ADVANCE: Record<MaisComp, number> = { 'fem-a1': 8, 'fem-a2': 2, 'fem-lib': 2, sub20: 8, 'copa-sub20': 0, 'copa-arg': 0, argentina: 8, 'copa-uru': 0, uruguai: 1 };
-const CUPS_ONLY = new Set<MaisComp>(['copa-sub20', 'copa-arg', 'copa-uru']);
+const ADVANCE: Record<MaisComp, number> = { 'fem-a1': 8, 'fem-a2': 2, 'fem-lib': 2, sub20: 8, 'copa-sub20': 0, 'copa-arg': 0, argentina: 8, 'copa-uru': 0, uruguai: 1, sub17: 8, 'lib-sub20': 2, 'copa-fem': 0 };
+const CUPS_ONLY = new Set<MaisComp>(['copa-sub20', 'copa-arg', 'copa-uru', 'copa-fem']);
+const BASE_COMPS = new Set<string>(['sub17', 'sub20', 'copa-sub20', 'lib-sub20']);
 
 function MyClub({ comp, onOpen }: { comp: MaisComp; onOpen: (id: string) => void }) {
   const g = useGame((s) => s.game)!;
   const { go } = useNav();
   const my = g.character.clubId;
-  const ids = new Set([femId(my), sub20Id(my)]);
+  const ids = new Set([femId(my), sub20Id(my), sub17Id(my)]);
   const next = g.league.fixtures.filter((f) => f.comp === comp && !f.played && (ids.has(f.home) || ids.has(f.away)) && f.kickoff > g.now).sort((a, b) => a.kickoff - b.kickoff).slice(0, 3);
   if (!next.length) return null;
   return (
@@ -98,7 +102,42 @@ function BaseStars() {
       {stars.length === 0 ? <p className="small muted">Sem gols da equipe sub-20 ainda. Os artilheiros da base aparecem aqui e viram notícia no fim do ano.</p> : (
         <div className="list">{stars.map((x, i) => <div key={x.name} className="list-item small"><b style={{ width: 22 }}>{i + 1}</b><span className="grow">{x.name}</span><b>{x.goals} gols</b></div>)}</div>
       )}
-      <p className="tiny dim">Contando Brasileiro Sub-20, Copa do Brasil Sub-20 e Copinha.</p>
+      <p className="tiny dim">Contando Brasileiro Sub-17 e Sub-20, Libertadores Sub-20, Copa do Brasil Sub-20 e Copinha.</p>
+    </Card>
+  );
+}
+
+/** Caminho da base: a campanha das equipes sub-17 e sub-20 do seu clube em cada campeonato de base. */
+function BasePath() {
+  const g = useGame((s) => s.game)!;
+  const my = g.character.clubId;
+  const ids = new Set([sub17Id(my), sub20Id(my)]);
+  const rows = ['sub17', 'sub20', 'copa-sub20', 'lib-sub20', 'copinha'].map((comp) => {
+    let j = 0, w = 0, e = 0, d = 0, gp = 0, gc = 0, last: Fixture | undefined;
+    for (const f of g.league.fixtures) {
+      if (f.comp !== comp || !f.played || !(ids.has(f.home) || ids.has(f.away))) continue;
+      const h = ids.has(f.home);
+      const a = h ? f.hg : f.ag, b = h ? f.ag : f.hg;
+      j++; gp += a; gc += b; if (a > b) w++; else if (a === b) e++; else d++;
+      if (!last || f.kickoff > last.kickoff) last = f;
+    }
+    return { comp, j, w, e, d, gp, gc, last };
+  }).filter((r) => r.j > 0);
+  const label = (c: string) => (c === 'copinha' ? '🌱 Copinha' : `${MAIS_DEFS[c as MaisComp].emoji} ${MAIS_DEFS[c as MaisComp].short}`);
+  return (
+    <Card title={`🌱 Caminho da base do ${clubById(my).short}`} aside="Sub-17 → Sub-20 → profissional">
+      {rows.length === 0 ? <p className="small muted">As equipes de base do clube ainda não entraram em campo nesta temporada.</p> : (
+        <div className="list">
+          {rows.map((r) => (
+            <div key={r.comp} className="list-item small">
+              <b style={{ minWidth: 104 }}>{label(r.comp)}</b>
+              <span className="grow">{r.j} j • {r.w}V {r.e}E {r.d}D • {r.gp}:{r.gc}</span>
+              {r.last && <span className="dim">{r.last.stage ?? `R${r.last.round}`}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="tiny dim">Os garotos do Sub-17 chegam ao Sub-20 e os melhores viram a "joia da base" do fim do ano.</p>
     </Card>
   );
 }
@@ -135,14 +174,14 @@ export function MaisComps() {
         {champ && <Notice tone="good">🏆 Campeão{tag ? ` do ${tag}` : ''}: {clubById(champ).name}</Notice>}
         <p className="tiny dim">{def.rules} Calendário: {def.when}. Participantes reais, resultados simulados.</p>
         {tags.length > 1 && <Seg value={tag} onChange={(v) => { setTagSel(v); setGroupSel(undefined); }} options={tags.map((t) => ({ id: t, label: t }))} />}
-        {groups.length > 1 && comp !== 'uruguai' && <Seg value={group ?? groups[0]} onChange={setGroupSel} options={groups.map((x) => ({ id: x, label: comp === 'fem-lib' ? `Grupo ${x}` : x.replace(`${tag} `, 'Zona ') }))} />}
+        {groups.length > 1 && comp !== 'uruguai' && <Seg value={group ?? groups[0]} onChange={setGroupSel} options={groups.map((x) => ({ id: x, label: comp === 'fem-lib' || comp === 'lib-sub20' ? `Grupo ${x}` : x.replace(`${tag} `, 'Zona ') }))} />}
         {!CUPS_ONLY.has(comp) && <Rows rows={rows} me={my} advance={ADVANCE[comp]} />}
         {CUPS_ONLY.has(comp) && <p className="small muted">Mata-mata de jogo único: os confrontos aparecem fase a fase abaixo.</p>}
         {comp === 'fem-a2' && <p className="tiny dim">Sobem: 1º e 2º. Na A1, os 2 últimos descem ao fim da temporada.</p>}
-        {comp === 'fem-lib' && <p className="tiny dim">Sede simulada deste ano: {venueOf(games[0] ?? { home: 'boca-fem' }).stadium}, {cityById(venueOf(games[0] ?? { home: 'boca-fem' }).cityId).name}.</p>}
+        {(comp === 'fem-lib' || comp === 'lib-sub20') && <p className="tiny dim">Sede simulada deste ano: {venueOf(games[0] ?? { home: 'boca-fem' }).stadium}, {cityById(venueOf(games[0] ?? { home: 'boca-fem' }).cityId).name}.</p>}
       </Card>
       <MyClub comp={comp} onOpen={setDetail} />
-      {(comp === 'sub20' || comp === 'copa-sub20') && <BaseStars />}
+      {BASE_COMPS.has(comp) && <><BasePath /><BaseStars /></>}
       {(comp === 'argentina' || comp === 'uruguai' || comp === 'copa-arg' || comp === 'copa-uru') && <Featured comp={comp} onOpen={setDetail} />}
       {KO[comp].map((st) => {
         const list = koGames.filter((f) => f.stage === st);

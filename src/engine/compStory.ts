@@ -5,9 +5,9 @@ import { matchWinner, standings } from './league';
 import { clubById } from '../data/clubs';
 import { compFixtures, playerBoards, type HubComp } from './compHub';
 
-export type CupHub = 'copa' | 'libertadores' | 'sulamericana' | 'champions' | 'copa-sub20' | 'copa-arg' | 'copa-uru';
-export const CUP_HUBS: CupHub[] = ['copa', 'libertadores', 'sulamericana', 'champions', 'copa-sub20', 'copa-arg', 'copa-uru'];
-export const CUP_NAME: Record<CupHub, string> = { copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana', champions: 'Champions League', 'copa-sub20': 'Copa do Brasil Sub-20', 'copa-arg': 'Copa Argentina', 'copa-uru': 'Copa do Uruguai' };
+export type CupHub = 'copa' | 'libertadores' | 'sulamericana' | 'champions' | 'copa-sub20' | 'copa-arg' | 'copa-uru' | 'copa-fem';
+export const CUP_HUBS: CupHub[] = ['copa', 'libertadores', 'sulamericana', 'champions', 'copa-sub20', 'copa-arg', 'copa-uru', 'copa-fem'];
+export const CUP_NAME: Record<CupHub, string> = { copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana', champions: 'Champions League', 'copa-sub20': 'Copa do Brasil Sub-20', 'copa-arg': 'Copa Argentina', 'copa-uru': 'Copa do Uruguai', 'copa-fem': 'Copa do Brasil Feminina' };
 export const isCupHub = (c: string): c is CupHub => (CUP_HUBS as string[]).includes(c);
 
 const cupFixtures = (L: LeagueState, comp: CupHub) => L.fixtures.filter((f) => f.comp === comp);

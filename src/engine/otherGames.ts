@@ -21,7 +21,7 @@ export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: 
   { id: 'todas', label: 'Todos', emoji: '🌎', comps: [] },
   { id: 'nacional', label: 'Brasileirão e Séries B, C e D', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b', 'serie-c', 'serie-d'] },
   { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa', 'nordeste', 'verde', 'copinha'] },
-  { id: 'feminino', label: 'Feminino e Sub-20', emoji: '👩‍🦰', comps: ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20'] },
+  { id: 'feminino', label: 'Feminino e Sub-20', emoji: '👩‍🦰', comps: ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20', 'sub17', 'lib-sub20', 'copa-fem'] },
   { id: 'americas', label: 'Argentina e Uruguai', emoji: '🇦🇷', comps: ['argentina', 'uruguai', 'copa-arg', 'copa-uru'] },
   { id: 'continental', label: 'Libertadores e Sula', emoji: '🌎', comps: ['libertadores', 'sulamericana', 'recopa'] },
   { id: 'europa', label: 'Champions e Europa', emoji: '⭐', comps: ['champions', 'europa', 'conference', 'super-uefa'] },

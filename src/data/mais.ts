@@ -91,3 +91,9 @@ export const femBases = () => Array.from(new Set([...FEM_A1, ...FEM_A2, ...FEM_L
 
 /** Estádios neutros da Libertadores Feminina (sede rotativa, simulada). */
 export const FEM_LIB_HOSTS = ['defensores-del-chaco', 'nacional-santiago', 'centenario', 'monumental-lima'];
+
+/** Libertadores Sub-20: clubes de fora (os 4 do Brasil vêm do Brasileiro Sub-20 anterior). */
+export const LIB_SUB20_FOREIGN = [
+  'boca', 'river', 'penarol', 'nacional-uru', 'colo-colo', 'olimpia', 'cerro-porteno', 'atletico-nacional', 'universitario', 'ldu', 'barcelona-sc', 'bolivar',
+];
+export const SUB17_SUFFIX = '-sub17';
