@@ -31,6 +31,7 @@ import { resolveFamilyEvent } from './fanFamily';
 import { resolveCelebrateEvent } from './fanCelebrate';
 import { resolveFriendEvent } from './friendsEvents';
 import { resolveLifeUpEvent } from './lifeUp';
+import { resolveArcEvent } from './arcs';
 import { baseCooldownOk, markBase, resolveSagaEvent, rollStoryEvent } from './saga';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
@@ -225,6 +226,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (wkRes !== null) return wkRes;
   const sgRes = resolveSagaEvent(s, action, ev.data, startActivity);
   if (sgRes !== null) return sgRes;
+  const arcRes = resolveArcEvent(s, action, ev.data);
+  if (arcRes !== null) return arcRes;
   const luRes = resolveLifeUpEvent(s, action);
   if (luRes !== null) return luRes;
   const frRes = resolveFriendEvent(s, action, ev.data);

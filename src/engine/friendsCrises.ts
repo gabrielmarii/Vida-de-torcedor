@@ -3,6 +3,7 @@
 // rápidas e também aparecem na aba Social › Hoje. Sem resposta em 48h,
 // vira "você sumiu".
 
+import { rememberChoice } from './arcs';
 import { charge } from './finance';
 import { hangoutNow } from './actions';
 import { chatForPerson, ensurePhone, pushMsg } from './phone';
@@ -135,6 +136,15 @@ export function openCrisis(s: GameState, p: Person, kind: CrisisKind): Crisis {
 }
 
 /** Responde a uma crise (pelo chat ou pela aba Amizades). */
+/** Como cada crise entra na história da pessoa: [ajudou, recusou]. */
+const CRISIS_MARK: Record<CrisisKind, [string, string]> = {
+  grana: ['ajudou com dinheiro na hora do aperto', 'disse não na hora do aperto'],
+  coracao: ['deu apoio depois de um término', 'sumiu depois de um término'],
+  carona: ['resolveu a volta para casa de madrugada', 'ignorou um pedido de carona de madrugada'],
+  mudanca: ['deu uma força na mudança', 'não ajudou na mudança'],
+  desabafo: ['parou tudo para ouvir um desabafo', 'não quis ouvir um desabafo'],
+};
+
 export function answerCrisis(s: GameState, crisisId: string, opt: string): Res {
   const f = ensureFriends(s);
   const c = f.crises.find((x) => x.id === crisisId);
@@ -159,6 +169,7 @@ export function answerCrisis(s: GameState, crisisId: string, opt: string): Res {
     pushMsg(s, chat, 'me', lineMe);
     pushMsg(s, chat, p.id, lineHim);
     bondGain(s, p, friendLevel(s, p) >= 3 ? d * 2 : d, { trust: -3 });
+    rememberChoice(s, p.id, '🚪', CRISIS_MARK[c.kind][1], 'ruim');
     return done('recusou', ok(`${name} entendeu, mas ficou meio frio(a).`));
   };
   const good = (me: string, him: string, depth: number, trust: number, note: string, emoji: string) => {
@@ -168,6 +179,7 @@ export function answerCrisis(s: GameState, crisisId: string, opt: string): Res {
     bondGain(s, p, 0, { trust, grudge: -8 });
     s.fan.reputation = clamp(s.fan.reputation + 0.5);
     addLog(s, emoji, note, p.id);
+    rememberChoice(s, p.id, emoji, CRISIS_MARK[c.kind][0], 'bom');
     return done('ajudou', ok(note));
   };
 

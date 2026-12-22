@@ -52,6 +52,9 @@ export function ensureAlbum(s: GameState): AlbumPhoto[] {
 /** Guarda a foto no álbum (chamado por addMoment). */
 export function albumAdd(s: GameState, m: Moment, ctx: AlbumCtx = {}) {
   const al = ensureAlbum(s);
+  // ao criar o álbum agora, a galeria já trouxe esta foto
+  const dup = al.findIndex((p) => p.momentId === m.id);
+  if (dup >= 0) al.splice(dup, 1);
   al.unshift({
     id: `al-${m.id}`, t: m.t, kind: ctx.kind ?? m.kind, title: m.title, place: m.place, art: m.art, hue: m.hue, quality: m.quality,
     clubId: ctx.clubId, fixtureId: ctx.fixtureId, idol: ctx.idol, cityId: s.location?.cityId, momentId: m.id,

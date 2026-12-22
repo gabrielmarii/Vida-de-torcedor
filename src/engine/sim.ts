@@ -43,6 +43,8 @@ import { lifeUpDaily } from './lifeUp';
 import { scaleNeedsDrop } from './difficulty';
 import { routineStep } from './routine';
 import { digestDaily } from './digest';
+import { arcsDaily } from './arcs';
+import { yearbookClose, yearbookDaily, yearbookDraft } from './yearbook';
 import { sagaDaily, sagaOnSeasonEnd } from './saga';
 import { marketDaily, marketOnSeasonEnd } from './market';
 import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
@@ -691,6 +693,7 @@ function daily(s: GameState) {
   lifeUpDaily(s);
   digestDaily(s);
   sagaDaily(s);
+  yearbookDaily(s);
   marketDaily(s);
   fanFamilyDaily(s);
   fanCelebrateDaily(s);
@@ -722,12 +725,14 @@ function daily(s: GameState) {
     if (followed >= 30) s.fan.seasonsFollowed += 1;
     const prevSeason = L.season;
     const wasA = divisionsOf(L).a.includes(s.character.clubId);
+    const book = yearbookDraft(s, prevSeason);
     const res = closeSeason(s, attended);
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
     if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
     if (rec) marketOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
     if (rec) sagaOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
+    if (rec) yearbookClose(s, book, rec);
     if (rec) clubMoodOnSeason(s, { season: prevSeason, champion: rec.champion === s.character.clubId, serieBChampion: rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId, promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId) });
     if (followed >= 30) {
       s.achievements['temporada-completa'] ??= s.now;
@@ -741,6 +746,7 @@ function daily(s: GameState) {
   expireStaleTickets(s);
   checkMatchConflicts(s);
   rollDailyEvent(s);
+  arcsDaily(s);
   if (s.needs.health <= 4) {
     chargeAny(s, 1500, 'saude', 'Internação hospitalar');
     s.needs.health = 55;

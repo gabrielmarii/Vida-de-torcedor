@@ -115,6 +115,8 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'perfil', sub: 'antesdepois', label: 'Antes e depois do jogo', kw: 'churrasco ressaca palpite' },
   { tab: 'perfil', sub: 'memorias', label: 'Memórias', kw: 'arquibancada lembranças' },
   { tab: 'perfil', sub: 'album', label: 'Álbum', kw: 'fotos estádio' },
+  { tab: 'perfil', sub: 'album', label: 'Álbum da vida', kw: 'retrospectiva temporada ano compartilhar', params: { part: 'vida' } },
+  { tab: 'perfil', sub: 'enredo', label: 'Histórias dos personagens', kw: 'enredo amigo amor rival arco decisões', params: { part: 'pessoas' } },
   { tab: 'perfil', sub: 'config', label: 'Configurações do jogo', kw: 'save salvar exportar importar aparência tema acessibilidade fonte contraste' },
 ];
 
