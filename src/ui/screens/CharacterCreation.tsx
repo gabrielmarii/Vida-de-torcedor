@@ -7,6 +7,7 @@ import { CITIES, STATES, cityById } from '../../data/cities';
 import { CLUBS, SERIE_B_CLUBS, ALL_CLUBS, clubById } from '../../data/clubs';
 import { EDU_NAMES, EDU_ORDER, JOBS } from '../../data/jobs';
 import { readHall, plusBonus, type HallEntry } from '../../engine/lenda';
+import { PERKS, perkLimit } from '../../engine/legado';
 import { FINANCIAL_STARTS, MAX_START_MONEY, PERSONALITIES, START_DATE, clampMoney, createGame, startBanks, suggestedBalance } from '../../engine/newGame';
 import { ageAt, dateParts, fmtDate, mk } from '../../engine/time';
 import { brl } from '../../engine/util';
@@ -37,6 +38,8 @@ export function CharacterCreation() {
   const [difficulty, setDifficulty] = useState<DifficultyId>('realista');
   const [legacy, setLegacy] = useState<HallEntry | null>(null);
   const hall = useMemo(() => readHall(), []);
+  const [perks, setPerks] = useState<string[]>(['caixa']);
+  const togglePerk = (id: string) => setPerks((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length >= perkLimit((legacy?.gen ?? 1) + 1) ? x : [...x, id]));
   const pickLegacy = (h: HallEntry | null) => { setLegacy(h); if (h) { setLast(h.name.split(' ').slice(1).join(' ') || h.name); setClub(h.clubId); } };
   const [importText, setImportText] = useState('');
   const [importErr, setImportErr] = useState(false);
@@ -69,7 +72,7 @@ export function CharacterCreation() {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
       avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial, balance: bal, savings: sav, bankId: bank,
-      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy } : {}),
+      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy, perks } : {}),
     });
     setGame(g);
     saveNow();
@@ -97,6 +100,15 @@ export function CharacterCreation() {
                   {hall.map((h, i) => <option key={i} value={i}>Herdeiro de {h.name} ({h.when})</option>)}
                 </select>
                 {legacy && <p className="tiny gold" style={{ margin: '4px 0 0' }}>{plusBonus(legacy).label}. O Modo Lenda já começa liberado.</p>}
+                {legacy && (
+                  <div style={{ marginTop: 6 }}>
+                    <div className="tiny muted">Escolha até {perkLimit(legacy.gen + 1)} heranças ({perks.length}/{perkLimit(legacy.gen + 1)}):</div>
+                    <div className="chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                      {PERKS.map((p) => <button key={p.id} type="button" title={p.desc} className={`chip${perks.includes(p.id) ? ' on' : ''}`} onClick={() => togglePerk(p.id)}>{p.emoji} {p.name}</button>)}
+                    </div>
+                    <div className="tiny dim">{perks.map((id) => PERKS.find((p) => p.id === id)?.desc).filter(Boolean).join(' • ')}</div>
+                  </div>
+                )}
               </div>
             )}
             <div className="grid g2 collapse">

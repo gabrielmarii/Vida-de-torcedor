@@ -10,6 +10,7 @@ import {
   lendaAnthem, lendaCredits, lendaProgress, plusBonus, readHall, saveToHall, secretValue, seeScene, singAnthem,
 } from '../../engine/lenda';
 import { brl } from '../../engine/util';
+import { LegadoCard } from './Legado';
 import './lenda.css';
 
 /** Troféu e camisa dourados (Estante e Vitrine). */
@@ -190,6 +191,7 @@ export function LendaScreen() {
           )}
         </Card>
       )}
+      <LegadoCard />
       <Card title="Salão da Fama dos Torcedores Lendários" icon={<span aria-hidden>🏛️</span>}>
         {hall.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Vazio por enquanto. Quem zera o jogo entra aqui, e o legado vale em qualquer jogo novo.</p> : (
           <div className="stack" style={{ gap: 8 }}>
