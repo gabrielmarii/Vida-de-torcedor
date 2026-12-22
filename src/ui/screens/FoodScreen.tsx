@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { ShoppingCart, Trash2, Utensils } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -35,7 +36,7 @@ function useGuard() {
 export function FoodScreen() {
   const g = useGame((s) => s.game)!;
   const [sub, setSub] = useState<Sub>('comer');
-  const f = g.food ?? ensureFood(structuredClone(g));
+  const f = g.food ?? ensureFood(peek(g));
   const h = hungerLabel(g.needs.satiety);
   return (
     <div className="stack">
@@ -234,7 +235,7 @@ const COMBOS: [FoodState['workLunch'], FoodState['homeMeal'], string][] = [
 function Routine() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const f = g.food ?? ensureFood(structuredClone(g));
+  const f = g.food ?? ensureFood(peek(g));
   const set = (p: Parameters<typeof setFoodPrefs>[1]) => run((s) => setFoodPrefs(s, p));
   const est = (wl: FoodState['workLunch'], hm: FoodState['homeMeal']) => monthlyFoodEstimate(g, { workLunch: wl, homeMeal: hm });
   const now = est(f.workLunch, f.homeMeal);

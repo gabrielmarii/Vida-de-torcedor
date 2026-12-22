@@ -266,7 +266,6 @@ function useGoalFlash(v: LiveView, f: Fixture, my: string) {
     if (first && v.clock.elapsed - goal.at > 2) return; // abriu a tela depois do gol
     const mine = (goal.side === 'home' ? f.home : f.away) === my;
     setFlash({ key, mine, text: goal.text });
-    try { if (mine) navigator.vibrate?.([120, 60, 220]); } catch { /* sem vibração */ }
     const t = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(t);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps

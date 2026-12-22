@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 import { MUNDIAL_GROUPS, conmebolRanking, intercontinentalDay, mundialEntries, mundialRun, mundialStart, venueOf } from '../../engine/world';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, nextMundialYear } from '../../data/world';
 import { useMemo, useState } from 'react';
@@ -24,7 +25,7 @@ import { zoneAt, zonesOf } from '../../engine/compHub';
 import { SelecoesScreen } from './SelecoesScreen';
 import { ticketPlace } from '../../engine/stadium';
 import type { Fixture } from '../../engine/types';
-import { Card, CompMark, Crest, Empty, Modal, Notice, PeoplePicker, GroupTabs, Seg, SimTag, Stat } from '../components/ui';
+import { Card, CompMark, Crest, Empty, Modal, Notice, PeoplePicker, GroupTabs, Seg, SimTag, Stat, usePaged } from '../components/ui';
 import { TicketStub } from '../components/TicketStub';
 import { ResaleModal } from './TripExtras';
 import { DigitalTicket, GameSaleCard, TicketShopModal } from '../components/TicketShop';
@@ -102,16 +103,21 @@ function Fixtures() {
   const [filter, setFilter] = useState<'todos' | 'liga' | 'estadual' | 'copa' | 'conti'>('todos');
   const [detail, setDetail] = useState<string | null>(null);
   const list = clubFixtures(g.league, my).filter((f) => filter === 'todos' || f.comp === filter || (filter === 'copa' && (f.comp === 'supercopa' || f.comp === 'nordeste' || f.comp === 'verde' || f.comp === 'copinha')) || (filter === 'liga' && (f.comp === 'brasileirao' || f.comp === 'serie-b' || f.comp === 'serie-c' || f.comp === 'serie-d')) || (filter === 'conti' && (f.comp === 'recopa' || f.comp === 'libertadores' || f.comp === 'sulamericana' || f.comp === 'intercontinental' || f.comp === 'mundial')));
-  const nextIdx = list.findIndex((f) => !f.played);
+  const next = list.find((f) => !f.played);
+  // abre perto do próximo jogo; os já disputados ficam atrás de um toque
+  const [past, setPast] = useState(false);
+  const from = Math.max(0, (next ? list.indexOf(next) : list.length) - 3);
+  const [shown, more] = usePaged(past ? list : list.slice(from), past ? from + 15 : 15, `${filter}|${past}`);
   return (
     <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
+      {!past && from > 0 && <button className="btn block" onClick={() => setPast(true)}>Ver jogos anteriores ({from})</button>}
       <div className="list">
-        {list.map((f, i) => {
+        {shown.map((f) => {
           const opp = f.home === my ? f.away : f.home;
           const log = g.matchLog.find((e) => e.fixtureId === f.id);
           const ticket = g.tickets.find((t) => t.fixtureId === f.id);
           return (
-            <div key={f.id} className="list-item clickable" onClick={() => setDetail(f.id)} style={i === nextIdx ? { background: 'rgba(239,111,116,.08)', borderRadius: 10 } : undefined}>
+            <div key={f.id} className="list-item clickable" onClick={() => setDetail(f.id)} style={f === next ? { background: 'rgba(239,111,116,.08)', borderRadius: 10 } : undefined}>
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
@@ -126,6 +132,7 @@ function Fixtures() {
           );
         })}
       </div>
+      {more && <div className="mt">{more}</div>}
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </Card>
   );
@@ -263,11 +270,12 @@ const startOfDayUTC = (t: number) => Math.floor(t / DAY);
 
 /** Calendário de decisões: sedes das finais únicas e datas de todos os mata-matas. */
 function Decisions() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const nav = useNav();
   const [detail, setDetail] = useState<string | null>(null);
   const finals = useMemo(() => finalsAhead(g), [g]);
   const comps = useMemo(() => decisionCalendar(g).sort((a, b) => Number(b.mine) - Number(a.mine)), [g]);
+  const [shownComps, moreComps] = usePaged(comps, 6);
   const my = g.character.clubId;
   const home = g.character.homeCityId;
   const mineFinals = myFinals(g);
@@ -305,7 +313,7 @@ function Decisions() {
           {i === 0 && <p className="tiny dim">Sedes oficiais vêm da CBF e da Conmebol; as outras o jogo sorteia entre estádios candidatos na abertura do ano e não mudam mais. Últimas finais reais: {(Object.keys(LAST_REAL_FINAL) as (keyof typeof LAST_REAL_FINAL)[]).map((c) => `${FINAL_NAME[c]} ${LAST_REAL_FINAL[c].when} (${VENUES[LAST_REAL_FINAL[c].venue].stadium})`).join(' • ')}.</p>}
         </Card>
       ))}
-      {comps.map((c) => (
+      {shownComps.map((c) => (
         <Card key={c.id} title={`${c.emoji} ${c.name}`} aside={c.mine ? <span className="chip on">seu time</span> : undefined}>
           <FinalPoster theme={themeForComp(c.id)} variant="strip" comp={c.id.startsWith('estadual-') ? 'estadual' : c.id} group={c.id.startsWith('estadual-') ? c.id.slice(9) : undefined} />
           {c.note && <p className="tiny dim">{c.note}</p>}
@@ -327,6 +335,7 @@ function Decisions() {
           </div>
         </Card>
       ))}
+      {moreComps}
       <p className="tiny dim">Datas "previstas" seguem o calendário do jogo e podem mudar alguns dias no sorteio (para nenhum clube jogar duas vezes em menos de 40h).</p>
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>

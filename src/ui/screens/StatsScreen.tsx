@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useGame } from '../../store/gameStore';
+import { useCalmGame } from '../../store/calmGame';
+import { useEffect, useMemo, useState } from 'react';
 import { buildStats } from '../../engine/stats';
 import { Bar, Card, Stat } from '../components/ui';
 import { buildCard, type CardKind } from '../../engine/statsCard';
@@ -10,13 +10,24 @@ const FORM_COLOR = { V: 'good', E: 'warn', D: 'bad' } as const;
 
 /** Perfil › Estatísticas: tudo do jogo reunido num só lugar. */
 export function StatsScreen() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const r = buildStats(g);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [kind, setKind] = useState<CardKind>('temporada');
-  const card = useMemo(() => buildCard(g, kind), [g, kind]);
+  // o cartão só é redesenhado quando os números mudam, fora do redesenho da tela
+  const cardKey = JSON.stringify(buildCard(g, kind));
+  const card = useMemo(() => JSON.parse(cardKey) as ReturnType<typeof buildCard>, [cardKey]);
   const [msg, setMsg] = useState('');
-  const preview = useMemo(() => drawStatsCard(card).toDataURL('image/png'), [card]);
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    let url: string | undefined, off = false;
+    const id = setTimeout(() => drawStatsCard(card).toBlob((b) => {
+      if (!b || off) return;
+      url = URL.createObjectURL(b);
+      setPreview(url);
+    }, 'image/jpeg', 0.9), 150);
+    return () => { off = true; clearTimeout(id); if (url) URL.revokeObjectURL(url); };
+  }, [card]);
   const top = r.spendByCat.slice(0, 8);
   const max = top[0]?.total ?? 1;
   const hero = [r.sections[0].rows[0], r.sections[0].rows[1], r.sections[2].rows[0], r.sections[2].rows[1], r.sections[1].rows[0], r.sections[3].rows[1]];
@@ -28,7 +39,7 @@ export function StatsScreen() {
             <button key={id} className={`chip ${kind === id ? 'on' : ''}`} onClick={() => setKind(id)}>{l}</button>
           ))}
         </div>
-        <img className="stats-card-img" src={preview} alt="Cartão de estatísticas da temporada" />
+        <img className="stats-card-img" width={1080} height={1350} src={preview} alt="Cartão de estatísticas da temporada" />
         <button className="btn primary" onClick={async () => setMsg((await shareStatsCard(card)) === 'baixado' ? 'Imagem salva.' : 'Compartilhado.')}>Salvar / compartilhar imagem</button>
         {msg && <div className="small muted">{msg}</div>}
       </Card>

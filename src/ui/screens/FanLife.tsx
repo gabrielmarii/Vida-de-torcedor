@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -43,7 +44,7 @@ export function FanLifeScreen() {
 function Budget() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const b = ensureFanLife(structuredClone(g)).budget;
+  const b = ensureFanLife(peek(g)).budget;
   const n = budgetNow(g);
   return (
     <>
@@ -75,7 +76,7 @@ function Budget() {
 function Bag() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const bag = ensureFanLife(structuredClone(g)).bag;
+  const bag = ensureFanLife(peek(g)).bag;
   const games = g.tickets.filter((t) => t.status === 'valido').map((t) => g.league.fixtures.find((f) => f.id === t.fixtureId)).filter((f): f is NonNullable<typeof f> => !!f && !f.played && (f.home === g.character.clubId || f.away === g.character.clubId)).sort((a, b) => a.kickoff - b.kickoff).slice(0, 4);
   const [sel, setSel] = useState<Record<string, BagId[]>>({});
   return (
@@ -124,7 +125,7 @@ function Bag() {
 function Luck() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const c = ensureFanLife(structuredClone(g)).charms;
+  const c = ensureFanLife(peek(g)).charms;
   const next = g.league.fixtures.filter((f) => !f.played && (f.home === g.character.clubId || f.away === g.character.clubId)).sort((a, b) => a.kickoff - b.kickoff)[0];
   const broke = next ? c.broke[next.id] ?? [] : [];
   const mates = Object.entries(c.mates).map(([id, m]) => ({ p: g.people.find((x) => x.id === id), m })).filter((x) => x.p && x.m.n >= 2);
@@ -168,7 +169,7 @@ function Luck() {
 function Family() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const F = fam(structuredClone(g));
+  const F = fam(peek(g));
   const kids = mirinsOf(g);
   const options = firstGameOptions(g);
   const [kid, setKid] = useState('');

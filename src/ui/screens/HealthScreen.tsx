@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { Activity, Brain, Cigarette, HeartPulse, Moon, Pill, Stethoscope } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -26,7 +27,7 @@ const PLAN_SHORT: Record<PlanId, string> = { sus: 'SUS', basico: 'Básico', comp
 type Sub = 'resumo' | 'treino' | 'sono' | 'medico' | 'farmacia' | 'habitos';
 
 /** Estado de saúde para leitura (saves antigos ganham um padrão sem mexer no jogo). */
-const useHealth = (g: GameState): HealthState => g.health ?? ensureHealth(structuredClone(g));
+const useHealth = (g: GameState): HealthState => g.health ?? ensureHealth(peek(g));
 
 function useGuard() {
   const g = useGame((s) => s.game)!;

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pin, PinOff, Target } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
-import { Bar, Card, Modal } from '../components/ui';
+import { Bar, Card, Modal, usePaged } from '../components/ui';
 import { DIFFICULTIES, DIFFICULTY_ORDER, difficultyOf, setDifficulty, type DifficultyId } from '../../engine/difficulty';
 import { GOAL_GROUPS, allGoals, claimAllGoals, claimGoal, nearestGoals, togglePin, ensureGoals, type GoalGroup, type GoalView } from '../../engine/goals';
 import { brl } from '../../engine/util';
@@ -87,6 +87,7 @@ export function GoalsScreen() {
   const list = all
     .filter((v) => grp === 'todas' || v.def.group === grp)
     .sort((a, b) => Number(a.claimed) - Number(b.claimed) || Number(b.pinned) - Number(a.pinned) || Number(b.done) - Number(a.done) || b.pct - a.pct);
+  const [shown, more] = usePaged(list, 10, grp);
   return (
     <div className="stack">
       <Card title="Metas de longo prazo" icon={<Target size={20} />} aside={`${claimed}/${all.length} resgatadas`}>
@@ -102,7 +103,8 @@ export function GoalsScreen() {
           {GOAL_GROUPS.map((x) => <button key={x.id} className={`chip ${grp === x.id ? 'on' : ''}`} onClick={() => setGrp(x.id)}>{x.emoji} {x.label}</button>)}
         </div>
       </Card>
-      <div className="goal-list">{list.map((v) => <GoalRow key={v.def.id} v={v} />)}</div>
+      <div className="goal-list">{shown.map((v) => <GoalRow key={v.def.id} v={v} />)}</div>
+      {more}
     </div>
   );
 }

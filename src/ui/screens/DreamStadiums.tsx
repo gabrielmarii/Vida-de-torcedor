@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 // Viagens › Estádios dos sonhos: lista de desejos, coleções, selos e planejamento.
 
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import { TIER_LABEL, dreamCounts, dreamEstimate, dreamPoints, dreamRank, dreamSt
 import { visitNow } from '../../engine/tourism';
 import { fmtDate, fmtTime, fmtWeekdayDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { Bar, Empty, Seg, SimTag } from '../components/ui';
+import { Bar, Empty, Seg, SimTag, usePaged } from '../components/ui';
 import '../dream.css';
 
 type Filter = 'todos' | 'faltam' | 'conhecidos' | 'perto' | 'jogo';
@@ -25,7 +26,7 @@ export function DreamStadiums({ onTours, onPlan, onDayTrip, onDocs, onGame }: {
   onDocs: () => void;
   onGame: (fixtureId: string) => void;
 }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const [scope, setScope] = useState<Scope>('todos');
   const [filter, setFilter] = useState<Filter>('todos');
@@ -40,6 +41,7 @@ export function DreamStadiums({ onTours, onPlan, onDayTrip, onDocs, onGame }: {
   if (setSel) list = list.filter((x) => x.d.sets.includes(setSel));
   list = list.filter((x) => filter === 'todos' ? true : filter === 'faltam' ? !x.stamp : filter === 'conhecidos' ? !!x.stamp : filter === 'perto' ? x.km <= 450 && !x.stamp : !!x.next);
   if (scope === 'desejos') list = [...list].sort((a, b) => a.wish - b.wish);
+  const [shown, more] = usePaged(list, 6, `${scope}|${filter}|${setSel}`);
   return (
     <div className="stack">
       <div className="dr-hero">
@@ -92,10 +94,11 @@ export function DreamStadiums({ onTours, onPlan, onDayTrip, onDocs, onGame }: {
       </div>
 
       <div className="stay-grid">
-        {list.map((x) => (
+        {shown.map((x) => (
           <DreamCard key={x.d.id} st={x} onTours={onTours} onPlan={onPlan} onDayTrip={onDayTrip} onDocs={onDocs} onGame={onGame} onVisit={() => run((s) => visitNow(s, x.d.spotId))} />
         ))}
       </div>
+      {more}
       {list.length === 0 && <Empty>{scope === 'desejos' ? 'Nenhum desejo ainda. Toque na ⭐ de um estádio para marcar.' : 'Nenhum estádio com esse filtro.'}</Empty>}
       <p className="tiny dim">O estádio vale quando você assiste a um jogo nele ou faz o tour (Passeios). O selo vai para o Passaporte, rende XP, reputação e uma foto na galeria do celular. Conclua uma coleção para ganhar conquista e um quadro na estante.</p>
     </div>
@@ -111,7 +114,7 @@ function DreamCard({ st, onTours, onPlan, onDayTrip, onDocs, onGame, onVisit }: 
   onGame: (fixtureId: string) => void;
   onVisit: () => void;
 }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const { d } = st;
   const city = cityById(d.cityId);

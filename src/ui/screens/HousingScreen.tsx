@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useMemo, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, STATES, cityById } from '../../data/cities';
@@ -21,7 +22,7 @@ type Sub = 'casa' | 'imoveis' | 'alugar' | 'comprar' | 'mobilia' | 'itens';
 export function HousingScreen() {
   const g = useGame((s) => s.game)!;
   const [sub, setSub] = useState<Sub>('casa');
-  const h = g.home ?? ensureHome(structuredClone(g));
+  const h = g.home ?? ensureHome(peek(g));
   return (
     <div className="stack">
       <Tabs value={sub} onChange={setSub} tabs={[{ id: 'casa', label: 'Minha casa' }, { id: 'imoveis', label: 'Meus imóveis' }, { id: 'alugar', label: 'Alugar' }, { id: 'comprar', label: 'Comprar' }, { id: 'mobilia', label: 'Mobília' }, { id: 'itens', label: 'Itens' }]} />
@@ -279,7 +280,7 @@ function BuyModal({ l, onClose, go }: { l: Listing; onClose: () => void; go: Go 
 
 function Furniture() {
   const g = useGame((s) => s.game)!;
-  const h = ensureHome(structuredClone(g));
+  const h = ensureHome(peek(g));
   const { go, ui } = useDo();
   const d = g.home?.dwelling;
   return (

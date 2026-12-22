@@ -1,6 +1,6 @@
 import { menuBackdropId, menuFixture } from '../data/compBackdrop';
 import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { liveFixture } from '../engine/live';
 import { LayoutGrid, Search } from 'lucide-react';
 import { IcCalendario, IcCompras, IcFinancas, IcInicio, IcPerfil, IcSocial, IcTelefone, IcTime, IcTrabalho, IcViagens, type IconProps } from './icons';
@@ -10,6 +10,8 @@ import type { ComponentType } from 'react';
 import { Brand } from './brand';
 import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
+import { useSwipeTabs, useTapBuzz } from './touch';
+import { TouchOptions } from './components/SoundPanel';
 import { Scenery, SceneryToggle } from './components/Scenery';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DeviceHealthButton } from './components/DeviceHealth';
@@ -131,6 +133,13 @@ function GameShell() {
   const matchLive = useGame((s) => (s.game ? !!liveFixture(s.game) : false));
   useEffect(() => { setLiveSilence(matchLive); return () => setLiveSilence(false); }, [matchLive]);
   const unread = useGame((s) => (s.game ? unreadCount(s.game) : 0));
+  const swipeMain = useCallback((dir: 1 | -1) => {
+    const i = NAV.findIndex((n) => n.id === tab);
+    const n = NAV[i + dir];
+    if (n) go(n.id);
+  }, [tab, go]);
+  useSwipeTabs(swipeMain);
+  useTapBuzz();
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
     viagens: TravelScreen, financas: FinanceScreen, compras: ShopScreen, perfil: ProfileScreen,
@@ -191,6 +200,7 @@ function GameShell() {
             <summary>♿ Aparência e acessibilidade</summary>
             <A11yPanel />
           </details>
+          <TouchOptions />
           <EcoToggle />
           <DeviceHealthButton />
           <SceneryToggle />
