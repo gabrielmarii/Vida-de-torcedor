@@ -29,6 +29,7 @@ import './ui/polish.css';
 import './ui/scenery.css';
 import './ui/perf.css';
 import './ui/menus.css';
+import './ui/touch.css';
 import { applyTheme, watchSystemTheme } from './ui/theme';
 import { applyA11y } from './ui/menuPrefs';
 import { initPerf } from './ui/perf';

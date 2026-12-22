@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { FriendDebts } from './FriendsScreen';
 import { Banks } from './Banks';
@@ -65,7 +66,7 @@ function Summary() {
   const maxCat = cats[0]?.[1] ?? 1;
   const hist = f.monthlyIncomeHistory.slice(-6);
   const maxH = Math.max(1, ...hist.flatMap((h) => [h.income, h.expense]));
-  const fixed = monthlyBills(structuredClone(g)).reduce((a, b) => a + b.amount, 0);
+  const fixed = monthlyBills(peek(g)).reduce((a, b) => a + b.amount, 0);
   return (
     <div className="stack">
       <div className="grid g4">
@@ -438,7 +439,7 @@ function Tax() {
   const years = Object.keys(g.finance.yearTotals ?? {}).map(Number).sort((a, b) => b - a);
   const cur = new Date(g.now).getUTCFullYear();
   const [year, setYear] = useState<number>(years.includes(w.year) ? w.year : (years[0] ?? cur));
-  const p = taxPreview(structuredClone(g), year);
+  const p = taxPreview(peek(g), year);
   const ret = g.finance.tax?.[String(year)];
   const canFile = w.open && year === w.year && !ret?.filedAt;
   return (

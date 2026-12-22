@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { Briefcase, Home, Megaphone, Tag } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -17,7 +18,7 @@ export function IncomeScreen() {
   const [sub, setSub] = useState<Sub>((params.income as Sub) ?? 'bicos');
   const inc = g.income ?? { stats: {}, offers: [], listings: [], monetized: false, deals: [], log: [] };
   const total = Object.values(inc.stats).reduce((a, x) => a + x.earned, 0);
-  const month = Object.values(incomeBySource(structuredClone(g))).reduce((a, v) => a + v, 0);
+  const month = Object.values(incomeBySource(peek(g))).reduce((a, v) => a + v, 0);
   return (
     <div className="stack">
       <div className="grid g3">
@@ -100,10 +101,11 @@ function Desapego() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const inc = ensureIncomeView(g);
-  const items = sellableItems(structuredClone(g));
+  const items = sellableItems(peek(g));
   const [pick, setPick] = useState<string | null>(null);
   const [ask, setAsk] = useState(0);
-  const tickets = g.tickets.map((t) => ({ t, v: ticketResaleOffer(structuredClone(g), t.id) })).filter((x) => x.v);
+  const look = peek(g);
+  const tickets = g.tickets.map((t) => ({ t, v: ticketResaleOffer(look, t.id) })).filter((x) => x.v);
   return (
     <div className="stack">
       <Card title="Meus anúncios" icon={<Tag size={20} />}>
@@ -211,7 +213,7 @@ function Social() {
       <Card title="Monetização" icon={<Megaphone size={20} />}>
         <div className="grid g3">
           <Stat label="Seguidores" value={fmtCompact(fol)} />
-          <Stat label="Anúncios (estim./mês)" value={brl(adEstimate(structuredClone(g)))} sub="posta mais = ganha mais" />
+          <Stat label="Anúncios (estim./mês)" value={brl(adEstimate(peek(g)))} sub="posta mais = ganha mais" />
           <Stat label="Status" value={inc.monetized ? 'Ativa' : 'Desligada'} tone={inc.monetized ? 'good' : undefined} />
         </div>
         {!inc.monetized && <button className="btn primary" disabled={fol < MONETIZE_AT} onClick={() => run((s) => monetizeNow(s))}>Ativar monetização ({MONETIZE_AT} seguidores)</button>}
@@ -233,5 +235,5 @@ function Social() {
 }
 
 function ensureIncomeView(g: ReturnType<typeof useGame.getState>['game'] & object) {
-  return g.income ?? ensureIncome(structuredClone(g));
+  return g.income ?? ensureIncome(peek(g));
 }

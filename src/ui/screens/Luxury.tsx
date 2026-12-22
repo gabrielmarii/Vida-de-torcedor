@@ -6,7 +6,7 @@ import { LUX_CATS, LUX_EXPS, LUX_ITEMS, LUX_PROJECTS, TIERS, luxItem, luxProject
 import { buyItem, doExperience, ensureLuxury, expReady, monthlyUpkeep, owns, sellItem, startProject, statusLabel, statusOf, stopProject, tierOf, upkeepOf, wealth } from '../../engine/luxury';
 import { DAY } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { Bar, Card, Modal, Notice, Seg, Stat } from '../components/ui';
+import { Bar, Card, Modal, Notice, Seg, Stat, usePaged } from '../components/ui';
 
 type View = 'vitrine' | 'bens' | 'exp' | 'proj';
 
@@ -62,6 +62,7 @@ function Shop() {
   const [sel, setSel] = useState<string | null>(null);
   const cats = Object.keys(LUX_CATS) as LuxCat[];
   const items = LUX_ITEMS.filter((i) => cat === 'todos' || i.cat === cat).sort((a, b) => a.price - b.price);
+  const [shown, more] = usePaged(items, 12, cat);
   const d = sel ? luxItem(sel) : null;
   return (
     <div className="stack">
@@ -69,7 +70,7 @@ function Shop() {
         <button className={`chip ${cat === 'todos' ? 'on' : ''}`} onClick={() => setCat('todos')}>Tudo</button>
         {cats.map((c) => <button key={c} className={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{LUX_CATS[c]}</button>)}
       </div>
-      {items.map((i) => {
+      {shown.map((i) => {
         const locked = t < i.tier;
         return (
           <Card key={i.id} onClick={() => setSel(i.id)} className={locked ? 'dim' : ''}>
@@ -84,6 +85,7 @@ function Shop() {
           </Card>
         );
       })}
+      {more}
       {d && (
         <Modal title={`${d.emoji} ${d.name}`} onClose={() => setSel(null)}>
           <div className="stack">

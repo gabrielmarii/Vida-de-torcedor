@@ -1,0 +1,21 @@
+/* Toque no celular: alvos maiores para o polegar. */
+@media (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  button, select, summary, label { touch-action: manipulation; }
+  .btn { min-height: 46px; }
+  .btn.sm { min-height: 40px; padding-inline: 14px; }
+  .gtabs-main button, .gtabs-sub button, .seg button, .tab { min-height: 44px; }
+  button.chip { min-height: 40px; }
+  .modal-head .icon-btn { width: 44px; height: 44px; }
+  input[type='checkbox'], input[type='radio'] { width: 22px; height: 22px; flex-shrink: 0; }
+  input[type='range'] { min-height: 36px; }
+  label:has(> input[type='checkbox']) { min-height: 40px; display: flex; align-items: center; gap: 8px; }
+}
+/* cartões compridos que abrem e fecham */
+.card[data-fold] > .card-title { cursor: pointer; }
+.card[data-fold='shut'] > .card-title { margin-bottom: 0; }
+.card[data-fold='shut'] > :not(.card-title) { display: none; }
+.fold-btn { flex: none; width: 40px; height: 40px; margin: -8px -8px -8px 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted); display: grid; place-items: center; }
+.fold-btn svg { transition: transform .15s; }
+.card[data-fold='open'] .fold-btn svg { transform: rotate(180deg); }
+.touch-opts { display: grid; gap: 4px; margin: 10px 0; }

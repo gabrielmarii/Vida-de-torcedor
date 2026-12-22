@@ -149,7 +149,7 @@ export function gameRow(s: GameState, f: Fixture, all: Fixture[] = s.league.fixt
     alerts.push({ tone: 'warn', text: `Vendas abrem em ${days} dia(s).` });
   } else if (f.kickoff - s.now < 2 * DAY && trip.mode === 'voo') alerts.push({ tone: 'warn', text: 'Pouco tempo: passagem de última hora é mais cara.' });
   if (trip.mode !== 'local' && trip.hours > 6) alerts.push({ tone: 'good', text: `Chegue na véspera: ${trip.nights} noite(s) de hotel evitam correria.` });
-  const cluster = all.filter((x) => x.id !== f.id && !x.played && venueOf(x).cityId === v.cityId && Math.abs(x.kickoff - f.kickoff) <= 3 * DAY && x.home !== my && x.away !== my);
+  const cluster = all.filter((x) => x.id !== f.id && !x.played && Math.abs(x.kickoff - f.kickoff) <= 3 * DAY && venueOf(x).cityId === v.cityId && x.home !== my && x.away !== my);
   if (cluster.length) alerts.push({ tone: 'good', text: `Mais ${cluster.length} jogo(s) em ${city.name} em até 3 dias: monte um roteiro.` });
   return {
     f, label: compLabel(f), stadium: v.stadium, cityId: v.cityId, cityName: city.name, country: city.country, flag: flagOf(city.country),
@@ -165,7 +165,8 @@ export function listOtherGames(s: GameState, flt: GameFilter = DEFAULT_FILTER, l
   const from = fromCity(s);
   const fromCountry = cityById(from).country;
   const q = flt.q.trim().toLowerCase();
-  const all = s.league.fixtures;
+  // só os jogos perto da janela pesquisada: conflitos e roteiros olham no máximo 3 dias para os lados
+  const all = s.league.fixtures.filter((f) => !f.played && f.kickoff > s.now - 4 * DAY && f.kickoff <= s.now + (flt.days + 4) * DAY);
   const rows: GameRow[] = [];
   for (const f of all) {
     if (f.played || f.kickoff <= s.now || f.kickoff > s.now + flt.days * DAY) continue;

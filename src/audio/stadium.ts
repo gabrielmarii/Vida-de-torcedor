@@ -2,6 +2,8 @@
 // do gol, "ooh" da trave. Sem arquivos de áudio e bem leves. Preferência no aparelho
 // (não entra no save). Só toca depois de um toque do usuário (regra dos navegadores).
 
+import { buzz } from './haptics';
+
 export interface StadiumPrefs { on: boolean; volume: number }
 const KEY = 'minha-vida-meu-futebol:som-estadio';
 
@@ -132,6 +134,7 @@ function whistle(c: Ctx, at: number, dur: number) {
 export type Cue = 'apito' | 'fim' | 'gol' | 'gol-contra' | 'trave' | 'chance' | 'cartao';
 
 export function cue(kind: Cue) {
+  buzz(kind);
   const c = ensure();
   if (!c || document.hidden) return;
   switch (kind) {

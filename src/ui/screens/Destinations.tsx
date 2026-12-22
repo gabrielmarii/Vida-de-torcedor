@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 // Viagens › Bate e volta  e  Viagens › Imperdíveis (Brasil e mundo).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ import { DAY, fmtDuration, fmtTime, fmtWeekdayDate, startOfDay } from '../../eng
 import { brl } from '../../engine/util';
 import type { PayMethod } from '../../engine/finance';
 import type { TransportOption } from '../../engine/types';
-import { Bar, Empty, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat } from '../components/ui';
+import { Bar, Empty, Notice, PayPicker, PeoplePicker, Seg, SimTag, Stat, usePaged } from '../components/ui';
 import { TripMapModal } from '../components/TripMap';
 import '../destinos.css';
 
@@ -26,7 +27,7 @@ const hm = (min: number) => `${Math.floor(min / 60)}h${String(Math.round(min % 6
 // =====================================================================
 
 export function DayTrips({ initialCity, onTours, onPlan }: { initialCity?: string; onTours: (cityId: string) => void; onPlan: (cityId: string, nights: number) => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const from = dayTripOrigin(g);
   const dests = useMemo(() => dayTripDestinations(g, from), [g.location.cityId, g.location.transit, g.league, from]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -219,7 +220,7 @@ function OptList({ list, keep, render }: { list: TransportOption[]; keep: (strin
 }
 
 function OptChip({ o, on, n, rec, fit, onClick }: { o: TransportOption; on: boolean; n: number; rec?: boolean; fit?: boolean; onClick: () => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const wf = fit ? workFit(g, o) : null;
   const price = o.mode === 'carro' ? o.price : o.price * n;
   return (
@@ -264,7 +265,7 @@ function DayTripSummary({ q }: { q: NonNullable<ReturnType<typeof quoteDayTrip>>
 type HFilter = 'todos' | 'epoca' | 'faltam' | 'perto';
 
 export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (cityId: string) => void; onPlan: (cityId: string, nights: number) => void; onDayTrip: (cityId: string) => void; onDocs: () => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const [scope, setScope] = useState<HighlightScope>('brasil');
   const [filter, setFilter] = useState<HFilter>('todos');
   const prog = highlightsProgress(g);
@@ -272,6 +273,7 @@ export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (c
     filter === 'todos' ? true : filter === 'epoca' ? x.inSeason : filter === 'faltam' ? !x.visited : scope === 'brasil' ? x.dayTrip || x.km < 700 : !x.doc || x.doc.ok,
   );
   const p = prog[scope];
+  const [shown, more] = usePaged(list, 6, `${scope}|${filter}`);
   return (
     <div className="stack">
       <div className="tour-hero hl-hero">
@@ -293,8 +295,9 @@ export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (c
         ))}
       </div>
       <div className="stay-grid">
-        {list.map((x) => <HighlightCard key={x.h.id} st={x} onTours={onTours} onPlan={onPlan} onDayTrip={onDayTrip} onDocs={onDocs} />)}
+        {shown.map((x) => <HighlightCard key={x.h.id} st={x} onTours={onTours} onPlan={onPlan} onDayTrip={onDayTrip} onDocs={onDocs} />)}
       </div>
+      {more}
       {list.length === 0 && <Empty>Nenhum imperdível com esse filtro.</Empty>}
       <p className="tiny dim">Visitar o passeio principal de um imperdível marca ele como conhecido e rende conquistas. Fora do Brasil, confira o documento (RG só vale na América do Sul) e o câmbio em Exterior.</p>
     </div>
@@ -302,7 +305,7 @@ export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (c
 }
 
 function HighlightCard({ st, onTours, onPlan, onDayTrip, onDocs }: { st: ReturnType<typeof highlightStatus>; onTours: (cityId: string) => void; onPlan: (cityId: string, nights: number) => void; onDayTrip: (cityId: string) => void; onDocs: () => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const { h } = st;
   const sp = spotById(h.spotId)!;
   const city = cityById(h.cityId);

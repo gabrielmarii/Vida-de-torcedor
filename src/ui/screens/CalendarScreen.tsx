@@ -4,7 +4,7 @@ import { useGame } from '../../store/gameStore';
 import { AGENDA_COLORS, agenda, type AgendaItem } from '../../engine/calendar';
 import { DAY, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, dateParts, dayKey, fmtDate, fmtTime, mk, startOfDay, weekday, MIN } from '../../engine/time';
 import { addCommitment, editCommitment, removeCommitment } from '../../engine/actions';
-import { Card, Modal, Seg } from '../components/ui';
+import { Card, Modal, Seg, usePaged } from '../components/ui';
 import { MatchDetail } from '../components/MatchDetail';
 import { RoundAgenda } from './RoundAgenda';
 import { useNav } from '../nav';
@@ -64,6 +64,8 @@ export function CalendarScreen() {
     if (c) setEdit({ id: c.id, title: c.title, start: c.start, dur: Math.round((c.end - c.start) / MIN) });
   };
   const jump = (it: AgendaItem) => { setSel(startOfDay(it.start)); setView('dia'); };
+  const days = Array.from(new Set(upcoming.map((i) => startOfDay(Math.max(i.start, g.now)))));
+  const [shownDays, moreDays] = usePaged(days, 7);
   const conflicts = allItems.filter((i) => i.conflict && i.end > g.now);
 
   const head = (
@@ -116,11 +118,12 @@ export function CalendarScreen() {
           </div>
           <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={onlyKey} onChange={(e) => setOnlyKey(e.target.checked)} /> Esconder contas, feriados e aniversários</label>
           {upcoming.length === 0 && <p className="muted small">Nada nos próximos 30 dias.</p>}
-          {Array.from(new Set(upcoming.map((i) => startOfDay(Math.max(i.start, g.now))))).map((d) => (
+          {shownDays.map((d) => (
             <Card key={d} title={d === today ? `Hoje, ${fmtDate(d)}` : d === today + DAY ? `Amanhã, ${fmtDate(d)}` : `${WEEKDAYS[weekday(d)]}, ${fmtDate(d)}`}>
               <DayTimeline items={upcoming.filter((i) => startOfDay(Math.max(i.start, g.now)) === d)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} onEdit={openEdit} />
             </Card>
           ))}
+          {moreDays}
         </>
       )}
 
