@@ -44,6 +44,7 @@ import { scaleNeedsDrop } from './difficulty';
 import { routineStep } from './routine';
 import { digestDaily } from './digest';
 import { sagaDaily, sagaOnSeasonEnd } from './saga';
+import { marketDaily, marketOnSeasonEnd } from './market';
 import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
 import { fanCelebrateDaily, fanCelebrateOnBra } from './fanCelebrate';
 import { processHolds } from './groupPay';
@@ -687,6 +688,7 @@ function daily(s: GameState) {
   lifeUpDaily(s);
   digestDaily(s);
   sagaDaily(s);
+  marketDaily(s);
   fanFamilyDaily(s);
   fanCelebrateDaily(s);
   for (const b of birthdaysOn(s, today)) {
@@ -721,6 +723,7 @@ function daily(s: GameState) {
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
     if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
+    if (rec) marketOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
     if (rec) sagaOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
     if (rec) clubMoodOnSeason(s, { season: prevSeason, champion: rec.champion === s.character.clubId, serieBChampion: rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId, promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId) });
     if (followed >= 30) {

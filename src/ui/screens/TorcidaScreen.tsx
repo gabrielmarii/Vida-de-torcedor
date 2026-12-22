@@ -17,6 +17,7 @@ import { Bar, Card, Crest, Empty, Modal, Notice, PayPicker, SimTag, Stat } from 
 import { Code } from '../components/SocioCard';
 import { SUSPEND_AFTER } from '../../engine/torcida';
 import { FestaCard } from './FestaScreen';
+import { ClassicCard, MarketCard } from './Mercado';
 import '../socio.css';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -28,7 +29,9 @@ export function TorcidaScreen() {
     <div className="stack">
       {m ? <Member /> : <Join />}
       <FestaCard />
+      <ClassicCard />
       <Rivalry />
+      <MarketCard />
     </div>
   );
 }

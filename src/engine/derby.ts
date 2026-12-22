@@ -11,6 +11,7 @@ import { venueOf } from './world';
 import type { Fixture, GameState, Person } from './types';
 import { R, clamp, notify } from './util';
 import { zoeiraReply } from './friends';
+import { derbyInfo } from './classicWeek';
 
 export type Result = 'V' | 'E' | 'D';
 export type Stance = 'rebater' | 'paz' | 'ignorar';
@@ -225,6 +226,7 @@ export function derbyOnFullTime(s: GameState, f: Fixture, how: string) {
     desc: `${resTxt} contra o ${opp.name}: ${score}. ${stadium ? 'Você estava lá.' : how === 'tv' ? 'Visto pela TV.' : how === 'bar' ? 'Visto no bar com a galera.' : 'Acompanhado de longe.'} Retrospecto: ${h2hText(rec)}.${extra.length ? ' ' + extra.join(' ') : ''}`,
     place: venueOf(f).stadium,
     details: [
+      { label: 'Clássico', value: derbyInfo(my, oppId).name },
       { label: 'Placar', value: score },
       { label: 'Data', value: fmtDateTime(f.kickoff) },
       { label: 'Retrospecto', value: h2hText(rec) },
