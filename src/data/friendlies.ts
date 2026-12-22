@@ -92,6 +92,7 @@ export const NATIONAL_STADIUM: Record<string, string[]> = {
   ARG: ['mas-monumental'], URU: ['centenario'], PER: ['monumental-lima'], PAR: ['defensores-del-chaco'], CHI: ['nacional-santiago'], COL: ['metropolitano-barranquilla'],
   ESP: ['metropolitano', 'bernabeu', 'san-mames'], POR: ['estadio-da-luz', 'dragao'], FRA: ['stade-de-france'], ENG: ['wembley'], GER: ['olympiastadion-berlim', 'allianz-arena'],
   ITA: ['olimpico', 'san-siro-final'], NED: ['johan-cruyff-arena'], USA: ['metlife', 'hard-rock', 'camping-world', 'sofi'], MEX: ['azteca'], MAR: ['hassan-ii', 'moulay-abdellah', 'marrakech-estadio'],
+  SCO: ['hampden'], WAL: ['principality'], IRL: ['aviva-dublin'], ALB: ['air-albania'],
   JPN: ['saitama-2002'], KSA: ['king-fahd', 'king-abdullah'],
 };
 /** Estádios de campo neutro para amistosos (com aeroporto e hospedagem no jogo). */

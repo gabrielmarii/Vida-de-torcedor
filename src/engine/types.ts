@@ -576,6 +576,12 @@ export interface LeagueState {
   euro?: EuroState;
   /** Copas de seleções da temporada (Copa do Mundo, Copa América, Olimpíadas): grupos sorteados. */
   nations?: Partial<Record<CupId, NationCupState>>;
+  /** Eliminatórias e Nations League em curso (engine/seletivas.ts). */
+  seletivas?: Partial<Record<import('../data/nations').SelId, import('./seletivas').SelState>>;
+  /** Divisões A e B da próxima Nations League (códigos). */
+  nlLeagues?: { a: string[]; b: string[] };
+  /** Classificados para cada Copa do Mundo pelas Eliminatórias (códigos, por ano). */
+  worldQual?: Record<number, Partial<Record<'CONMEBOL' | 'UEFA', string[]>>>;
   /** Edições já encerradas (campeão, vice e campanha do Brasil). */
   nationsHistory?: NationHist[];
   /** Temporada em que os torneios de verão, supercopas e Datas FIFA já foram montados. */

@@ -1,5 +1,6 @@
 // Celebrar: aniversário de título (churrasco, rever a final, postar o vídeo) e a rua pintada
 // para a seleção na Copa. O placar NÃO muda: é só a vivência da festa.
+import { cupTeams } from './seletivas';
 import { clubById } from '../data/clubs';
 import { CUPS, EDITIONS, isBrazilTeam, type CupId, type Edition } from '../data/nations';
 import { ensureClubMood } from './clubMood';
@@ -132,7 +133,7 @@ const braKey = (cup: CupId, year: number) => `${cup}:${year}`;
 export function braEditions(s: GameState): BraEdition[] {
   const out: BraEdition[] = [];
   for (const ed of EDITIONS as Edition[]) {
-    if (!ed.teams.includes('BRA') || ed.cup.startsWith('mundial-sub')) continue;
+    if (!cupTeams(s.league, ed).includes('BRA') || ed.cup.startsWith('mundial-sub')) continue;
     const start = mk(ed.year, ed.groupStart[0], ed.groupStart[1]);
     const last = ed.ko[ed.ko.length - 1];
     const end = mk(ed.year, last.day[0], last.day[1], 23);

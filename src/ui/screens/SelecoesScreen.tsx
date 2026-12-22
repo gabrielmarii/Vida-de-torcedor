@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
-import { CUPS, CUP_ORDER, EDITIONS, PAST, editionOf, isBrazilTeam, nationLabel, type CupId, type Edition } from '../../data/nations';
+import { CUPS, CUP_ORDER, EDITIONS, PAST, SEL_IDS, editionOf, isBrazilTeam, isSelId, nationId, nationLabel, type CupId, type Edition, type SelId } from '../../data/nations';
 import { braOf, cupChampion, cupRun, cupVice, groupTable, nationsPackageDraft, nationsPackageOk, nationsUpcoming, nextEditions } from '../../engine/nations';
+import { cycleOf, qualifiedNow, roundDays, selHosts, selSlots, selTable } from '../../engine/seletivas';
 import { toggleTvPick } from '../../engine/champions';
 import { BROADCAST_KIND, compLabel } from '../../engine/league';
 import { salesOpen } from '../../engine/actions';
@@ -77,7 +78,7 @@ function GameCard({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   const br = isBrazilTeam(f.home) || isBrazilTeam(f.away);
   return (
     <div className={`card inner${br ? ' sel-br' : ''}`} style={{ padding: 10 }}>
-      <div className="tiny muted">{br && '🇧🇷 '}{f.stage ?? `Grupo ${f.group}, rodada ${f.round}`} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} (Brasília)</div>
+      <div className="tiny muted">{br && '🇧🇷 '}{f.stage ? `${f.stage}${f.leg ? (f.leg === 1 ? ' (ida)' : ' (volta)') : ''}` : f.cup === 'eliminatorias' ? `Rodada ${f.round} de 18` : `Grupo ${f.group}, rodada ${f.round}`} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} (Brasília)</div>
       <div className="list-item clickable" onClick={onOpen} style={{ padding: '6px 0' }}>
         <Crest clubId={f.home} size={30} /><b className="grow">{name(f.home)}</b>
         <span className="small muted">x</span>
@@ -131,6 +132,113 @@ function CupInfo({ ed, live }: { ed: Edition; live: boolean }) {
   );
 }
 
+function CupHistory({ cup, running }: { cup: CupId; running?: { year: number; champ: string } }) {
+  const L = useGame((s) => s.game)!.league;
+  const hist = (L.nationsHistory ?? []).filter((h) => h.cup === cup);
+  const past = PAST.filter((p) => p.cup === cup);
+  return (
+    <Card title={`${CUPS[cup].name}: campeões`}>
+      <div className="list">
+        {running && <div className="list-item"><span className="muted">{running.year}</span><Crest clubId={running.champ} size={24} /><span className="grow">{name(running.champ)}</span><span className="tiny muted">edição em curso</span></div>}
+        {hist.map((h) => (
+          <div key={`${h.cup}${h.year}`} className="list-item"><span className="muted">{h.year}</span><Crest clubId={h.champion} size={24} /><span className="grow">{name(h.champion)}</span><span className="tiny muted">Brasil: {h.bra ?? '—'}</span></div>
+        ))}
+        {past.map((p) => {
+          const gender = CUPS[p.cup].gender === 'f' ? '-f' : '';
+          return (
+            <div key={`${p.cup}${p.year}`} className="list-item"><span className="muted">{p.year}</span><Crest clubId={`sel-${p.champion.toLowerCase()}${gender}`} size={24} /><span className="grow">{name(`sel-${p.champion.toLowerCase()}${gender}`)}<span className="tiny muted"> • vice {name(`sel-${p.vice.toLowerCase()}${gender}`)}</span>{p.note && <div className="tiny muted">{p.note}</div>}</span><span className="tiny muted">Brasil: {p.bra}</span></div>
+          );
+        })}
+      </div>
+      <p className="tiny dim">Edições anteriores à entrada do jogo (até 2026) são resultados reais. As próximas são simuladas.</p>
+    </Card>
+  );
+}
+
+type SelTab = 'tabela' | 'jogos' | 'historia';
+const SEL_TEXT: Record<SelId, string> = {
+  eliminatorias: '10 seleções, todos contra todos em ida e volta: 18 rodadas nas Datas FIFA, ao longo de três temporadas. A tabela segue de um ano para o outro. A Conmebol ainda não confirmou o formato para 2030; calendário e resultados são simulados.',
+  'elim-europa': '36 seleções em 3 grupos de 12, com 6 jogos cada, no modelo que a UEFA anunciou. Entram os anfitriões e os mais bem colocados. Grupos, vagas por posição e resultados são simulados.',
+  'nations-league': 'Ligas A e B com 18 seleções em 3 grupos de 6. Os líderes da Liga A e o melhor segundo fazem as finais em junho. O último de cada grupo cai e os líderes da B sobem. As quartas de março de 2027 são as do sorteio real.',
+};
+
+/** Eliminatórias e Nations League: tabela que atravessa as temporadas, com a zona de vaga. */
+function SelBody({ cup }: { cup: SelId }) {
+  const g = useGame((s) => s.game)!;
+  const L = g.league;
+  const st = L.seletivas?.[cup];
+  const [tab, setTab] = useState<SelTab>(cup === 'nations-league' && !Object.keys(st?.groups ?? {}).length ? 'jogos' : 'tabela');
+  const [detail, setDetail] = useState<string | null>(null);
+  const [round, setRound] = useState<number | null>(null);
+  const games = L.fixtures.filter((f) => f.comp === 'selecoes' && f.cup === cup).sort((a, b) => a.kickoff - b.kickoff);
+  const nl = cup === 'nations-league';
+  const upcoming = games.filter((f) => !f.played);
+  const mine = upcoming.filter((f) => isBrazilTeam(f.home) || isBrazilTeam(f.away));
+  const cards = (mine.length ? mine : upcoming).slice(0, 6);
+  const rounds = [...new Set(games.filter((f) => !f.stage).map((f) => f.round))];
+  const shown = round ?? upcoming.find((f) => !f.stage)?.round ?? rounds[rounds.length - 1];
+  const qual = st && !nl ? st.qualified ?? qualifiedNow(L, cup) : [];
+  const codes = new Set(qual.map((c) => nationId(c, 'm')));
+  const hosts = new Set(st ? selHosts(cup, st.cycle).map((c) => nationId(c, 'm')) : []);
+  const done = st && !nl ? (Object.values(st.base).reduce((a, b) => a + b[0] + b[1] + b[2], 0) + games.filter((f) => f.played).length * 2) / Math.max(1, Object.values(st.groups).flat().length) : 0;
+  const color = (gr: string, i: number, id: string) => nl
+    ? (gr[0] === 'A' ? (i === 0 ? 'var(--good)' : i === 5 ? 'var(--bad)' : undefined) : i === 0 ? 'var(--good)' : undefined)
+    : codes.has(id) ? 'var(--good)' : undefined;
+  let next = L.season;
+  while (cycleOf(cup, next) == null) next++;
+  return (
+    <div className="stack">
+      <Card title={<>{CUPS[cup].emoji} {CUPS[cup].name}{st ? (nl ? ` ${st.cycle - 1}/${String(st.cycle).slice(2)}` : ` • Copa de ${st.cycle}`) : ''}</>} aside={<SimTag>em parte simulado</SimTag>}>
+        <p className="tiny dim">{SEL_TEXT[cup]}</p>
+        {!st && <Notice>Começa em {fmtDate(roundDays(cup, cycleOf(cup, next)!)[0])}.</Notice>}
+        {st && !nl && <div className="row wrap" style={{ gap: 6 }}>
+          <span className="chip">🎟️ {selSlots(cup, st.cycle)} vagas{hosts.size ? ` (${hosts.size} de anfitriões)` : ''}</span>
+          <span className="chip">Rodada {Math.round(done)} de {roundDays(cup, st.cycle).length}</span>
+          {cup === 'eliminatorias' && <span className={`chip ${codes.has(braOf('copa-mundo')) ? 'good' : 'bad'}`}>🇧🇷 {st.qualified ? (codes.has(braOf('copa-mundo')) ? 'Classificado' : 'Fora da Copa') : codes.has(braOf('copa-mundo')) ? 'Dentro da zona de vaga' : 'Fora da zona de vaga'}</span>}
+        </div>}
+        {nl && st?.semis && <div className="small">Finais em junho de {st.cycle}: {st.semis.map(name).join(', ')}</div>}
+      </Card>
+      <Seg<SelTab> value={tab} onChange={setTab} options={[{ id: 'tabela', label: 'Tabela' }, { id: 'jogos', label: 'Jogos' }, { id: 'historia', label: 'História' }]} />
+      {tab === 'tabela' && !Object.keys(st?.groups ?? {}).length && <Card title="Tabela"><Empty>{nl ? 'A fase de grupos de 2026/27 já acabou. A próxima começa em setembro de 2028.' : 'Os grupos ainda não saíram.'}</Empty></Card>}
+      {tab === 'tabela' && st && Object.keys(st.groups).map((gr) => (
+        <Card key={gr} title={cup === 'eliminatorias' ? 'Classificação' : `Grupo ${gr}`} aside={nl ? (gr[0] === 'A' ? '1º às finais • 6º cai' : '1º sobe') : 'verde: na Copa'}>
+          <div className="table-wrap">
+            <table className="t">
+              <thead><tr><th>#</th><th>Seleção</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th></tr></thead>
+              <tbody>
+                {selTable(L, cup, gr, games).map((r, i) => (
+                  <tr key={r.clubId} className={isBrazilTeam(r.clubId) ? 'sel-br' : ''}>
+                    <td style={{ color: color(gr, i, r.clubId), fontWeight: 700 }}>{i + 1}</td>
+                    <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{name(r.clubId)}{hosts.has(r.clubId) && <span className="tiny muted">sede</span>}</span></td>
+                    <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ))}
+      {tab === 'jogos' && (
+        <>
+          <Card title={mine.length ? 'Próximos jogos do Brasil' : 'Próximos jogos'}>
+            {!cards.length && <Empty>Sem jogos marcados nesta temporada.</Empty>}
+            <div className="stack">{cards.map((f) => <GameCard key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
+          </Card>
+          {games.some((f) => f.stage) && <Card title="Mata-mata"><div className="list">{games.filter((f) => f.stage).map((f) => <Row key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div></Card>}
+          {rounds.length > 0 && (
+            <Card title={`Rodada ${shown}`}>
+              <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>{rounds.map((r) => <button key={r} className={`btn sm${r === shown ? ' primary' : ''}`} onClick={() => setRound(r)}>{r}</button>)}</div>
+              <div className="list">{games.filter((f) => !f.stage && f.round === shown).map((f) => <Row key={f.id} f={f} onOpen={() => setDetail(f.id)} />)}</div>
+            </Card>
+          )}
+        </>
+      )}
+      {tab === 'historia' && <CupHistory cup={cup} />}
+      {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
 function CupBody({ cup }: { cup: CupId }) {
   const { L, g, active, next } = useEdition(cup);
   const [tab, setTab] = useState<Tab>('jogos');
@@ -143,8 +251,6 @@ function CupBody({ cup }: { cup: CupId }) {
   const vice = cupVice(L, cup);
   const run = cupRun(L, cup, bra);
   const braNext = upcoming.find((f) => f.home === bra || f.away === bra);
-  const hist = (L.nationsHistory ?? []).filter((h) => h.cup === cup);
-  const past = PAST.filter((p) => p.cup === cup);
   if (!next) return <Card title={CUPS[cup].name}><Empty>Sem próxima edição no calendário do jogo.</Empty></Card>;
   const stages = active ? active.ko.map((k) => k.stage) : [];
   return (
@@ -198,23 +304,7 @@ function CupBody({ cup }: { cup: CupId }) {
           </Card>
         );
       }))}
-      {tab === 'historia' && (
-        <Card title={`${CUPS[cup].name}: campeões`}>
-          <div className="list">
-            {champ && active && <div className="list-item"><span className="muted">{active.year}</span><Crest clubId={champ} size={24} /><span className="grow">{name(champ)}</span><span className="tiny muted">edição em curso</span></div>}
-            {hist.map((h) => (
-              <div key={`${h.cup}${h.year}`} className="list-item"><span className="muted">{h.year}</span><Crest clubId={h.champion} size={24} /><span className="grow">{name(h.champion)}</span><span className="tiny muted">Brasil: {h.bra ?? '—'}</span></div>
-            ))}
-            {past.map((p) => {
-              const gender = CUPS[p.cup].gender === 'f' ? '-f' : '';
-              return (
-                <div key={`${p.cup}${p.year}`} className="list-item"><span className="muted">{p.year}</span><Crest clubId={`sel-${p.champion.toLowerCase()}${gender}`} size={24} /><span className="grow">{name(`sel-${p.champion.toLowerCase()}${gender}`)}<span className="tiny muted"> • vice {name(`sel-${p.vice.toLowerCase()}${gender}`)}</span>{p.note && <div className="tiny muted">{p.note}</div>}</span><span className="tiny muted">Brasil: {p.bra}</span></div>
-              );
-            })}
-          </div>
-          <p className="tiny dim">Edições anteriores à entrada do jogo (2023 a 2026) são resultados reais. As próximas são simuladas.</p>
-        </Card>
-      )}
+      {tab === 'historia' && <CupHistory cup={cup} running={champ && active ? { year: active.year, champ } : undefined} />}
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>
   );
@@ -239,8 +329,8 @@ export function SelecoesScreen() {
           ))}
         </div>
       </Card>
-      <Seg<CupId> value={cup} onChange={setCup} options={CUP_ORDER.map((c) => ({ id: c, label: `${CUPS[c].emoji} ${CUPS[c].short}` }))} />
-      <CupBody key={cup} cup={cup} />
+      <Seg<CupId> value={cup} onChange={setCup} options={[...SEL_IDS, ...CUP_ORDER].map((c) => ({ id: c, label: `${CUPS[c].emoji} ${CUPS[c].short}` }))} />
+      {isSelId(cup) ? <SelBody key={cup} cup={cup} /> : <CupBody key={cup} cup={cup} />}
     </div>
   );
 }
