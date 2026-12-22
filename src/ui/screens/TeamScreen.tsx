@@ -21,6 +21,7 @@ import { Museum } from './Museum';
 import { ChampionsScreen } from './ChampionsScreen';
 import { CompHub } from './CompHub';
 import { BrasilComps } from './BrasilComps';
+import { MaisComps } from './MaisComps';
 import { zoneAt, zonesOf } from '../../engine/compHub';
 import { SelecoesScreen } from './SelecoesScreen';
 import { ticketPlace } from '../../engine/stadium';
@@ -40,7 +41,7 @@ import { countdownTo, myFinals } from '../../engine/finalDay';
 import { OtherGames } from './OtherGames';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'brasil' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'estadio' | 'historico' | 'estante' | 'museu' | 'vidaclube';
+type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'brasil' | 'mais' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'estadio' | 'historico' | 'estante' | 'museu' | 'vidaclube';
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
@@ -60,7 +61,7 @@ export function TeamScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'outros', label: 'Outros jogos' }, { id: 'socio', label: 'Sócio' }, { id: 'estadio', label: '🪑 Estádio' }] },
-        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }, { id: 'selecoes', label: '🇧🇷 Seleções' }] },
+        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }, { id: 'mais', label: '👩‍🦰 Feminino, Sub-20 e Américas' }, { id: 'selecoes', label: '🇧🇷 Seleções' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }, { id: 'vidaclube', label: '🗳️ Clube e torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
       ]} />
@@ -80,6 +81,7 @@ export function TeamScreen() {
       {sub === 'champions' && <ChampionsScreen />}
       {sub === 'central' && <CompHub />}
       {sub === 'brasil' && <BrasilComps />}
+      {sub === 'mais' && <MaisComps />}
       {sub === 'selecoes' && <SelecoesScreen />}
       {sub === 'elenco' && <Squad />}
       {sub === 'clube' && <Club />}
