@@ -29,7 +29,8 @@ import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workF
 import { buildToday } from '../../engine/today';
 import { careerView, overallOf, ageOf } from '../../engine/career';
 
-export function HomeScreen() {
+/** `embedded`: só os cartões que a tela inicial nova (ConsoleHome) ainda não mostra. */
+export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
   const g = useGame((s) => s.game)!;
   const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
@@ -49,7 +50,7 @@ export function HomeScreen() {
 
   return (
     <div className="stack">
-      <section className="hero">
+      {!embedded && <section className="hero">
         <DayScene />
         <div className="row" style={{ gap: 16, alignItems: 'center' }}>
           <Crest clubId={club.id} size={84} />
@@ -78,7 +79,7 @@ export function HomeScreen() {
             <div className={`value gold money ${exact ? 'exact' : ''}`}>{exact ? brl(g.finance.balance) : brlCompact(g.finance.balance)}</div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {unpaid.length > 0 && home.hidden.includes('hoje') && (
         <Notice tone="bad" icon={<AlertTriangle size={18} />}>
@@ -87,7 +88,7 @@ export function HomeScreen() {
       )}
 
       <div className="home-tabs">
-        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
+        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: embedded ? 'Resumo' : 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
         <button className="btn sm ghost" onClick={() => setCustom(true)} aria-label="Personalizar o Início">⚙️ Personalizar</button>
       </div>
       {custom && <HomeCustomize onClose={() => setCustom(false)} />}
@@ -148,7 +149,7 @@ export function HomeScreen() {
             </div>
           </Card>,
         };
-        const col = (c: 'main' | 'side') => home.order.filter((id) => HOME_CARDS.find((x) => x.id === id)?.col === c && !home.hidden.includes(id)).map((id) => <Fragment key={id}>{cards[id]}</Fragment>);
+        const col = (c: 'main' | 'side') => home.order.filter((id) => HOME_CARDS.find((x) => x.id === id)?.col === c && !home.hidden.includes(id) && !(embedded && ['hoje', 'proximo', 'atalhos'].includes(id))).map((id) => <Fragment key={id}>{cards[id]}</Fragment>);
         return (
           <div className="home-cols">
             <div className="home-main">{col('main')}</div>
@@ -308,6 +309,8 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
   const setHidden = useMenuPrefs((s) => s.setHidden);
   const move = useMenuPrefs((s) => s.moveCard);
   const reset = useMenuPrefs((s) => s.resetHome);
+  const consoleHome = useMenuPrefs((s) => s.consoleHome);
+  const setConsoleHome = useMenuPrefs((s) => s.setConsoleHome);
   const section = (col: 'main' | 'side', title: string) => {
     const ids = home.order.filter((id) => HOME_CARDS.find((c) => c.id === id)?.col === col);
     return (
@@ -334,7 +337,11 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal title="⚙️ Personalizar o Início" onClose={onClose}>
-      <p className="small muted" style={{ marginTop: 0 }}>Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
+      <button className="btn eco-btn" aria-pressed={consoleHome} onClick={() => { setConsoleHome(!consoleHome); onClose(); }}>
+        🏟️ Início novo (em teste): {consoleHome ? 'Ligado' : 'Desligado'}
+        <small style={{ display: 'block', opacity: 0.7 }}>Estádio ao fundo, abas no topo e painéis. Toque para alternar.</small>
+      </button>
+      <p className="small muted">Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
       <div className="stack">
         {section('main', 'Principal')}
         {section('side', 'Lateral')}

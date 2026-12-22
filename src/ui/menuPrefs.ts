@@ -15,6 +15,7 @@ export interface MenuPrefs {
   a11y: A11y;
   tutorialSeen: boolean;
   gameStrip: boolean; // faixa "Ir ao jogo" em todas as telas
+  consoleHome: boolean; // tela inicial nova, em teste (desligada por padrão)
 }
 
 export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] = [
@@ -36,6 +37,7 @@ export const DEFAULTS: MenuPrefs = {
   a11y: { scale: 100, contrast: false, motion: false },
   tutorialSeen: false,
   gameStrip: true,
+  consoleHome: false,
 };
 
 export function sanitize(raw: unknown): MenuPrefs {
@@ -50,6 +52,7 @@ export function sanitize(raw: unknown): MenuPrefs {
     a11y: { scale, contrast: !!r.a11y?.contrast, motion: !!r.a11y?.motion },
     tutorialSeen: !!r.tutorialSeen,
     gameStrip: r.gameStrip !== false,
+    consoleHome: r.consoleHome === true,
   };
 }
 
@@ -66,9 +69,10 @@ interface Store extends MenuPrefs {
   setA11y: (a: Partial<A11y>) => void;
   setTutorialSeen: (v: boolean) => void;
   setGameStrip: (v: boolean) => void;
+  setConsoleHome: (v: boolean) => void;
 }
 
-const pick = (s: Store): MenuPrefs => ({ favs: s.favs, home: s.home, a11y: s.a11y, tutorialSeen: s.tutorialSeen, gameStrip: s.gameStrip });
+const pick = (s: Store): MenuPrefs => ({ favs: s.favs, home: s.home, a11y: s.a11y, tutorialSeen: s.tutorialSeen, gameStrip: s.gameStrip, consoleHome: s.consoleHome });
 
 export const useMenuPrefs = create<Store>((set, get) => {
   const commit = (patch: Partial<MenuPrefs>) => { set(patch); save(pick(get())); applyA11y(get().a11y); };
@@ -91,6 +95,7 @@ export const useMenuPrefs = create<Store>((set, get) => {
     setA11y: (a) => commit({ a11y: { ...get().a11y, ...a } }),
     setTutorialSeen: (v) => commit({ tutorialSeen: v }),
     setGameStrip: (v) => commit({ gameStrip: v }),
+    setConsoleHome: (v) => commit({ consoleHome: v }),
   };
 });
 

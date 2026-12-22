@@ -24,6 +24,8 @@ import { CharacterCreation } from './screens/CharacterCreation';
 import { SavesScreen } from './screens/SavesScreen';
 import { listSlots, useSlotsUI } from '../store/saves';
 import { HomeScreen } from './screens/HomeScreen';
+// tela inicial nova, em teste: liga em Início › Personalizar
+const ConsoleHome = lazy(() => import('./components/ConsoleHome'));
 const CalendarScreen = lazy(() => import('./screens/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
 const TeamScreen = lazy(() => import('./screens/TeamScreen').then((m) => ({ default: m.TeamScreen })));
 const WorkScreen = lazy(() => import('./screens/WorkScreen').then((m) => ({ default: m.WorkScreen })));
@@ -122,6 +124,7 @@ function GameShell() {
     const id = setTimeout(() => setTutoOpen(true), 1200);
     return () => clearTimeout(id);
   }, [tutorialSeen]);
+  const consoleHome = useMenuPrefs((s) => s.consoleHome) && tab === 'inicio';
   const closeTuto = () => { setTutoOpen(false); setTutorialSeen(true); };
   const inMore = !PRIMARY.includes(tab);
   const moreTab = NAV.find((n) => n.id === tab && inMore);
@@ -171,8 +174,12 @@ function GameShell() {
         <TopBar onBell={() => setNotifOpen(true)} onSearch={() => setSearchOpen(true)} />
         <AutoBar />
         <GameStrip />
-        <main className="content" key={tab + (sub ?? '')}>
-          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}><Suspense fallback={<Skeleton />}><Screen /></Suspense></ErrorBoundary>
+        <main className={consoleHome ? undefined : 'content'} key={tab + (sub ?? '')}>
+          <ErrorBoundary key={tab + (sub ?? '')} onHome={() => go('inicio')}>
+            <Suspense fallback={<Skeleton />}>
+              {consoleHome ? <ConsoleHome onBell={() => setNotifOpen(true)} onSearch={() => setSearchOpen(true)} onMore={() => setMoreOpen(true)} /> : <Screen />}
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Menu principal" data-cbn={cbn}>
