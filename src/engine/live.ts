@@ -12,6 +12,7 @@ import { MIN } from './time';
 import type { Fixture, GameState, LiveItem, LiveMatch, MatchLogEntry, SquadPlayer } from './types';
 import { R, clamp } from './util';
 import { buildSheet, type TeamSheet } from './lineup';
+import { polemicOf } from './varPolemic';
 import { AMARELO, CHANCE, CHANCE_EXTRA, FALTA_EXTRA, SITUACIONAL, DEFESA, ESCANTEIO, FALTA, IMPEDIMENTO, PEN_FOR, REPLAY, TRAVE, VAR_OK, VERMELHO, fillTpl, goalContext, goalText, toneOf } from './narrator';
 
 /** Duração (em minutos reais) de cada fase. */
@@ -95,6 +96,10 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
       items[items.length - 1].player = e.player;
     }
   }
+
+  // VAR polêmico (determinístico pelo jogo; os Bastidores usam a mesma semente no apito final)
+  const pol = polemicOf(f.id, home.name, away.name, outcome.events.filter((e) => e.type === 'gol' || e.type === 'penalti').map((e) => ({ minute: e.minute, side: e.side })));
+  if (pol) push(pol.minute, 'var', pol.text, pol.hurt);
 
   // Lances de perigo (proporcionais à força dos times)
   const hs = L.strength[f.home];
