@@ -165,7 +165,7 @@ function pushBeat(s: GameState, a: Arc) {
   const b = sc.beats[a.steps.length];
   a.who = shortName(p);
   pushEvent(s, {
-    title: `${b.emoji} ${b.title}`, emoji: b.emoji,
+    title: b.title, emoji: b.emoji,
     body: b.text(ctxOf(s, a, p)),
     options: b.opts.map((o) => ({ label: o.label, action: `arco:${o.id}`, ...(o.hint || o.cost ? { hint: [o.cost ? brl(o.cost) : '', o.hint ?? ''].filter(Boolean).join(' • ') } : {}) })),
     data: { arcId: a.id, beat: b.id, personId: p.id },
@@ -175,10 +175,10 @@ function pushBeat(s: GameState, a: Arc) {
 function pushEcho(s: GameState, e: Echo) {
   const good = e.tone === 'bom';
   pushEvent(s, {
-    title: good ? 'Uma decisão que voltou ✨' : 'Uma conta em aberto 🌧️', emoji: good ? '✨' : '🌧️',
-    body: `${e.text} Foi em ${monthYear(e.from)}.`,
+    title: good ? 'Uma decisão que voltou' : 'Uma conta em aberto', emoji: good ? '✨' : '🌧️',
+    body: `${e.text} Você fez essa escolha em ${monthYear(e.from)}.`,
     options: good
-      ? [{ label: 'Guardar esse momento', action: 'arco-eco:guardar', hint: e.gain ? `Você recebe ${brl(e.gain)}` : 'Vira memória' }, { label: 'Sorrir e seguir', action: 'arco-eco:seguir' }]
+      ? [{ label: 'Guardar esse momento', action: 'arco-eco:guardar', hint: e.gain ? `Vira memória • ${brl(e.gain)}` : 'Vira memória' }, { label: 'Sorrir e seguir', action: 'arco-eco:seguir', ...(e.gain ? { hint: `Você recebe ${brl(e.gain)}` } : {}) }]
       : [{ label: 'Pedir desculpas', action: 'arco-eco:desculpa', hint: 'Nunca é tarde' }, { label: 'Não tocar no assunto', action: 'arco-eco:calar' }],
     data: { personId: e.personId, tone: e.tone, mark: e.mark, from: e.from, gain: e.gain ?? 0 },
   });
