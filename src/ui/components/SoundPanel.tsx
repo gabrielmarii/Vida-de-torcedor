@@ -6,13 +6,13 @@ import { Modal } from './ui';
 export function useSoundPrefs() { return useSyncExternalStore(subscribe, getPrefs); }
 
 /** Botão da barra superior + painel da trilha sonora (ligar/desligar e volume). */
-export function SoundButton() {
+export function SoundButton({ label }: { label?: boolean } = {}) {
   const p = useSoundPrefs();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className={`icon-btn ${p.on ? 'on' : ''}`} title={p.on ? 'Trilha sonora ligada' : 'Ligar trilha sonora'} aria-label="Trilha sonora" onClick={() => setOpen(true)}>
-        {p.on ? <Volume2 size={16} /> : <VolumeX size={16} />}
+      <button className={label ? 'btn' : `icon-btn sound-btn ${p.on ? 'on' : ''}`} title={p.on ? 'Trilha sonora ligada' : 'Ligar trilha sonora'} aria-label="Trilha sonora" onClick={() => setOpen(true)}>
+        {p.on ? <Volume2 size={16} /> : <VolumeX size={16} />}{label && ' Trilha sonora'}
       </button>
       {open && (
         <Modal title="🎵 Trilha sonora" onClose={() => setOpen(false)}>

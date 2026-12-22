@@ -22,7 +22,6 @@ export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] =
   { id: 'diadejogo', label: 'Dia de jogo', col: 'main' },
   { id: 'clima', label: 'Clima do clube', col: 'main' },
   { id: 'crises', label: 'Avisos de amizades', col: 'main' },
-  { id: 'proximo', label: 'Próximo jogo', col: 'main' },
   { id: 'atalhos', label: 'Atalhos (ingressos, viagens, tabela)', col: 'side' },
   { id: 'rotina', label: 'Rotina rápida', col: 'side' },
   { id: 'metas', label: 'Metas de longo prazo', col: 'side' },

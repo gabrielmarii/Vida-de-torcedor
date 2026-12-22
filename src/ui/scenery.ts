@@ -20,7 +20,7 @@ export function sceneFor(tab: TabId): SceneId {
 }
 
 export function getScenery(): boolean {
-  try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; }
+  try { return localStorage.getItem(KEY) === 'on'; } catch { return false; }
 }
 
 export function applyScenery(on: boolean = getScenery()) {

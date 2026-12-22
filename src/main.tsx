@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 // fontes empacotadas no app (funcionam offline no APK)
 import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/source-sans-3/wght.css';
 import '@fontsource/barlow-condensed/latin-500.css';
 import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700.css';
@@ -29,6 +30,7 @@ import './ui/polish.css';
 import './ui/scenery.css';
 import './ui/perf.css';
 import './ui/menus.css';
+import './ui/quarto.css';
 import { applyTheme, watchSystemTheme } from './ui/theme';
 import { applyA11y } from './ui/menuPrefs';
 import { initPerf } from './ui/perf';

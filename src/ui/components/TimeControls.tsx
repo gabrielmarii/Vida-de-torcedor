@@ -48,6 +48,7 @@ export function TopBar({ onBell, onSearch }: { onBell: () => void; onSearch?: ()
         <button className="clock grow" onClick={() => setSheet(true)} aria-label="Controle do tempo">
           <span className="time">
             <span className={`run-dot ${running ? 'on' : ''}`} />
+            {md < 330 || md >= 1110 ? <Moon className="clock-astro" size={20} fill="currentColor" /> : <Sun className="clock-astro" size={20} />}
             <span>{p2(Math.floor(md / 60))}<span className={`colon ${running ? 'blink' : ''}`}>:</span>{p2(md % 60)}</span>
             <span className="small muted clock-date">{WEEKDAYS_SHORT[weekday(g.now)]}, {fmtDate(g.now)}</span>
           </span>
@@ -65,10 +66,10 @@ export function TopBar({ onBell, onSearch }: { onBell: () => void; onSearch?: ()
             <span className="tiny bold">{SPEED_LABEL[(speed || lastSpeed.current) as Speed]}</span>
           </button>
           <button className="icon-btn" title="Pular tempo" onClick={() => setSheet(true)}><SkipForward size={16} /></button>
-          <button className="icon-btn" title={effectiveTheme(theme) === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = effectiveTheme(theme) === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{effectiveTheme(theme) === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
+          <button className="icon-btn theme-btn" title={effectiveTheme(theme) === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = effectiveTheme(theme) === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{effectiveTheme(theme) === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
           <SoundButton />
-          {onSearch && <button className="icon-btn" title="Buscar telas (Ctrl+K)" aria-label="Buscar telas" onClick={onSearch}><Search size={16} /></button>}
-          <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
+          {onSearch && <button className="icon-btn search-btn" title="Buscar telas (Ctrl+K)" aria-label="Buscar telas" onClick={onSearch}><Search size={16} /></button>}
+          <button className="icon-btn bell-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
         </div>
       </div>
       <div className="day-progress" aria-hidden><span style={{ width: `${(md / 1440) * 100}%` }} /></div>

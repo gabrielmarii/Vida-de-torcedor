@@ -75,7 +75,7 @@ html[data-contrast='high'] {
 html[data-contrast='high'] .card, html[data-contrast='high'] .tile, html[data-contrast='high'] .list-item { border: 1px solid var(--line2); }
 html[data-contrast='high'] .btn, html[data-contrast='high'] .chip { border: 1px solid var(--line2); }
 html[data-contrast='high'][data-theme='light'] {
-  --text: #000000; --muted: #3a1f25; --dim: #5b3a42;
+  --text: #000000; --muted: #20253b; --dim: #5b3a42;
   --line: rgba(60, 0, 15, 0.4); --line2: rgba(60, 0, 15, 0.75);
   --accent: #b01818; --gold: #8a5a00; --good: #0d6e47; --bad: #a3182a; --info: #1c4fa8;
 }

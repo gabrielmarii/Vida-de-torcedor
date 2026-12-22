@@ -37,6 +37,7 @@ import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { AutoBar, AutoReportModal } from './components/AutoPilot';
 import { LiveMatchHost } from './components/LiveMatch';
+import { SoundButton } from './components/SoundPanel';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
 
@@ -53,7 +54,7 @@ const NAV: { id: TabId; label: string; icon: ComponentType<IconProps>; hint: str
   { id: 'perfil', label: 'Perfil', icon: IcPerfil, hint: 'Você, saúde e memórias' },
 ];
 // atalhos fixos do menu inferior no celular; o resto fica em "Mais"
-const PRIMARY: TabId[] = ['inicio', 'time', 'viagens', 'telefone', 'perfil'];
+const PRIMARY: TabId[] = ['inicio', 'time', 'telefone', 'viagens'];
 
 export function App() {
   const game = useGame((s) => s.game);
@@ -93,7 +94,7 @@ export function App() {
     const root = document.documentElement;
     const dark = (hex: string) => (parseInt(hex.slice(1, 3), 16) * 299 + parseInt(hex.slice(3, 5), 16) * 587 + parseInt(hex.slice(5, 7), 16) * 114) / 1000 < 60;
     // cor do clube no tema (vermelho/vinho como padrão quando a cor é escura demais)
-    root.style.setProperty('--club', dark(c.colors[0]) || c.colors[0] === '#ffffff' ? '#7a1f3d' : c.colors[0]);
+    root.style.setProperty('--club', dark(c.colors[0]) || c.colors[0] === '#ffffff' ? '#27304d' : c.colors[0]);
     root.style.setProperty('--club2', c.colors[1]);
   }, [clubId]);
 
@@ -136,7 +137,7 @@ function GameShell() {
     viagens: TravelScreen, financas: FinanceScreen, compras: ShopScreen, perfil: ProfileScreen,
   }[tab];
   return (
-    <div className="app">
+    <div className={`app ${tab === 'inicio' ? 'has-home' : ''}`}>
       <Scenery tab={tab} />
       <nav className="side-nav" data-cbn={cbn}>
         <div className="brand"><Brand size="md" logo={40} /></div>
@@ -159,7 +160,7 @@ function GameShell() {
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Menu principal" data-cbn={cbn}>
-        {NAV.filter((n) => PRIMARY.includes(n.id)).map((n) => (
+        {PRIMARY.map((id) => NAV.find((n) => n.id === id)!).map((n) => (
           <button key={n.id} className={`nav-item ${tab === n.id ? 'on' : ''}`} aria-current={tab === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
             <span className="nav-ico"><n.icon size={21} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
             <span className="lbl">{n.label}</span>
@@ -171,7 +172,7 @@ function GameShell() {
         </button>
       </nav>
       {moreOpen && (
-        <Modal title="Menu" onClose={() => setMoreOpen(false)} backdrop={cbn}>
+        <Modal title="Menu" onClose={() => setMoreOpen(false)}>
           <div className="more-grid" data-cbn={cbn}>
             {NAV.map((n) => (
               <button key={n.id} className={`more-item ${tab === n.id ? 'on' : ''}`} onClick={() => { setMoreOpen(false); go(n.id); }}>
@@ -184,6 +185,7 @@ function GameShell() {
           <FavoritesBar onPick={() => setMoreOpen(false)} />
           <div className="row wrap" style={{ marginTop: 10 }}>
             <button className="btn" onClick={() => { setMoreOpen(false); setSearchOpen(true); }}>🔍 Buscar telas</button>
+            <SoundButton label />
             <button className="btn" onClick={() => { setMoreOpen(false); setTutoOpen(true); }}>👋 Rever tutorial</button>
             <button className="btn hide-touch" onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>⌨️ Atalhos</button>
           </div>
@@ -200,7 +202,7 @@ function GameShell() {
       {helpOpen && <ShortcutsModal onClose={() => setHelpOpen(false)} />}
       {tutoOpen && <TutorialModal onClose={closeTuto} />}
       <FxLayer />
-      <NowWidget />
+      {tab !== 'inicio' && <NowWidget />}
       <LiveMatchHost />
       <EventModal />
       <AutoReportModal />

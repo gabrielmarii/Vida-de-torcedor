@@ -1,3 +1,19 @@
+# Visual atual — "Quarto" (dez/2026)
+
+Modelo enviado pelo usuário: noite azul-escura, painéis arredondados de borda fina, amarelo nas ações e cena ilustrada no Início.
+
+- Camada final: `src/ui/quarto.css` (importada por último em `main.tsx`). Tokens novos sobrepõem os de `styles.css`; tema claro também definido ali.
+- Fonte: Source Sans 3 Variable (empacotada, offline).
+- Início: `src/ui/components/HomeTop.tsx` (perfil, cena, "agora", botão amarelo, próximo jogo). O cartão completo do jogo e a rotina abrem em janelas.
+- Cenas em `src/assets/cenas/` (recortes dos modelos do usuário). `sceneOf()` escolhe: dormindo, dia, noite, viagem, arquibancada. O quarto é do Corinthians; outros clubes usam `DayScene` + escudo.
+- Menu do celular: Início, Meu Time, Telefone, Viagens, Mais. Perfil abre pelo painel do nome ou em Mais; busca e trilha sonora ficam em Mais.
+- O app não muda mais de cor por campeonato; a cor do campeonato fica no topo das janelas de jogo.
+- Regras: sem blur, sem animação infinita, sem sombra grande.
+
+A seção abaixo descreve a base anterior (marca, ícone e componentes continuam valendo; cores e fontes foram trocadas).
+
+---
+
 # Identidade visual — "Arquibancada à noite"
 
 ## Marca

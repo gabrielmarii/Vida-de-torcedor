@@ -83,7 +83,7 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 .btn { min-height: 40px; border-radius: 13px; transition: background .15s, transform .12s var(--ease), box-shadow .15s, border-color .15s; }
 .btn.sm { min-height: 32px; border-radius: 10px; }
 .btn.primary {
-  background: linear-gradient(180deg, #ff8068, var(--accent) 55%, #e8424b); color: #fff; text-shadow: 0 1px 0 rgba(90, 10, 20, .35);
+  background: linear-gradient(180deg, var(--accent2), var(--accent) 55%, #e8424b); color: #fff; text-shadow: 0 1px 0 rgba(90, 10, 20, .35);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 8px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 .btn.primary:hover { filter: brightness(1.06); }
@@ -91,14 +91,14 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 .btn.active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .icon-btn { transition: background .15s, transform .12s var(--ease); }
 .icon-btn:active { transform: scale(.94); }
-.icon-btn.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+.icon-btn.on { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: #fff; }
 .input { border-radius: 13px; transition: border-color .15s, box-shadow .15s; }
 .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .seg button { transition: background .15s, color .15s; }
-.seg button.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+.seg button.on { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: #fff; }
 .pill-tabs button { transition: background .15s, color .15s, border-color .15s; }
-.pill-tabs button.on { background: linear-gradient(180deg, #ff8068, var(--accent)); color: #fff; }
+.pill-tabs button.on { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: #fff; }
 
 /* abas com indicador e borda esmaecida quando rolam */
 .tabs { position: relative; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
@@ -130,7 +130,7 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 .side-foot { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); }
 
 /* ---------- Navegação inferior (celular): 5 atalhos + "Mais" ---------- */
-.bottom-nav { overflow: visible; padding: 6px 8px calc(6px + var(--safe-bottom)); gap: 2px; background: #12050a; }
+.bottom-nav { overflow: visible; padding: 6px 8px calc(6px + var(--safe-bottom)); gap: 2px; background: #070910; }
 .bottom-nav .nav-item { flex: 1 1 0; min-width: 0; position: relative; font-size: var(--fs-xs); gap: 3px; transition: color .15s; }
 .bottom-nav .nav-item .nav-ico { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 99px; transition: background .2s var(--ease), transform .2s var(--ease); }
 .bottom-nav .nav-item.on { background: none; color: var(--text); }
@@ -152,7 +152,7 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
   background:
     var(--scarf),
     radial-gradient(420px 260px at 100% 0%, rgba(255, 201, 77, .12), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--club) 78%, #4a0d1f), #210b12 72%);
+    linear-gradient(135deg, color-mix(in srgb, var(--club) 78%, #1c223d), #0e111f 72%);
   box-shadow: var(--shadow-lg);
   animation: rise .45s var(--ease) both;
 }
@@ -171,7 +171,7 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 
 /* ---------- Modal / folha inferior ---------- */
 .overlay { background: rgba(10, 2, 5, .68); }
-.modal { background: linear-gradient(180deg, #220c14, var(--bg2) 120px); box-shadow: var(--shadow-lg); animation: sheetup .3s var(--ease); }
+.modal { background: linear-gradient(180deg, #0f1220, var(--bg2) 120px); box-shadow: var(--shadow-lg); animation: sheetup .3s var(--ease); }
 @keyframes sheetup { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 639px) {
   .modal { position: relative; padding-top: 24px; }
@@ -181,14 +181,14 @@ h1, h2, h3, .display { font-weight: 700; letter-spacing: 0.3px; }
 /* A folha nunca passa da tela (barra do sistema, recorte da câmera e teclado): rola por dentro
    e o título com o X fica preso no topo. */
 .modal { max-height: calc(100vh - var(--safe-top) - 12px); max-height: calc(100dvh - var(--safe-top) - 12px); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.modal-head { position: sticky; top: -18px; z-index: 3; margin: -10px -18px 12px; padding: 10px 18px; background: #220c14; }
+.modal-head { position: sticky; top: -18px; z-index: 3; margin: -10px -18px 12px; padding: 10px 18px; background: #0f1220; }
 @media (max-width: 639px) { .modal-head { top: -24px; } }
 /* Com uma folha aberta: o fundo não rola e os avisos sobem para o topo, sem cobrir botões. */
 body.sheet-open { overflow: hidden; }
 body.sheet-open .toasts { top: calc(var(--safe-top) + 10px); bottom: auto; }
 
 /* ---------- Avisos ---------- */
-.toast { background: #3a131c; border-radius: 16px; font-weight: 500; }
+.toast { background: #181e36; border-radius: 16px; font-weight: 500; }
 .notice { border-radius: 14px; }
 
 /* ---------- Escudos e avatares ---------- */
@@ -223,7 +223,7 @@ body.sheet-open .toasts { top: calc(var(--safe-top) + 10px); bottom: auto; }
   background:
     var(--scarf),
     radial-gradient(360px 200px at 0% 0%, color-mix(in srgb, var(--club) 60%, transparent), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--club) 45%, #2a0b14), #1c0910 75%);
+    linear-gradient(135deg, color-mix(in srgb, var(--club) 45%, #111525), #0c0e1a 75%);
   box-shadow: var(--shadow);
 }
 .club-banner { display: flex; align-items: center; gap: 14px; }

@@ -46,7 +46,7 @@
 .scene.c-nublado, .scene.c-chuva, .scene.c-tempestade, .scene.c-neve { filter: saturate(.55) brightness(.8); }
 .scene.c-tempestade { filter: saturate(.4) brightness(.62); }
 /* o conteúdo do hero precisa ler bem sobre qualquer céu */
-.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--club) 58%, #1a0710), rgba(16, 5, 9, .7) 80%); opacity: .8; }
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--club) 58%, #0a0d17), rgba(16, 5, 9, .7) 80%); opacity: .8; }
 .scene .skyline { z-index: 1; }
 .scene .sun, .scene .moon { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;  }
 .scene .sun { background: radial-gradient(circle, #fff6c4 0 35%, #ffd55a 62%, rgba(255, 200, 80, 0) 72%); box-shadow: 0 0 18px 6px rgba(255, 213, 90, .4); }

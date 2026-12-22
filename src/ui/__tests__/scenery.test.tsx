@@ -14,5 +14,5 @@ describe('Fundos ilustrados', () => {
       expect(html).toContain('<svg');
     }
   });
-  it('liga por padrão', () => { expect(getScenery()).toBe(true); });
+  it('desligado por padrão (visual Quarto)', () => { expect(getScenery()).toBe(false); });
 });

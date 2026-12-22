@@ -11,16 +11,15 @@ import { cityById } from '../../data/cities';
 import { fanLevel } from '../../data/progression';
 import { BROADCAST_KIND, nextFixtureOf, standings, compLabel, compName } from '../../engine/league';
 import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
-import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
-import { brl, brlCompact } from '../../engine/util';
+import { fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { FinalBanner } from '../components/FinalBanner';
 import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
-import { Bar, BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
+import { BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
-import { DayScene } from '../components/DayScene';
+import { HomeTop } from '../components/HomeTop';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { ClubMoodCard } from '../components/ClubMood';
 import { CrisisCards } from './FriendsScreen';
@@ -34,8 +33,6 @@ export function HomeScreen() {
   const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
   const { go } = useNav();
-  const [tab, setTab] = useState<'jogo' | 'agenda'>('jogo');
-  const [exact, setExact] = useState(false);
   const [custom, setCustom] = useState(false);
   const home = useMenuPrefs((st) => st.home);
   const club = clubById(g.character.clubId);
@@ -49,36 +46,7 @@ export function HomeScreen() {
 
   return (
     <div className="stack">
-      <section className="hero">
-        <DayScene />
-        <div className="row" style={{ gap: 16, alignItems: 'center' }}>
-          <Crest clubId={club.id} size={84} />
-          <div className="grow" style={{ minWidth: 0 }}>
-            <h1 className="ellipsis">{club.name}</h1>
-            <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
-            <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
-              <span className="chip on">🏆 {div.label} {g.league.season}</span>
-              <span className="chip">⭐ {lvl.name}</span>
-            </div>
-          </div>
-        </div>
-        <div className="grid g3" style={{ marginTop: 16 }}>
-          <div className="tile">
-            <div className="upper label">Paixão</div>
-            <div className="value">{Math.round(g.fan.passion)}%</div>
-            <Bar value={g.fan.passion} thin />
-          </div>
-          <div className="tile">
-            <div className="upper label">Felicidade</div>
-            <div className="value">{Math.round(g.needs.happiness)}%</div>
-            <Bar value={g.needs.happiness} thin tone="auto" />
-          </div>
-          <div className="tile clickable" onClick={() => setExact((x) => !x)} style={{ cursor: 'pointer' }} role="button" aria-label="Saldo: toque para alternar entre valor resumido e exato">
-            <div className="upper label row between"><span>Saldo</span><button className="tile-go" aria-label="Abrir Finanças" onClick={(e) => { e.stopPropagation(); go('financas'); }}>›</button></div>
-            <div className={`value gold money ${exact ? 'exact' : ''}`}>{exact ? brl(g.finance.balance) : brlCompact(g.finance.balance)}</div>
-          </div>
-        </div>
-      </section>
+      <HomeTop routine={<UpcomingCard />} match={next ? <NextMatchCard /> : null} next={next ?? null} level={lvl.name} />
 
       {unpaid.length > 0 && home.hidden.includes('hoje') && (
         <Notice tone="bad" icon={<AlertTriangle size={18} />}>
@@ -86,25 +54,14 @@ export function HomeScreen() {
         </Notice>
       )}
 
-      <div className="home-tabs">
-        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
-        <button className="btn sm ghost" onClick={() => setCustom(true)} aria-label="Personalizar o Início">⚙️ Personalizar</button>
-      </div>
       {custom && <HomeCustomize onClose={() => setCustom(false)} />}
 
-      {tab === 'jogo' && (() => {
+      {(() => {
         const cards: Record<string, ReactNode> = {
           hoje: <TodayCard />,
           diadejogo: <MatchDayCard />,
           clima: <ClubMoodCard />,
           crises: <CrisisCards compact />,
-          proximo: next ? <NextMatchCard /> : <Card>
-            <Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty>
-            <div className="row wrap center-row">
-              <button className="btn" onClick={() => setTab('agenda')}><CalendarDays size={16} /> Ver agenda</button>
-              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
-            </div>
-          </Card>,
           atalhos: <div className="grid g3">
             <Card className="center quick" onClick={() => go('time', 'ingressos')}>
               <span className="quick-ico"><Ticket size={26} color="var(--accent)" /></span>
@@ -157,7 +114,8 @@ export function HomeScreen() {
         );
       })()}
 
-      {tab === 'agenda' && <UpcomingCard />}
+      {!next && <Card><Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty></Card>}
+      <button className="btn ghost home-custom" onClick={() => setCustom(true)}>⚙️ Personalizar o Início</button>
 
     </div>
   );

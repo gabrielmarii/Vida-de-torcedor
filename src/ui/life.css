@@ -13,5 +13,5 @@
 .life-timeline { position: relative; display: grid; gap: 12px; padding-left: 6px; }
 .life-timeline::before { content: ''; position: absolute; left: 21px; top: 6px; bottom: 6px; width: 2px; background: var(--line2); }
 .life-node { display: flex; gap: 12px; align-items: flex-start; position: relative; }
-.life-dot { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--card, #2a1418); border: 2px solid var(--accent); font-size: 16px; z-index: 1; }
+.life-dot { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--card, #14192b); border: 2px solid var(--accent); font-size: 16px; z-index: 1; }
 .life-confirm { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }

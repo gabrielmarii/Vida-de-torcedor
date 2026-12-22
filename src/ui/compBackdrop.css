@@ -38,32 +38,7 @@
 [data-cb='copa']::before { opacity: .38; }
 [data-cb='intercontinental']::before { opacity: .45; }
 
-/* menu (barra inferior, lateral e "Mais"): cores do campeonato do próximo jogo */
-.bottom-nav[data-cbn] { background: linear-gradient(180deg, color-mix(in srgb, var(--cb2) 55%, #080308), color-mix(in srgb, var(--cb1) 90%, #000)); border-top: 1px solid color-mix(in srgb, var(--cb-ac) 55%, transparent); }
-.side-nav[data-cbn] { background: linear-gradient(180deg, var(--cb1), color-mix(in srgb, var(--cb2) 40%, var(--bg2)) 55%, var(--bg2)); border-right: 1px solid color-mix(in srgb, var(--cb-ac) 40%, transparent); }
-.bottom-nav[data-cbn] .nav-item.on .nav-ico { background: color-mix(in srgb, var(--cb-ac) 30%, transparent); color: var(--cb-ac); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cb-ac) 55%, transparent); }
-.bottom-nav[data-cbn] .nav-item.on, .side-nav[data-cbn] .nav-item.on { color: var(--cb-ac); }
-.side-nav[data-cbn] .nav-item.on { background: color-mix(in srgb, var(--cb-ac) 18%, transparent); }
-.bottom-nav[data-cbn] .nav-item { color: color-mix(in srgb, #fff 78%, var(--cb-ac)); }
-.more-grid[data-cbn] .more-item.on { border-color: var(--cb-ac); background: color-mix(in srgb, var(--cb-ac) 16%, transparent); }
-.more-grid[data-cbn] .mi-ico { color: var(--cb-ac); }
-[data-theme='light'] .bottom-nav[data-cbn] { background: linear-gradient(180deg, color-mix(in srgb, var(--cb2) 70%, #fff 0%), var(--cb1)); }
 [data-cb].modal .modal-head { background: transparent; }
-
-/* Tema do app inteiro (modo escuro): html[data-cbn] = campeonato do próximo jogo */
-html[data-cbn='estaduais']:not([data-theme='light']) { --bg: #06180c; --bg2: #0a2212; --card: #10301a; --card2: #164021; --accent: #4fd66a; --accent2: #a6f0b3; --wine: #136b33; --on-accent: #052a10; --line: color-mix(in srgb, #4fd66a 16%, transparent); --line2: color-mix(in srgb, #4fd66a 30%, transparent); }
-html[data-cbn='paulistao']:not([data-theme='light']) { --bg: #050a2e; --bg2: #080f42; --card: #101a5c; --card2: #172578; --accent: #ff8a3d; --accent2: #ffb47a; --wine: #1c2fc4; --on-accent: #2a1004; --line: color-mix(in srgb, #ff8a3d 16%, transparent); --line2: color-mix(in srgb, #ff8a3d 30%, transparent); }
-html[data-cbn='brasileirao']:not([data-theme='light']) { --bg: #0a1040; --bg2: #101858; --card: #18236e; --card2: #212e86; --accent: #c8f23a; --accent2: #e2f98a; --wine: #27338f; --on-accent: #1a2400; --line: color-mix(in srgb, #c8f23a 16%, transparent); --line2: color-mix(in srgb, #c8f23a 30%, transparent); }
-html[data-cbn='copa']:not([data-theme='light']) { --bg: #06190e; --bg2: #0a2415; --card: #0f3320; --card2: #164328; --accent: #ffc93a; --accent2: #ffe08a; --wine: #1f8f44; --on-accent: #2a1d00; --line: color-mix(in srgb, #ffc93a 16%, transparent); --line2: color-mix(in srgb, #ffc93a 30%, transparent); }
-html[data-cbn='supercopa']:not([data-theme='light']) { --bg: #050505; --bg2: #0d0b08; --card: #17130c; --card2: #221c10; --accent: #d4a944; --accent2: #e8c874; --wine: #5a4515; --on-accent: #1f1500; --line: color-mix(in srgb, #d4a944 16%, transparent); --line2: color-mix(in srgb, #d4a944 30%, transparent); }
-html[data-cbn='recopa']:not([data-theme='light']) { --bg: #031f3d; --bg2: #05294f; --card: #0a3a6b; --card2: #0f4a85; --accent: #c9d4e2; --accent2: #e6edf6; --wine: #0a68b8; --on-accent: #0a1a2e; --line: color-mix(in srgb, #c9d4e2 16%, transparent); --line2: color-mix(in srgb, #c9d4e2 30%, transparent); }
-html[data-cbn='libertadores']:not([data-theme='light']) { --bg: #040302; --bg2: #0b0805; --card: #181109; --card2: #231a0e; --accent: #e0b252; --accent2: #f0d28c; --wine: #5a3d10; --on-accent: #1f1400; --line: color-mix(in srgb, #e0b252 16%, transparent); --line2: color-mix(in srgb, #e0b252 30%, transparent); }
-html[data-cbn='sulamericana']:not([data-theme='light']) { --bg: #061a5e; --bg2: #0a2478; --card: #12308f; --card2: #1a3fb0; --accent: #f4cf58; --accent2: #ffe596; --wine: #1648c8; --on-accent: #2a2000; --line: color-mix(in srgb, #f4cf58 16%, transparent); --line2: color-mix(in srgb, #f4cf58 30%, transparent); }
-html[data-cbn='intercontinental']:not([data-theme='light']) { --bg: #040a1c; --bg2: #07122e; --card: #0e1f45; --card2: #14295a; --accent: #e0bf6a; --accent2: #f2dc9c; --wine: #0f6e66; --on-accent: #2a1e00; --line: color-mix(in srgb, #e0bf6a 16%, transparent); --line2: color-mix(in srgb, #e0bf6a 30%, transparent); }
-html[data-cbn='champions']:not([data-theme='light']) { --bg: #03062a; --bg2: #070c4a; --card: #0e1668; --card2: #161f86; --accent: #c25cff; --accent2: #e1a8ff; --wine: #3a1a8a; --on-accent: #12002a; --line: color-mix(in srgb, #c25cff 16%, transparent); --line2: color-mix(in srgb, #c25cff 30%, transparent); }
-html[data-cbn='mundial']:not([data-theme='light']) { --bg: #020202; --bg2: #0a0803; --card: #15110a; --card2: #201a0e; --accent: #e6b94d; --accent2: #f5d58a; --wine: #5c4410; --on-accent: #241800; --line: color-mix(in srgb, #e6b94d 16%, transparent); --line2: color-mix(in srgb, #e6b94d 30%, transparent); }
-html[data-cbn]:not([data-theme='light']) body { background: radial-gradient(900px 480px at 0% -10%, color-mix(in srgb, var(--cb2) 55%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
-html[data-cbn]:not([data-theme='light']) .topbar { background: color-mix(in srgb, var(--cb1) 82%, transparent); }
 
 /* Copas de seleções */
 [data-cb='copa-mundo'], [data-cbn='copa-mundo'] { --cb1: #050f2a; --cb2: #123f94; --cb-ac: #f4c430;
