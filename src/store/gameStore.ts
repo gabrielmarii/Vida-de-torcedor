@@ -8,7 +8,7 @@ import { MIN, startOfDay } from '../engine/time';
 import { guardRun, nextPlanStart } from '../engine/tripGuard';
 import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
-import { activeSlotId, addSlotFromJson, compactStorage, migrateLegacy, readSlot, setActiveSlot, serializeGame, storageUsage, unpackText, writeActive } from './saves';
+import { activeSlotId, addSlotFromJson, compactStorage, migrateLegacy, readSlot, setActiveSlot, serializeGame, setBackupSync, storageUsage, unpackText, writeActive } from './saves';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
@@ -323,6 +323,7 @@ export function loadGame(): GameState | null {
 }
 
 export function saveNow() {
+  setBackupSync(useGame.getState().speed === 0 && !useGame.getState().skip && !useGame.getState().auto);
   const g = useGame.getState().game;
   if (!g) return; // sem jogo ativo: os slots ficam como estão
   if (writeActive(g)) { useGame.setState({ lastSaved: Date.now() }); checkStorage(); }
