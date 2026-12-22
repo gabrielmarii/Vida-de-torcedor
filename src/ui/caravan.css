@@ -8,3 +8,5 @@
 .cv-route .cv-pt.stop { opacity: .85; }
 .cv-opts { display: flex; flex-direction: column; gap: 6px; }
 @media (orientation: landscape) and (max-height: 520px) { .cv-opts { display: grid; grid-template-columns: repeat(3, 1fr); } }
+/* Escolhas dos eventos: a dica desce para a linha de baixo quando não cabe */
+.btn.ev-opt { justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; height: auto; white-space: normal; text-align: left; }

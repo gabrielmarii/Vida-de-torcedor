@@ -855,6 +855,8 @@ export interface GameState {
   /** caravanas que você organiza e a reputação de organizador (engine/caravan.ts) */
   caravans?: import('./caravan').Caravan[];
   caravanOrg?: import('./caravan').CaravanOrg;
+  /** caravana jogável: lugar no ônibus, cenas da estrada, cantoria, bolão e favores (engine/caravanRoad.ts) */
+  caravanRoad?: import('./caravanRoad').RoadState;
   /** viagem de torcedor: passageiro de caravana, perrengues de hospedagem e tours de estádio (engine/fanTrip.ts) */
   fanTrip?: import('./fanTrip').FanTripState;
   /** Boteco do Seu Valdir: freguesia, fiado e mesas reservadas (engine/boteco.ts) */
