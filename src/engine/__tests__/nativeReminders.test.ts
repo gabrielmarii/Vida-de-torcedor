@@ -24,12 +24,14 @@ describe('avisos nativos', () => {
     expect(list.length).toBeGreaterThan(0);
     expect(list.every((r) => r.at > now)).toBe(true);
     expect(list.map((r) => r.at)).toEqual([...list.map((r) => r.at)].sort((a, b) => a - b));
+    expect(list[0].title).toContain('Corinthians');
     ensureAlarms(g).on = false;
     expect(buildReminders(g, now, 10)).toEqual([]);
   });
   it('widget mostra o próximo jogo do seu time', () => {
     const w = nextGameWidget(mkG());
     expect(w.title).toMatch(/ x /);
+    expect(w.title).toContain('Corinthians');
     expect(w.when).toMatch(/falta/);
   });
 });
