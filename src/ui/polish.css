@@ -217,3 +217,10 @@ img, svg { image-rendering: auto; }
   .now-widget .now-line { display: none; }
   .now-widget.open .now-line { display: block; }
 }
+
+/* Início: cartão "Hoje" */
+.today-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; }
+.today-item.bad { border-color: rgba(220,70,60,.55); }
+.today-item.warn { border-color: rgba(230,170,40,.5); }
+.today-item.good { border-color: rgba(60,180,100,.5); }
+.today-ico { font-size: 20px; line-height: 1; }

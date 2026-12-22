@@ -42,7 +42,7 @@ describe('preferências do menu', () => {
     s.moveCard('rotina', -1);
     const o = useMenuPrefs.getState().home.order;
     expect(o.indexOf('rotina')).toBeLessThan(o.indexOf('atalhos'));
-    expect(o.indexOf('diadejogo')).toBe(0); // coluna principal intacta
+    expect(o.indexOf('hoje')).toBe(0); // coluna principal intacta
     s.resetHome();
   });
 });
