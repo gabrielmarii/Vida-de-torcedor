@@ -1,4 +1,5 @@
 import { ensureFood } from './food';
+import { applyPlus } from './lenda';
 import { ensureBoteco } from './boteco';
 import { BANKS, type BankDef } from '../data/banks';
 import { ensureHome } from './housing';
@@ -51,6 +52,8 @@ export interface NewGameInput {
   education: EducationLevel;
   /** Modo de dificuldade (padrão: realista, o jogo de sempre). */
   difficulty?: DifficultyId;
+  /** Jogo Novo+: herda o legado de uma lenda do Salão da Fama. */
+  legacy?: import('./lenda').HallEntry;
 }
 
 export const MAX_START_MONEY = 100000;
@@ -191,5 +194,6 @@ export function createGame(input: NewGameInput): GameState {
   ensureLottery(s);
   ensureIncome(s);
   ensureLife(s);
+  if (input.legacy) applyPlus(s, input.legacy);
   return s;
 }

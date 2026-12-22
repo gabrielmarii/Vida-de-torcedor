@@ -11,6 +11,7 @@ import { venueOf } from '../../engine/world';
 import { cityById } from '../../data/cities';
 import { fmtWeekdayDate, fmtTime } from '../../engine/time';
 import { BRA_F, BRA_M } from '../../data/nations';
+import { LendaGold } from './Lenda';
 import '../estante.css';
 
 const PER_SHELF = 3;
@@ -40,6 +41,7 @@ export function Estante() {
           </select>
           <div className="estante-count"><b>{total}</b> títulos{gameCount > 0 && <span> • {gameCount} no jogo</span>}</div>
         </div>
+        {clubId === mine && <LendaGold compact />}
         <div className="estante-case">
           {shelves.map((row, i) => (
             <div key={i} className="estante-shelf">

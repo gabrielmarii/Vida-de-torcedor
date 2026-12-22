@@ -17,6 +17,7 @@ import { toggleDisplay } from '../../engine/actions';
 import { brl } from '../../engine/util';
 import { fmtDate } from '../../engine/time';
 import type { PayMethod } from '../../engine/finance';
+import { LendaGold } from './Lenda';
 import '../collections.css';
 import '../shirts.css';
 
@@ -65,6 +66,7 @@ function Case() {
   const all = colItems(g);
   return (
     <div className="stack">
+      <LendaGold />
       <Card title="Minha vitrine" aside={`${shown.length} expostas`}>
         {shown.length === 0 ? <Empty>Vitrine vazia. Compre peças (bolas, cachecóis, moedas...) e toque em Expor.</Empty> : (
           <div className="col-case">{shown.map((i) => (

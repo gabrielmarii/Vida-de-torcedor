@@ -1,0 +1,16 @@
+.lenda-gold{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border-radius:12px;background:linear-gradient(135deg,rgba(245,197,24,.18),rgba(184,134,11,.08));border:1px solid rgba(245,197,24,.5)}
+.lenda-gold.compact{padding:6px;gap:8px}
+.lenda-credits{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto}
+.lenda-name{margin:0;text-align:center;color:#f5c518}
+.lenda-credit{display:flex;gap:10px;align-items:center;animation:lendaIn .5s ease both}
+.lenda-credit>span{font-size:1.6rem}
+.lenda-pick{display:flex;flex-wrap:wrap;gap:6px}
+.lenda-beat{display:flex;gap:10px;align-items:center}
+.lenda-beat>span{font-size:2rem}
+.lenda-anthem{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;text-align:center}
+.lenda-anthem p{margin:0;opacity:.45;transition:all .4s}
+.lenda-anthem p.now{opacity:1;color:#f5c518;font-weight:700;transform:scale(1.04)}
+.lenda-anthem p.past{opacity:.8}
+.lenda-hall{display:flex;gap:10px;align-items:center}
+@keyframes lendaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (orientation:landscape) and (max-height:520px){.lenda-credits,.lenda-anthem{max-height:40vh}}

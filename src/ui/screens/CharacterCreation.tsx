@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { CITIES, STATES, cityById } from '../../data/cities';
 import { CLUBS, SERIE_B_CLUBS, ALL_CLUBS, clubById } from '../../data/clubs';
 import { EDU_NAMES, EDU_ORDER, JOBS } from '../../data/jobs';
+import { readHall, plusBonus, type HallEntry } from '../../engine/lenda';
 import { FINANCIAL_STARTS, MAX_START_MONEY, PERSONALITIES, START_DATE, clampMoney, createGame, startBanks, suggestedBalance } from '../../engine/newGame';
 import { ageAt, dateParts, fmtDate, mk } from '../../engine/time';
 import { brl } from '../../engine/util';
@@ -34,6 +35,9 @@ export function CharacterCreation() {
   const [jobId, setJob] = useState<string | null>('aux-adm');
   const [personality, setPersonality] = useState<Personality>('equilibrado');
   const [difficulty, setDifficulty] = useState<DifficultyId>('realista');
+  const [legacy, setLegacy] = useState<HallEntry | null>(null);
+  const hall = useMemo(() => readHall(), []);
+  const pickLegacy = (h: HallEntry | null) => { setLegacy(h); if (h) { setLast(h.name.split(' ').slice(1).join(' ') || h.name); setClub(h.clubId); } };
   const [importText, setImportText] = useState('');
   const [importErr, setImportErr] = useState(false);
 
@@ -65,7 +69,7 @@ export function CharacterCreation() {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
       avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial, balance: bal, savings: sav, bankId: bank,
-      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty,
+      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy } : {}),
     });
     setGame(g);
     saveNow();
@@ -86,6 +90,15 @@ export function CharacterCreation() {
 
         {step === 0 && (
           <div className="stack">
+            {hall.length > 0 && (
+              <div className="field"><label>🏆 Jogo Novo+ (herdar um legado)</label>
+                <select className="input" value={legacy ? String(hall.indexOf(legacy)) : ''} onChange={(e) => pickLegacy(e.target.value === '' ? null : hall[Number(e.target.value)])}>
+                  <option value="">Começar do zero</option>
+                  {hall.map((h, i) => <option key={i} value={i}>Herdeiro de {h.name} ({h.when})</option>)}
+                </select>
+                {legacy && <p className="tiny gold" style={{ margin: '4px 0 0' }}>{plusBonus(legacy).label}. O Modo Lenda já começa liberado.</p>}
+              </div>
+            )}
             <div className="grid g2 collapse">
               <div className="field"><label>Nome</label><input className="input" value={firstName} onChange={(e) => setFirst(e.target.value)} placeholder="Ex.: Gabriel" maxLength={24} /></div>
               <div className="field"><label>Sobrenome</label><input className="input" value={lastName} onChange={(e) => setLast(e.target.value)} placeholder="Ex.: Mariano" maxLength={30} /></div>
