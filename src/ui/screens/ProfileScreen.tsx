@@ -1,3 +1,5 @@
+import { VarzeaScreen } from './Varzea';
+import { BastidoresScreen } from './Bastidores';
 import { useMemo, useState } from 'react';
 import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
 import { useGame, exportSave, importSave, saveNow, startNewSlot } from '../../store/gameStore';
@@ -35,7 +37,7 @@ import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat, usePaged } from '../co
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'enredo' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'metas' | 'lenda' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'enredo' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'metas' | 'lenda' | 'varzea' | 'bastidores' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -44,7 +46,7 @@ export function ProfileScreen() {
     <div className="stack">
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'metas', label: '🎯 Metas' }, { id: 'lenda', label: '🏆 Lenda' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
-        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'planejar', label: '🗓️ Planejar' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'enredo', label: '📖 Enredo' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'planejar', label: '🗓️ Planejar' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'enredo', label: '📖 Enredo' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'varzea', label: '⚽ Várzea do bairro' }, { id: 'bastidores', label: '🎬 Bastidores' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
       {sub === 'perfil' && <Profile />}
@@ -56,6 +58,8 @@ export function ProfileScreen() {
       {sub === 'eventos' && <LifeEvents />}
       {sub === 'enredo' && <SagaScreen />}
       {sub === 'antesdepois' && <PreAfterScreen />}
+      {sub === 'varzea' && <VarzeaScreen />}
+      {sub === 'bastidores' && <BastidoresScreen />}
       {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} onHealth={() => setSub('saude')} />}
       {sub === 'saude' && <HealthScreen />}
       {sub === 'moradia' && <HousingScreen />}

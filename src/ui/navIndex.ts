@@ -114,6 +114,8 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'perfil', sub: 'torcedor', label: 'Vida de torcedor', kw: 'orçamento mala superstição' },
   { tab: 'perfil', sub: 'eventos', label: 'Eventos da vida', kw: 'casamento filhos faculdade' },
   { tab: 'perfil', sub: 'antesdepois', label: 'Antes e depois do jogo', kw: 'churrasco ressaca palpite' },
+  { tab: 'perfil', sub: 'varzea', label: 'Várzea do bairro', kw: 'time da rua copa da várzea vaquinha uniforme churrasco campinho clássico do bairro' },
+  { tab: 'perfil', sub: 'bastidores', label: 'Bastidores', kw: 'sorteio grupos var polêmico tapetão tribunal prêmios craque do ano artilheiro revelação' },
   { tab: 'perfil', sub: 'memorias', label: 'Memórias', kw: 'arquibancada lembranças' },
   { tab: 'perfil', sub: 'album', label: 'Álbum', kw: 'fotos estádio' },
   { tab: 'perfil', sub: 'album', label: 'Álbum da vida', kw: 'retrospectiva temporada ano compartilhar', params: { part: 'vida' } },
