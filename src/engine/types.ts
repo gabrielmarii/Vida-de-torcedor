@@ -857,6 +857,8 @@ export interface GameState {
   /** caravanas que você organiza e a reputação de organizador (engine/caravan.ts) */
   caravans?: import('./caravan').Caravan[];
   caravanOrg?: import('./caravan').CaravanOrg;
+  /** caravana jogável: lugar no ônibus, cenas da estrada, cantoria, bolão e favores (engine/caravanRoad.ts) */
+  caravanRoad?: import('./caravanRoad').RoadState;
   /** viagem de torcedor: passageiro de caravana, perrengues de hospedagem e tours de estádio (engine/fanTrip.ts) */
   fanTrip?: import('./fanTrip').FanTripState;
   /** Boteco do Seu Valdir: freguesia, fiado e mesas reservadas (engine/boteco.ts) */
@@ -946,6 +948,8 @@ export interface GameState {
   digest?: import('./digest').DigestState;
   /** Enredo: eventos variados, consequências, raros e temporadas em capítulos (engine/saga.ts). */
   saga?: import('./saga').SagaState;
+  arcs?: import('./arcs').ArcsState;
+  yearbooks?: import('./yearbook').YearbooksState;
   /** Filiação a uma torcida organizada real (engine/torcida.ts; ensureTorcida migra). */
   torcida?: TorcidaMembership | null;
   /** Álbum do estádio: fotos sem limite, legendas e favoritas (engine/album.ts; ensureAlbum migra). */

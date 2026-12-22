@@ -14,6 +14,7 @@ import { chatForPerson, ensurePhone } from '../../engine/phone';
 import { CLOSE_FAMILY, isFamilyRole, personCity, roleLabel } from '../../engine/people';
 import { brl } from '../../engine/util';
 import { Crest, Meter, Modal, PersonAvatar } from '../components/ui';
+import { PersonTimeline } from '../components/PersonStory';
 import { GiftModal, PixModal } from './GiftPix';
 
 /** Ficha única da pessoa: 4 ações principais; o resto fica em "Mais ações". */
@@ -92,6 +93,7 @@ export function PersonModal({ id, onClose }: { id: string; onClose: () => void }
           )}
         </div>
       )}
+      <PersonTimeline g={g} id={id} />
       {friendly && b && (
         <details className="mt">
           <summary className="small bold">Amizade: o que cada nível libera</summary>

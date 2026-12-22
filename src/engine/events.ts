@@ -18,6 +18,7 @@ import { resolveHoldEvent } from './groupPay';
 import { resolveRoadStopEvent } from './roadStopsRun';
 import { resolveRideEvent, resolveStayEvent, resolveTourEvent } from './fanTrip';
 import { resolveCaravanEvent } from './caravan';
+import { resolveRoadEvent } from './caravanRoad';
 import { resolveBotecoEvent } from './boteco';
 import { resolveScalperEvent } from './scalper';
 import { resolveLifeEvent } from './life';
@@ -30,6 +31,7 @@ import { resolveFamilyEvent } from './fanFamily';
 import { resolveCelebrateEvent } from './fanCelebrate';
 import { resolveFriendEvent } from './friendsEvents';
 import { resolveLifeUpEvent } from './lifeUp';
+import { resolveArcEvent } from './arcs';
 import { baseCooldownOk, markBase, resolveSagaEvent, rollStoryEvent } from './saga';
 
 export function pushEvent(s: GameState, e: Omit<PendingEvent, 'id' | 't'>) {
@@ -200,7 +202,7 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (stopRes !== null) return stopRes;
   const ftRes = resolveRideEvent(s, action) ?? resolveStayEvent(s, action, ev.data) ?? resolveTourEvent(s, action, ev.data);
   if (ftRes !== null) return ftRes;
-  const carvRes = resolveCaravanEvent(s, action, ev.data);
+  const carvRes = resolveCaravanEvent(s, action, ev.data) ?? resolveRoadEvent(s, action, ev.data);
   if (carvRes !== null) return carvRes;
   const scalRes = resolveScalperEvent(s, action, ev.data);
   if (scalRes !== null) return scalRes;
@@ -224,6 +226,8 @@ export function resolveEvent(s: GameState, eventId: string, action: string, star
   if (wkRes !== null) return wkRes;
   const sgRes = resolveSagaEvent(s, action, ev.data, startActivity);
   if (sgRes !== null) return sgRes;
+  const arcRes = resolveArcEvent(s, action, ev.data);
+  if (arcRes !== null) return arcRes;
   const luRes = resolveLifeUpEvent(s, action);
   if (luRes !== null) return luRes;
   const frRes = resolveFriendEvent(s, action, ev.data);

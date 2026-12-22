@@ -4,6 +4,7 @@
 import { anthemVerse } from './lenda';
 import { clubById } from '../data/clubs';
 import { arenaBonus, permitOk, needsPermit } from './arena';
+import { caravanBonus, caravanLine } from './caravanRoad';
 import { coreoBonus, coreoLine } from './coreo';
 import { festaBonus, festaLine } from './festa';
 import { charge, type PayMethod } from './finance';
@@ -75,7 +76,7 @@ export function chantBoost(s: GameState, fixtureId: string, elapsed: number): nu
 export function standBonus(s: GameState, fixtureId: string, elapsed: number): number {
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));
   const fx = s.league.fixtures.find((x) => x.id === fixtureId);
-  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed) + festaBonus(s, fixtureId, elapsed) + coreoBonus(s, fixtureId, elapsed) + (fx ? arenaBonus(s, fx) : 0);
+  return (flag?.clima ?? 0) + chantBoost(s, fixtureId, elapsed) + festaBonus(s, fixtureId, elapsed) + coreoBonus(s, fixtureId, elapsed) + (fx ? arenaBonus(s, fx) : 0) + caravanBonus(s, fixtureId, elapsed);
 }
 
 export function chantReadyIn(s: GameState, fixtureId: string, elapsed: number): number {
@@ -125,6 +126,8 @@ export function standExtraLine(s: GameState, fixtureId: string, elapsed: number)
   if (co) return co;
   const fl = festaLine(s, fixtureId, elapsed);
   if (fl) return fl;
+  const cv = caravanLine(s, fixtureId, elapsed);
+  if (cv) return cv;
   const flag = FLAGS.find((x) => x.id === flagOf(s, fixtureId));
   if (flag && elapsed < 4) return `${flag.emoji} ${flag.desc}`;
   return null;
