@@ -4,7 +4,7 @@ import type { Fixture, LeagueState } from './types';
 import { createRng, type Rng } from './rng';
 import { divisionsOf, standings, type StandingRow } from './league';
 
-export type HubComp = 'brasileirao' | 'serie-b' | 'estadual';
+export type HubComp = 'brasileirao' | 'serie-b' | 'estadual' | 'sub20' | 'fem-a1' | 'fem-a2';
 
 export interface ZoneDef { from: number; to: number; label: string; color: string; short: string }
 
@@ -21,6 +21,13 @@ export function zonesOf(comp: HubComp, n: number): ZoneDef[] {
     { from: 3, to: 6, label: 'Playoff de acesso', short: 'PLA', color: 'var(--gold)' },
     { from: n - 3, to: n, label: 'Rebaixamento para a Série C', short: 'Z4', color: 'var(--bad)' },
   ];
+  if (comp === 'sub20') return [{ from: 1, to: 8, label: 'Mata-mata (quartas, semi e final)', short: 'KO', color: 'var(--good)' }];
+  if (comp === 'fem-a1') return [
+    { from: 1, to: 4, label: 'Libertadores Feminina do ano seguinte', short: 'LIB', color: 'var(--good)' },
+    { from: 5, to: 8, label: 'Mata-mata (quartas, semi e final)', short: 'KO', color: 'var(--teal, #2bb5a3)' },
+    { from: n - 1, to: n, label: 'Rebaixamento para a A2', short: 'Z2', color: 'var(--bad)' },
+  ];
+  if (comp === 'fem-a2') return [{ from: 1, to: 2, label: 'Acesso à A1', short: 'ACE', color: 'var(--good)' }, { from: n - 1, to: n, label: 'Zona de risco', short: 'Z2', color: 'var(--bad)' }];
   const ko = n >= 10 ? 8 : n >= 4 ? 4 : 2;
   return [{ from: 1, to: ko, label: 'Mata-mata', short: 'KO', color: 'var(--good)' }];
 }
@@ -31,9 +38,12 @@ export const TIEBREAK: Record<HubComp, string[]> = {
   brasileirao: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Menos cartões vermelhos', 'Menos cartões amarelos', 'Sorteio'],
   'serie-b': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Menos cartões vermelhos', 'Menos cartões amarelos', 'Sorteio'],
   estadual: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
+  sub20: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Sorteio'],
+  'fem-a1': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
+  'fem-a2': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
 };
 
-const compFixtures = (L: LeagueState, comp: HubComp, uf?: string) =>
+export const compFixtures = (L: LeagueState, comp: HubComp, uf?: string) =>
   L.fixtures.filter((f) => f.comp === comp && !f.stage && (comp !== 'estadual' || f.group === uf));
 
 export interface ScorerRow { name: string; clubId: string; goals: number; pens: number; games: number }

@@ -75,6 +75,11 @@ export const FEM_A1 = [
 export const FEM_LIB_FOREIGN = [
   'boca', 'river', 'colo-colo', 'u-chile', 'olimpia', 'cerro-porteno', 'atletico-nacional', 'millonarios', 'nacional-uru', 'independiente-del-valle', 'universitario', 'bolivar',
 ];
+/** Brasileirão Feminino A2: 16 clubes. Os 2 últimos da A1 caem e os 2 primeiros da A2 sobem. */
+export const FEM_A2 = [
+  'vitoria', 'coritiba', 'mirassol', 'chapecoense', 'remo', 'fortaleza', 'ceara', 'juventude',
+  'goias', 'atletico-go', 'america-mg', 'criciuma', 'avai', 'nautico', 'ponte-preta', 'vila-nova',
+];
 export const FEM_LIB_BR_INITIAL = ['corinthians', 'palmeiras', 'sao-paulo', 'cruzeiro'];
 /** Ajuste de força das equipes femininas (as melhores de verdade ficam mais fortes que a base do clube). */
 export const FEM_ADJ: Record<string, number> = {
@@ -82,7 +87,7 @@ export const FEM_ADJ: Record<string, number> = {
   'colo-colo': 13, boca: 9, river: 6, olimpia: 8, 'atletico-nacional': 8, 'cerro-porteno': 6, 'u-chile': 6, millonarios: 5, 'nacional-uru': 4,
 };
 export const FEM_SUFFIX = '-fem';
-export const femBases = () => Array.from(new Set([...FEM_A1, ...FEM_LIB_FOREIGN]));
+export const femBases = () => Array.from(new Set([...FEM_A1, ...FEM_A2, ...FEM_LIB_FOREIGN]));
 
 /** Estádios neutros da Libertadores Feminina (sede rotativa, simulada). */
 export const FEM_LIB_HOSTS = ['defensores-del-chaco', 'nacional-santiago', 'centenario', 'monumental-lima'];

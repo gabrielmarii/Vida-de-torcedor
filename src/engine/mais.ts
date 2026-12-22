@@ -5,7 +5,7 @@
 
 import { CLUBS, SUB20_SUFFIX, baseClubId, clubById, isRival } from '../data/clubs';
 import { cityById } from '../data/cities';
-import { ARG_IDS, FEM_A1, FEM_LIB_BR_INITIAL, FEM_LIB_FOREIGN, FEM_LIB_HOSTS, FEM_SUFFIX, URU_IDS } from '../data/mais';
+import { ARG_IDS, FEM_A1, FEM_A2, FEM_LIB_BR_INITIAL, FEM_LIB_FOREIGN, FEM_LIB_HOSTS, FEM_SUFFIX, URU_IDS } from '../data/mais';
 import { DAY, HOUR, MIN, mk, startOfDay, weekday } from './time';
 import { createRng, hashSeed, type Rng } from './rng';
 import { addNews, applyOutcome, koFixture, matchWinner, rollOutcome, roundRobin, standings, tieWinner } from './league';
@@ -13,7 +13,7 @@ import { bracketOrder, fitFree } from './brasil';
 import { scanFilter } from './scan';
 import type { Fixture, GameState, LeagueState, SquadPlayer } from './types';
 
-export const MAIS_IDS = ['fem-a1', 'fem-lib', 'sub20', 'argentina', 'uruguai'] as const;
+export const MAIS_IDS = ['fem-a1', 'fem-a2', 'fem-lib', 'sub20', 'copa-sub20', 'argentina', 'copa-arg', 'uruguai', 'copa-uru'] as const;
 export type MaisComp = (typeof MAIS_IDS)[number];
 export const isMais = (c: string): c is MaisComp => (MAIS_IDS as readonly string[]).includes(c);
 
@@ -35,6 +35,14 @@ export const MAIS_DEFS: Record<MaisComp, MaisDef> = {
     rules: '16 clubes, pontos corridos em turno único (15 rodadas). Os 8 primeiros fazem quartas, semifinal e final em ida e volta. Os 4 melhores vão à Libertadores Feminina do ano seguinte.', when: 'março a agosto' },
   'fem-lib': { id: 'fem-lib', name: 'Libertadores Feminina', short: 'Lib. Fem.', full: 'Copa Libertadores Feminina', emoji: '🏆', code: 'FLB', tags: [''],
     rules: '16 clubes em 4 grupos de 4 (turno único); os 2 primeiros de cada grupo vão às quartas. Quartas, semifinais e final em jogo único, tudo numa sede só que muda a cada ano.', when: 'outubro' },
+  'fem-a2': { id: 'fem-a2', name: 'Brasileirão Feminino A2', short: 'Fem. A2', full: 'Campeonato Brasileiro de Futebol Feminino (A2)', emoji: '🥈', code: 'FA2', tags: [''],
+    rules: '16 clubes, pontos corridos em turno único (15 rodadas), sem mata-mata. Os 2 primeiros sobem para a A1 e os 2 últimos da A1 descem para cá.', when: 'março a julho' },
+  'copa-sub20': { id: 'copa-sub20', name: 'Copa do Brasil Sub-20', short: 'Copa Sub-20', full: 'Copa do Brasil Sub-20', emoji: '🧒', code: 'CS2', tags: [''],
+    rules: '32 clubes das Séries A e B (equipes sub-20), mata-mata em jogo único: fase de 32, oitavas, quartas, semifinal e final.', when: 'junho a novembro' },
+  'copa-arg': { id: 'copa-arg', name: 'Copa Argentina', short: 'Copa Arg.', full: 'Copa Argentina', emoji: '🏆', code: 'CAR', tags: [''],
+    rules: 'Os 28 clubes da Liga em mata-mata de jogo único. Os 4 mais fortes entram direto nas oitavas; os outros 24 jogam a primeira fase. Semifinais e final em campo neutro.', when: 'março a dezembro' },
+  'copa-uru': { id: 'copa-uru', name: 'Copa do Uruguai', short: 'Copa Uru.', full: 'Copa AUF Uruguay', emoji: '🏆', code: 'CUR', tags: [''],
+    rules: '16 clubes em mata-mata de jogo único: oitavas, quartas, semifinal e final no Estádio Centenário.', when: 'março a outubro' },
   sub20: { id: 'sub20', name: 'Brasileiro Sub-20', short: 'Sub-20', full: 'Campeonato Brasileiro de Aspirantes (Sub-20)', emoji: '🧒', code: 'S20', tags: [''],
     rules: 'Os 20 clubes da Série A com equipes sub-20, pontos corridos em turno único (19 rodadas). Os 8 primeiros fazem quartas, semifinal e final em ida e volta. Veja a joia da base antes de subir!', when: 'abril a outubro' },
   argentina: { id: 'argentina', name: 'Liga Argentina', short: 'Argentina', full: 'Liga Profesional de Fútbol (Argentina)', emoji: '🇦🇷', code: 'ARG', tags: ['Apertura', 'Clausura'],
@@ -47,6 +55,10 @@ const BROADCAST: Record<MaisComp, string[][]> = {
   'fem-a1': [['CazéTV'], ['SporTV'], ['CazéTV', 'SporTV']],
   'fem-lib': [['ESPN', 'Disney+'], ['CazéTV']],
   sub20: [['CazéTV'], ['SporTV']],
+  'fem-a2': [['CazéTV'], ['YouTube']],
+  'copa-sub20': [['CazéTV'], ['SporTV']],
+  'copa-arg': [['ESPN', 'Disney+'], ['ESPN']],
+  'copa-uru': [['ESPN'], ['Disney+']],
   argentina: [['ESPN', 'Disney+'], ['ESPN']],
   uruguai: [['ESPN'], ['Disney+']],
 };
@@ -60,6 +72,10 @@ const SLOTS: Record<MaisComp, number[][]> = {
   'fem-a1': [[0, 16, 0], [1, 10, 0], [1, 15, 30], [0, 19, 0], [1, 18, 0], [0, 14, 0], [1, 12, 0], [2, 19, 30]],
   'fem-lib': [[0, 16, 0], [0, 19, 0]],
   sub20: [[0, 10, 0], [0, 15, 0], [1, 10, 0], [1, 15, 0]],
+  'fem-a2': [[0, 15, 0], [1, 10, 0], [1, 15, 30], [0, 19, 0]],
+  'copa-sub20': [[0, 15, 0]],
+  'copa-arg': [[0, 20, 0]],
+  'copa-uru': [[0, 20, 0]],
   argentina: [[0, 21, 0], [1, 16, 30], [1, 19, 0], [1, 21, 30], [2, 15, 30], [2, 18, 0], [2, 20, 30], [3, 20, 0], [0, 19, 0], [1, 14, 0]],
   uruguai: [[0, 16, 0], [0, 18, 30], [1, 15, 0], [1, 17, 30], [2, 20, 0], [1, 19, 30]],
 };
@@ -84,7 +100,7 @@ function leagueRounds(comp: MaisComp, season: number, seed: number, tag: string,
 }
 
 /** Participantes por competição e temporada. */
-export interface MaisInput { a: string[]; femQual?: string[]; strength?: Record<string, number> }
+export interface MaisInput { a: string[]; b?: string[]; femQual?: string[]; femA1?: string[]; femA2?: string[]; strength?: Record<string, number> }
 
 const strOf = (st: Record<string, number> | undefined, id: string) => st?.[id] ?? clubById(id).strength;
 
@@ -136,7 +152,8 @@ export function maisFixtures(season: number, seed: number, inp: MaisInput): Fixt
   const out: Fixture[] = [];
   const st = inp.strength;
   // Brasileirão Feminino
-  out.push(...leagueRounds('fem-a1', season, seed, '', undefined, FEM_A1.map(femId), firstOn(season, 3, 7, 6), undefined));
+  out.push(...leagueRounds('fem-a1', season, seed, '', undefined, (inp.femA1 ?? FEM_A1).map(femId), firstOn(season, 3, 7, 6), undefined));
+  out.push(...leagueRounds('fem-a2', season, seed, '', undefined, (inp.femA2 ?? FEM_A2).map(femId), firstOn(season, 3, 14, 6), undefined));
   // Brasileiro Sub-20 (clubes da Série A)
   out.push(...leagueRounds('sub20', season, seed, '', undefined, inp.a.map(sub20Id), firstOn(season, 4, 11, 6), undefined));
   // Libertadores Feminina: 4 grupos, sede única
@@ -169,7 +186,54 @@ export function maisFixtures(season: number, seed: number, inp: MaisInput): Fixt
     for (const f of fx) if ((f.home === 'penarol' && f.away === 'nacional-uru') || (f.home === 'nacional-uru' && f.away === 'penarol')) f.venue = 'centenario';
     out.push(...fx);
   }
+  out.push(...cupFirstStages(season, seed, inp));
   return out;
+}
+
+// ---------- Copas de jogo único (sem fase de pontos) ----------
+
+const WED = 3;
+/** Primeira quarta-feira a partir de y/m/d. */
+const wedFrom = (y: number, m: number, d: number) => firstOn(y, m, d, WED);
+
+/** Participantes das copas, em ordem de força (os melhores primeiro). */
+function cupClubs(comp: MaisComp, inp: MaisInput): string[] {
+  const st = inp.strength;
+  const byStr = (ids: string[]) => [...ids].sort((x, y) => strOf(st, y) - strOf(st, x));
+  if (comp === 'copa-arg') return byStr(ARG_IDS);
+  if (comp === 'copa-uru') return byStr(URU_IDS);
+  const br = [...inp.a, ...(inp.b ?? [])].map(sub20Id).filter((id) => !!clubById(id));
+  return byStr(br).slice(0, 32);
+}
+
+/** Primeira fase das copas de jogo único (as fases seguintes nascem em progressMais). */
+function cupFirstStages(season: number, seed: number, inp: MaisInput): Fixture[] {
+  const out: Fixture[] = [];
+  const spec: [MaisComp, string, number, number, number][] = [
+    ['copa-arg', 'Primeira fase', 3, 18, 12], ['copa-uru', 'Oitavas de final', 3, 4, 8], ['copa-sub20', 'Fase de 32', 6, 10, 16],
+  ];
+  for (const [comp, stage, m, d, n] of spec) {
+    const seeds = cupClubs(comp, inp);
+    const play = comp === 'copa-arg' ? seeds.slice(4) : seeds;
+    const rng = createRng(hashSeed(comp, 'copa', season, seed));
+    const pow2 = (play.length & (play.length - 1)) === 0;
+    const order = pow2 ? bracketOrder(play.length) : play.flatMap((_, i) => (i < play.length / 2 ? [i, play.length - 1 - i] : []));
+    const day = wedFrom(season, m, d);
+    for (let i = 0; i < n && i < play.length / 2; i++) {
+      const a = play[order[2 * i]];
+      const b = play[order[2 * i + 1]];
+      const [home, away] = rng.next() < 0.5 ? [a, b] : [b, a];
+      const slot = [[0, 20, 0], [0, 21, 30], [1, 19, 0], [1, 21, 30]][i % 4];
+      out.push(mkFix(comp, `${MAIS_DEFS[comp].code}${season}-ko0-${i}-1`, 100, home, away, day + slot[0] * DAY + slot[1] * HOUR + slot[2] * MIN, pickBc(comp, i), { stage }));
+    }
+  }
+  return out;
+}
+
+/** Primeira fase das copas: respeita o intervalo de 40h dos clubes nos jogos que já existem. */
+export function fitCupStarts(existing: Fixture[], add: Fixture[]) {
+  const pool = [...existing, ...add];
+  for (const f of add.filter((x) => x.stage && (x.comp === 'copa-arg' || x.comp === 'copa-uru' || x.comp === 'copa-sub20')).sort((a, b) => a.kickoff - b.kickoff)) fitFree(pool, f, 12);
 }
 
 // ---------- Mata-mata ----------
@@ -184,6 +248,10 @@ interface Tour {
   /** primeiro dia de cada fase */
   next: (L: LeagueState, stageIdx: number, after: number) => number;
   venue?: (L: LeagueState, stage: string) => string | undefined;
+  /** Copa de jogo único: a primeira fase já nasce com o calendário; não há tabela. */
+  cup?: boolean;
+  /** Quem entra direto na segunda fase (sem jogar a primeira). */
+  byes?: (L: LeagueState) => string[];
 }
 
 const S = (name: string, legs: 1 | 2, key: string): Stage => ({ name, legs, key });
@@ -225,6 +293,26 @@ export function toursOf(L: LeagueState): Tour[] {
       venue: (_l, stage) => (stage === 'Semifinal' || stage === 'Final' ? 'madre-de-ciudades' : undefined),
     });
   }
+  const cupStages = (names: string[]) => names.map((n, i) => S(n, 1, `s${i}`));
+  out.push({
+    comp: 'copa-arg', tag: '', cup: true, stages: cupStages(['Primeira fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final']),
+    seeds: () => null,
+    byes: (l) => {
+      const used = new Set(l.fixtures.filter((f) => f.comp === 'copa-arg' && f.stage === 'Primeira fase').flatMap((f) => [f.home, f.away]));
+      return ARG_IDS.filter((id) => !used.has(id)).sort((x, y) => (l.strength[y] ?? clubById(y).strength) - (l.strength[x] ?? clubById(x).strength));
+    },
+    next: (_l, _i, after) => nextDow(after, 21, WED),
+    venue: (_l, stage) => (stage === 'Semifinal' || stage === 'Final' ? 'madre-de-ciudades' : undefined),
+  });
+  out.push({
+    comp: 'copa-uru', tag: '', cup: true, stages: cupStages(['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final']),
+    seeds: () => null, next: (_l, _i, after) => nextDow(after, 21, WED),
+    venue: (_l, stage) => (stage === 'Final' ? 'centenario' : undefined),
+  });
+  out.push({
+    comp: 'copa-sub20', tag: '', cup: true, stages: cupStages(['Fase de 32', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final']),
+    seeds: () => null, next: (_l, _i, after) => nextDow(after, 28, WED),
+  });
   void L;
   return out;
 }
@@ -268,7 +356,7 @@ function addTie(s: GameState, t: Tour, st: Stage, i: number, a: string, b: strin
   const t0 = startOfDay(day) + slot[0] * DAY + slot[1] * HOUR + slot[2] * MIN;
   if (st.legs === 1) {
     const f = koFixture(s, t.comp, `${id}-1`, st.name, round, best, worst, t0, extra);
-    if (t.comp === 'argentina') fitFree(L.fixtures, f, 6);
+    if (t.comp === 'argentina' || t.cup) fitFree(L.fixtures, f, 6);
     return;
   }
   const l1 = koFixture(s, t.comp, `${id}-1`, st.name, round, worst, best, t0, { ...extra, leg: 1 });
@@ -277,9 +365,10 @@ function addTie(s: GameState, t: Tour, st: Stage, i: number, a: string, b: strin
 
 function progressTour(s: GameState, t: Tour, fx: Fixture[]) {
   const L = s.league;
-  const games = tourGames(fx, t.comp, t.tag).filter((f) => !f.stage);
-  if (!games.length || games.some((f) => !f.played)) return;
+  const games = t.cup ? [] : tourGames(fx, t.comp, t.tag).filter((f) => !f.stage);
+  if (!t.cup && (!games.length || games.some((f) => !f.played))) return;
   const ko = kos(fx, t);
+  if (t.cup && !ko.length) return;
   const def = MAIS_DEFS[t.comp];
   const label = `${def.name}${t.tag ? ` (${t.tag})` : ''}`;
   if (!ko.length) {
@@ -295,8 +384,14 @@ function progressTour(s: GameState, t: Tour, fx: Fixture[]) {
   if (!last) return;
   const idx = t.stages.indexOf(last);
   if (idx === t.stages.length - 1) return;
-  const winners = tieWinners(L, fx, t, last.name);
+  let winners = tieWinners(L, fx, t, last.name);
   if (!winners) return;
+  if (idx === 0 && t.byes) {
+    const b = t.byes(L);
+    const mix: string[] = [];
+    b.forEach((id, i) => mix.push(id, ...(winners![i] ? [winners![i]] : [])));
+    winners = [...mix, ...winners.slice(b.length)];
+  }
   const nextSt = t.stages[idx + 1];
   if (ko.some((f) => f.stage === nextSt.name)) return;
   const day = t.next(L, idx + 1, Math.max(...ko.map((f) => f.kickoff)));
@@ -378,8 +473,40 @@ export function closeMais(s: GameState) {
     }
   }
   if (L.mais.history.length > 80) L.mais.history.length = 80;
+  const star = baseStars(L, s.character.clubId, 1)[0];
+  if (star && star.goals >= 4) addNews(s, s.character.clubId, `Joia da base: ${star.name}`, `${star.name} marcou ${star.goals} gols pela equipe sub-20 do ${clubById(s.character.clubId).name} na temporada ${L.season}. A torcida já pede o garoto no profissional.`, 'geral');
   const table = L.fixtures.some((f) => f.comp === 'fem-a1' && f.played) ? standings(L, 'fem-a1') : [];
   if (table.length >= 4) L.mais.femQual = table.slice(0, 4).map((r) => baseClubId(r.clubId));
+  // acesso e rebaixamento do futebol feminino: 2 sobem da A2, 2 caem da A1
+  const t2 = L.fixtures.some((f) => f.comp === 'fem-a2' && f.played) ? standings(L, 'fem-a2') : [];
+  const doneA1 = L.fixtures.filter((f) => f.comp === 'fem-a1' && !f.stage);
+  const doneA2 = L.fixtures.filter((f) => f.comp === 'fem-a2');
+  if (table.length >= 16 && t2.length >= 16 && doneA1.every((f) => f.played) && doneA2.every((f) => f.played)) {
+    const down = table.slice(-2).map((r) => baseClubId(r.clubId));
+    const up = t2.slice(0, 2).map((r) => baseClubId(r.clubId));
+    const a1 = (L.mais.femA1 ?? FEM_A1).filter((c) => !down.includes(c)).concat(up);
+    const a2 = (L.mais.femA2 ?? FEM_A2).filter((c) => !up.includes(c)).concat(down);
+    L.mais.femA1 = a1;
+    L.mais.femA2 = a2;
+    addNews(s, up[0] ?? null, 'Feminino: acesso e rebaixamento', `Sobem para a A1: ${up.map((c) => clubById(c).name).join(' e ')}. Caem para a A2: ${down.map((c) => clubById(c).name).join(' e ')}.`, 'geral');
+  }
+}
+
+export interface BaseStar { name: string; goals: number; games: number }
+
+/** Revelações da base: artilheiros da equipe sub-20 do clube na temporada (Brasileiro, Copa Sub-20 e Copinha). */
+export function baseStars(L: LeagueState, clubId: string, limit = 5): BaseStar[] {
+  const id = sub20Id(clubId);
+  const by: Record<string, BaseStar> = {};
+  for (const f of L.fixtures) {
+    if (!f.played || (f.comp !== 'sub20' && f.comp !== 'copa-sub20' && f.comp !== 'copinha') || (f.home !== id && f.away !== id)) continue;
+    const side = f.home === id ? 'home' : 'away';
+    for (const e of f.events) {
+      if (e.side !== side || (e.type !== 'gol' && e.type !== 'penalti')) continue;
+      (by[e.player] ??= { name: e.player, goals: 0, games: 0 }).goals++;
+    }
+  }
+  return Object.values(by).sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name)).slice(0, limit);
 }
 
 /** Competições deste módulo em que o clube (principal, feminino ou sub-20) joga. */
@@ -434,7 +561,7 @@ export function femSquad(clubId: string, season: number, strength: number): Squa
 /** Força das equipes femininas e sub-20 (ficam em L.strength; os elencos são gerados na hora). */
 export function seedMaisStrength(L: LeagueState, seed: number) {
   const rng = createRng(hashSeed('mais-forca', seed));
-  const ids = [...FEM_A1, ...FEM_LIB_FOREIGN].map(femId).concat(CLUBS.map((c) => sub20Id(c.id)));
+  const ids = [...FEM_A1, ...FEM_A2, ...FEM_LIB_FOREIGN].map(femId).concat(CLUBS.map((c) => sub20Id(c.id)));
   for (const id of ids) {
     if (L.strength[id] == null && clubById(id)) L.strength[id] = clubById(id).strength + rng.int(-2, 2);
   }
@@ -447,11 +574,16 @@ export function ensureMais(s: GameState) {
   const L = s.league;
   if (!L.divisions) return;
   seedMaisStrength(L, s.createdAt);
-  if (L.fixtures.some((f) => isMais(f.comp))) return;
-  const add = maisFixtures(L.season, s.createdAt, { a: L.divisions.a, femQual: L.mais?.femQual, strength: L.strength });
+  const have = new Set<string>();
+  for (const f of L.fixtures) if (isMais(f.comp)) have.add(f.comp);
+  const missing = MAIS_IDS.filter((c) => !have.has(c));
+  if (!missing.length) return;
+  const all = maisFixtures(L.season, s.createdAt, { a: L.divisions.a, b: L.divisions.b, femQual: L.mais?.femQual, femA1: L.mais?.femA1, femA2: L.mais?.femA2, strength: L.strength });
+  const add = all.filter((f) => missing.includes(f.comp as MaisComp));
+  fitCupStarts(L.fixtures, add);
   L.fixtures.push(...add);
   L.mais ??= { history: [] };
-  for (let guard = 0; guard < 8; guard++) {
+  for (let guard = 0; guard < 10; guard++) {
     const late = L.fixtures.filter((f) => !f.played && isMais(f.comp) && f.kickoff + NOT_PLAYED_SLACK < s.now);
     if (!late.length) break;
     for (const f of late.sort((x, y) => x.kickoff - y.kickoff)) applyOutcome(s, f, rollOutcome(s, f));

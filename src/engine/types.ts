@@ -571,7 +571,7 @@ export interface LeagueState {
   /** Champions League da temporada: os 36 participantes (saves antigos ganham em ensureChampions). */
   champions?: { clubs: string[] };
   /** Brasileirão Feminino, Libertadores Feminina, Brasileiro Sub-20 e ligas da Argentina e do Uruguai (engine/mais.ts). */
-  mais?: { history: import('./mais').MaisHist[]; femQual?: string[] };
+  mais?: { history: import('./mais').MaisHist[]; femQual?: string[]; femA1?: string[]; femA2?: string[] };
   /** Europa (ligas nacionais, Champions, Europa League, Conference e supercopas): ver engine/euro.ts. */
   euro?: EuroState;
   /** Copas de seleções da temporada (Copa do Mundo, Copa América, Olimpíadas): grupos sorteados. */
