@@ -17,7 +17,18 @@ export function weekdayOnOrAfter(y: number, m: number, d: number, wd: number) {
   return t;
 }
 export const startOfDay = (t: number) => Math.floor(t / DAY) * DAY;
-export const dayKey = (t: number) => new Date(startOfDay(t)).toISOString().slice(0, 10);
+const dayKeyCache = new Map<number, string>();
+/** "AAAA-MM-DD" do dia (UTC). Memoizado: é chamado milhares de vezes por dia simulado. */
+export const dayKey = (t: number) => {
+  const d0 = startOfDay(t);
+  let k = dayKeyCache.get(d0);
+  if (k === undefined) {
+    if (dayKeyCache.size > 4000) dayKeyCache.clear();
+    k = new Date(d0).toISOString().slice(0, 10);
+    dayKeyCache.set(d0, k);
+  }
+  return k;
+};
 export const fromDayKey = (k: string) => Date.parse(k + 'T00:00:00Z');
 export const hourOf = (t: number) => new Date(t).getUTCHours();
 export const minuteOfDay = (t: number) => Math.floor((t % DAY) / MIN);
