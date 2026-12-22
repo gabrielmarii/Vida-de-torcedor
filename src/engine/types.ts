@@ -948,6 +948,10 @@ export interface GameState {
   nostalgia?: Record<string, { n: number; last: number }>;
   /** Bandeirão e cantos no estádio (engine/stand.ts; ensureStand cria). */
   stand?: import('./stand').StandState;
+  /** Coreografias da torcida (engine/coreo.ts). */
+  coreo?: import('./coreo').CoreoState;
+  /** Metas de longo prazo depois da final (engine/legado.ts). */
+  legado?: import('./legado').LegadoState;
   /** Vida no estádio: cadeira cativa, tour, segurança, autorizações (engine/arena.ts; ensureArena cria). */
   arena?: import('./arena').ArenaState;
   /** Festa da torcida: bandeirões e mosaicos (engine/festa.ts; ensureFesta cria). */

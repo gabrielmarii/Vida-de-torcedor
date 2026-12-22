@@ -17,6 +17,7 @@ import { Bar, Card, Crest, Empty, Modal, Notice, PayPicker, SimTag, Stat } from 
 import { Code } from '../components/SocioCard';
 import { SUSPEND_AFTER } from '../../engine/torcida';
 import { FestaCard } from './FestaScreen';
+import { CoreoCard } from './CoreoCard';
 import { ClassicCard, MarketCard } from './Mercado';
 import '../socio.css';
 
@@ -29,6 +30,7 @@ export function TorcidaScreen() {
     <div className="stack">
       {m ? <Member /> : <Join />}
       <FestaCard />
+      <CoreoCard />
       <ClassicCard />
       <Rivalry />
       <MarketCard />

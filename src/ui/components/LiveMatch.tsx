@@ -28,6 +28,7 @@ import { CHANTS, FLAGS, canPickFlag, chantReadyIn, flagOf, pickFlag, singChant, 
 import { derbyLine } from '../../engine/derby';
 import { ArenaLive, ArenaPre } from './ArenaLive';
 import { ShoutHost, QuizHost } from './LiveGames';
+import { CoreoHost } from './CoreoHost';
 import { ArcadeHost, CrowdStrip, GuessCard, GuessResult, LiveOptions, PostMatch, ReplayButton, ReplayModal, StatsPlus, useLiveCrowd } from './LiveExtras';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
@@ -189,6 +190,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
 
         {!pre && !finished && <ArcadeHost f={f} elapsed={v.clock.elapsed} enabled={!pre} />}
         {!pre && !finished && <ShoutHost f={f} v={v} mySide={mySide} enabled={!pre} />}
+        {!pre && !finished && <CoreoHost f={f} elapsed={v.clock.elapsed} enabled={!pre} />}
         {!pre && !finished && <QuizHost f={f} v={v} enabled={!pre} />}
         {replay && <ReplayModal f={f} v={v} m={m} onClose={() => setReplay(false)} />}
         {!pre && <div className="live-controls">

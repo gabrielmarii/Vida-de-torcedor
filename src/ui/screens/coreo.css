@@ -1,0 +1,12 @@
+/* Coreografias e Legado */
+.coreo-beats { display: flex; gap: 6px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+.coreo-beat { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.06); color: inherit; font-weight: 800; touch-action: manipulation; transition: transform .1s, background .1s; }
+.coreo-beat.on { background: var(--accent, #e7b84a); color: #111; transform: scale(1.18); box-shadow: 0 0 14px var(--accent, #e7b84a); }
+.coreo-beat.hit { background: #3fae6a; color: #fff; }
+.coreo-beat.miss { opacity: .4; }
+.coreo-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; max-width: 360px; margin: 6px auto; }
+.coreo-cell { aspect-ratio: 1; border-radius: 3px; border: 0; padding: 0; background: #1d1d22; touch-action: manipulation; }
+.coreo-cell.on { background: var(--accent, #e7b84a); }
+.coreo-sm .coreo-cell { pointer-events: none; }
+.legado-tier { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .coreo-beat { transition: none; } }

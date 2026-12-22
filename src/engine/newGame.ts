@@ -1,3 +1,4 @@
+import { applyPerks } from './legado';
 import { ensureFood } from './food';
 import { applyPlus } from './lenda';
 import { ensureBoteco } from './boteco';
@@ -54,6 +55,8 @@ export interface NewGameInput {
   difficulty?: DifficultyId;
   /** Jogo Novo+: herda o legado de uma lenda do Salão da Fama. */
   legacy?: import('./lenda').HallEntry;
+  /** Heranças escolhidas do Jogo Novo+ (engine/legado.ts PERKS). */
+  perks?: string[];
 }
 
 export const MAX_START_MONEY = 100000;
@@ -194,6 +197,6 @@ export function createGame(input: NewGameInput): GameState {
   ensureLottery(s);
   ensureIncome(s);
   ensureLife(s);
-  if (input.legacy) applyPlus(s, input.legacy);
+  if (input.legacy) { applyPlus(s, input.legacy); applyPerks(s, input.legacy, input.perks ?? []); }
   return s;
 }
