@@ -1,6 +1,7 @@
 import { ALL_CLUBS, CLUBS, SERIE_B_CLUBS, SERIE_C_POOL, clubById, isRival } from '../data/clubs';
 import { EURO_CLUBS } from '../data/euroClubs';
 import { ARG_IDS, ARG_NEW, URU_IDS, URU_NEW } from '../data/mais';
+import { LIGAS_DEFS, LIGAS_NEW } from '../data/ligasMundo';
 import { CUP_CLUBS } from '../data/copasClubs';
 import { CONTINENTAL, CONT_IDS, CUP_STAGES, ESTADUAIS, RECOPA, SUPERCOPA, isContinental } from '../data/competitions';
 import { finalInfo } from './finals';
@@ -233,9 +234,9 @@ export function drawCupStage(s: GameState, stageIdx: number, clubs: string[]) {
 }
 
 /** Clubes das ligas da Argentina e do Uruguai: as copas continentais respeitam as 40h dos jogos de liga deles. */
-const FOREIGN_LEAGUE = new Set([...ARG_IDS, ...URU_IDS]);
+const FOREIGN_LEAGUE = new Set([...ARG_IDS, ...URU_IDS, ...LIGAS_DEFS.flatMap((l) => l.clubs)]);
 
-const EURO_ONLY_IDS = new Set([...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW].map((c) => c.id));
+const EURO_ONLY_IDS = new Set([...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW, ...LIGAS_NEW].map((c) => c.id));
 
 export function newLeague(seed: number, season: number, myClub: string): LeagueState {
   const rng = createRng(hashSeed('init', seed));

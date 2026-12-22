@@ -4,6 +4,7 @@
 import { CHAMPIONS_HOMES } from './champions';
 import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
 import { EURO_AIRPORTS, EURO_HOMES } from './euroClubs';
+import { LIGAS_AIRPORTS, LIGAS_HOMES } from './ligasMundo';
 import { CUP_AIRPORTS, CUP_HOMES } from './copasClubs';
 import { BR_EXTRA_CITIES } from './brasilClubs';
 
@@ -142,6 +143,7 @@ export const CITIES: City[] = [
  * para comprar voo, ingresso e hospedagem para qualquer jogo da Champions e das seleções.
  */
 const HOME_AIRPORTS: Record<string, Airport[]> = {
+  ...LIGAS_AIRPORTS,
   dortmund: [{ code: 'DTM', name: 'Dortmund', transferMin: 30 }, { code: 'DUS', name: 'Düsseldorf', transferMin: 70 }],
   'liverpool-ing': [{ code: 'LPL', name: 'John Lennon', transferMin: 35 }],
   turim: [{ code: 'TRN', name: 'Turim-Caselle', transferMin: 35 }],
@@ -226,7 +228,7 @@ const WORLD_HOMES_BASE: City[] = ([
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
   ['rosario', 'Rosário', 'Argentina', -32.95, -60.64], ['cordoba-ar', 'Córdoba (ARG)', 'Argentina', -31.42, -64.18], ['mendoza', 'Mendoza', 'Argentina', -32.89, -68.84],
   ['tucuman', 'Tucumán', 'Argentina', -26.81, -65.22], ['santa-fe-ar', 'Santa Fé (ARG)', 'Argentina', -31.63, -60.7], ['santiago-del-estero', 'Santiago del Estero', 'Argentina', -27.78, -64.26],
-] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).concat(CUP_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
+] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).concat(CUP_HOMES as never).concat(LIGAS_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
 export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES.map((c) => {
   const airports = CAPITAL_AIRPORTS[c.id.slice(4)] ?? [];
   return airports.length ? { ...c, airports, busStation: `Estação rodoviária de ${c.name}` } : c;

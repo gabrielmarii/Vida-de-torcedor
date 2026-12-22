@@ -2,6 +2,7 @@
 // Mundo de Clubes (de 4 em 4 anos). Campo neutro, adversários de outras
 // confederações sorteados pela força e resultados simulados.
 
+import { LIGAS_DEFS } from '../data/ligasMundo';
 import { ALL_CLUBS, clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { FIRST_M, LAST } from '../data/names';
@@ -27,6 +28,7 @@ export function venueOf(f: { home: string; venue?: string }): VenueInfo {
   return { id: c.id, stadium: c.stadium, cityId: c.cityId, capacity: c.capacity, neutral: false };
 }
 
+const LIGA_CLUB_IDS = new Set(LIGAS_DEFS.flatMap((l) => l.clubs));
 const isBrazilian = (clubId: string) => cityById(clubById(clubId).cityId).country === 'Brasil';
 
 function pickByStrength(rng: Rng, L: LeagueState, pool: string[], exclude: string[] = []) {
@@ -251,7 +253,9 @@ export function mundialSetup(s: GameState) {
     });
   });
   const br = entries.filter((e) => isBrazilian(e.clubId)).map((e) => e.clubId);
-  clearWindow(s, br, start - 3 * DAY, start + (KO_DAYS.Final + 1) * DAY, 'do Mundial de Clubes');
+  // clubes de ligas do módulo de ligas do mundo (MLS, Japão...) também têm jogos adiados
+  const dom = entries.filter((e) => isBrazilian(e.clubId) || LIGA_CLUB_IDS.has(e.clubId)).map((e) => e.clubId);
+  clearWindow(s, dom, start - 3 * DAY, start + (KO_DAYS.Final + 1) * DAY, 'do Mundial de Clubes');
   addNews(s, null, `Sorteio do Mundial de Clubes ${year}`, `${MUNDIAL_GROUPS.map((g) => `Grupo ${g}: ${groups[g].map((c) => clubById(c).short).join(', ')}`).join(' • ')}. Brasileiros: ${br.map((c) => clubById(c).name).join(', ') || 'nenhum'}.`, 'geral');
 }
 

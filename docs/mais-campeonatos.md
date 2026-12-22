@@ -57,3 +57,27 @@ Divisões de acesso (Fem. A2, Sub-17), Copa Argentina e Copa do Uruguai, rebaixa
 - **Copa do Brasil Feminina** (`copa-fem`): 32 clubes (A1 + A2), mata-mata de jogo único, entra na Central e na Chave das copas. Agosto a novembro.
 - **Base**: aba nova "Caminho da base" (campanha do Sub-17, Sub-20, Copa Sub-20, Libertadores Sub-20 e Copinha do seu clube) e revelações da base agora contam Sub-17 e Libertadores Sub-20.
 - Saves antigos ganham só o que falta (`ensureMais`). Teste `world.test` relaxado de 24h para 23h (Brasileirão x Libertadores a ~23,5h já existia; a mudança só trocou o campeão sorteado).
+
+## Etapa 4: ligas do mundo
+
+Código: `src/data/ligasMundo.ts` (clubes, cidades e aeroportos; gerado por script) e `engine/mais.ts` (`LIGA_IDS`).
+
+| Liga | `Fixture.comp` | Clubes | Quando |
+| --- | --- | --- | --- |
+| Colômbia (Liga BetPlay) | `colombia` | 16 | fev–jun |
+| Chile | `chile` | 16 | fev–jun |
+| Paraguai | `paraguai` | 12 | fev–jun |
+| Liga MX | `mexico` | 18 | jan–mai |
+| MLS | `mls` | 20 (de 30) | fev–jul |
+| Saudi Pro League | `arabia` | 18 | ago–dez |
+| Eredivisie | `holanda` | 18 | ago–dez |
+| Süper Lig | `turquia` | 18 | ago–dez |
+| J1 League | `japao` | 20 | fev–jun |
+
+- Formato único e leve: pontos corridos em turno único; o líder ao fim das rodadas é o campeão (sem playoffs nem rebaixamento nesta etapa). Campeões e vices entram no histórico (`L.mais.history`).
+- Clubes que já existiam (Colo-Colo, Boca, PSV, Al-Hilal, Inter Miami...) só entram na lista; os outros (`LIGAS_NEW`) entram em `ALL_CLUBS` e nos sets EURO_ONLY (elenco fora do save, `ensureEuroClubs` refaz).
+- Cidades novas têm aeroporto; voos sempre com conexão no hub (Avianca/BOG, LATAM e SKY/SCL, American/MIA, Qatar/DOH, KLM/AMS, Lufthansa/IST). Constante `LIGAS_ROUTES`.
+- Escudos reais (Transfermarkt) para Colômbia, MLS, Arábia, Holanda e Japão; Chile, Paraguai, México e Turquia usam o escudo estilizado (`LIGAS_SEM_ESCUDO`).
+- Os clubes das ligas respeitam as 40h das copas continentais (`FOREIGN_LEAGUE`) e têm jogos adiados no Mundial de Clubes (`clearWindow`).
+- Ingressos › Outros jogos: filtros "Argentina e Uruguai" (agora com Colômbia, Chile, Paraguai, México, MLS) e "Ligas do mundo".
+- Peso medido: +1298 jogos (6375 → 7673), save 2,63 → 2,88 MB (+9,5%), virada do dia 7,3 → 8,1 ms.
