@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Capacitor } from '@capacitor/core';
 import { ensureGarage } from '../engine/car';
 import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from '../engine/types';
@@ -45,6 +46,8 @@ export type Speed = 0 | 1 | 2 | 3;
 /** Intervalo do relógio da interface (ms). O tempo anda em passos pequenos para fluir suave. */
 export const TICK_MS = 250;
 /** Minutos de jogo por tick em cada velocidade (1x ≈ 8 min/s, 3x ≈ 24 min/s, 12x ≈ 96 min/s). */
+const nativeHidden = () => typeof document !== 'undefined' && document.hidden && Capacitor.isNativePlatform();
+
 export const SPEED_MINUTES: Record<Speed, number> = { 0: 0, 1: 2, 2: 6, 3: 24 };
 export const SPEED_LABEL: Record<Speed, string> = { 0: 'Pausado', 1: '1x', 2: '3x', 3: '12x' };
 export const SPEED_HINT: Record<Speed, string> = { 0: 'Relógio parado', 1: '1 hora ≈ 8 segundos', 2: '1 hora ≈ 2,5 segundos', 3: '1 dia ≈ 15 segundos' };
@@ -187,6 +190,8 @@ export const useGame = create<Store>((set, get) => ({
   },
   dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
   tick: () => {
+    // No celular o relógio para com o app minimizado: os avisos e o widget contam com isso.
+    if (nativeHidden()) return;
     const { game, speed, skip, auto } = get();
     if (auto && game) {
       const work = structuredClone(game) as GameState;
