@@ -28,7 +28,7 @@ export function EventModal() {
       <p style={{ marginTop: 0, lineHeight: 1.5 }}>{ev.body}</p>
       <div className="col">
         {ev.options.map((o) => (
-          <button key={o.action} className="btn block" style={{ justifyContent: 'space-between' }} onClick={() => choose(o.action)}>
+          <button key={o.action} className="btn block ev-opt" onClick={() => choose(o.action)}>
             <span>{o.label}</span>
             {o.hint && <span className="small muted">{o.hint}</span>}
           </button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Sun, Bell, Search, ChevronDown, Map as MapIcon, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
 import { useGame, SPEED_HINT, SPEED_LABEL, type Speed } from '../../store/gameStore';
 import { cityById } from '../../data/cities';
@@ -15,6 +15,9 @@ import { ClimaSheet } from './ClimaSheet';
 import { TripMap, TripMapModal } from './TripMap';
 import { AutoSection } from './AutoPilot';
 import { RoutineSection } from './RoutinePanel';
+import { rideNow, roadTripOf } from '../../engine/caravanRoad';
+
+const CaravanLive = lazy(() => import('./CaravanLive'));
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -156,6 +159,12 @@ export function NowWidget() {
   const [mapOpen, setMapOpen] = useState(false);
   const info = describeNow(g);
   const tripB = g.location.transit ? g.bookings.find((x) => x.id === g.location.transit) : undefined;
+  const ride = rideNow(g);
+  const [rideOpen, setRideOpen] = useState(false);
+  // escolheu o lugar no ônibus: entra na viagem
+  const seated = ride && !roadTripOf(g, ride.id)?.back && roadTripOf(g, ride.id)?.role ? ride.id : null;
+  const seatedBefore = useRef(seated);
+  useEffect(() => { if (seated && seated !== seatedBefore.current) setRideOpen(true); seatedBefore.current = seated; }, [seated]);
   const live = liveFixture(g);
 
   if (live) {
@@ -191,7 +200,8 @@ export function NowWidget() {
           <div key={skip ? 'skip' : info.line} className="tiny muted ellipsis now-line">{skip ? `${info.emoji} ${info.title}` : info.line}</div>
         </div>
         {span && <span className="tiny bold now-left">{left(remain)}</span>}
-        {tripB && !skip && <button className="icon-btn" title="Mapa da viagem" onClick={(e) => { e.stopPropagation(); setMapOpen(true); }}><MapIcon size={15} /></button>}
+        {ride && !skip && <button className="btn sm" onClick={(e) => { e.stopPropagation(); setRideOpen(true); }}>Entrar</button>}
+        {tripB && !ride && !skip && <button className="icon-btn" title="Mapa da viagem" onClick={(e) => { e.stopPropagation(); setMapOpen(true); }}><MapIcon size={15} /></button>}
         {skip ? (
           <button className="icon-btn" title="Parar" onClick={(e) => { e.stopPropagation(); cancelSkip(); }}><Square size={14} /></button>
         ) : info.skippable && info.end && info.end > g.now ? (
@@ -225,6 +235,7 @@ export function NowWidget() {
           )}
         </div>
       )}
+      {rideOpen && ride && <Suspense fallback={null}><CaravanLive onClose={() => setRideOpen(false)} /></Suspense>}
       {mapOpen && tripB && <TripMapModal bookingId={tripB.id} onClose={() => setMapOpen(false)} />}
     </div>
   );

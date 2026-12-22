@@ -57,6 +57,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
+import { caravanRoadOnArrive, caravanRoadOnFullTime, caravanRoadTick } from './caravanRoad';
 import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { podcastsDaily, podcastsStep } from './podcasts';
@@ -349,6 +350,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   }
   memoriesOnArrive(s, b);
   torcidaOnArrive(s, b);
+  caravanRoadOnArrive(s, b);
   caravanOnArrive(s, b);
   fanTripOnArrive(s, b);
   accessToEnd(s, b);
@@ -372,7 +374,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
       else if (b.option.depart > t0) notify(s, 'Saída de carro adiada', `Você ainda não está pronto para sair de ${cityById(b.option.fromCity).name}. A viagem começa assim que você chegar${rental && rental.status === 'reservada' ? ' e retirar o carro' : ''}.`, 'viagem');
       continue;
     } else if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
-    if (b.status === 'em-andamento') { roadStopsTick(s, b, Math.min(t1, b.actualArrive)); passengerTick(s, b, Math.min(t1, b.actualArrive)); }
+    if (b.status === 'em-andamento') { roadStopsTick(s, b, Math.min(t1, b.actualArrive)); passengerTick(s, b, Math.min(t1, b.actualArrive)); caravanRoadTick(s, b, Math.min(t1, b.actualArrive)); }
     if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
     // lembrete de check-in
     if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {
@@ -556,6 +558,7 @@ function onFullTime(s: GameState, f: Fixture) {
   clubLifeOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
   preAfterOnFullTime(s, f, result, how);
+  caravanRoadOnFullTime(s, f);
   liveBoostOnFullTime(s, f);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {

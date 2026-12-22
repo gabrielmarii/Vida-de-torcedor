@@ -1,0 +1,60 @@
+/* Dentro da caravana (ui/components/CaravanLive.tsx). Só transform nas animações, para ficar leve. */
+.cl-grid { display: grid; gap: 14px; }
+.cl-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cl-col .row.between + .bar { margin-top: 5px; }
+@media (min-width: 720px) { .cl-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cl-scene { position: relative; height: 170px; border-radius: var(--r-md); overflow: hidden; background: linear-gradient(#4d86b8, #b9cfd6 62%); }
+.cl-scene.dusk { background: linear-gradient(#5b3a63, #e08a5a 62%); }
+.cl-scene.night { background: linear-gradient(#0a1022, #232a45 62%); }
+.cl-hills { position: absolute; left: 0; bottom: 46px; width: 200%; height: 46px; background: radial-gradient(ellipse 90px 40px at 50% 100%, #35603f 98%, transparent) 0 0 / 160px 46px repeat-x; }
+.cl-scene.dusk .cl-hills { filter: brightness(.7); }
+.cl-scene.night .cl-hills { filter: brightness(.35); }
+.cl-road { position: absolute; left: 0; bottom: 0; width: 200%; height: 48px; background: repeating-linear-gradient(90deg, #e8d9a8 0 32px, transparent 32px 80px) 0 28px / 80px 3px repeat-x, #33333a; }
+.cl-scene.go .cl-hills { animation: cl-move 9s linear infinite; }
+.cl-scene.go .cl-road { animation: cl-road 1s linear infinite; }
+@keyframes cl-move { to { transform: translate3d(-160px, 0, 0); } }
+@keyframes cl-road { to { transform: translate3d(-160px, 0, 0); } }
+.cl-rain { position: absolute; inset: 0; background: repeating-linear-gradient(105deg, transparent 0 9px, rgba(210, 225, 245, .3) 9px 10px); }
+.cl-bus { position: absolute; left: 50%; bottom: 22px; width: 224px; height: 74px; margin-left: -112px; border-radius: 12px 20px 8px 8px; background: linear-gradient(var(--b1) 0 68%, var(--b2) 68% 82%, var(--b1) 82%); box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); }
+.cl-scene.go .cl-bus { animation: cl-bump .5s ease-in-out infinite alternate; }
+@keyframes cl-bump { to { transform: translate3d(0, -2px, 0); } }
+.cl-win { display: flex; gap: 5px; padding: 9px 12px 0; }
+.cl-win span { flex: 1; height: 32px; border-radius: 6px; background: #dfeaf0; display: grid; place-items: center; font-size: 19px; }
+.cl-scene.night .cl-win span { background: #f3d88c; }
+.cl-bus i { position: absolute; bottom: -11px; left: 32px; width: 25px; height: 25px; border-radius: 50%; background: #17171b; border: 5px solid #6c6c75; box-sizing: border-box; }
+.cl-bus i:last-child { left: auto; right: 32px; }
+.cl-flag { position: absolute; left: 14px; right: 14px; bottom: 4px; padding: 1px 6px; background: #f7f3ea; color: #1b1b1b; font: 800 14px/1.3 var(--font-display); text-align: center; transform: rotate(-1deg); }
+.cl-where { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; font-weight: 600; }
+.cl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cl-stats > div { display: flex; flex-direction: column; gap: 2px; }
+.cl-songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cl-song { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; min-height: 50px; padding: 7px 10px; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--line2); background: var(--bg2); color: var(--text); cursor: pointer; font-size: var(--fs-sm); }
+.cl-song > span { font-size: 20px; }
+.cl-song em { grid-column: 2; font-style: normal; font-size: var(--fs-xs); color: var(--muted); }
+.cl-song.ask { border-color: var(--gold); }
+.cl-song:disabled { opacity: .5; cursor: default; }
+.cl-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: var(--fs-sm); }
+.cl-log li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
+.cl-log li.bom > span:last-child { color: var(--good); }
+.cl-log li.ruim > span:last-child { color: var(--bad); }
+.cl-sing { display: flex; flex-direction: column; gap: 12px; }
+.cl-lane { position: relative; height: 84px; border-radius: var(--r-md); overflow: hidden; background: var(--bg2); border: 1px solid var(--line2); }
+.cl-line { position: absolute; left: 54px; top: 0; bottom: 0; width: 4px; background: var(--gold); }
+.cl-track { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+.cl-note { position: absolute; width: 38px; height: 38px; margin-left: -19px; display: grid; place-items: center; border-radius: 50%; font-size: 19px; background: var(--card2); border: 2px solid var(--line2); box-sizing: border-box; }
+.cl-note.s { top: 3px; }
+.cl-note.p { bottom: 3px; }
+.cl-note.otimo { background: var(--good); }
+.cl-note.bom { background: var(--gold); }
+.cl-note.erro { opacity: .3; }
+.cl-say { min-height: 26px; text-align: center; font-size: var(--fs-lg); }
+.cl-say .otimo { color: var(--good); font-weight: 700; }
+.cl-say .bom { color: var(--gold); font-weight: 700; }
+.cl-say .erro { color: var(--bad); }
+.cl-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cl-pad { height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--card2); color: var(--text); font-size: 32px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.cl-pad b { font-size: var(--fs-md); }
+.cl-pad:active { background: var(--accent); color: var(--on-accent); }
+@media (orientation: landscape) and (max-height: 520px) { .cl-scene { height: 140px; } .cl-pad { height: 84px; } .cl-sing { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .cl-scene * { animation: none !important; } }
