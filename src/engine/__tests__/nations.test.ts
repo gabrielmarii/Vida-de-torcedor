@@ -101,6 +101,30 @@ describe('Copas de seleções', () => {
     expect(finalThemeId(s, fin)).toBe('copa-feminina');
   });
 
+  it('Copa Africana, Copa Ouro e Mundiais de base 2027, e a Eurocopa 2028, rodam do sorteio ao campeão', () => {
+    const s = createGame(input);
+    playAll(s);
+    const L = s.league;
+    const total = (c: string) => L.fixtures.filter((f) => f.cup === c).length;
+    expect(total('copa-africana')).toBe(36 + 8 + 4 + 2 + 1 + 1);
+    expect(total('copa-ouro')).toBe(24 + 4 + 2 + 1 + 1);
+    expect(total('mundial-sub20')).toBe(36 + 8 + 4 + 2 + 1 + 1);
+    expect(total('mundial-sub17')).toBe(72 + 16 + 8 + 4 + 2 + 1 + 1);
+    for (const c of ['copa-africana', 'copa-ouro', 'mundial-sub20', 'mundial-sub17'] as const) expect(cupChampion(L, c), c).toBeTruthy();
+    expect(L.fixtures.filter((f) => f.cup === 'copa-africana').every((f) => ['Quênia', 'Tanzânia', 'Uganda'].includes(cityById(venueOf(f).cityId).country))).toBe(true);
+    closeSeason(s, 0);
+    expect(L.nationsHistory?.some((h) => h.cup === 'mundial-sub17' && h.year === 2027)).toBe(true);
+    playAll(s);
+    const euro = L.fixtures.filter((f) => f.cup === 'eurocopa');
+    expect(euro).toHaveLength(36 + 8 + 4 + 2 + 1 + 1);
+    expect(L.nations!['eurocopa']!.teams).toHaveLength(24);
+    expect(L.nations!['eurocopa']!.teams).toEqual(expect.arrayContaining(['sel-eng', 'sel-sco', 'sel-wal', 'sel-irl']));
+    const fin = euro.find((f) => f.stage === 'Final')!;
+    expect(new Date(fin.kickoff).toISOString().slice(0, 10)).toBe('2028-07-09');
+    expect(fin.venue).toBe('wembley');
+    expect(cupChampion(L, 'eurocopa')).toBeTruthy();
+  });
+
   it('virada de ano: título do Brasil vai para a Estante e a edição entra no histórico; 2028 traz Copa América e Olimpíadas', () => {
     const s = createGame(input);
     // força o Brasil campeão no 2027

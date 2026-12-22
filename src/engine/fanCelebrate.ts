@@ -132,7 +132,7 @@ const braKey = (cup: CupId, year: number) => `${cup}:${year}`;
 export function braEditions(s: GameState): BraEdition[] {
   const out: BraEdition[] = [];
   for (const ed of EDITIONS as Edition[]) {
-    if (!ed.teams.includes('BRA')) continue;
+    if (!ed.teams.includes('BRA') || ed.cup.startsWith('mundial-sub')) continue;
     const start = mk(ed.year, ed.groupStart[0], ed.groupStart[1]);
     const last = ed.ko[ed.ko.length - 1];
     const end = mk(ed.year, last.day[0], last.day[1], 23);
