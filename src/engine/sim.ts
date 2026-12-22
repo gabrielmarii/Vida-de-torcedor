@@ -43,6 +43,8 @@ import { lifeUpDaily } from './lifeUp';
 import { scaleNeedsDrop } from './difficulty';
 import { routineStep } from './routine';
 import { digestDaily } from './digest';
+import { arcsDaily } from './arcs';
+import { yearbookClose, yearbookDaily, yearbookDraft } from './yearbook';
 import { sagaDaily, sagaOnSeasonEnd } from './saga';
 import { marketDaily, marketOnSeasonEnd } from './market';
 import { fanFamilyDaily, fanFamilyOnStadium } from './fanFamily';
@@ -57,6 +59,7 @@ import { healthDaily, healthNeeds, runHealthVisit } from './health';
 import { roadStopsOnArrive, roadStopsTick } from './roadStopsRun';
 import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
+import { caravanRoadOnArrive, caravanRoadOnFullTime, caravanRoadTick } from './caravanRoad';
 import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
 import { podcastsDaily, podcastsStep } from './podcasts';
@@ -349,6 +352,7 @@ function arriveBooking(s: GameState, b: TravelBooking) {
   }
   memoriesOnArrive(s, b);
   torcidaOnArrive(s, b);
+  caravanRoadOnArrive(s, b);
   caravanOnArrive(s, b);
   fanTripOnArrive(s, b);
   accessToEnd(s, b);
@@ -372,7 +376,7 @@ function processTravel(s: GameState, t0: number, t1: number) {
       else if (b.option.depart > t0) notify(s, 'Saída de carro adiada', `Você ainda não está pronto para sair de ${cityById(b.option.fromCity).name}. A viagem começa assim que você chegar${rental && rental.status === 'reservada' ? ' e retirar o carro' : ''}.`, 'viagem');
       continue;
     } else if (b.status === 'confirmada' && b.option.depart > t0 && b.option.depart <= t1) departBooking(s, b);
-    if (b.status === 'em-andamento') { roadStopsTick(s, b, Math.min(t1, b.actualArrive)); passengerTick(s, b, Math.min(t1, b.actualArrive)); }
+    if (b.status === 'em-andamento') { roadStopsTick(s, b, Math.min(t1, b.actualArrive)); passengerTick(s, b, Math.min(t1, b.actualArrive)); caravanRoadTick(s, b, Math.min(t1, b.actualArrive)); }
     if (b.status === 'em-andamento' && b.actualArrive > t0 && b.actualArrive <= t1) arriveBooking(s, b);
     // lembrete de check-in
     if (b.status === 'confirmada' && b.option.mode === 'aviao' && !b.checkedIn) {
@@ -556,6 +560,7 @@ function onFullTime(s: GameState, f: Fixture) {
   clubLifeOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
   preAfterOnFullTime(s, f, result, how);
+  caravanRoadOnFullTime(s, f);
   liveBoostOnFullTime(s, f);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
@@ -688,6 +693,7 @@ function daily(s: GameState) {
   lifeUpDaily(s);
   digestDaily(s);
   sagaDaily(s);
+  yearbookDaily(s);
   marketDaily(s);
   fanFamilyDaily(s);
   fanCelebrateDaily(s);
@@ -719,12 +725,14 @@ function daily(s: GameState) {
     if (followed >= 30) s.fan.seasonsFollowed += 1;
     const prevSeason = L.season;
     const wasA = divisionsOf(L).a.includes(s.character.clubId);
+    const book = yearbookDraft(s, prevSeason);
     const res = closeSeason(s, attended);
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
     if (rec) memoryOnSeason(s, prevSeason, { pos: rec.myClubPos, pts: rec.myClubPts, division: rec.myDivision ?? 'A', champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), cup: rec.cupChampion === s.character.clubId, estadual: Object.values(rec.estaduais ?? {}).includes(s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), attended, followed });
     if (rec) marketOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
     if (rec) sagaOnSeasonEnd(s, { season: prevSeason, pos: rec.myClubPos, champion: rec.champion === s.character.clubId || (rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId), promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId), division: rec.myDivision ?? 'A' });
+    if (rec) yearbookClose(s, book, rec);
     if (rec) clubMoodOnSeason(s, { season: prevSeason, champion: rec.champion === s.character.clubId, serieBChampion: rec.myDivision === 'B' && rec.serieBChampion === s.character.clubId, promoted: !wasA && res.promoted.includes(s.character.clubId), relegated: wasA && res.relegated.includes(s.character.clubId) });
     if (followed >= 30) {
       s.achievements['temporada-completa'] ??= s.now;
@@ -738,6 +746,7 @@ function daily(s: GameState) {
   expireStaleTickets(s);
   checkMatchConflicts(s);
   rollDailyEvent(s);
+  arcsDaily(s);
   if (s.needs.health <= 4) {
     chargeAny(s, 1500, 'saude', 'Internação hospitalar');
     s.needs.health = 55;

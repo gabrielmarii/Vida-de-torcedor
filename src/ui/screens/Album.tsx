@@ -4,6 +4,8 @@ import { useGame } from '../../store/gameStore';
 import { albumFacets, deletePhoto, filterAlbum, postPhoto, setCaption, toggleFav, type AlbumFilter, type AlbumPhoto } from '../../engine/album';
 import { fmtDateTime } from '../../engine/time';
 import { Card, Empty, Modal, Seg, Stat } from '../components/ui';
+import { useNav } from '../nav';
+import { LifeAlbum } from './LifeAlbum';
 import '../album.css';
 
 const bg = (hue: number) => `linear-gradient(135deg, hsl(${hue} 55% 32%), hsl(${(hue + 50) % 360} 60% 14%))`;
@@ -11,8 +13,19 @@ const CATS: { id: AlbumFilter['cat']; label: string }[] = [
   { id: 'todas', label: 'Todas' }, { id: 'fav', label: '⭐' }, { id: 'estadio', label: 'Estádio' }, { id: 'idolo', label: 'Ídolos' }, { id: 'viagem', label: 'Viagens' }, { id: 'galera', label: 'Galera' },
 ];
 
-/** Perfil › Álbum do estádio: fotos dos jogos, viagens e selfies com ídolos. */
+/** Perfil › Álbum: fotos do estádio e o Álbum da vida (retrospectiva de cada temporada). */
 export function Album() {
+  const nav = useNav();
+  const [part, setPart] = useState<'fotos' | 'vida'>(nav.params.part === 'vida' ? 'vida' : 'fotos');
+  return (
+    <div className="stack">
+      <Seg value={part} onChange={setPart} options={[{ id: 'fotos', label: '📷 Fotos' }, { id: 'vida', label: '📔 Álbum da vida' }]} />
+      {part === 'fotos' ? <Photos /> : <LifeAlbum />}
+    </div>
+  );
+}
+
+function Photos() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [cat, setCat] = useState<AlbumFilter['cat']>('todas');

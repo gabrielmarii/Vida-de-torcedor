@@ -3,11 +3,11 @@ import type { StatsCardData } from '../engine/statsCard';
 const W = 1080, H = 1350;
 const FORM = { V: '#1f8a4c', E: '#b58a1b', D: '#b3342f' } as const;
 
-function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
-function fit(c: CanvasRenderingContext2D, t: string, max: number, size: number, weight = 700) {
+export function fit(c: CanvasRenderingContext2D, t: string, max: number, size: number, weight = 700) {
   let s = size;
   do { c.font = `${weight} ${s}px system-ui, sans-serif`; s -= 2; } while (c.measureText(t).width > max && s > 14);
 }
@@ -55,13 +55,15 @@ export function drawStatsCard(d: StatsCardData): HTMLCanvasElement {
 }
 
 /** Compartilha (Web Share) ou baixa a imagem. Retorna o modo usado. */
-export async function shareStatsCard(d: StatsCardData): Promise<'compartilhado' | 'baixado'> {
-  const cv = drawStatsCard(d);
+export const shareStatsCard = (d: StatsCardData) => shareCanvas(drawStatsCard(d), d.title, `${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${d.season.replace(/\W+/g, '')}.png`);
+
+/** Compartilha ou baixa qualquer canvas como PNG. */
+export async function shareCanvas(cv: HTMLCanvasElement, title: string, name: string): Promise<'compartilhado' | 'baixado'> {
   const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'));
-  const file = new File([blob], `${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${d.season.replace(/\W+/g, '')}.png`, { type: 'image/png' });
+  const file = new File([blob], name, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (x: unknown) => boolean };
   if (nav.canShare?.({ files: [file] })) {
-    try { await nav.share({ files: [file], title: d.title }); return 'compartilhado'; } catch (e) { if ((e as Error).name === 'AbortError') return 'compartilhado'; }
+    try { await nav.share({ files: [file], title }); return 'compartilhado'; } catch (e) { if ((e as Error).name === 'AbortError') return 'compartilhado'; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);

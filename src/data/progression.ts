@@ -99,6 +99,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'superou-derrota', name: 'Deu a volta por cima', desc: 'Supere uma ressaca moral.', emoji: '💪', xp: 60 },
   { id: 'ritual-lenda', name: 'Ritual lendário', desc: 'Transforme seu ritual de jogo em lenda.', emoji: '🍀', xp: 110 },
   { id: 'dj-do-onibus', name: 'DJ do ônibus', desc: 'Tenha 5 pedidos de música atendidos na estrada.', emoji: '🎶', xp: 60 },
+  { id: 'maestro-da-estrada', name: 'Maestro da estrada', desc: 'Puxe um canto na caravana com 95% no ritmo.', emoji: '🥁', xp: 90 },
+  { id: 'irmao-de-estrada', name: 'Irmão de estrada', desc: 'Pare para socorrer outra caravana do seu clube.', emoji: '🛠️', xp: 80 },
   { id: 'motorista-da-galera', name: 'Motorista da galera', desc: 'Dê carona a 5 amigos para o jogo.', emoji: '🚗', xp: 70 },
   { id: 'boteco-primeira', name: 'Primeira mesa', desc: 'Sente no boteco do Seu Valdir pela primeira vez.', emoji: '🍻', xp: 30 },
   { id: 'boteco-fregues', name: 'Freguês do Valdir', desc: 'Vire freguês do boteco do time.', emoji: '🤝', xp: 80 },

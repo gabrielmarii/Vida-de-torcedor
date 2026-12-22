@@ -147,3 +147,9 @@ export function cue(kind: Cue) {
     case 'chance': burst(c, 450, 1000, 0.9, 0.35, 0.35); break;
   }
 }
+
+/** Saída de áudio compartilhada (mesma preferência e volume), para sons montados fora daqui. */
+export function audioBus(): { ctx: AudioContext; out: GainNode; noise: AudioBuffer } | null {
+  const c = ensure();
+  return c && master && !document.hidden ? { ctx: c, out: master, noise: noiseBuf(c) } : null;
+}

@@ -20,3 +20,16 @@
   .mem-polaroid .photo span { font-size: 44px; }
   .nost-feed { max-height: 100px; }
 }
+/* Álbum da vida */
+.book-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.book { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 180px; padding: 14px 12px 12px 18px; border: 0; border-left: 6px solid rgba(0, 0, 0, .35); border-radius: 6px 14px 14px 6px; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.book-year { font-size: 34px; line-height: 1; }
+.book-tag { opacity: .85; }
+.book-cover { display: flex; flex-direction: column; gap: 6px; padding: 22px 18px; border-radius: 14px; color: #fff; }
+.book-big { font-size: 72px; font-weight: 900; line-height: 1; }
+.book-page { margin-top: 10px; min-height: 220px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .book { min-height: 120px; }
+  .book-big { font-size: 44px; }
+  .book-page { min-height: 120px; }
+}

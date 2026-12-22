@@ -5,14 +5,17 @@ import { shortName } from '../../engine/people';
 import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
 import { Bar, Card, Empty, Seg, Stat } from '../components/ui';
+import { PeopleStories } from '../components/PersonStory';
+import { useNav } from '../nav';
 import '../saga.css';
 
-type Sub = 'temporada' | 'promessas' | 'raros' | 'anos';
+type Sub = 'temporada' | 'pessoas' | 'promessas' | 'raros' | 'anos';
 
 /** Perfil › Vida › Enredo: a história da temporada, promessas pendentes, surpresas raras e anos passados. */
 export function SagaScreen() {
   const g = useGame((s) => s.game)!;
-  const [sub, setSub] = useState<Sub>('temporada');
+  const nav = useNav();
+  const [sub, setSub] = useState<Sub>(nav.params.part === 'pessoas' ? 'pessoas' : 'temporada');
   const { g: sg, pend, season } = sagaView(g);
   const plot = season ? PLOTS[season.plot] : null;
   return (
@@ -30,7 +33,7 @@ export function SagaScreen() {
         <Stat label="Furadas / perdidas" value={sg.stats.broken} tone={sg.stats.broken ? 'bad' : ''} />
         <Stat label="Surpresas raras" value={`${Math.min(sg.stats.rare, 99)}/${RARE_COUNT}+`} />
       </div>
-      <Seg value={sub} onChange={setSub} options={[{ id: 'temporada', label: 'Capítulos' }, { id: 'promessas', label: `Promessas${pend.length ? ` (${pend.length})` : ''}` }, { id: 'raros', label: 'Raros' }, { id: 'anos', label: 'Anos' }]} />
+      <Seg value={sub} onChange={setSub} options={[{ id: 'temporada', label: 'Capítulos' }, { id: 'pessoas', label: 'Personagens' }, { id: 'promessas', label: `Promessas${pend.length ? ` (${pend.length})` : ''}` }, { id: 'raros', label: 'Raros' }, { id: 'anos', label: 'Anos' }]} />
       {sub === 'temporada' && (
         <Card title="Capítulos da temporada" icon="📚">
           {season ? (
@@ -52,6 +55,7 @@ export function SagaScreen() {
           ) : <Empty>O primeiro capítulo aparece no próximo dia.</Empty>}
         </Card>
       )}
+      {sub === 'pessoas' && <PeopleStories g={g} />}
       {sub === 'promessas' && (
         <Card title="O que ainda vai voltar" icon="🧭">
           {pend.length ? pend.map((d) => {

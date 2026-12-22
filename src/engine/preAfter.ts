@@ -632,7 +632,8 @@ export function songContext(s: GameState): { key: string; label: string } | null
   return null;
 }
 
-export function requestSong(s: GameState, songId: string): Res {
+/** `acc` (0 a 1) vem da cantoria jogável da caravana (caravanRoad.ts): o ritmo decide no lugar da sorte. */
+export function requestSong(s: GameState, songId: string, acc?: number): Res {
   const a = ensurePreAfter(s);
   const ctx = songContext(s);
   const song = SONGS.find((x) => x.id === songId);
@@ -644,7 +645,7 @@ export function requestSong(s: GameState, songId: string): Res {
   a.songs.lastAt = s.now;
   a.songs.asked += 1;
   const r = R(s);
-  const chance = clamp(song.hit + (s.fan.torcidaMember ? 0.15 : 0) + s.fan.reputation / 400 + (torcidaActive(s) ? 0.1 : 0) - (used >= 2 ? 0.1 : 0), 0.15, 0.95);
+  const chance = acc !== undefined ? (acc >= 0.5 ? 1 : 0) : clamp(song.hit + (s.fan.torcidaMember ? 0.15 : 0) + s.fan.reputation / 400 + (torcidaActive(s) ? 0.1 : 0) - (used >= 2 ? 0.1 : 0), 0.15, 0.95);
   if (r.chance(chance)) {
     a.songs.played += 1;
     s.needs.happiness = clamp(s.needs.happiness + 3);
