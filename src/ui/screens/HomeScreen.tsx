@@ -26,6 +26,7 @@ import { ClubMoodCard } from '../components/ClubMood';
 import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
+import { buildToday } from '../../engine/today';
 import { careerView, overallOf, ageOf } from '../../engine/career';
 
 export function HomeScreen() {
@@ -79,7 +80,7 @@ export function HomeScreen() {
         </div>
       </section>
 
-      {unpaid.length > 0 && (
+      {unpaid.length > 0 && home.hidden.includes('hoje') && (
         <Notice tone="bad" icon={<AlertTriangle size={18} />}>
           Você tem {unpaid.length} conta(s) atrasada(s). <button className="btn sm" onClick={() => go('financas', 'contas')}>Pagar agora</button>
         </Notice>
@@ -93,6 +94,7 @@ export function HomeScreen() {
 
       {tab === 'jogo' && (() => {
         const cards: Record<string, ReactNode> = {
+          hoje: <TodayCard />,
           diadejogo: <MatchDayCard />,
           clima: <ClubMoodCard />,
           crises: <CrisisCards compact />,
@@ -158,6 +160,27 @@ export function HomeScreen() {
       {tab === 'agenda' && <UpcomingCard />}
 
     </div>
+  );
+}
+
+/** Resumo do dia: só o que precisa de atenção (jogo, contas, convites, corpo). */
+function TodayCard() {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const items = buildToday(g);
+  if (!items.length) return null;
+  return (
+    <Card title="Hoje" icon={<CalendarDays size={20} />}>
+      <div className="col today-list">
+        {items.map((i) => (
+          <button key={i.id} className={`today-item ${i.tone}`} onClick={() => go(i.to[0], i.to[1])}>
+            <span className="today-ico">{i.icon}</span>
+            <span className="grow small">{i.text}</span>
+            <span className="muted">›</span>
+          </button>
+        ))}
+      </div>
+    </Card>
   );
 }
 

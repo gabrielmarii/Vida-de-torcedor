@@ -18,6 +18,7 @@ export interface MenuPrefs {
 }
 
 export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] = [
+  { id: 'hoje', label: 'Hoje (o que importa)', col: 'main' },
   { id: 'diadejogo', label: 'Dia de jogo', col: 'main' },
   { id: 'clima', label: 'Clima do clube', col: 'main' },
   { id: 'crises', label: 'Avisos de amizades', col: 'main' },
