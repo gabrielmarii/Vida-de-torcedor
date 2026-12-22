@@ -174,6 +174,16 @@ h1, h2, h3, .display { letter-spacing: 0; font-weight: 800; }
 .card-title { flex-wrap: wrap; }
 .stepper button, .pax button { white-space: nowrap; }
 [data-theme='light'] .qt-scene::after { height: 40px; }
+/* Início em uma tela: a cena cede altura para o cartão do jogo aparecer inteiro */
+@media (max-width: 999px) and (orientation: portrait) {
+  .s-dormindo { aspect-ratio: auto; height: clamp(272px, calc(100dvh - 556px), 88vw); }
+  .s-dormindo .qt-img { height: auto; aspect-ratio: 862 / 760; bottom: auto; top: 0; }
+  .qt .qt-cta { min-height: 48px; font-size: 19px; }
+  .qt .qt-match .qt-team > :first-child { width: 58px !important; height: 58px !important; }
+  .qt .qt-match { padding-bottom: 8px; }
+  .qt-when { margin-top: 7px; font-size: 16px; padding: 2px 16px; }
+  .qt-venue { padding-top: 5px; margin-top: 2px; }
+}
 @media (max-width: 480px) {
   .btn { white-space: normal; }
   .tile { padding: 10px; }
