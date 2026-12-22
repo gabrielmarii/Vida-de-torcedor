@@ -17,7 +17,7 @@ const COMPS: { id: Any; label: string }[] = [
   { id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }, { id: 'estadual', label: 'Estadual' },
   { id: 'copa', label: 'Copa do Brasil' }, { id: 'libertadores', label: 'Libertadores' }, { id: 'sulamericana', label: 'Sul-Americana' }, { id: 'champions', label: 'Champions' },
   { id: 'sub20', label: '🧒 Sub-20' }, { id: 'copa-sub20', label: '🧒 Copa Sub-20' }, { id: 'fem-a1', label: '👩 Fem. A1' }, { id: 'fem-a2', label: '👩 Fem. A2' },
-  { id: 'copa-arg', label: '🇦🇷 Copa Argentina' }, { id: 'copa-uru', label: '🇺🇾 Copa do Uruguai' },
+  { id: 'sub17', label: '👦 Sub-17' }, { id: 'copa-fem', label: '👩 Copa do Brasil Fem.' }, { id: 'copa-arg', label: '🇦🇷 Copa Argentina' }, { id: 'copa-uru', label: '🇺🇾 Copa do Uruguai' },
 ];
 
 export function CompHub() {
@@ -276,7 +276,8 @@ function Cards({ comp, uf, my }: { comp: Any; uf: string; my: string }) {
 
 function Rules({ comp, zones }: { comp: Any; zones: ReturnType<typeof zonesOf> }) {
   if (isCupHub(comp)) return <CupRules comp={comp} />;
-  const intro = comp === 'sub20' ? '20 clubes da Série A com equipes sub-20, pontos corridos em turno único. Os 8 primeiros fazem quartas, semi e final em ida e volta.'
+  const intro = comp === 'sub17' ? '20 clubes da Série A com equipes sub-17, pontos corridos em turno único. Os 8 primeiros fazem quartas e semi em ida e volta e final em jogo único.'
+    : comp === 'sub20' ? '20 clubes da Série A com equipes sub-20, pontos corridos em turno único. Os 8 primeiros fazem quartas, semi e final em ida e volta.'
     : comp === 'fem-a1' ? '16 clubes, turno único. Os 8 primeiros fazem mata-mata; os 4 melhores vão à Libertadores Feminina e os 2 últimos caem para a A2.'
       : comp === 'fem-a2' ? '16 clubes, turno único, sem mata-mata. Os 2 primeiros sobem para a A1.'
     : comp === 'brasileirao' ? '20 clubes, pontos corridos em turno e returno (38 rodadas, 380 jogos). Vitória 3 pts, empate 1.'
@@ -301,6 +302,7 @@ const CUP_RULES: Record<CupHub, string[]> = {
   libertadores: ['16 clubes em 4 grupos de 4, ida e volta. Os 2 primeiros de cada grupo avançam.', 'Quartas e semifinal em ida e volta (gols somados, pênaltis se empatar). Final em jogo único.'],
   sulamericana: ['Mesmo formato do jogo para a Libertadores: 4 grupos de 4, os 2 primeiros avançam.', 'Mata-mata em ida e volta e final única.'],
   'copa-sub20': ['32 clubes sub-20 das Séries A e B em mata-mata de jogo único: fase de 32, oitavas, quartas, semifinal e final.', 'Empate no tempo normal vai aos pênaltis.'],
+  'copa-fem': ['32 clubes (A1 e A2 do feminino) em mata-mata de jogo único: fase de 32, oitavas, quartas, semifinal e final.', 'Empate no tempo normal vai aos pênaltis.'],
   'copa-arg': ['28 clubes da Liga em mata-mata de jogo único. Os 4 mais fortes entram direto nas oitavas.', 'Semifinais e final em campo neutro.'],
   'copa-uru': ['16 clubes em mata-mata de jogo único: oitavas, quartas, semifinal e final no Centenário.'],
   champions: ['Fase de liga única, todos contra oito adversários. Os melhores colocados avançam ao mata-mata.', 'Mata-mata em ida e volta e final em jogo único.'],

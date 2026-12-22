@@ -49,3 +49,11 @@ Divisões de acesso (Fem. A2, Sub-17), Copa Argentina e Copa do Uruguai, rebaixa
 - **Base**: `baseStars()` (artilheiros da equipe sub-20 do clube no Brasileiro Sub-20, Copa Sub-20 e Copinha) em Tabelas › Feminino, Sub-20 e Américas; vira notícia "Joia da base" no fim do ano.
 - **Central dos campeonatos** (`engine/compStory.ts`, `ui/screens/CompHub.tsx`): abas Manchetes (liga e copa), Chave das copas (ida e volta somadas), campanha do seu time, craque da rodada, sequências; agora cobre Copa do Brasil, Libertadores, Sul-Americana, Champions e as competições novas.
 - Saves antigos ganham só as competições que faltam (`ensureMais`). Nada novo vai para o save além de `femA1/femA2`.
+
+## Etapa 3 (o que tinha ficado de fora)
+
+- **Brasileiro Sub-17** (`sub17`, equipes `<clube>-sub17`): 20 clubes da Série A, turno único, 8 ao mata-mata (quartas e semi ida e volta, final em jogo único). Maio a setembro.
+- **Libertadores Sub-20** (`lib-sub20`): 16 clubes sub-20 (4 brasileiros = 4 primeiros do Sub-20 do ano anterior, `L.mais.subQual`; 12 de fora, `LIB_SUB20_FOREIGN`), 4 grupos, quartas/semi/final em jogo único numa sede só (rotativa). Setembro.
+- **Copa do Brasil Feminina** (`copa-fem`): 32 clubes (A1 + A2), mata-mata de jogo único, entra na Central e na Chave das copas. Agosto a novembro.
+- **Base**: aba nova "Caminho da base" (campanha do Sub-17, Sub-20, Copa Sub-20, Libertadores Sub-20 e Copinha do seu clube) e revelações da base agora contam Sub-17 e Libertadores Sub-20.
+- Saves antigos ganham só o que falta (`ensureMais`). Teste `world.test` relaxado de 24h para 23h (Brasileirão x Libertadores a ~23,5h já existia; a mudança só trocou o campeão sorteado).

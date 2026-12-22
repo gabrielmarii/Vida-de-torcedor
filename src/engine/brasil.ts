@@ -446,7 +446,7 @@ export function regClubsOf(L: LeagueState, comp: RegComp, group?: string): strin
 
 /** Elenco para telas de qualquer jogo: o real do clube ou, na Copinha, o sub-20 gerado na hora. */
 export function squadFor(L: LeagueState, clubId: string): import('./types').SquadPlayer[] {
-  return L.squads[clubId] ?? youthSquad(clubId, L.season, L.strength[clubId] ?? Math.max(40, (L.strength[clubId.replace(/-sub20$/, '')] ?? clubById(clubId).strength) - 8));
+  return L.squads[clubId] ?? youthSquad(clubId, L.season, L.strength[clubId] ?? Math.max(40, (L.strength[clubId.replace(/-(sub20|sub17)$/, '')] ?? clubById(clubId).strength) - 8));
 }
 
 /** Saves antigos: estaduais dos outros estados, Séries C e D, Nordeste, Verde e Copinha. */

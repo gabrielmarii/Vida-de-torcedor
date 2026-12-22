@@ -366,13 +366,13 @@ export function ensureSupercopa(s: GameState) {
 }
 
 /** Todas as partidas já conhecidas da temporada: Séries A e B e estaduais. */
-export function seasonFixtures(season: number, seed: number, d: { a: string[]; b: string[]; c?: string[]; d?: string[] }, strength?: Record<string, number>, femQual?: string[], fem?: { a1?: string[]; a2?: string[] }): Fixture[] {
+export function seasonFixtures(season: number, seed: number, d: { a: string[]; b: string[]; c?: string[]; d?: string[] }, strength?: Record<string, number>, femQual?: string[], fem?: { a1?: string[]; a2?: string[]; sub?: string[] }): Fixture[] {
   const base = [...generateLeagueFixtures(season, seed, d.a, 'brasileirao'), ...generateLeagueFixtures(season, seed, d.b, 'serie-b'), ...generateEstaduais(season, seed)];
   const reg = brasilFixtures(season, seed, d, strength);
   const all = [...base, ...reg];
   // Copa do Nordeste, Copa Verde e Séries C/D respeitam o intervalo de 40h dos clubes que jogam estaduais e copas
   for (const f of reg.filter((x) => x.comp !== 'copinha').sort((a, b) => a.kickoff - b.kickoff)) fitFree(all, f);
-  const mais = maisFixtures(season, seed, { a: d.a, b: d.b, femQual, femA1: fem?.a1, femA2: fem?.a2, strength });
+  const mais = maisFixtures(season, seed, { a: d.a, b: d.b, femQual, femA1: fem?.a1, femA2: fem?.a2, subQual: fem?.sub, strength });
   fitCupStarts(all, mais);
   return [...all, ...mais];
 }
@@ -500,13 +500,13 @@ export function shootout(r: Rng): [number, number] {
 /** Sorteia o resultado da partida sem aplicá-lo (usado também no jogo ao vivo). */
 /** Força do clube; o Sub-20 da Copinha usa a do time principal um pouco menor. */
 export function strengthOf(L: LeagueState, id: string) {
-  return L.strength[id] ?? Math.max(40, (L.strength[id.replace(/-(sub20|fem)$/, '')] ?? clubById(id).strength) - 8);
+  return L.strength[id] ?? Math.max(40, (L.strength[id.replace(/-(sub20|sub17|fem)$/, '')] ?? clubById(id).strength) - 8);
 }
 
 /** Elenco usado na partida: o sub-20 da Copinha é gerado na hora, não vai para o save. */
 function squadOf(L: LeagueState, f: Fixture, clubId: string): SquadPlayer[] {
   if (isFemId(clubId)) return femSquad(clubId, L.season, strengthOf(L, clubId));
-  return f.comp === 'copinha' || f.comp === 'sub20' || f.comp === 'copa-sub20' ? youthSquad(clubId, L.season, strengthOf(L, clubId)) : L.squads[clubId];
+  return f.comp === 'copinha' || f.comp === 'sub20' || f.comp === 'copa-sub20' || f.comp === 'sub17' || f.comp === 'lib-sub20' ? youthSquad(clubId, L.season, strengthOf(L, clubId)) : L.squads[clubId];
 }
 
 export function rollOutcome(s: GameState, f: Fixture, force?: [number, number]): FixtureOutcome {
@@ -551,7 +551,7 @@ export function rollOutcome(s: GameState, f: Fixture, force?: [number, number]):
     events.push({ minute: r.int(5, 90), type: r.chance(0.035) ? 'vermelho' : 'amarelo', side, player: r.pick(squad).name });
   }
   events.sort((a, b) => a.minute - b.minute);
-  const attendance = Math.round(venue.capacity * (0.55 + r.next() * 0.43) * (f.comp === 'fem-a1' || f.comp === 'fem-lib' ? 0.3 : f.comp === 'fem-a2' ? 0.15 : f.comp === 'sub20' || f.comp === 'copa-sub20' ? 0.12 : 1));
+  const attendance = Math.round(venue.capacity * (0.55 + r.next() * 0.43) * (f.comp === 'fem-a1' || f.comp === 'fem-lib' ? 0.3 : f.comp === 'fem-a2' || f.comp === 'copa-fem' ? 0.15 : f.comp === 'sub20' || f.comp === 'copa-sub20' || f.comp === 'lib-sub20' ? 0.12 : f.comp === 'sub17' ? 0.08 : 1));
   let pens: [number, number] | undefined;
   if (needsPenalties(L, f, hg, ag)) {
     pens = shootout(r);
@@ -911,7 +911,7 @@ export function closeSeason(s: GameState, attended: number) {
   L.supercopa = nextSupercopa;
   const keepEuro = L.fixtures.filter((f) => isEuroComp(f.comp));
   seedMaisStrength(L, s.createdAt);
-  L.fixtures = [...addSupercopa(withContinental(seasonFixtures(L.season, s.createdAt, L.divisions, L.strength, L.mais?.femQual, { a1: L.mais?.femA1, a2: L.mais?.femA2 }), cont.fixtures), L.season, s.createdAt, nextSupercopa), ...keepEuro];
+  L.fixtures = [...addSupercopa(withContinental(seasonFixtures(L.season, s.createdAt, L.divisions, L.strength, L.mais?.femQual, { a1: L.mais?.femA1, a2: L.mais?.femA2, sub: L.mais?.subQual }), cont.fixtures), L.season, s.createdAt, nextSupercopa), ...keepEuro];
   L.cupClubs = cupClubsFor(L.strength, L.divisions, my);
   L.seasonClosed = false;
   delete L.recopa;

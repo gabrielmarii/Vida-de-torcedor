@@ -4,7 +4,7 @@ import type { Fixture, LeagueState } from './types';
 import { createRng, type Rng } from './rng';
 import { divisionsOf, standings, type StandingRow } from './league';
 
-export type HubComp = 'brasileirao' | 'serie-b' | 'estadual' | 'sub20' | 'fem-a1' | 'fem-a2';
+export type HubComp = 'brasileirao' | 'serie-b' | 'estadual' | 'sub20' | 'sub17' | 'fem-a1' | 'fem-a2';
 
 export interface ZoneDef { from: number; to: number; label: string; color: string; short: string }
 
@@ -21,7 +21,7 @@ export function zonesOf(comp: HubComp, n: number): ZoneDef[] {
     { from: 3, to: 6, label: 'Playoff de acesso', short: 'PLA', color: 'var(--gold)' },
     { from: n - 3, to: n, label: 'Rebaixamento para a Série C', short: 'Z4', color: 'var(--bad)' },
   ];
-  if (comp === 'sub20') return [{ from: 1, to: 8, label: 'Mata-mata (quartas, semi e final)', short: 'KO', color: 'var(--good)' }];
+  if (comp === 'sub20' || comp === 'sub17') return [{ from: 1, to: 8, label: 'Mata-mata (quartas, semi e final)', short: 'KO', color: 'var(--good)' }];
   if (comp === 'fem-a1') return [
     { from: 1, to: 4, label: 'Libertadores Feminina do ano seguinte', short: 'LIB', color: 'var(--good)' },
     { from: 5, to: 8, label: 'Mata-mata (quartas, semi e final)', short: 'KO', color: 'var(--teal, #2bb5a3)' },
@@ -39,6 +39,7 @@ export const TIEBREAK: Record<HubComp, string[]> = {
   'serie-b': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Menos cartões vermelhos', 'Menos cartões amarelos', 'Sorteio'],
   estadual: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
   sub20: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Sorteio'],
+  sub17: ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Sorteio'],
   'fem-a1': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
   'fem-a2': ['Pontos', 'Número de vitórias', 'Saldo de gols', 'Gols pró', 'Confronto direto', 'Sorteio'],
 };
