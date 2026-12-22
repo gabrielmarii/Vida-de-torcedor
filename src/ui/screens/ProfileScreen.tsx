@@ -257,7 +257,7 @@ function Config() {
         <button className="btn mt" onClick={() => toast(importSave(text) ? 'Save importado!' : 'Save inválido.', true)}><Upload size={16} /> Importar</button>
       </Card>
       <Card title="Sobre os dados">
-        <p className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos. A arquitetura (src/services/providers.ts) está preparada para futuras APIs.</p>
+        <p className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos.</p>
         <p className="tiny dim">Clube: {clubById(g.character.clubId).name} • Temporada {g.league.season}</p>
       </Card>
       <Card title="Novo jogo">

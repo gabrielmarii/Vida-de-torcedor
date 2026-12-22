@@ -30,6 +30,8 @@ import './ui/scenery.css';
 import './ui/perf.css';
 import './ui/menus.css';
 import './ui/touch.css';
+import './ui/motion.css';
+import { initMotion } from './ui/motion';
 import { applyTheme, watchSystemTheme } from './ui/theme';
 import { applyA11y } from './ui/menuPrefs';
 import { initPerf } from './ui/perf';
@@ -42,6 +44,7 @@ import { initChunkReload } from './ui/chunkReload';
 import { installErrorLog } from './store/errorLog';
 
 installErrorLog();
+initMotion();
 initChunkReload();
 applyTheme();
 watchSystemTheme();
