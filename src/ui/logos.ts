@@ -46,7 +46,7 @@ export const compLogo = (comp: string, group?: string): string | undefined =>
   comp === 'estadual' ? (group ? glob.comp[`estadual-${group.toLowerCase()}`] : undefined) : glob.comp[comp];
 
 /** Escudo real do clube (URL) ou undefined para usar o estilizado. */
-export const clubLogo = (clubId: string): string | undefined => glob.clubs[clubId] ?? glob.clubs[clubId.replace(/-sub20$/, '')];
+export const clubLogo = (clubId: string): string | undefined => glob.clubs[clubId] ?? glob.clubs[clubId.replace(/-(sub20|fem)$/, '')];
 
 /**
  * Logo de uma empresa/emissora. `key` é o id da empresa (companies.ts/rentals.ts)

@@ -9,6 +9,7 @@ import { EURO_CLUBS } from './euroClubs';
 import { CUP_CLUBS } from './copasClubs';
 import { REGIONAL_CLUBS } from './brasilClubs';
 import { ESTADUAIS } from './competitions';
+import { ARG_NEW, URU_NEW, FEM_ADJ, FEM_SUFFIX, femBases } from './mais';
 
 export interface ClubDef {
   id: string;
@@ -111,10 +112,10 @@ export const FOREIGN_CLUBS: ClubDef[] = [
   { id: 'bolivar', name: 'Bolívar', short: 'BOL', cityId: 'la-paz', stadium: 'Hernando Siles', capacity: 41143, colors: ['#6cace4', '#ffffff'], strength: 70, rivals: [] },
 ];
 
-export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...REGIONAL_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS, ...EURO_CLUBS, ...CUP_CLUBS];
+export const ALL_CLUBS: ClubDef[] = [...CLUBS, ...SERIE_B_CLUBS, ...LOWER_CLUBS, ...FOREIGN_CLUBS, ...REGIONAL_CLUBS, ...WORLD_CLUBS, ...CHAMPIONS_CLUBS, ...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW];
 /** Equipes sub-20 da Copinha: id "<clube>-sub20", mesmo escudo e cidade do clube principal (não entram em ALL_CLUBS). */
 export const SUB20_SUFFIX = '-sub20';
-export const baseClubId = (id: string) => id.replace(/-sub20$/, '');
+export const baseClubId = (id: string) => id.replace(/-(sub20|fem)$/, '');
 const SUB20_CLUBS: ClubDef[] = (() => {
   const base = new Map(ALL_CLUBS.map((c) => [c.id, c]));
   return ESTADUAIS.flatMap((e) => e.clubs).filter((id, i, a) => a.indexOf(id) === i && base.has(id)).map((id) => {
@@ -122,7 +123,16 @@ const SUB20_CLUBS: ClubDef[] = (() => {
     return { ...c, id: id + SUB20_SUFFIX, name: `${c.name} Sub-20`, capacity: Math.min(c.capacity, 8000), strength: c.strength - 8, rivals: [] };
   });
 })();
+/** Equipes femininas: id "<clube>-fem", mesmo escudo e cidade do clube principal (não entram em ALL_CLUBS). */
+const FEM_CLUBS: ClubDef[] = (() => {
+  const base = new Map(ALL_CLUBS.map((x) => [x.id, x]));
+  const ids = femBases().filter((id) => base.has(id));
+  return ids.map((id) => {
+    const x = base.get(id)!;
+    return { ...x, id: id + FEM_SUFFIX, name: `${x.name} Feminino`, capacity: Math.min(x.capacity, 20000), strength: Math.min(92, x.strength - 12 + (FEM_ADJ[id] ?? 0)), rivals: x.rivals.filter((r) => ids.includes(r)).map((r) => r + FEM_SUFFIX) };
+  });
+})();
 // seleções e equipes sub-20 ficam fora de ALL_CLUBS (não são times do jogador), mas clubById as acha
-const BY_ID = new Map([...ALL_CLUBS, ...NATION_CLUBS, ...SUB20_CLUBS].map((c) => [c.id, c]));
+const BY_ID = new Map([...ALL_CLUBS, ...NATION_CLUBS, ...SUB20_CLUBS, ...FEM_CLUBS].map((c) => [c.id, c]));
 export const clubById = (id: string) => BY_ID.get(id)!;
 export const isRival = (a: string, b: string) => clubById(a).rivals.includes(b) || clubById(b).rivals.includes(a);

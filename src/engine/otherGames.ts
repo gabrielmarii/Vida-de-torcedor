@@ -14,13 +14,15 @@ import { venueOf } from './world';
 import { shiftOn } from './work';
 import type { Competition, Fixture, GameState } from './types';
 
-export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'ligas' | 'copas-eu' | 'selecoes' | 'amistosos';
+export type CompGroup = 'todas' | 'feminino' | 'americas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'ligas' | 'copas-eu' | 'selecoes' | 'amistosos';
 
 /** Grupos de campeonato do filtro (cada um lista as competições internas). */
 export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: Competition[] }[] = [
   { id: 'todas', label: 'Todos', emoji: '🌎', comps: [] },
   { id: 'nacional', label: 'Brasileirão e Séries B, C e D', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b', 'serie-c', 'serie-d'] },
   { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa', 'nordeste', 'verde', 'copinha'] },
+  { id: 'feminino', label: 'Feminino e Sub-20', emoji: '👩‍🦰', comps: ['fem-a1', 'fem-lib', 'sub20'] },
+  { id: 'americas', label: 'Argentina e Uruguai', emoji: '🇦🇷', comps: ['argentina', 'uruguai'] },
   { id: 'continental', label: 'Libertadores e Sula', emoji: '🌎', comps: ['libertadores', 'sulamericana', 'recopa'] },
   { id: 'europa', label: 'Champions e Europa', emoji: '⭐', comps: ['champions', 'europa', 'conference', 'super-uefa'] },
   { id: 'ligas', label: 'Ligas da Europa', emoji: '🌍', comps: ['premier', 'laliga', 'calcio', 'bundesliga', 'ligue1', 'liga-pt', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por'] },

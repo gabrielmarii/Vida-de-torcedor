@@ -25,6 +25,7 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'time', sub: 'champions', label: 'Europa (Champions e ligas)', kw: 'champions league premier la liga europa' },
   { tab: 'time', sub: 'central', label: 'Central dos campeonatos', kw: 'chances artilharia rodada' },
   { tab: 'time', sub: 'brasil', label: 'Séries C/D e copas regionais', kw: 'série c série d nordeste copinha' },
+  { tab: 'time', sub: 'mais', label: 'Feminino, Sub-20, Argentina e Uruguai', kw: 'brasileirão feminino libertadores feminina sub-20 argentina uruguai bombonera centenário boca river peñarol nacional' },
   { tab: 'time', sub: 'selecoes', label: 'Seleções e Copas', kw: 'copa do mundo olimpíadas' },
   { tab: 'time', sub: 'elenco', label: 'Elenco', kw: 'jogadores escalação time' },
   { tab: 'time', sub: 'clube', label: 'Clube', kw: 'diretoria técnico' },

@@ -3,6 +3,7 @@
 
 import type { EuroComp, EuroUefaId } from '../data/euro';
 import type { CupId } from '../data/nations';
+import type { MaisComp } from './mais';
 
 export type Personality = 'fanatico' | 'equilibrado' | 'festeiro' | 'racional' | 'workaholic';
 export type FinancialStart = 'apertado' | 'medio' | 'confortavel';
@@ -394,7 +395,7 @@ export interface Group {
   createdAt: number;
 }
 
-export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso' | EuroComp;
+export type Competition = 'brasileirao' | 'serie-b' | 'copa' | 'supercopa' | 'recopa' | 'estadual' | 'libertadores' | 'sulamericana' | 'intercontinental' | 'mundial' | 'champions' | 'selecoes' | 'serie-c' | 'serie-d' | 'nordeste' | 'verde' | 'copinha' | 'amistoso' | MaisComp | EuroComp;
 export type ContinentalComp = 'libertadores' | 'sulamericana';
 
 export interface MatchEvent {
@@ -567,6 +568,8 @@ export interface LeagueState {
   recopa?: [string, string];
   /** Champions League da temporada: os 36 participantes (saves antigos ganham em ensureChampions). */
   champions?: { clubs: string[] };
+  /** Brasileirão Feminino, Libertadores Feminina, Brasileiro Sub-20 e ligas da Argentina e do Uruguai (engine/mais.ts). */
+  mais?: { history: import('./mais').MaisHist[]; femQual?: string[] };
   /** Europa (ligas nacionais, Champions, Europa League, Conference e supercopas): ver engine/euro.ts. */
   euro?: EuroState;
   /** Copas de seleções da temporada (Copa do Mundo, Copa América, Olimpíadas): grupos sorteados. */

@@ -46,6 +46,8 @@ export const AIRLINES: Airline[] = [
   { id: 'emirates', name: 'Emirates', code: 'EK', color: '#c8102e', hubs: ['DXB'], serves: [], priceMult: 1.15, intl: { gateways: ['GRU', 'GIG'], dest: ['DXB', 'CAI', 'JNB', 'TUN', 'ICN', 'HND', 'NRT', 'AKL', 'PEK', 'ABV', 'ACC', 'ALG', 'DSS', 'CBR', 'AMM', 'IKA', 'TAS', 'ZRH', 'CPH', 'ARN', 'OSL', 'WAW', 'ZAG', 'ESB', 'EDI', 'FIH', 'LUN', 'KEF'], via: { CAI: 'DXB', JNB: 'DXB', TUN: 'DXB', ICN: 'DXB', HND: 'DXB', NRT: 'DXB', AKL: 'DXB', PEK: 'DXB', ABV: 'DXB', ACC: 'DXB', ALG: 'DXB', DSS: 'DXB', CBR: 'DXB', AMM: 'DXB', IKA: 'DXB', TAS: 'DXB', ZRH: 'DXB', CPH: 'DXB', ARN: 'DXB', OSL: 'DXB', WAW: 'DXB', ZAG: 'DXB', ESB: 'DXB', EDI: 'DXB', FIH: 'DXB', LUN: 'DXB', KEF: 'DXB' } } },
 ];
 
+const AR_AIRPORT_CODES = ['ROS', 'COR', 'MDZ', 'TUC', 'SFN', 'SDE'];
+
 // Aeroportos das cidades europeias novas: longa distância via hub (Lufthansa/KLM) e baixo custo entre cidades.
 for (const a of AIRLINES) {
   if (!a.intl) continue;
@@ -55,6 +57,8 @@ for (const a of AIRLINES) {
   if (a.id === 'lufthansa') add('MUC');
   else if (a.id === 'klm') add('AMS');
   else if (a.lowcost) add();
+  // Liga argentina: Rosário, Córdoba, Mendoza, Tucumán e Santa Fé, sempre com conexão em Buenos Aires (Aeroparque)
+  if (['latam', 'gol', 'azul', 'aerolineas'].includes(a.id)) for (const c of AR_AIRPORT_CODES) if (!a.intl.dest.includes(c)) { a.intl.dest.push(c); (a.intl.via ??= {})[c] = 'AEP'; }
 }
 
 export const BUS_CATEGORIES = [

@@ -59,3 +59,5 @@ e atualize as listas de exceção em `src/ui/__tests__/logos.test.ts`.
 - Supercopa do Brasil (`comp/supercopa.webp`): montada pelo projeto a partir da foto da taça (`assets/trophies/supercopa.png`) com o nome em texto, fundo transparente; troque pelo logo oficial quando houver arquivo.
 
 - Champions League (PR escudos): os 24 clubes europeus de `CHAMPIONS_CLUBS` agora têm escudo real, vindos de github.com/JoseArroyave/football-logos (`logos/<país>/`). Os maiores (Ajax, Roma, Porto, Benfica, Newcastle etc.) foram rasterizados em WebP 224 px.
+
+Escudos dos clubes da Argentina e do Uruguai (liga) vêm do Transfermarkt (`images/wappen/head/<id>.png`), convertidos em WebP.
