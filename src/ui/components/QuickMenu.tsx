@@ -176,6 +176,7 @@ export const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: 'M', what: 'Abrir o menu' },
   { keys: '?', what: 'Mostrar esta lista' },
   { keys: 'Esc', what: 'Fechar a janela aberta' },
+  { keys: 'Jogo ao vivo: Espaço, 1 2 3', what: 'Pausar/continuar e trocar a velocidade (Normal, Rápido, Turbo)' },
 ];
 
 export function ShortcutsModal({ onClose }: { onClose: () => void }) {

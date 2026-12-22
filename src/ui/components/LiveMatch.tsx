@@ -76,6 +76,19 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const setStage = useGame((s) => s.setLiveStage);
   const { go } = useNav();
   const [tab, setTab] = useState<MatchTab>('cond');
+  // Atalhos no PC: Espaço pausa/continua, 1-3 trocam a velocidade (só no jogo rolando, fora de campos de texto)
+  useEffect(() => {
+    if (finished) return;
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || t?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const st = useGame.getState();
+      if (e.key === ' ' && !t?.closest?.('button, a, summary')) { e.preventDefault(); st.setSpeed(st.speed > 0 ? 0 : 1); }
+      else if (e.key === '1' || e.key === '2' || e.key === '3') st.setSpeed(Number(e.key) as Speed);
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [finished]);
   const tvKind = tvScoreKind(f);
   const v = liveView(f, now)!;
   const m = useMatchSetup(f);
