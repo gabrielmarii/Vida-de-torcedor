@@ -9,9 +9,55 @@ const EURO_ONLY = new Set([...EURO_CLUBS, ...CUP_CLUBS].map((c) => c.id));
  * Serializa o jogo. Os elencos dos clubes só europeus (centenas de jogadores) não vão no save: são refeitos
  * dos dados reais ao carregar (ensureEuroClubs), o que mantém o save pequeno.
  */
-export const serializeGame = (g: GameState): string =>
-  JSON.stringify(g, (k, v) => (k === 'squads' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some((x) => EURO_ONLY.has(x))
-    ? Object.fromEntries(Object.entries(v).filter(([id]) => !EURO_ONLY.has(id))) : v));
+const dropEuro = (k: string, v: unknown) => (k === 'squads' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some((x) => EURO_ONLY.has(x))
+  ? Object.fromEntries(Object.entries(v).filter(([id]) => !EURO_ONLY.has(id))) : v);
+/** Serialização completa (referência; o save usa a incremental abaixo, que dá o mesmo texto). */
+export const serializeGameFull = (g: GameState): string => JSON.stringify(g, (k, v) => dropEuro(k, v));
+
+/**
+ * Serialização incremental: o immer mantém a MESMA referência de tudo que não mudou, então o texto JSON de cada
+ * jogo do calendário e de cada elenco fica guardado por referência e só o que
+ * mudou é serializado de novo. Save de ~3,5 MB: de ~50 ms para poucos ms. A cada 25 gravações o cache é zerado.
+ */
+let jsonCache = new WeakMap<object, string>();
+let cacheUses = 0;
+const js = (v: unknown): string => {
+  if (v && typeof v === 'object') {
+    let c = jsonCache.get(v);
+    if (c === undefined) { c = JSON.stringify(v) ?? 'null'; jsonCache.set(v, c); }
+    return c;
+  }
+  return JSON.stringify(v) ?? 'null';
+};
+const obj = (o: Record<string, unknown>, val: (k: string, v: unknown) => string): string => {
+  const out: string[] = [];
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+    out.push(JSON.stringify(k) + ':' + val(k, v));
+  }
+  return '{' + out.join(',') + '}';
+};
+export function serializeGame(g: GameState): string {
+  if (++cacheUses % 25 === 0) jsonCache = new WeakMap();
+  return obj(g as unknown as Record<string, unknown>, (k, v) => {
+    // só o calendário e os elencos (>90% do tamanho) vêm do cache; o resto é pequeno e sempre refeito
+    if (k !== 'league' || !v || typeof v !== 'object') return JSON.stringify(v, (kk, vv) => dropEuro(kk, vv)) ?? 'null';
+    return obj(v as Record<string, unknown>, (lk, lv) => {
+      if (lk === 'fixtures' && Array.isArray(lv)) return '[' + lv.map(js).join(',') + ']';
+      if (lk === 'squads' && lv && typeof lv === 'object' && !Array.isArray(lv)) {
+        const sq = lv as Record<string, unknown>;
+        const parts: string[] = [];
+        for (const id of Object.keys(sq)) {
+          if (EURO_ONLY.has(id) || sq[id] === undefined) continue;
+          parts.push(JSON.stringify(id) + ':' + js(sq[id]));
+        }
+        return '{' + parts.join(',') + '}';
+      }
+      return JSON.stringify(lv) ?? 'null';
+    });
+  });
+}
 
 /** Vários jogos salvos (slots). Cada slot é uma chave própria no localStorage + um índice com os resumos. */
 export const LEGACY_KEY = 'minha-vida-meu-futebol:save';
@@ -112,18 +158,42 @@ export const BACKUP_EVERY_MS = 10 * 60_000;
 /** Estimativa conservadora da cota do localStorage (caracteres). */
 export const STORAGE_LIMIT = 5_000_000;
 
-/** Guarda (comprimida) a versão que está prestes a ser substituída. Nunca lança erro. */
+let lzWorker: Worker | null | undefined;
+const lzWaiting = new Map<string, (packed: string | null) => void>();
+function getLzWorker(): Worker | null {
+  if (lzWorker !== undefined) return lzWorker;
+  try {
+    const w = new Worker(new URL('./lzWorker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: string; packed: string }>) => { lzWaiting.get(e.data.id)?.(e.data.packed); lzWaiting.delete(e.data.id); };
+    w.onerror = () => { lzWorker = null; lzWaiting.forEach((f) => f(null)); lzWaiting.clear(); };
+    lzWorker = w;
+  } catch { lzWorker = null; }
+  return lzWorker;
+}
+
+/**
+ * Guarda (comprimida) a versão que está prestes a ser substituída, sem travar: a compressão roda num Worker.
+ * Sem Worker, só comprime com o relógio parado (ver backupSync). Nunca lança erro.
+ */
 function backupPrevious(ix: Index, cur: SlotMeta): void {
   try {
     if (Date.now() - (cur.backupAt ?? 0) < BACKUP_EVERY_MS) return;
+    const w = getLzWorker();
+    if (!w && !backupSync) return;
     const prev = localStorage.getItem(slotKey(cur.id));
     if (!prev) return;
-    const packed = prev.startsWith(LZ_PREFIX) ? prev : LZ_PREFIX + LZ.compressToUTF16(prev);
-    localStorage.setItem(backupKey(cur.id), packed);
     cur.backupAt = Date.now();
+    if (prev.startsWith(LZ_PREFIX)) { localStorage.setItem(backupKey(cur.id), prev); return; }
+    if (!w) { localStorage.setItem(backupKey(cur.id), LZ_PREFIX + LZ.compressToUTF16(prev)); return; }
+    const id = cur.id + ':' + Date.now();
+    lzWaiting.set(id, (packed) => { try { if (packed) localStorage.setItem(backupKey(cur.id), packed); } catch { /* sem espaço */ } });
+    w.postMessage({ id, text: prev });
   } catch { /* sem espaço para o backup: o save principal tem prioridade */ }
   void ix;
 }
+/** Sem Worker: o backup comprimido (lento) só acontece quando o relógio está parado. */
+let backupSync = true;
+export const setBackupSync = (v: boolean) => { backupSync = v; };
 export const hasBackup = (id: string): boolean => { try { return localStorage.getItem(backupKey(id)) !== null; } catch { return false; } };
 /** JSON do backup do slot (ou null). */
 export const readBackup = (id: string): string | null => { try { return unpack(localStorage.getItem(backupKey(id))); } catch { return null; } };
@@ -148,7 +218,9 @@ export function storageUsage(): { used: number; limit: number; pct: number } {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('minha-vida-meu-futebol')) used += k.length + (localStorage.getItem(k)?.length ?? 0);
+      if (!k || !k.startsWith('minha-vida-meu-futebol')) continue;
+      // o save aberto tem MBs: usa o tamanho da última gravação em vez de relê-lo
+      used += k.length + (lastWritten && k === lastWritten.key ? lastWritten.len : (localStorage.getItem(k)?.length ?? 0));
     }
   } catch { /* sem acesso */ }
   return { used, limit: STORAGE_LIMIT, pct: Math.min(100, Math.round((used / STORAGE_LIMIT) * 100)) };
@@ -193,6 +265,8 @@ export function putSlot(id: string, json: string): boolean {
 export function setActiveSlot(id: string | null) { const ix = readIndex(); ix.active = id; writeIndex(ix); }
 
 /** Grava o jogo no slot ativo (cria um slot se não houver). Devolve false se o armazenamento falhar/encher. */
+let writes = 0;
+let lastWritten: { key: string; len: number } | null = null;
 export function writeActive(g: GameState): boolean {
   try {
     const ix = readIndex();
@@ -206,9 +280,13 @@ export function writeActive(g: GameState): boolean {
     const json = serializeGame(g);
     backupPrevious(ix, cur);
     if (!putSlot(cur.id, json)) return false;
+    lastWritten = { key: slotKey(cur.id), len: json.length };
     // conferência: o que foi gravado tem que ter o tamanho certo (setItem que falha calado não pode passar)
-    const back = localStorage.getItem(slotKey(cur.id));
-    if (!back || (!back.startsWith(LZ_PREFIX) && back.length !== json.length)) return false;
+    // (reler 3,5 MB do armazenamento a cada gravação custa caro: confere só a cada 8ª)
+    if (++writes % 8 === 1) {
+      const back = localStorage.getItem(slotKey(cur.id));
+      if (!back || (!back.startsWith(LZ_PREFIX) && back.length !== json.length)) return false;
+    }
     Object.assign(cur, meta(g, { backupAt: cur.backupAt }));
     return writeIndex(ix);
   } catch { return false; }

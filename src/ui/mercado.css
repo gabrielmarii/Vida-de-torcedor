@@ -1,0 +1,8 @@
+.mk-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.mk-tension{margin:6px 0}
+.mk-stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mk-pre{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:8px;font-size:13px}
+.mk-goal{margin:10px 0}
+.mk-goals{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mk-past{margin-top:8px;opacity:.75;display:flex;flex-direction:column;gap:2px}
+@media (orientation:landscape) and (max-height:520px){.mk-pre{padding:6px 8px}.mk-goal{margin:6px 0}}

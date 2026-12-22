@@ -21,6 +21,8 @@ import { stylize, styleOf } from './chatStyle';
 import { canSpont, freqMult, freshLine, personCanSpont, rememberSent, liveReactions, markSpont, spontHour } from './chatSpont';
 import { bondGain, friendLevel, friendsOnArrive, isFriendly, standUp, zoeiraOnMatch, zoeiraReply } from './friends';
 import { friendReply } from './friendsCrises';
+import { classicChoose, classicWeek } from './classicWeek';
+import { marketChoose } from './market';
 import { derbyChoose, derbyOnFullTime, derbyWeek, type Stance } from './derby';
 import { mediaOnMatch, mediaReply } from './media';
 import { awayOn, awayText, crewJoin, type Away } from './mundialCrew';
@@ -334,6 +336,8 @@ export function chooseReply(s: GameState, chatId: string, msgId: string, action:
     if (aff < 0 && sender) pushMsg(s, chat, sender.id, r.pick(['Nossa... ok então.', '🙄', 'Tá bom.']));
     return ok('Mensagem enviada.');
   }
+  if (kind === 'market') return ok(marketChoose(s, a, b));
+  if (kind === 'classic') return ok(classicChoose(s, a, b));
   if (kind === 'derby') {
     const txt = derbyChoose(s, chatId, sender, a as Stance, b);
     return ok(txt || 'Resposta enviada.');
@@ -611,7 +615,7 @@ export function phoneStep(s: GameState, t0: number, t1: number) {
     if (f && f.kickoff > hourStart) matchDayMessage(s, f);
   }
   if (hour === 10) birthdayInvites(s);
-  if (hour === 11) derbyWeek(s, hourStart);
+  if (hour === 11) { derbyWeek(s, hourStart); classicWeek(s, hourStart); }
   if (hour === 12) tripProposal(s);
   if (hour === 18 && weekday(hourStart) === 4 && r.chance(0.5)) familyLunch(s);
   spontHour(s, hourStart);

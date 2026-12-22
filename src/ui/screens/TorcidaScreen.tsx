@@ -18,6 +18,7 @@ import { Code } from '../components/SocioCard';
 import { SUSPEND_AFTER } from '../../engine/torcida';
 import { FestaCard } from './FestaScreen';
 import { CoreoCard } from './CoreoCard';
+import { ClassicCard, MarketCard } from './Mercado';
 import '../socio.css';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -30,7 +31,9 @@ export function TorcidaScreen() {
       {m ? <Member /> : <Join />}
       <FestaCard />
       <CoreoCard />
+      <ClassicCard />
       <Rivalry />
+      <MarketCard />
     </div>
   );
 }

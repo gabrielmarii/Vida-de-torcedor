@@ -918,6 +918,8 @@ export interface GameState {
   home?: import('./housing').HomeState;
   /** Rivalidade viva: retrospecto por clássico e posturas da semana (engine/derby.ts; ensureDerby migra). */
   derby?: import('./derby').DerbyState;
+  /** Janela de transferências, boatos, pré-temporada e palpite de meta (engine/market.ts; ensureMarket migra). */
+  market?: import('./market').MarketState;
   /** Humor do clube: festa de título e crise (engine/clubMood.ts; ensureClubMood migra). */
   clubMood?: import('./clubMood').ClubMoodState;
   /** Clube e torcida: eleição, vaquinhas, CT, base, camarote, apostas, bolão (engine/clubLife.ts). */

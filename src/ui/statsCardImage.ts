@@ -58,7 +58,7 @@ export function drawStatsCard(d: StatsCardData): HTMLCanvasElement {
 export async function shareStatsCard(d: StatsCardData): Promise<'compartilhado' | 'baixado'> {
   const cv = drawStatsCard(d);
   const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'));
-  const file = new File([blob], `minha-temporada-${d.season}.png`, { type: 'image/png' });
+  const file = new File([blob], `${d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${d.season.replace(/\W+/g, '')}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (x: unknown) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     try { await nav.share({ files: [file], title: d.title }); return 'compartilhado'; } catch (e) { if ((e as Error).name === 'AbortError') return 'compartilhado'; }
