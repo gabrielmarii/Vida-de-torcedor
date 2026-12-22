@@ -10,6 +10,7 @@ import type { ComponentType } from 'react';
 import { Brand } from './brand';
 import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
+import { prefetchScreens } from './motion';
 import { useSwipeTabs, useTapBuzz } from './touch';
 import { TouchOptions } from './components/SoundPanel';
 import { Scenery, SceneryToggle } from './components/Scenery';
@@ -140,6 +141,13 @@ function GameShell() {
   }, [tab, go]);
   useSwipeTabs(swipeMain);
   useTapBuzz();
+  useEffect(() => {
+    prefetchScreens([
+      () => import('./screens/CalendarScreen'), () => import('./screens/TeamScreen'), () => import('./screens/PhoneScreen'),
+      () => import('./screens/TravelScreen'), () => import('./screens/SocialScreen'), () => import('./screens/FinanceScreen'),
+      () => import('./screens/WorkScreen'), () => import('./screens/ShopScreen'), () => import('./screens/ProfileScreen'),
+    ]);
+  }, []);
   const Screen = {
     inicio: HomeScreen, calendario: CalendarScreen, time: TeamScreen, trabalho: WorkScreen, social: SocialScreen, telefone: PhoneScreen,
     viagens: TravelScreen, financas: FinanceScreen, compras: ShopScreen, perfil: ProfileScreen,
