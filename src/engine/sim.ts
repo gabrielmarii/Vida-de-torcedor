@@ -59,6 +59,8 @@ import { seasonPassDaily } from './seasonPass';
 import { caravanDaily, caravanOnArrive } from './caravan';
 import { fanTripOnArrive, fanTripOnGame, passengerTick, stayCheckIn } from './fanTrip';
 import { botecoDaily, botecoOnFullTime, botecoStep } from './boteco';
+import { bastidoresDaily, bastidoresOnFullTime, bastidoresPreClose } from './bastidores';
+import { varzeaDaily, varzeaStep } from './varzea';
 import { podcastsDaily, podcastsStep } from './podcasts';
 import { mediaDaily } from './media';
 import { clubLifeDaily, clubLifeOnFullTime, clubLifeOnStadium } from './clubLife';
@@ -555,6 +557,7 @@ function onFullTime(s: GameState, f: Fixture) {
   clubMoodOnFullTime(s, f, result);
   clubLifeOnFullTime(s, f, result);
   botecoOnFullTime(s, f, result, how);
+  bastidoresOnFullTime(s, f, result);
   preAfterOnFullTime(s, f, result, how);
   liveBoostOnFullTime(s, f);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
@@ -676,6 +679,8 @@ function daily(s: GameState) {
   seasonPassDaily(s);
   caravanDaily(s);
   botecoDaily(s);
+  varzeaDaily(s);
+  bastidoresDaily(s);
   preAfterDaily(s);
   alarmsDaily(s);
   podcastsDaily(s);
@@ -719,6 +724,7 @@ function daily(s: GameState) {
     if (followed >= 30) s.fan.seasonsFollowed += 1;
     const prevSeason = L.season;
     const wasA = divisionsOf(L).a.includes(s.character.clubId);
+    bastidoresPreClose(s);
     const res = closeSeason(s, attended);
     seasonVerdict(s, wasA, res.relegated, res.promoted, res.champion);
     const rec = L.history[0];
@@ -788,6 +794,7 @@ export function step(s: GameState, dt: number) {
   matchDayStep(s, t0, t1);
   preAfterStep(s, t0, t1);
   botecoStep(s, t0, t1);
+  varzeaStep(s, t0, t1);
   alarmsStep(s, t0, t1);
   podcastsStep(s, t0, t1);
   finalDayStep(s, t0, t1);

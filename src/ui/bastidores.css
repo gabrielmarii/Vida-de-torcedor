@@ -1,0 +1,32 @@
+/* Várzea do bairro e Bastidores (ui/screens/Varzea.tsx e Bastidores.tsx) */
+.vz-head { display: flex; gap: 12px; align-items: flex-start; }
+.vz-badge { font-size: 38px; line-height: 1; }
+.vz-match { padding: 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); }
+.vz-match.mine { border-color: var(--gold, #f6c453); }
+.vz-score { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; font-size: var(--fs-sm, 14px); }
+.vz-score b { font-size: 18px; white-space: nowrap; }
+.vz-menus { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.vz-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); text-align: left; cursor: pointer; }
+.vz-menu.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .1); }
+.vz-menu span { font-size: 24px; }
+.vz-menu small { opacity: .7; }
+.vz-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm, 14px); }
+.vz-table th, .vz-table td { padding: 6px 4px; text-align: center; }
+.vz-table th:nth-child(2), .vz-table td:nth-child(2) { text-align: left; }
+.vz-table tr.me { background: rgba(246, 196, 83, .14); font-weight: 700; }
+.vz-table tr.top td:first-child { color: var(--gold, #f6c453); font-weight: 800; }
+.bs-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.bs-group { padding: 8px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); min-height: 120px; }
+.bs-group.me { border-color: var(--gold, #f6c453); }
+.bs-group h4 { margin: 0 0 6px; font-size: 13px; opacity: .8; }
+.bs-slot { padding: 4px 6px; border-radius: 8px; font-size: 13px; margin-bottom: 4px; background: rgba(255, 255, 255, .04); min-height: 24px; }
+.bs-slot.new { animation: bs-pop .5s ease; background: rgba(246, 196, 83, .2); }
+.bs-slot.mine { font-weight: 800; color: var(--gold, #f6c453); }
+@keyframes bs-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.bs-pol { padding: 10px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); }
+.bs-pol.hot { border-color: #ef4444; }
+.bs-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: rgba(255, 255, 255, .08); }
+.bs-cand { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); text-align: left; cursor: pointer; margin-bottom: 6px; }
+.bs-cand.on { border-color: var(--gold, #f6c453); background: rgba(246, 196, 83, .1); }
+.bs-cand.win { border-color: #16a34a; background: rgba(22, 163, 74, .12); }
+@media (prefers-reduced-motion: reduce) { .bs-slot.new { animation: none; } }

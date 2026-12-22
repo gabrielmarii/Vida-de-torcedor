@@ -427,6 +427,8 @@ export interface Fixture {
   events: MatchEvent[];
   broadcast: string[];
   attendance?: number;
+  /** Placar mudado no tribunal (tapetão): quem ganhou os pontos */
+  tapetao?: 'meu' | 'rival';
   /** Partida do seu time em andamento: resultado já sorteado, revelado minuto a minuto. */
   live?: LiveMatch;
 }
@@ -859,6 +861,10 @@ export interface GameState {
   fanTrip?: import('./fanTrip').FanTripState;
   /** Boteco do Seu Valdir: freguesia, fiado e mesas reservadas (engine/boteco.ts) */
   boteco?: import('./boteco').BotecoState;
+  /** Várzea do bairro: time da rua, Copa da Várzea, vaquinha e clássico (engine/varzea.ts) */
+  varzea?: import('./varzea').VarzeaState;
+  /** Bastidores: sorteio dos grupos, VAR polêmico, tapetão e prêmios (engine/bastidores.ts) */
+  bastidores?: import('./bastidores').BastidoresState;
   /** Cambista: ofertas, golpes e denúncias (engine/scalper.ts) */
   scalper?: import('./scalper').ScalperState;
   /** passes de temporada (engine/seasonPass.ts) */
