@@ -145,7 +145,7 @@ export const CITIES: City[] = [
  */
 const HOME_AIRPORTS: Record<string, Airport[]> = {
   ...LIGAS_AIRPORTS,
-  ...Object.fromEntries(['dublin', 'cardiff', 'nairobi', 'dar-es-salaam', 'kampala'].map((k) => [k, EXTRA_CAPITAL_AIRPORTS[k]])),
+  ...Object.fromEntries(['khobar', 'dublin', 'cardiff', 'nairobi', 'dar-es-salaam', 'kampala'].map((k) => [k, EXTRA_CAPITAL_AIRPORTS[k]])),
   dortmund: [{ code: 'DTM', name: 'Dortmund', transferMin: 30 }, { code: 'DUS', name: 'Düsseldorf', transferMin: 70 }],
   'liverpool-ing': [{ code: 'LPL', name: 'John Lennon', transferMin: 35 }],
   turim: [{ code: 'TRN', name: 'Turim-Caselle', transferMin: 35 }],

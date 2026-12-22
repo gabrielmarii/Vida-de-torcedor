@@ -8,23 +8,25 @@ import { clubById } from '../data/clubs';
 import { cityById } from '../data/cities';
 import { FIRST_F, LAST } from '../data/names';
 import {
-  BRA_F, BRA_M, CUPS, CUP_ORDER, EDITIONS, NATION_CLUBS, editionOf, editionsIn, isBrazilTeam, nationId, nationInfo, nationLabel,
+  BRA_F, BRA_M, CUPS, CUP_ORDER, EDITIONS, NATION_CLUBS, editionOf, editionsIn, isBrazilTeam, isSelId, nationId, nationInfo, nationLabel,
   type CupId, type Edition, type StageDate,
 } from '../data/nations';
 import { addNews, generateSquad, koFixture, matchWinner, roundRobin, type StandingRow } from './league';
 import { createRng, hashSeed } from './rng';
 import { DAY, HOUR, mk, startOfDay } from './time';
 import { newEuroDraft, type EuroDraft } from './eurotrip';
+import { cupTeams, ensureSeletivas } from './seletivas';
 import { venueOf } from './world';
 import type { Fixture, GameState, LeagueState, NationCupState } from './types';
 import { notify } from './util';
 
 export const BRA_TV = ['Globo', 'SporTV', 'CazéTV'];
 const OTHER_TV = ['SporTV', 'CazéTV'];
-const MAX_TV_PICKS = 12;
+/** Marcação automática para antes do teto de 12, para sobrar espaço para o que você escolher. */
+const MAX_AUTO_PICKS = 10;
 
 export const cupGender = (cup: CupId) => CUPS[cup].gender;
-const teamIds = (ed: Edition) => ed.teams.map((c) => nationId(c, cupGender(ed.cup)));
+const teamIds = (L: LeagueState, ed: Edition) => cupTeams(L, ed).map((c) => nationId(c, cupGender(ed.cup)));
 export const braOf = (cup: CupId) => (cupGender(cup) === 'f' ? BRA_F : BRA_M);
 
 const start = (ed: Edition) => mk(ed.year, ed.groupStart[0], ed.groupStart[1]);
@@ -35,14 +37,17 @@ const dayOf = (year: number, d: [number, number]) => mk(year, d[0], d[1]);
 /** Força, elenco e técnico das seleções (criados uma vez; feminino com nomes femininos). */
 export function ensureNationTeams(s: GameState) {
   const L = s.league;
-  if (L.nationsInit) return;
+  if (L.nationsInit && NATION_CLUBS.every((c) => L.strength[c.id] != null && L.squads[c.id])) return;
   for (const c of NATION_CLUBS) {
-    if (L.strength[c.id] != null) continue;
+    if (L.strength[c.id] != null && L.squads[c.id]) continue;
     const rng = createRng(hashSeed('selecao', c.id, s.createdAt));
-    L.strength[c.id] = c.strength + rng.int(-2, 2);
+    const base = c.strength + rng.int(-2, 2);
+    const known = L.strength[c.id] != null;
+    L.strength[c.id] ??= base;
     const squad = generateSquad(c.id, L.strength[c.id], s.createdAt);
     if (c.id.endsWith('-f')) for (const p of squad) p.name = `${rng.pick(FIRST_F)} ${rng.pick(LAST)}`;
     L.squads[c.id] = squad;
+    if (known) continue; // só o elenco faltava (ele não vai no save)
     L.coaches[c.id] = `${rng.pick(c.id.endsWith('-f') ? FIRST_F : ['Carlos', 'Marcelo', 'Fernando', 'Luis', 'Jorge', 'Rafael', 'Antonio'])} ${rng.pick(LAST)}`;
     L.presidents[c.id] = `${rng.pick(['Carlos', 'Edson', 'Ricardo', 'Pedro'])} ${rng.pick(LAST)}`;
     L.boardApproval[c.id] = rng.int(55, 85);
@@ -55,7 +60,8 @@ export function ensureNationTeams(s: GameState) {
 const GROUP_LETTERS = 'ABCDEFGHIJKL'.split('');
 
 function draw(L: LeagueState, ed: Edition, seed: number): Record<string, string[]> {
-  const teams = teamIds(ed);
+  if (ed.draw) return Object.fromEntries(Object.entries(ed.draw).map(([g, t]) => [g, t.map((c) => nationId(c, cupGender(ed.cup)))]));
+  const teams = teamIds(L, ed);
   const rng = createRng(hashSeed('sorteio-selecoes', ed.cup, ed.year, seed));
   const rank = (id: string) => (L.strength[id] ?? clubById(id).strength) + (isBrazilTeam(id) || id === teams[0] ? 100 : 0);
   const ranked = [...teams].sort((a, b) => rank(b) - rank(a));
@@ -94,11 +100,12 @@ export function groupTable(L: LeagueState, cup: CupId, group: string): StandingR
 
 // ---------- Calendário ----------
 
-const tvFor = (home: string, away: string, final = false) => (isBrazilTeam(home) || isBrazilTeam(away) || final ? BRA_TV : OTHER_TV);
+export const tvFor = (home: string, away: string, final = false) => (isBrazilTeam(home) || isBrazilTeam(away) || final ? BRA_TV : OTHER_TV);
 
-function autoPickBrazil(s: GameState, list: Fixture[]) {
+export function autoPickBrazil(s: GameState, list: Fixture[]) {
   const picks = (s.tvPicks ??= []);
-  for (const f of list) if ((isBrazilTeam(f.home) || isBrazilTeam(f.away)) && !f.played && picks.length < MAX_TV_PICKS && !picks.includes(f.id)) picks.push(f.id);
+  // Mundiais de base ficam para você marcar
+  for (const f of list) if (!f.cup?.startsWith('mundial-sub') && (isBrazilTeam(f.home) || isBrazilTeam(f.away)) && !f.played && picks.length < MAX_AUTO_PICKS && !picks.includes(f.id)) picks.push(f.id);
 }
 
 /** Cria a edição da temporada (sorteio dos grupos e os jogos da fase de grupos). */
@@ -107,7 +114,7 @@ export function nationsSetup(s: GameState, ed: Edition) {
   ensureNationTeams(s);
   L.fixtures = L.fixtures.filter((f) => !(f.comp === 'selecoes' && f.cup === ed.cup));
   const groups = draw(L, ed, s.createdAt);
-  (L.nations ??= {})[ed.cup] = { year: ed.year, teams: teamIds(ed), groups };
+  (L.nations ??= {})[ed.cup] = { year: ed.year, teams: teamIds(L, ed), groups };
   const rng = createRng(hashSeed('jogos-selecoes', ed.cup, ed.year, s.createdAt));
   const t0 = start(ed);
   const letters = Object.keys(groups);
@@ -140,7 +147,9 @@ export function nationsSetup(s: GameState, ed: Edition) {
   addNews(s, null, `Sorteio da ${ed.title}`, `${letters.map((g) => `Grupo ${g}: ${groups[g].map((t) => clubById(t).short).join(', ')}`).join(' • ')}.`, 'geral');
   if (gBra) {
     const adv = groups[gBra].filter((t) => t !== bra).map(nationLabel).join(', ');
-    notify(s, `${CUPS[ed.cup].emoji} Sorteio: ${ed.title}`, `${nationLabel(bra)} caiu no Grupo ${gBra}, com ${adv}. Os jogos do Brasil já estão na sua TV.`, 'jogo');
+    notify(s, `${CUPS[ed.cup].emoji} Sorteio: ${ed.title}`, `${nationLabel(bra)} caiu no Grupo ${gBra}, com ${adv}. ${ed.cup.startsWith('mundial-sub') ? 'Marque na TV os que quiser ver.' : 'Os jogos do Brasil já estão na sua TV.'}`, 'jogo');
+  } else if (ed.teams.includes('BRA')) {
+    notify(s, `${CUPS[ed.cup].emoji} ${ed.title} sem o Brasil`, 'A seleção não se classificou nas Eliminatórias. É a primeira vez na história.', 'perigo');
   }
 }
 
@@ -153,6 +162,7 @@ export function ensureNations(s: GameState) {
     if (st && st.year === ed.year) continue;
     if (s.now < start(ed) - 12 * HOUR) nationsSetup(s, ed);
   }
+  ensureSeletivas(s);
 }
 
 // ---------- Mata-mata ----------
@@ -218,7 +228,7 @@ function firstKnockout(s: GameState, ed: Edition) {
   if (seeds.includes(bra)) {
     const f = L.fixtures.find((x) => x.cup === ed.cup && x.stage === stage.stage && (x.home === bra || x.away === bra))!;
     notify(s, `${CUPS[ed.cup].emoji} Brasil nas ${stage.stage.toLowerCase()}`, `${nationLabel(f.home)} x ${nationLabel(f.away)}. Jogo marcado na sua TV.`, 'jogo');
-  } else {
+  } else if (st.teams.includes(bra)) {
     notify(s, `${CUPS[ed.cup].emoji} Brasil eliminado na fase de grupos`, `${ed.title}: o Brasil não passou da primeira fase.`, 'perigo');
   }
 }
@@ -316,7 +326,7 @@ export const nationsUpcoming = (L: LeagueState, cup: CupId, now: number) =>
 
 /** Algum jogo de seleções acontece por perto (para o fundo e a trilha da semana). */
 export function cupInWeek(L: LeagueState, now: number): CupId | null {
-  const f = L.fixtures.find((x) => x.comp === 'selecoes' && x.kickoff > now - 12 * HOUR && x.kickoff < now + 36 * HOUR);
+  const f = L.fixtures.find((x) => x.comp === 'selecoes' && x.kickoff > now - 12 * HOUR && x.kickoff < now + 36 * HOUR && (!isSelId(x.cup) || isBrazilTeam(x.home) || isBrazilTeam(x.away)));
   return f?.cup ?? null;
 }
 

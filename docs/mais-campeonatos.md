@@ -92,9 +92,28 @@ Usam o motor genérico de `engine/nations.ts` (grupos de 4, mata-mata, 3º lugar
 | Copa Africana | `copa-africana` | 24 | 2027, 2029, 2031 (Quênia/Tanzânia/Uganda em 2027) |
 | Copa Ouro | `copa-ouro` | 16 | 2027, 2029, 2031, 2033 |
 | Mundial Sub-20 | `mundial-sub20` | 24 | 2027, 2029, 2031, 2033 (ago) |
-| Mundial Sub-17 | `mundial-sub17` | 48 | 2027–2034 (jan–fev) |
+| Mundial Sub-17 | `mundial-sub17` | 48 | 2027–2034 (fev–mar) |
 
 - ~30 seleções novas em `data/nations.ts`, com aeroporto e rotas (`EXTRA_CAPITAL_AIRPORTS`, `EXTRA_ROUTES`).
 - Mundiais de base reusam as seleções principais (mesmos ids e força). Datas escolhidas para não bater com as Datas FIFA; ficam fora do bloqueio de amistosos e do "Brasil na Copa" (fanCelebrate).
 - Datas, classificados e sorteios são simulados; só sedes e Wembley são reais.
-- Ficam para a próxima etapa: Eliminatórias e Nations League.
+
+## Etapa 6 — Eliminatórias, Nations League, Copa da Ásia e Eurocopa Feminina
+
+Motor novo em `engine/seletivas.ts` (competições que atravessam temporadas, nas Datas FIFA). A virada de ano apaga os jogos; a pontuação fica em `L.seletivas[id].base`.
+
+| Competição | `cup` | Formato no jogo | Quando |
+|---|---|---|---|
+| Eliminatórias Sul-Americanas | `eliminatorias` | 10 seleções, ida e volta, 18 rodadas | set/2027 a jun/2029 (Copa de 2030); set/2031 a jun/2033 (2034) |
+| Eliminatórias Europeias | `elim-europa` | 36 seleções, 3 grupos de 12, 6 jogos cada | set a nov do ano anterior à Copa |
+| Nations League | `nations-league` | Ligas A e B com 18 cada, acesso e queda; finais com 4 | grupos nos anos pares, finais em junho dos ímpares |
+| Copa da Ásia | `copa-asia` | 24 seleções (`EDITIONS`) | jan/2028 e jan/2031 |
+| Eurocopa Feminina | `euro-feminina` | 16 seleções (`EDITIONS`) | jul/2029 e jul/2033 |
+
+- **Consequência:** `L.worldQual[ano]` troca a lista da Copa do Mundo (`cupTeams`). Se o Brasil não se classificar, fica fora da Copa.
+- **Real:** quartas da Nations League 2026/27 (sorteio de 20/11/2026), grupos e sede da Copa da Ásia 2027, sede e final da Euro Feminina 2029.
+- **Simulado:** formato e calendário das Eliminatórias (a Conmebol não confirmou), vagas por posição na Europa (sem repescagem), 2 das 18 seleções da Liga A de 2028, só duas ligas na Nations League. A Copa da Ásia real vai de 23/12/2027 a 21/01/2028; o jogo usa janeiro de 2028, porque a temporada é o ano civil.
+- Amistosos de Data FIFA pulam quem tem jogo oficial na janela (`busy` em `friendlies.ts`).
+- TV: a marcação automática do Brasil para em 10 jogos (o teto é 12); Mundiais de base não entram sozinhos.
+- Save: elencos das seleções (menos o Brasil) não são gravados e voltam em `ensureNationTeams`; jogos sem o Brasil guardam só os gols. Em out/2028: 4,82 → 4,48 MB (−7%), mesmo com mais jogos.
+- Teste: `seletivas.test.ts` roda 2027 a 2030.

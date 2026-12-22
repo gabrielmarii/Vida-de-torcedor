@@ -188,7 +188,7 @@ export function SelecaoScore({ f, v, finished }: P) {
   const cup = f.cup ? CUPS[f.cup] : undefined;
   return (
     <div className={`sel-sc${on ? ' on' : ''}`} data-cup={cup?.theme} aria-label={`${hc.name} ${v.score[0]} x ${v.score[1]} ${ac.name}`}>
-      <div className="sel-tag">{cup?.emoji} {cup?.short}{f.stage ? ` • ${f.stage}` : f.group ? ` • Grupo ${f.group}` : ''}</div>
+      <div className="sel-tag">{cup?.emoji} {cup?.short}{f.stage ? ` • ${f.stage}` : f.cup === 'eliminatorias' ? ` • Rodada ${f.round}` : f.group ? ` • Grupo ${f.group}` : ''}</div>
       <div className="sel-row">
         <span className={`sel-t h${goal?.side === 'home' ? ' hot' : ''}`}><i>{h?.flag}</i>{hc.short}</span>
         <b key={'h' + v.score[0]} className={`sel-n${bump[0] ? ' bump' : ''}`}>{v.score[0]}</b>

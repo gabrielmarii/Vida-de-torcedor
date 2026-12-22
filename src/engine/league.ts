@@ -16,8 +16,9 @@ import { championsChampion } from './champions';
 import { progressEuro } from './euro';
 import { EURO_DEFS, isEuroComp, type EuroComp, type EuroLeagueId, type EuroUefaId } from '../data/euro';
 import { ensureNations, nationsClose, progressNations } from './nations';
+import { progressSeletivas, seletivasClose } from './seletivas';
 import { ensureFriendlies, friendlyName, progressFriendlies } from './friendlies';
-import { CUPS } from '../data/nations';
+import { CUPS, isBrazilTeam } from '../data/nations';
 import { intercontinentalChampion, libRankingPoints, mundialChampion, mundialRun, mundialSetup, progressWorld, venueOf } from './world';
 import type { ContinentalComp, Fixture, FixtureOutcome, GameState, LeagueState, MatchEvent, SquadPlayer } from './types';
 import { R, clamp, uid } from './util';
@@ -570,7 +571,8 @@ export function applyOutcome(s: GameState, f: Fixture, o: FixtureOutcome) {
   f.hg = o.hg;
   f.ag = o.ag;
   // jogos dos campeonatos extras guardam só os gols (save e calendário mais leves)
-  f.events = isMais(f.comp) ? o.events.filter((e) => e.type === 'gol' || e.type === 'penalti') : o.events;
+  // idem para seleções sem o Brasil em campo
+  f.events = isMais(f.comp) || (f.comp === 'selecoes' && !isBrazilTeam(f.home) && !isBrazilTeam(f.away)) ? o.events.filter((e) => e.type === 'gol' || e.type === 'penalti') : o.events;
   f.played = true;
   f.attendance = o.attendance;
   if (o.pens) f.pens = o.pens;
@@ -771,6 +773,7 @@ export function progressCompetitions(s: GameState) {
   progressContinental(s);
   progressEuro(s);
   progressNations(s);
+  progressSeletivas(s);
   progressFriendlies(s);
   progressWorld(s);
 }
@@ -793,7 +796,7 @@ export function serieBPromoted(L: LeagueState): string[] {
 export function compLabel(f: Fixture, short = false) {
   if (isMais(f.comp)) return maisLabel(f, short);
   const name = isRegional(f.comp) ? (short ? REG_DEFS[f.comp].short : REG_DEFS[f.comp].name) : isContinental(f.comp) ? CONTINENTAL[f.comp].name : f.comp === 'intercontinental' ? INTERCONTINENTAL.name : f.comp === 'mundial' ? (short ? 'Mundial' : MUNDIAL.name) : isEuroComp(f.comp) ? (short ? EURO_DEFS[f.comp].short : EURO_DEFS[f.comp].name) : f.comp === 'amistoso' ? friendlyName(f, short) : f.comp === 'selecoes' ? (f.cup ? (short ? CUPS[f.cup].short : CUPS[f.cup].name) : 'Seleções') : f.comp === 'estadual' ? estadualName(f.group ?? '') : f.comp === 'serie-b' ? 'Série B' : f.comp === 'copa' ? (short ? 'Copa' : 'Copa do Brasil') : f.comp === 'supercopa' ? (short ? SUPERCOPA.short : SUPERCOPA.name) : f.comp === 'recopa' ? (short ? RECOPA.short : RECOPA.name) : 'Brasileirão';
-  const group = (isContinental(f.comp) || f.comp === 'mundial' || f.comp === 'selecoes' || f.comp === 'serie-d' || f.comp === 'nordeste' || f.comp === 'copinha') && !f.stage ? (short ? `Gr. ${f.group} ` : `Grupo ${f.group}, `) : '';
+  const group = (isContinental(f.comp) || f.comp === 'mundial' || (f.comp === 'selecoes' && f.cup !== 'eliminatorias') || f.comp === 'serie-d' || f.comp === 'nordeste' || f.comp === 'copinha') && !f.stage ? (short ? `Gr. ${f.group} ` : `Grupo ${f.group}, `) : '';
   const phase = f.stage ? `${f.stage}${f.leg ? ` (${f.leg === 1 ? 'ida' : 'volta'})` : ''}` : `${group}${short ? 'R' : group ? 'rodada ' : 'Rodada '}${f.round}`;
   if (f.comp === 'amistoso' && !f.stage) return name;
   return `${name} • ${phase}`;
@@ -802,7 +805,7 @@ export function compLabel(f: Fixture, short = false) {
 export const compName = (f: Fixture) => compLabel(f).split(' • ')[0];
 
 /** "da Libertadores", "do Brasileirão"... */
-export const ofComp = (f: Fixture) => f.cup === 'olimp-m' || f.cup === 'olimp-f' ? 'das Olimpíadas' : `${f.comp === 'brasileirao' || f.comp === 'estadual' || f.comp === 'mundial' ? 'do' : 'da'} ${compName(f)}`;
+export const ofComp = (f: Fixture) => f.cup === 'olimp-m' || f.cup === 'olimp-f' ? 'das Olimpíadas' : f.cup === 'eliminatorias' || f.cup === 'elim-europa' ? `das ${compName(f)}` : `${f.comp === 'brasileirao' || f.comp === 'estadual' || f.comp === 'mundial' ? 'do' : 'da'} ${compName(f)}`;
 
 /** Fecha a temporada: títulos, rebaixamento/acesso e calendário novo. */
 export function closeSeason(s: GameState, attended: number) {
@@ -843,6 +846,7 @@ export function closeSeason(s: GameState, attended: number) {
   const itc = intercontinentalChampion(L);
   const cwc = mundialChampion(L);
   nationsClose(s);
+  seletivasClose(s);
   const ucl = championsChampion(L);
   if (ucl) (L.titles[ucl] ??= []).push(`Champions League ${L.season}`);
   if (itc) (L.titles[itc] ??= []).push(`Intercontinental ${L.season}`);

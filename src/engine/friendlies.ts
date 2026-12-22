@@ -94,7 +94,7 @@ const stadiumFor = (rng: Rng, code: string, avoid?: string) => {
   return own?.length ? rng.pick(own) : null;
 };
 
-function kickoffHour(venueId: string, second: boolean) {
+export function kickoffHour(venueId: string, second: boolean) {
   const country = cityById(VENUES[venueId].cityId).country;
   if (ASIA_OCEANIA.includes(country)) return second ? 8 * HOUR : 7 * HOUR;
   if (['Brasil', 'Argentina', 'Uruguai', 'Paraguai', 'Chile', 'Peru', 'Colômbia', 'México', 'Estados Unidos'].includes(country)) return second ? 21 * HOUR + 30 * MIN : 21 * HOUR;
@@ -116,11 +116,13 @@ function windowSetup(s: GameState, w: (typeof FIFA_WINDOWS)[number], year: numbe
   const bra = w.gender === 'm' ? BRA_M : BRA_F;
   const pool = NATION_CLUBS.filter((c) => (w.gender === 'f' ? c.id.endsWith('-f') : !c.id.endsWith('-f')) && c.id !== bra && (L.strength[c.id] ?? 0) >= (w.gender === 'm' ? 70 : 62)).map((c) => c.id);
   const code = (id: string) => nationInfo(id)!.code;
-  const used = new Set<string>([bra]);
+  // quem tem Eliminatórias, Nations League ou outra copa nesta Data FIFA não faz amistoso
+  const busy = new Set(L.fixtures.filter((f) => f.comp === 'selecoes' && f.kickoff > day1 - 3 * DAY && f.kickoff < day2 + 4 * DAY).flatMap((f) => [f.home, f.away]));
+  const used = new Set<string>([bra, ...busy]);
   const take = (exclude: string[] = []) => { const p = pickWeighted(rng, L, pool.filter((x) => !used.has(x)), exclude); used.add(p); return p; };
   const games: { home: string; away: string; day: number; n: number }[] = [];
   // Brasil: duas partidas (uma por data), contra adversários diferentes
-  [day1, day2].forEach((d, i) => {
+  if (!busy.has(bra)) [day1, day2].forEach((d, i) => {
     const opp = take();
     const brazilHome = rng.chance(0.4);
     games.push({ home: brazilHome ? bra : opp, away: brazilHome ? opp : bra, day: d, n: i });

@@ -266,8 +266,10 @@ function nudges(s: GameState, hourStart: number): boolean {
     if (hourStart - (t.lastNudge ?? -Infinity) < days * DAY) continue;
     if (availability(s, p.id) === 'dormindo' || (t.angryUntil ?? 0) > s.now) continue;
     if (!r.chance(0.12)) continue;
+    const lines = (partner ? NUDGE_PARTNER : NUDGE_CLOSE).filter((l) => !wasSent(s, p, l));
+    if (!lines.length) continue; // já usou todas: não repete
     t.lastNudge = hourStart;
-    sendFrom(s, chat, p, [r.pick(partner ? NUDGE_PARTNER : NUDGE_CLOSE)], { audio: false });
+    sendFrom(s, chat, p, [r.pick(lines)], { audio: false });
     t.nudged = chat.messages[chat.messages.length - 1].id; // a cobrança não é cobrada de novo
     markSpont(s, hourStart);
     return true;
