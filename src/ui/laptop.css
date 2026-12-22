@@ -73,3 +73,8 @@
   .home-main, .home-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .home-cols .card:not(.quick) { grid-column: auto; }
 }
+
+/* Cartão sozinho na tela (sem par): ocupa a linha toda em vez de metade vazia (PC) */
+@media (min-width: 1100px) and (min-height: 521px) {
+  :is(.content > .stack, .content > .stack > .stack):not(.one-col) > .card:last-child:not(.card ~ .card):not(.hero) { grid-column: 1 / -1; }
+}

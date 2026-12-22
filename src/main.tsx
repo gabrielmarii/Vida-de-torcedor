@@ -62,3 +62,8 @@ if (splash) {
     setTimeout(() => splash.remove(), 500);
   }));
 }
+
+// instalável no PC (Chrome/Edge: ícone "Instalar" na barra) e abre sem internet; fora do app Android
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
