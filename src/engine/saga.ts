@@ -3,6 +3,7 @@
 // Estado em s.saga (ensureSaga cria; saves antigos migram sem trocar SAVE_VERSION).
 // Observadores: sim.ts chama sagaDaily (1x/dia) e sagaOnSeasonEnd; events.ts chama rollStoryEvent e resolveSagaEvent.
 import { clubById } from '../data/clubs';
+import { rememberChoice } from './arcs';
 import { charge, earn } from './finance';
 import { divisionsOf, makePlayer, matchWinner, nextFixtureOf, standings } from './league';
 import { clubHue, recordMemory } from './memories';
@@ -711,6 +712,7 @@ export function resolveSagaEvent(s: GameState, action: string, data: Record<stri
       if (!res.ok) return res.error!;
       rel(p, 6);
       schedule(s, { kind: 'emprestimo', at: startOfDay(s.now) + r.int(15, 40) * DAY + 10 * HOUR, text: 'Empréstimo', personId: p?.id, amount });
+      rememberChoice(s, p?.id, '💸', `emprestou ${brl(amount)} sem fazer perguntas`, 'bom');
       return `Você emprestou ${brl(amount)}. Ele jurou devolver em breve. Fique de olho.`;
     }
     case 'saga:emp:nao': rel(p, -4); return 'Ele fingiu que entendeu, mas ficou chateado.';
@@ -730,11 +732,13 @@ export function resolveSagaEvent(s: GameState, action: string, data: Record<stri
       rel(p, 10); if (p) p.lastContact = s.now;
       g.stats.kept++; s.needs.happiness = clamp(s.needs.happiness + 8); s.needs.stress = clamp(s.needs.stress - 6);
       start('social', 'Rolê com amigo', 180);
+      rememberChoice(s, p?.id, '🤞', 'cumpriu a palavra e apareceu no rolê', 'bom');
       slog(s, '🤞', `Cumpriu a promessa feita a ${p ? shortName(p) : 'um amigo'}.`);
       return 'Palavra dada, palavra cumprida. Ele nunca vai esquecer.';
     }
     case 'saga:prof:furar':
       rel(p, -12); g.stats.broken++; s.needs.happiness = clamp(s.needs.happiness - 3);
+      rememberChoice(s, p?.id, '🤥', 'prometeu e não apareceu', 'ruim');
       slog(s, '🤥', `Furou a promessa feita a ${p ? shortName(p) : 'um amigo'}.`);
       return 'Ele fingiu acreditar na desculpa. Mas não esqueceu.';
     case 'saga:sum:ligar': rel(p, 8); if (p) p.lastContact = s.now; s.needs.happiness = clamp(s.needs.happiness + 3); return 'Vocês riram por uma hora. A amizade respirou.';
@@ -752,6 +756,7 @@ export function resolveSagaEvent(s: GameState, action: string, data: Record<stri
       rel(p, 7); if (p) p.lastContact = s.now; s.needs.energy = clamp(s.needs.energy - 15);
       schedule(s, { kind: 'favor', at: startOfDay(s.now) + r.int(20, 45) * DAY + 15 * HOUR, text: 'Favor', personId: p?.id });
       start('social', 'Ajudando na mudança', 180);
+      rememberChoice(s, p?.id, '📦', 'carregou sofá na mudança', 'bom');
       return 'Sofá no terceiro andar, sem elevador. Ele jurou que vai retribuir.';
     case 'saga:fav:nao': rel(p, -2); return 'Ele achou outra pessoa para ajudar.';
     case 'saga:ap:sim': {

@@ -8,3 +8,4 @@
 .saga-ch.next{opacity:.7;border-left-style:dashed}
 .saga-due{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 @media (orientation:landscape) and (max-height:520px){.saga-hero{padding:8px}.saga-title{font-size:16px}}
+.saga-echo{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
