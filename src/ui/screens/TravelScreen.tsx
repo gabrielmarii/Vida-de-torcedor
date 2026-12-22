@@ -22,7 +22,7 @@ import type { Fixture, GameState, Stay, TransportOption, TravelBooking } from '.
 import { CaravanScreen } from './CaravanScreen';
 import { FanTripScreen } from './FanTrip';
 import { activeCaravans } from '../../engine/caravan';
-import { BrandMark, Card, Empty, GroupTabs, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat } from '../components/ui';
+import { BrandMark, Card, Empty, GroupTabs, Modal, Notice, PayPicker, PeoplePicker, SimTag, Stat, usePaged } from '../components/ui';
 import type { BrandKind } from '../logos';
 import { Sightseeing } from './Sightseeing';
 import { DayTrips, Highlights } from './Destinations';
@@ -475,6 +475,7 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, planId,
   const cheapest = avail.length ? avail.reduce((a, b) => (b.price < a.price ? b : a)).id : null;
   const fastest = avail.length ? avail.reduce((a, b) => (b.arrive - b.depart < a.arrive - a.depart ? b : a)).id : null;
   const sorted = [...list].sort((a, b) => (sort === 'preco' ? a.price - b.price : sort === 'rapido' ? (a.arrive - a.depart) - (b.arrive - b.depart) : a.depart - b.depart));
+  const [shownOpts, moreOpts] = usePaged(sorted, 10, `${mode}|${from}|${to}|${date}|${sort}`);
   const backHome = !!back && from === g.character.homeCityId && !!g.job;
   useEffect(() => {
     if (!want) return;
@@ -532,10 +533,11 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, planId,
       </div>
       {sorted.length === 0 && <Card><Empty>{mode === 'aviao' ? 'Nenhum voo para esse trecho/filtro. Tente outra data ou companhia.' : 'Nenhuma linha encontrada. Para distâncias muito longas ou empresas sem atuação na região, tente avião.'}</Empty></Card>}
       <div className="trip-list">
-        {sorted.map((o) => (
+        {shownOpts.map((o) => (
           <TripCard key={o.id} o={o} fit={fitOf(o)} fixture={leg === 'ida' ? fixture : null} onPick={() => setPick(o)} tags={[...(o.id === cheapest ? ['Mais barato'] : []), ...(o.id === fastest && o.id !== cheapest ? ['Mais rápido'] : [])]} />
         ))}
       </div>
+      {moreOpts}
       {pick && <BookingModal option={pick} pax={pax} companions={companions} fixture={leg === 'ida' ? fixture : null} planId={planId} onClose={() => setPick(null)} />}
     </div>
   );

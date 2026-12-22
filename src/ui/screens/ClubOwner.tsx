@@ -10,7 +10,7 @@ import {
 } from '../../engine/ownership';
 import { fmtDate } from '../../engine/time';
 import { brl } from '../../engine/util';
-import { Bar, Card, Crest, Modal, Notice, Seg, Stat } from '../components/ui';
+import { Bar, Card, Crest, Modal, Notice, Seg, Stat, usePaged } from '../components/ui';
 import type { GameState } from '../../engine/types';
 
 export function ClubOwner() {
@@ -26,13 +26,14 @@ function Market() {
   const [sel, setSel] = useState<string | null>(null);
   const [pct, setPct] = useState<number>(51);
   const rows = listings(g).filter((r) => r.c.name.toLowerCase().includes(q.toLowerCase()));
+  const [shown, more] = usePaged(rows, 15, q);
   const c = sel ? clubById(sel) : null;
   return (
     <div className="stack">
       <Notice>Vire dono! Compre de 10% a 100% de um clube brasileiro. Com 51% ou mais você manda na diretoria. Preços e finanças são simulados.</Notice>
       <Stat label="Seu saldo" value={brl(g.finance.balance)} tone="gold" />
       <input className="input" placeholder="Buscar clube…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {rows.map(({ c: cl, div, value }) => (
+      {shown.map(({ c: cl, div, value }) => (
         <Card key={cl.id} onClick={() => setSel(cl.id)}>
           <div className="row" style={{ gap: 12, alignItems: 'center' }}>
             <Crest clubId={cl.id} size={40} />
@@ -44,6 +45,7 @@ function Market() {
           </div>
         </Card>
       ))}
+      {more}
       {c && (
         <Modal title={`Comprar ${c.name}`} onClose={() => setSel(null)}>
           <div className="stack">

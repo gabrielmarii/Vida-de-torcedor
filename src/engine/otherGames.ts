@@ -14,13 +14,15 @@ import { venueOf } from './world';
 import { shiftOn } from './work';
 import type { Competition, Fixture, GameState } from './types';
 
-export type CompGroup = 'todas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'ligas' | 'copas-eu' | 'selecoes' | 'amistosos';
+export type CompGroup = 'todas' | 'feminino' | 'americas' | 'nacional' | 'copas' | 'continental' | 'fifa' | 'europa' | 'ligas' | 'copas-eu' | 'selecoes' | 'amistosos';
 
 /** Grupos de campeonato do filtro (cada um lista as competições internas). */
 export const COMP_GROUPS: { id: CompGroup; label: string; emoji: string; comps: Competition[] }[] = [
   { id: 'todas', label: 'Todos', emoji: '🌎', comps: [] },
   { id: 'nacional', label: 'Brasileirão e Séries B, C e D', emoji: '🇧🇷', comps: ['brasileirao', 'serie-b', 'serie-c', 'serie-d'] },
   { id: 'copas', label: 'Estaduais e Copas', emoji: '🏆', comps: ['estadual', 'copa', 'supercopa', 'nordeste', 'verde', 'copinha'] },
+  { id: 'feminino', label: 'Feminino e Sub-20', emoji: '👩‍🦰', comps: ['fem-a1', 'fem-lib', 'sub20'] },
+  { id: 'americas', label: 'Argentina e Uruguai', emoji: '🇦🇷', comps: ['argentina', 'uruguai'] },
   { id: 'continental', label: 'Libertadores e Sula', emoji: '🌎', comps: ['libertadores', 'sulamericana', 'recopa'] },
   { id: 'europa', label: 'Champions e Europa', emoji: '⭐', comps: ['champions', 'europa', 'conference', 'super-uefa'] },
   { id: 'ligas', label: 'Ligas da Europa', emoji: '🌍', comps: ['premier', 'laliga', 'calcio', 'bundesliga', 'ligue1', 'liga-pt', 'super-eng', 'super-esp', 'super-ita', 'super-ger', 'super-fra', 'super-por'] },
@@ -149,7 +151,7 @@ export function gameRow(s: GameState, f: Fixture, all: Fixture[] = s.league.fixt
     alerts.push({ tone: 'warn', text: `Vendas abrem em ${days} dia(s).` });
   } else if (f.kickoff - s.now < 2 * DAY && trip.mode === 'voo') alerts.push({ tone: 'warn', text: 'Pouco tempo: passagem de última hora é mais cara.' });
   if (trip.mode !== 'local' && trip.hours > 6) alerts.push({ tone: 'good', text: `Chegue na véspera: ${trip.nights} noite(s) de hotel evitam correria.` });
-  const cluster = all.filter((x) => x.id !== f.id && !x.played && venueOf(x).cityId === v.cityId && Math.abs(x.kickoff - f.kickoff) <= 3 * DAY && x.home !== my && x.away !== my);
+  const cluster = all.filter((x) => x.id !== f.id && !x.played && Math.abs(x.kickoff - f.kickoff) <= 3 * DAY && venueOf(x).cityId === v.cityId && x.home !== my && x.away !== my);
   if (cluster.length) alerts.push({ tone: 'good', text: `Mais ${cluster.length} jogo(s) em ${city.name} em até 3 dias: monte um roteiro.` });
   return {
     f, label: compLabel(f), stadium: v.stadium, cityId: v.cityId, cityName: city.name, country: city.country, flag: flagOf(city.country),
@@ -165,7 +167,8 @@ export function listOtherGames(s: GameState, flt: GameFilter = DEFAULT_FILTER, l
   const from = fromCity(s);
   const fromCountry = cityById(from).country;
   const q = flt.q.trim().toLowerCase();
-  const all = s.league.fixtures;
+  // só os jogos perto da janela pesquisada: conflitos e roteiros olham no máximo 3 dias para os lados
+  const all = s.league.fixtures.filter((f) => !f.played && f.kickoff > s.now - 4 * DAY && f.kickoff <= s.now + (flt.days + 4) * DAY);
   const rows: GameRow[] = [];
   for (const f of all) {
     if (f.played || f.kickoff <= s.now || f.kickoff > s.now + flt.days * DAY) continue;

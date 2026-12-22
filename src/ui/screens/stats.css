@@ -9,5 +9,5 @@
 .stats-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
 .stats-row:last-child { border-bottom: 0; }
 .stats-row b { text-align: right; max-width: 55%; word-break: break-word; }
-.stats-card-img { width: 100%; max-width: 360px; margin: 0 auto 10px; display: block; border-radius: 14px; }
+.stats-card-img { width: 100%; height: auto; max-width: 360px; margin: 0 auto 10px; display: block; border-radius: 14px; }
 @media (orientation: landscape) and (max-height: 520px) { .stats-card-img { max-width: 240px; } }

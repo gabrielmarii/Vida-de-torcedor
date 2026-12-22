@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
+import { useFold } from '../touch';
 import { clubById } from '../../data/clubs';
 import { useGame } from '../../store/gameStore';
 import { bankById } from '../../data/banks';
@@ -11,18 +12,30 @@ import { isFamilyRole, shortName } from '../../engine/people';
 import { brandLogo, clubLogo, type BrandKind } from '../logos';
 
 export function Card({ title, icon, aside, children, className = '', onClick }: { title?: ReactNode; icon?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; onClick?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, toggle] = useFold(ref, !!title && !onClick);
+  const foldable = open !== null;
   return (
-    <div className={`card ${onClick ? 'clickable' : ''} ${className}`} onClick={onClick}>
+    <div ref={ref} className={`card ${onClick ? 'clickable' : ''} ${className}`} data-fold={foldable ? (open ? 'open' : 'shut') : undefined} onClick={onClick}>
       {title && (
-        <div className="card-title">
+        <div className="card-title" onClick={foldable ? (e) => { if (!(e.target as Element).closest('button, a, input, select')) toggle(); } : undefined}>
           {icon && <span className="card-ico" aria-hidden>{icon}</span>}
           <h3>{title}</h3>
           {aside && <div className="aside">{aside}</div>}
+          {foldable && <button type="button" className="fold-btn" aria-expanded={open} aria-label={open ? 'Fechar cartão' : 'Abrir cartão'} onClick={toggle}><ChevronDown size={20} /></button>}
         </div>
       )}
       {children}
     </div>
   );
+}
+
+/** Lista longa em partes: devolve o pedaço visível e o botão "Mostrar mais". Volta ao começo quando `reset` muda. */
+export function usePaged<T>(items: T[], step: number, reset: string = ''): [T[], ReactNode] {
+  const [st, setSt] = useState({ reset, n: step });
+  const n = st.reset === reset ? st.n : step;
+  const left = items.length - n;
+  return [items.slice(0, n), left > 0 ? <button type="button" className="btn block" onClick={() => setSt({ reset, n: n + step })}>Mostrar mais ({left})</button> : null];
 }
 
 export function Bar({ value, max = 100, tone, thin }: { value: number; max?: number; tone?: 'good' | 'warn' | 'bad' | 'gold' | 'auto' | 'inverse'; thin?: boolean }) {

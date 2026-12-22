@@ -1,6 +1,6 @@
 import { VarzeaScreen } from './Varzea';
 import { BastidoresScreen } from './Bastidores';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
 import { useGame, exportSave, importSave, saveNow, startNewSlot } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -32,7 +32,7 @@ import { PreAfterScreen } from './PreAfter';
 import { PlanScreen, RewardsCard } from './LifePlan';
 import { DifficultyCard, GoalsScreen } from './Goals';
 import { A11yPanel } from '../components/QuickMenu';
-import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat } from '../components/ui';
+import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat, usePaged } from '../components/ui';
 
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
@@ -197,10 +197,13 @@ function Life({ onFood, onHome, onHealth }: { onFood: () => void; onHome: () => 
 function Achievements() {
   const g = useGame((s) => s.game)!;
   const got = Object.keys(g.achievements).length;
+  // as conquistadas primeiro, da mais nova para a mais antiga
+  const list = useMemo(() => [...ACHIEVEMENTS].sort((a, b) => (g.achievements[b.id] ?? 0) - (g.achievements[a.id] ?? 0)), [g.achievements]);
+  const [shown, more] = usePaged(list, 20);
   return (
     <Card title="Conquistas" icon={<Award size={20} />} aside={`${got}/${ACHIEVEMENTS.length}`}>
       <div className="grid auto-sm">
-        {ACHIEVEMENTS.map((a) => {
+        {shown.map((a) => {
           const at = g.achievements[a.id];
           return (
             <div key={a.id} className="tile" style={{ opacity: at ? 1 : 0.45 }}>
@@ -212,6 +215,7 @@ function Achievements() {
           );
         })}
       </div>
+      {more && <div className="mt">{more}</div>}
     </Card>
   );
 }

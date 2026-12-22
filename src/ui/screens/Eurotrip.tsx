@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Minus, Plus, Save, Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -21,7 +22,7 @@ const STATUS: Record<EuroPlan['status'], { label: string; tone: string }> = {
 };
 
 export function Eurotrip() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const [view, setView] = useState<View>('montar');
   const [draft, setDraft] = useState<EuroDraft | null>(null);
   const [planId, setPlanId] = useState<string | undefined>();
@@ -47,7 +48,7 @@ export function Eurotrip() {
 }
 
 function Builder({ initial, planId, onSaved }: { initial: EuroDraft | null; planId?: string; onSaved: () => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const [d, setD] = useState<EuroDraft>(() => initial ?? newEuroDraft(g, { stops: EURO_PRESETS[0].stops }));
   const [pay, setPay] = useState<PayMethod>({ type: 'saldo' });
@@ -225,7 +226,7 @@ function Builder({ initial, planId, onSaved }: { initial: EuroDraft | null; plan
 }
 
 function MyEuro({ onOpen }: { onOpen: (p: EuroPlan) => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const list = g.euroTrips ?? [];
   if (!list.length) return <Empty>Nenhuma Eurotrip ainda. Monte o roteiro e reserve!</Empty>;

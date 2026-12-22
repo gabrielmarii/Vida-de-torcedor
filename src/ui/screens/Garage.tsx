@@ -1,5 +1,6 @@
 // Garagem: carro próprio (status, posto, oficina, compra, documentos, seguro, venda e ajustes).
 
+import { peek } from '../../engine/peek';
 import { useMemo, useState } from 'react';
 import { Car, FileText, Fuel, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Wrench } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -214,7 +215,7 @@ function BuyTab() {
   const [mode, setMode] = useState<'novos' | 'usados'>('usados');
   const [seg, setSeg] = useState<CarSegment | 'todos'>('todos');
   const [target, setTarget] = useState<BuyTarget | null>(null);
-  const listings = useMemo(() => usedListings(structuredClone(g)), [g.now - (g.now % (7 * 86400000)), g.garage?.sold.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const listings = useMemo(() => usedListings(peek(g)), [g.now - (g.now % (7 * 86400000)), g.garage?.sold.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const segs: (CarSegment | 'todos')[] = ['todos', 'moto', 'compacto', 'hatch', 'sedan', 'suv', 'picape', 'van', 'esportivo', 'classico'];
   const news = CAR_MODELS.filter((m) => m.onSale && (seg === 'todos' || m.segment === seg));
   const used = listings.filter((l) => seg === 'todos' || carModel(l.modelId)!.segment === seg);
@@ -544,7 +545,7 @@ function SellTab() {
 function SettingsTab() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const gar = g.garage ?? ensureGarage(structuredClone(g));
+  const gar = g.garage ?? ensureGarage(peek(g));
   const set = (fn: (s: GameState) => void, msg: string) => run((s) => { ensureGarage(s); fn(s); return { ok: true, msg }; });
   const cost = monthlyCarCost(g);
   const fleet = fleetMonthlyCost(g);

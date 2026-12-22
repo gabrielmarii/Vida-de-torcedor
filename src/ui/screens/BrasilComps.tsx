@@ -2,7 +2,7 @@
 // Copa Verde e Copinha. Participantes reais, tabela e resultados simulados.
 import { useState } from 'react';
 import { useGame } from '../../store/gameStore';
-import { clubById } from '../../data/clubs';
+import { baseClubId, clubById } from '../../data/clubs';
 import { standings } from '../../engine/league';
 import { GROUPS, REG_DEFS, REG_IDS, groupOfClub, regChampion, type RegComp } from '../../engine/brasil';
 import { fmtDate, fmtTime } from '../../engine/time';
@@ -21,14 +21,14 @@ const KO_STAGES: Record<RegComp, string[]> = {
 /** Quantos de cada grupo/tabela avançam ou sobem (cor verde na tabela). */
 const ADVANCE: Record<RegComp, number> = { 'serie-c': 8, 'serie-d': 4, nordeste: 4, verde: 0, copinha: 2 };
 
-function Rows({ rows, me, advance }: { rows: ReturnType<typeof standings>; me: string; advance: number }) {
+export function Rows({ rows, me, advance }: { rows: ReturnType<typeof standings>; me: string; advance: number }) {
   return (
     <div className="table-wrap">
       <table className="t">
         <thead><tr><th>#</th><th>Clube</th><th className="num">P</th><th className="num">J</th><th className="num">V</th><th className="num">E</th><th className="num">D</th><th className="num">SG</th></tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.clubId} className={r.clubId === me || r.clubId === `${me}-sub20` ? 'me' : ''}>
+            <tr key={r.clubId} className={baseClubId(r.clubId) === me ? 'me' : ''}>
               <td style={{ color: i < advance ? 'var(--good)' : undefined, fontWeight: i < advance ? 700 : undefined }}>{i + 1}</td>
               <td><span className="row" style={{ gap: 6 }}><Crest clubId={r.clubId} size={20} />{clubById(r.clubId).name}</span></td>
               <td className="num bold">{r.pts}</td><td className="num">{r.p}</td><td className="num">{r.w}</td><td className="num">{r.d}</td><td className="num">{r.l}</td><td className="num">{r.gf - r.ga}</td>
@@ -40,7 +40,7 @@ function Rows({ rows, me, advance }: { rows: ReturnType<typeof standings>; me: s
   );
 }
 
-function Game({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
+export function Game({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   return (
     <div className="list-item clickable" onClick={onOpen}>
       <Crest clubId={f.home} size={24} /><span className="grow small">{clubById(f.home).name}</span>

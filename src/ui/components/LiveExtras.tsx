@@ -10,6 +10,7 @@ import { answerArcade, arcadeDue, guessOf, guessOpen, makeGuess, peekLiveBoost, 
 import { PITCH_H, PITCH_W } from '../../engine/pitch';
 import { ratingOf } from '../../engine/lineup';
 import { cue, getStadiumPrefs, setAmbience, setStadiumPrefs, stopAmbience, subscribeStadium, type Cue } from '../../audio/stadium';
+import { getTouchPrefs, setTouchPrefs, subscribeTouch } from '../../audio/haptics';
 import type { Fixture, LiveItem } from '../../engine/types';
 import type { FieldSide } from '../../engine/lineup';
 import { Crest } from './ui';
@@ -26,6 +27,7 @@ export function LiveOptions() {
   const p = useSyncExternalStore(subscribeStadium, getStadiumPrefs);
   const [open, setOpen] = useState(false);
   const [arc, setArc] = useState(arcadeEnabled());
+  const vib = useSyncExternalStore(subscribeTouch, getTouchPrefs);
   return (
     <span className="lb-opt">
       <button className={`icon-btn ${p.on ? 'on' : ''}`} onClick={() => setOpen((o) => !o)} aria-label="Som do estádio e minigames" title="Som do estádio e minigames">
@@ -37,6 +39,7 @@ export function LiveOptions() {
           <label className="tiny muted col" style={{ gap: 2 }}>Volume {Math.round(p.volume * 100)}%
             <input type="range" min={0} max={100} step={10} value={Math.round(p.volume * 100)} onChange={(e) => setStadiumPrefs({ volume: Number(e.target.value) / 100 })} aria-label="Volume do estádio" />
           </label>
+          <label className="small"><input type="checkbox" checked={vib.vibrate} onChange={(e) => setTouchPrefs({ vibrate: e.target.checked })} /> Vibração</label>
           <label className="small"><input type="checkbox" checked={arc} onChange={(e) => { setArc(e.target.checked); setArcadeEnabled(e.target.checked); }} /> Minigames: pênalti, escanteio, grito da torcida e quiz</label>
         </div>
       )}

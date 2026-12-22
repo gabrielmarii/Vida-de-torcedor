@@ -93,6 +93,7 @@ export const VENUES: Record<string, Venue> = {
   'monumental-lima': { id: 'monumental-lima', stadium: 'Estadio Monumental (Lima)', cityId: 'lima', capacity: 80093 },
   'defensores-del-chaco': { id: 'defensores-del-chaco', stadium: 'Estadio Defensores del Chaco', cityId: 'assuncao', capacity: 42354 },
   'nacional-santiago': { id: 'nacional-santiago', stadium: 'Estadio Nacional (Santiago)', cityId: 'santiago', capacity: 48665 },
+  'madre-de-ciudades': { id: 'madre-de-ciudades', stadium: 'Estadio Único Madre de Ciudades', cityId: 'santiago-del-estero', capacity: 30000 },
   tahuichi: { id: 'tahuichi', stadium: 'Estadio Ramón Tahuichi Aguilera', cityId: 'santa-cruz-bol', capacity: 38500 },
   'metropolitano-barranquilla': { id: 'metropolitano-barranquilla', stadium: 'Estadio Metropolitano Roberto Meléndez', cityId: 'barranquilla', capacity: 46692 },
 };

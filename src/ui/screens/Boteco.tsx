@@ -1,3 +1,4 @@
+import { peek } from '../../engine/peek';
 import { useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -15,7 +16,7 @@ const KIND_LABEL: Record<MenuKind, string> = { bebida: 'Bebidas', petisco: 'Peti
 export function BotecoScreen() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
-  const b = ensureBoteco(structuredClone(g));
+  const b = ensureBoteco(peek(g));
   const lvl = botecoLevel(g);
   const next = nextLevel(b.rapport);
   const promo = matchPromo(g);

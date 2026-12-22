@@ -158,6 +158,13 @@ const HOME_AIRPORTS: Record<string, Airport[]> = {
   monaco: [{ code: 'NCE', name: 'Nice Côte d\'Azur', transferMin: 45 }],
   villarreal: [{ code: 'CDT', name: 'Castellón', transferMin: 35 }, { code: 'VLC', name: 'Valência', transferMin: 70 }],
   bilbao: [{ code: 'BIO', name: 'Bilbao', transferMin: 35 }],
+  // Liga argentina: cidades-sede fora de Buenos Aires (voo via Aeroparque)
+  rosario: [{ code: 'ROS', name: 'Islas Malvinas', transferMin: 30 }],
+  'cordoba-ar': [{ code: 'COR', name: 'Ingeniero Taravella', transferMin: 40 }],
+  mendoza: [{ code: 'MDZ', name: 'El Plumerillo', transferMin: 30 }],
+  tucuman: [{ code: 'TUC', name: 'Benjamín Matienzo', transferMin: 30 }],
+  'santa-fe-ar': [{ code: 'SFN', name: 'Sauce Viejo', transferMin: 35 }],
+  'santiago-del-estero': [{ code: 'SDE', name: 'Madre de Ciudades', transferMin: 20 }],
   bruges: [{ code: 'OST', name: 'Ostende-Bruges', transferMin: 35 }],
   istambul: [{ code: 'IST', name: 'Istambul', transferMin: 60 }],
   casablanca: [{ code: 'CMN', name: 'Mohammed V', transferMin: 50 }],
@@ -217,6 +224,8 @@ const WORLD_HOMES_BASE: City[] = ([
   ['pretoria', 'Pretória', 'África do Sul', -25.75, 28.19], ['tunis', 'Túnis', 'Tunísia', 36.81, 10.18], ['riad', 'Riad', 'Arábia Saudita', 24.71, 46.68],
   ['jeddah', 'Jidá', 'Arábia Saudita', 21.49, 39.19], ['saitama', 'Saitama', 'Japão', 35.86, 139.65], ['ulsan', 'Ulsan', 'Coreia do Sul', 35.54, 129.31],
   ['auckland', 'Auckland', 'Nova Zelândia', -36.85, 174.76], ['barranquilla', 'Barranquilla', 'Colômbia', 10.96, -74.8],
+  ['rosario', 'Rosário', 'Argentina', -32.95, -60.64], ['cordoba-ar', 'Córdoba (ARG)', 'Argentina', -31.42, -64.18], ['mendoza', 'Mendoza', 'Argentina', -32.89, -68.84],
+  ['tucuman', 'Tucumán', 'Argentina', -26.81, -65.22], ['santa-fe-ar', 'Santa Fé (ARG)', 'Argentina', -31.63, -60.7], ['santiago-del-estero', 'Santiago del Estero', 'Argentina', -27.78, -64.26],
 ] as const).concat(CHAMPIONS_HOMES as never).concat(NATION_VENUE_HOMES as never).concat(EURO_HOMES as never).concat(CUP_HOMES as never).map(([id, name, country, lat, lon]) => ({ id, name, state: '', country, lat, lon, airports: HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id] ?? [], busStation: (HOME_AIRPORTS[id] ?? EURO_AIRPORTS[id] ?? CUP_AIRPORTS[id]) ? `Estação rodoviária de ${name}` : '', metro: false }));
 export const WORLD_HOMES: City[] = [...WORLD_HOMES_BASE, ...NATION_HOMES.map((c) => {
   const airports = CAPITAL_AIRPORTS[c.id.slice(4)] ?? [];

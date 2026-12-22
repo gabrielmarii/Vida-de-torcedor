@@ -11,7 +11,7 @@ import { COURSES, EDU_NAMES } from '../data/jobs';
 import { startTrying } from './life';
 import { addXp, checkAchievements } from './achievements';
 import { canPay, charge, earn, type PayMethod } from './finance';
-import { isClassic, isFinal } from './league';
+import { isClassic, isFinal, strengthOf } from './league';
 import { nightsOf } from './lodging';
 import { blockAvailability, describeSeats, stadiumLayout, type StadiumBlock } from './stadium';
 import { makePerson, meetPerson, MEET_PLACES } from './social';
@@ -55,11 +55,14 @@ export const SECTORS: { id: SeatSector; name: string; mult: number; desc: string
 export function ticketPrice(s: GameState, f: Fixture, sector: SeatSector) {
   // torneios da FIFA: preço de evento internacional, sem setor de visitante
   const intl = !!f.venue || isEuroComp(f.comp);
-  const base = intl ? 140 + (s.league.strength[f.home] + s.league.strength[f.away] - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (s.league.strength[f.home] - 60) * 0.8;
+  const hs = strengthOf(s.league, f.home);
+  const base = intl ? 140 + (hs + strengthOf(s.league, f.away) - 150) * 0.8 : 55 + (venueOf(f).capacity > 45000 ? 15 : 0) + (hs - 60) * 0.8;
+  // feminino e sub-20: ingresso bem mais barato (a Libertadores Feminina é jogo de sede única, mas também fica em conta)
+  const cheap = f.comp === 'fem-a1' ? 0.35 : f.comp === 'fem-lib' ? 0.5 : f.comp === 'sub20' ? 0.2 : 1;
   const mult = (isClassic(f) ? 1.4 : 1) * (isFinal(f) ? 2.2 : intl ? 1.3 : f.comp === 'copa' || f.leg ? 1.3 : isContinental(f.comp) ? 1.45 : f.comp === 'estadual' && !f.stage ? 0.8 : 1);
   const sec = SECTORS.find((x) => x.id === sector)!;
   const discount = sector === 'arquibancada' ? 1 - torcidaTicketOff(s) : 1;
-  return Math.round(base * mult * sec.mult * discount);
+  return Math.max(5, Math.round(base * mult * sec.mult * discount * cheap));
 }
 
 export function sectorsFor(s: GameState, f: Fixture) {

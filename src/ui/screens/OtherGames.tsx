@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { toggleTvPick } from '../../engine/champions';
@@ -24,7 +25,7 @@ function hoursLabel(h: number) {
 }
 
 function GameCard({ r, onOpen, onPackage }: { r: GameRow; onOpen: () => void; onPackage: () => void }) {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const skipTo = useGame((s) => s.skipTo);
   const setLiveOpen = useGame((s) => s.setLiveOpen);
@@ -76,14 +77,14 @@ function GameCard({ r, onOpen, onPackage }: { r: GameRow; onOpen: () => void; on
 
 /** Aba "Outros jogos": ingresso, TV e logística para qualquer partida do calendário, de qualquer time. */
 export function OtherGames() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const [flt, setFlt] = useState<GameFilter>(DEFAULT_FILTER);
   const [detail, setDetail] = useState<string | null>(null);
   const [pkgFor, setPkgFor] = useState<string | null>(null);
-  const [shown, setShown] = useState(12);
+  const [shown, setShown] = useState(6);
   const day = Math.floor(g.now / 86_400_000);
   const rows = useMemo(() => listOtherGames(g, flt, 200), [day, g.tickets.length, g.tvPicks?.length, g.location.cityId, g.bookings.length, flt]);
-  const set = (patch: Partial<GameFilter>) => { setFlt((x) => ({ ...x, ...patch })); setShown(12); };
+  const set = (patch: Partial<GameFilter>) => { setFlt((x) => ({ ...x, ...patch })); setShown(6); };
   const pkgs = useMemo(() => {
     if (!pkgFor) return [];
     const f = g.league.fixtures.find((x) => x.id === pkgFor);

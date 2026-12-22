@@ -1,3 +1,4 @@
+import { useCalmGame } from '../../store/calmGame';
 import { useMemo, useState } from 'react';
 import { Luggage, Ticket } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -26,7 +27,7 @@ export function SeasonPassScreen() {
 }
 
 function PassCard() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const [sector, setSector] = useState<SeatSector>('arquibancada');
   const [qty, setQty] = useState(1);
@@ -94,7 +95,7 @@ function PassCard() {
 }
 
 function BatchCard() {
-  const g = useGame((s) => s.game)!;
+  const g = useCalmGame();
   const run = useGame((s) => s.run);
   const [opts, setOpts] = useState<BatchOpts>({ stay: 'hotel', food: 'medio', companions: [] });
   const [picked, setPicked] = useState<string[] | null>(null);

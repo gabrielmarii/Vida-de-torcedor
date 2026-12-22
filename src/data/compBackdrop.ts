@@ -13,6 +13,8 @@ export function backdropIdFor(f: Pick<Fixture, 'comp' | 'group' | 'cup'>): Backd
     case 'brasileirao': case 'serie-b': case 'serie-c': case 'serie-d': case 'amistoso': return 'brasileirao';
     case 'nordeste': case 'verde': return 'estaduais';
     case 'copinha': return 'paulistao';
+    case 'fem-a1': case 'sub20': return 'brasileirao';
+    case 'fem-lib': case 'argentina': case 'uruguai': return 'libertadores';
     case 'selecoes': return cupTheme(f.cup ?? 'copa-mundo');
     case 'super-uefa': return 'champions';
     case 'fa-cup': return 'premier';
