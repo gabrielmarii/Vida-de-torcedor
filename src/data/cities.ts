@@ -5,6 +5,7 @@ import { CHAMPIONS_HOMES } from './champions';
 import { NATION_HOMES, NATION_VENUE_HOMES } from './nations';
 import { EURO_AIRPORTS, EURO_HOMES } from './euroClubs';
 import { LIGAS_AIRPORTS, LIGAS_HOMES } from './ligasMundo';
+import { EXTRA_CAPITAL_AIRPORTS } from './nationsExtra';
 import { CUP_AIRPORTS, CUP_HOMES } from './copasClubs';
 import { BR_EXTRA_CITIES } from './brasilClubs';
 
@@ -144,6 +145,7 @@ export const CITIES: City[] = [
  */
 const HOME_AIRPORTS: Record<string, Airport[]> = {
   ...LIGAS_AIRPORTS,
+  ...Object.fromEntries(['dublin', 'cardiff', 'nairobi', 'dar-es-salaam', 'kampala'].map((k) => [k, EXTRA_CAPITAL_AIRPORTS[k]])),
   dortmund: [{ code: 'DTM', name: 'Dortmund', transferMin: 30 }, { code: 'DUS', name: 'Düsseldorf', transferMin: 70 }],
   'liverpool-ing': [{ code: 'LPL', name: 'John Lennon', transferMin: 35 }],
   turim: [{ code: 'TRN', name: 'Turim-Caselle', transferMin: 35 }],
@@ -195,6 +197,7 @@ const HOME_AIRPORTS: Record<string, Airport[]> = {
 
 /** Aeroportos reais das capitais das seleções (por código da seleção; tempos de transfer simulados). */
 const CAPITAL_AIRPORTS: Record<string, Airport[]> = {
+  ...EXTRA_CAPITAL_AIRPORTS,
   bra: [{ code: 'BSB', name: 'Presidente Juscelino Kubitschek', transferMin: 25 }], arg: [{ code: 'EZE', name: 'Ministro Pistarini (Ezeiza)', transferMin: 55 }, { code: 'AEP', name: 'Jorge Newbery', transferMin: 20 }],
   uru: [{ code: 'MVD', name: 'Carrasco', transferMin: 30 }], col: [{ code: 'BOG', name: 'El Dorado', transferMin: 35 }], ecu: [{ code: 'UIO', name: 'Mariscal Sucre', transferMin: 55 }],
   par: [{ code: 'ASU', name: 'Silvio Pettirossi', transferMin: 35 }], per: [{ code: 'LIM', name: 'Jorge Chávez', transferMin: 45 }], chi: [{ code: 'SCL', name: 'Arturo Merino Benítez', transferMin: 40 }],

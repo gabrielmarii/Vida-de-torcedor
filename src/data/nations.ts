@@ -8,11 +8,12 @@ import type { ClubDef } from './clubs';
 import type { Confed } from './world';
 import type { City } from './cities';
 import type { Venue } from './world';
+import { EXTRA_EDITIONS } from './nationsExtra';
 
-export type CupId = 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimp-m' | 'olimp-f';
+export type CupId = 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimp-m' | 'olimp-f' | 'eurocopa' | 'copa-africana' | 'copa-ouro' | 'mundial-sub20' | 'mundial-sub17';
 /** Id do tema visual (fundo, cartaz, trilha): as duas Olimpíadas dividem o mesmo. */
 export type CupTheme = 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
-export const cupTheme = (c: CupId): CupTheme => (c === 'olimp-m' || c === 'olimp-f' ? 'olimpiadas' : c);
+export const cupTheme = (c: CupId): CupTheme => (c === 'olimp-m' || c === 'olimp-f' ? 'olimpiadas' : c === 'eurocopa' || c === 'copa-africana' || c === 'copa-ouro' ? 'copa-america' : c === 'mundial-sub20' || c === 'mundial-sub17' ? 'copa-mundo' : c);
 
 export type Gender = 'm' | 'f';
 type Row = [code: string, name: string, flag: string, confed: Confed, men: number, women: number, c1: string, c2: string, capital: string, lat: number, lon: number];
@@ -45,7 +46,7 @@ const ROWS: Row[] = [
   ['TUR', 'Turquia', '🇹🇷', 'UEFA', 75, 0, '#e30a17', '#ffffff', 'Ancara', 39.93, 32.86],
   ['SWE', 'Suécia', '🇸🇪', 'UEFA', 72, 82, '#006aa7', '#fecc00', 'Estocolmo', 59.33, 18.07],
   ['POL', 'Polônia', '🇵🇱', 'UEFA', 72, 0, '#ffffff', '#dc143c', 'Varsóvia', 52.23, 21.01],
-  ['SCO', 'Escócia', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'UEFA', 0, 66, '#0b2a6b', '#ffffff', 'Edimburgo', 55.95, -3.19],
+  ['SCO', 'Escócia', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'UEFA', 70, 66, '#0b2a6b', '#ffffff', 'Edimburgo', 55.95, -3.19],
   ['ISL', 'Islândia', '🇮🇸', 'UEFA', 0, 68, '#02529c', '#dc1e35', 'Reykjavik', 64.15, -21.94],
   ['MAR', 'Marrocos', '🇲🇦', 'CAF', 82, 66, '#c1272d', '#006233', 'Rabat', 34.02, -6.84],
   ['SEN', 'Senegal', '🇸🇳', 'CAF', 77, 0, '#00853f', '#fdef42', 'Dacar', 14.72, -17.47],
@@ -57,7 +58,7 @@ const ROWS: Row[] = [
   ['GHA', 'Gana', '🇬🇭', 'CAF', 70, 0, '#ffffff', '#111111', 'Acra', 5.6, -0.19],
   ['RSA', 'África do Sul', '🇿🇦', 'CAF', 62, 63, '#ffb612', '#007749', 'Pretória', -25.75, 28.19],
   ['COD', 'RD Congo', '🇨🇩', 'CAF', 64, 0, '#007fff', '#ce1021', 'Kinshasa', -4.44, 15.27],
-  ['ZAM', 'Zâmbia', '🇿🇲', 'CAF', 0, 66, '#198a00', '#ef7d00', 'Lusaka', -15.39, 28.32],
+  ['ZAM', 'Zâmbia', '🇿🇲', 'CAF', 60, 66, '#198a00', '#ef7d00', 'Lusaka', -15.39, 28.32],
   ['JPN', 'Japão', '🇯🇵', 'AFC', 78, 79, '#0b2a6b', '#ffffff', 'Tóquio', 35.68, 139.69],
   ['KOR', 'Coreia do Sul', '🇰🇷', 'AFC', 75, 72, '#c60c30', '#ffffff', 'Seul', 37.57, 126.98],
   ['AUS', 'Austrália', '🇦🇺', 'AFC', 72, 77, '#ffcd00', '#00843d', 'Camberra', -35.28, 149.13],
@@ -73,8 +74,38 @@ const ROWS: Row[] = [
   ['PAN', 'Panamá', '🇵🇦', 'CONCACAF', 64, 55, '#d21034', '#005293', 'Cidade do Panamá', 8.98, -79.52],
   ['CRC', 'Costa Rica', '🇨🇷', 'CONCACAF', 62, 58, '#002b7f', '#ce1126', 'San José', 9.93, -84.08],
   ['JAM', 'Jamaica', '🇯🇲', 'CONCACAF', 60, 58, '#fed100', '#009b3a', 'Kingston', 17.97, -76.79],
-  ['HAI', 'Haiti', '🇭🇹', 'CONCACAF', 0, 56, '#00209f', '#d21034', 'Porto Príncipe', 18.54, -72.34],
+  ['HAI', 'Haiti', '🇭🇹', 'CONCACAF', 56, 56, '#00209f', '#d21034', 'Porto Príncipe', 18.54, -72.34],
   ['NZL', 'Nova Zelândia', '🇳🇿', 'OFC', 55, 62, '#111111', '#ffffff', 'Wellington', -41.29, 174.78],
+  // seleções que entraram com a Eurocopa, a Copa Africana, a Copa Ouro e os Mundiais de base (só masculino)
+  ['CZE', 'Tchéquia', '🇨🇿', 'UEFA', 72, 0, '#d7141a', '#11457e', 'Praga', 50.08, 14.44],
+  ['SRB', 'Sérvia', '🇷🇸', 'UEFA', 74, 0, '#c6363c', '#0c4076', 'Belgrado', 44.79, 20.45],
+  ['HUN', 'Hungria', '🇭🇺', 'UEFA', 72, 0, '#cd2a3e', '#436f4d', 'Budapeste', 47.5, 19.04],
+  ['UKR', 'Ucrânia', '🇺🇦', 'UEFA', 73, 0, '#0057b7', '#ffd700', 'Kiev', 50.45, 30.52],
+  ['ROU', 'Romênia', '🇷🇴', 'UEFA', 68, 0, '#002b7f', '#fcd116', 'Bucareste', 44.43, 26.1],
+  ['SVK', 'Eslováquia', '🇸🇰', 'UEFA', 66, 0, '#0b4ea2', '#ee1c25', 'Bratislava', 48.15, 17.11],
+  ['SVN', 'Eslovênia', '🇸🇮', 'UEFA', 65, 0, '#005ce6', '#ffffff', 'Liubliana', 46.06, 14.51],
+  ['ALB', 'Albânia', '🇦🇱', 'UEFA', 65, 0, '#e41e20', '#111111', 'Tirana', 41.33, 19.82],
+  ['GEO', 'Geórgia', '🇬🇪', 'UEFA', 64, 0, '#ffffff', '#e8112d', 'Tbilisi', 41.72, 44.79],
+  ['WAL', 'País de Gales', '🏴󠁧󠁢󠁷󠁬󠁳󠁿', 'UEFA', 66, 0, '#d52b1e', '#ffffff', 'Cardiff', 51.48, -3.18],
+  ['IRL', 'Irlanda', '🇮🇪', 'UEFA', 64, 0, '#169b62', '#ff883e', 'Dublin', 53.35, -6.26],
+  ['CMR', 'Camarões', '🇨🇲', 'CAF', 73, 0, '#007a5e', '#ce1126', 'Yaoundé', 3.87, 11.52],
+  ['MLI', 'Mali', '🇲🇱', 'CAF', 68, 0, '#14b53a', '#fcd116', 'Bamaco', 12.64, -8.0],
+  ['BFA', 'Burkina Faso', '🇧🇫', 'CAF', 64, 0, '#ef2b2d', '#009e49', 'Uagadugu', 12.37, -1.52],
+  ['GAB', 'Gabão', '🇬🇦', 'CAF', 62, 0, '#009e60', '#fcd116', 'Libreville', 0.39, 9.45],
+  ['ANG', 'Angola', '🇦🇴', 'CAF', 62, 0, '#cc092f', '#111111', 'Luanda', -8.84, 13.23],
+  ['GUI', 'Guiné', '🇬🇳', 'CAF', 62, 0, '#ce1126', '#fcd116', 'Conacri', 9.64, -13.58],
+  ['CPV', 'Cabo Verde', '🇨🇻', 'CAF', 62, 0, '#003893', '#cf2027', 'Praia', 14.93, -23.51],
+  ['BEN', 'Benin', '🇧🇯', 'CAF', 60, 0, '#008751', '#fcd116', 'Porto Novo', 6.5, 2.6],
+  ['ZIM', 'Zimbábue', '🇿🇼', 'CAF', 56, 0, '#006400', '#ffd200', 'Harare', -17.83, 31.05],
+  ['MOZ', 'Moçambique', '🇲🇿', 'CAF', 56, 0, '#007168', '#fce100', 'Maputo', -25.97, 32.57],
+  ['UGA', 'Uganda', '🇺🇬', 'CAF', 58, 0, '#fcdc04', '#111111', 'Kampala', 0.35, 32.58],
+  ['KEN', 'Quênia', '🇰🇪', 'CAF', 58, 0, '#bb0000', '#006600', 'Nairóbi', -1.29, 36.82],
+  ['TAN', 'Tanzânia', '🇹🇿', 'CAF', 58, 0, '#1eb53a', '#00a3dd', 'Dodoma', -6.16, 35.75],
+  ['HON', 'Honduras', '🇭🇳', 'CONCACAF', 62, 0, '#0073cf', '#ffffff', 'Tegucigalpa', 14.07, -87.19],
+  ['SLV', 'El Salvador', '🇸🇻', 'CONCACAF', 60, 0, '#0f47af', '#ffffff', 'San Salvador', 13.69, -89.19],
+  ['GUA', 'Guatemala', '🇬🇹', 'CONCACAF', 60, 0, '#4997d0', '#ffffff', 'Cidade da Guatemala', 14.63, -90.51],
+  ['CUW', 'Curaçao', '🇨🇼', 'CONCACAF', 60, 0, '#002b7f', '#f9e814', 'Willemstad', 12.11, -68.93],
+  ['TRI', 'Trinidad e Tobago', '🇹🇹', 'CONCACAF', 56, 0, '#ce1126', '#111111', 'Port of Spain', 10.66, -61.51],
 ];
 
 const maleId = (code: string) => `sel-${code.toLowerCase()}`;
@@ -131,6 +162,22 @@ export const NATION_VENUES: Record<string, Venue> = {
   'king-fahd': { id: 'king-fahd', stadium: 'Estádio Rei Fahd (Riad)', cityId: 'riad', capacity: 70000 },
   'king-abdullah': { id: 'king-abdullah', stadium: 'King Abdullah Sports City', cityId: 'jeddah', capacity: 62345 },
   gabba: { id: 'gabba', stadium: 'The Gabba (Brisbane)', cityId: 'brisbane', capacity: 42000 },
+  // Eurocopa (Reino Unido e Irlanda), Copa Africana (África Oriental) e Mundiais de base
+  wembley: { id: 'wembley', stadium: 'Wembley Stadium', cityId: 'londres', capacity: 90000 },
+  'tottenham-stadium': { id: 'tottenham-stadium', stadium: 'Tottenham Hotspur Stadium', cityId: 'londres', capacity: 62850 },
+  etihad: { id: 'etihad', stadium: 'Etihad Stadium', cityId: 'manchester', capacity: 53400 },
+  'villa-park': { id: 'villa-park', stadium: 'Villa Park', cityId: 'birmingham', capacity: 42785 },
+  'bramley-moore': { id: 'bramley-moore', stadium: 'Hill Dickinson Stadium', cityId: 'liverpool-ing', capacity: 52769 },
+  hampden: { id: 'hampden', stadium: 'Hampden Park', cityId: 'glasgow', capacity: 51866 },
+  'aviva-dublin': { id: 'aviva-dublin', stadium: 'Aviva Stadium', cityId: 'dublin', capacity: 51700 },
+  principality: { id: 'principality', stadium: 'Principality Stadium', cityId: 'cardiff', capacity: 73931 },
+  kasarani: { id: 'kasarani', stadium: 'Moi International Sports Centre (Kasarani)', cityId: 'nairobi', capacity: 60000 },
+  'benjamin-mkapa': { id: 'benjamin-mkapa', stadium: 'Benjamin Mkapa', cityId: 'dar-es-salaam', capacity: 60000 },
+  'mandela-kampala': { id: 'mandela-kampala', stadium: 'Mandela National Stadium', cityId: 'kampala', capacity: 45202 },
+  'baku-olimpico': { id: 'baku-olimpico', stadium: 'Estádio Olímpico de Baku', cityId: 'baku', capacity: 68700 },
+  'tofiq-bahramov': { id: 'tofiq-bahramov', stadium: 'Tofiq Bahramov (Baku)', cityId: 'baku', capacity: 31200 },
+  'air-albania': { id: 'air-albania', stadium: 'Air Albania Stadium', cityId: 'tirana', capacity: 22500 },
+  'khalifa-intl': { id: 'khalifa-intl', stadium: 'Khalifa International (Doha)', cityId: 'doha', capacity: 45416 },
   'suncorp': { id: 'suncorp', stadium: 'Suncorp Stadium (Brisbane)', cityId: 'brisbane', capacity: 52500 },
 };
 
@@ -138,6 +185,7 @@ export const NATION_VENUES: Record<string, Venue> = {
 export const NATION_VENUE_HOMES: [string, string, string, number, number][] = [
   ['casablanca', 'Casablanca', 'Marrocos', 33.57, -7.59], ['rabat', 'Rabat', 'Marrocos', 34.02, -6.84], ['marrakech', 'Marrakech', 'Marrocos', 31.63, -8.0],
   ['columbus', 'Columbus', 'Estados Unidos', 39.96, -83.0], ['nashville', 'Nashville', 'Estados Unidos', 36.16, -86.78], ['st-louis', 'St. Louis', 'Estados Unidos', 38.63, -90.2],
+  ['dublin', 'Dublin', 'Irlanda', 53.35, -6.26], ['cardiff', 'Cardiff', 'País de Gales', 51.48, -3.18], ['nairobi', 'Nairóbi', 'Quênia', -1.29, 36.82], ['dar-es-salaam', 'Dar es Salaam', 'Tanzânia', -6.79, 39.21], ['kampala', 'Kampala', 'Uganda', 0.35, 32.58],
   ['san-jose', 'San José (EUA)', 'Estados Unidos', 37.34, -121.89], ['san-diego', 'San Diego', 'Estados Unidos', 32.72, -117.16], ['brisbane', 'Brisbane', 'Austrália', -27.47, 153.03],
 ];
 
@@ -174,6 +222,7 @@ export interface Edition {
 const H4 = [13, 16, 19, 22];
 
 export const EDITIONS: Edition[] = [
+  ...EXTRA_EDITIONS,
   {
     cup: 'copa-feminina', year: 2027, title: 'Copa do Mundo Feminina 2027', host: 'Brasil', real: true,
     note: 'Datas, sedes e estádios são os confirmados pela FIFA; os 32 classificados e o sorteio são simulados.',
@@ -299,9 +348,14 @@ export const CUPS: Record<CupId, CupMeta> = {
   'copa-feminina': { id: 'copa-feminina', theme: 'copa-feminina', name: 'Copa do Mundo Feminina', short: 'Copa Feminina', emoji: '🏆', gender: 'f', trophy: 'Taça da Copa do Mundo Feminina', titleName: 'Copa do Mundo Feminina' },
   'copa-america': { id: 'copa-america', theme: 'copa-america', name: 'Copa América', short: 'Copa América', emoji: '🏆', gender: 'm', trophy: 'Taça da Copa América', titleName: 'Copa América' },
   'olimp-m': { id: 'olimp-m', theme: 'olimpiadas', name: 'Olimpíadas • masculino', short: 'Olimpíadas M', emoji: '🥇', gender: 'm', trophy: 'Medalha de ouro olímpica', titleName: 'Olimpíadas' },
+  eurocopa: { id: 'eurocopa', theme: 'copa-america', name: 'Eurocopa', short: 'Eurocopa', emoji: '🇪🇺', gender: 'm', trophy: 'Taça Henri Delaunay', titleName: 'Eurocopa' },
+  'copa-africana': { id: 'copa-africana', theme: 'copa-america', name: 'Copa Africana de Nações', short: 'Copa Africana', emoji: '🌍', gender: 'm', trophy: 'Taça da Copa Africana', titleName: 'Copa Africana' },
+  'copa-ouro': { id: 'copa-ouro', theme: 'copa-america', name: 'Copa Ouro', short: 'Copa Ouro', emoji: '🥇', gender: 'm', trophy: 'Taça da Copa Ouro', titleName: 'Copa Ouro' },
+  'mundial-sub20': { id: 'mundial-sub20', theme: 'copa-mundo', name: 'Mundial Sub-20', short: 'Mundial Sub-20', emoji: '🧒', gender: 'm', trophy: 'Taça do Mundial Sub-20', titleName: 'Mundial Sub-20' },
+  'mundial-sub17': { id: 'mundial-sub17', theme: 'copa-mundo', name: 'Mundial Sub-17', short: 'Mundial Sub-17', emoji: '👦', gender: 'm', trophy: 'Taça do Mundial Sub-17', titleName: 'Mundial Sub-17' },
   'olimp-f': { id: 'olimp-f', theme: 'olimpiadas', name: 'Olimpíadas • feminino', short: 'Olimpíadas F', emoji: '🥇', gender: 'f', trophy: 'Medalha de ouro olímpica', titleName: 'Olimpíadas' },
 };
-export const CUP_ORDER: CupId[] = ['copa-mundo', 'copa-feminina', 'copa-america', 'olimp-m', 'olimp-f'];
+export const CUP_ORDER: CupId[] = ['copa-mundo', 'copa-feminina', 'copa-america', 'olimp-m', 'olimp-f', 'eurocopa', 'copa-africana', 'copa-ouro', 'mundial-sub20', 'mundial-sub17'];
 
 /** Edições passadas reais (pesquisadas até 2026). `bra` = campanha do Brasil. */
 export interface PastEdition { cup: CupId; year: number; champion: string; vice: string; bra: string; note?: string }

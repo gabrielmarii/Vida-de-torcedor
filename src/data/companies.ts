@@ -3,6 +3,7 @@
 
 import { EURO_AIRPORT_CODES } from './euroClubs';
 import { LIGAS_ROUTES } from './ligasMundo';
+import { EXTRA_ROUTES } from './nationsExtra';
 
 export interface Airline {
   id: string;
@@ -63,7 +64,7 @@ for (const a of AIRLINES) {
 }
 
 // Ligas do mundo (Colômbia, Chile, Paraguai, México, MLS, Arábia, Holanda, Turquia, Japão): voos sempre com conexão no hub da companhia
-for (const r of LIGAS_ROUTES) {
+for (const r of [...LIGAS_ROUTES, ...EXTRA_ROUTES]) {
   for (const a of AIRLINES) {
     if (!a.intl || !r.airlines.includes(a.id)) continue;
     for (const c of r.codes) if (!a.intl.dest.includes(c)) { a.intl.dest.push(c); (a.intl.via ??= {})[c] = r.hub; }

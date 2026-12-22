@@ -81,3 +81,20 @@ Código: `src/data/ligasMundo.ts` (clubes, cidades e aeroportos; gerado por scri
 - Os clubes das ligas respeitam as 40h das copas continentais (`FOREIGN_LEAGUE`) e têm jogos adiados no Mundial de Clubes (`clearWindow`).
 - Ingressos › Outros jogos: filtros "Argentina e Uruguai" (agora com Colômbia, Chile, Paraguai, México, MLS) e "Ligas do mundo".
 - Peso medido: +1298 jogos (6375 → 7673), save 2,63 → 2,88 MB (+9,5%), virada do dia 7,3 → 8,1 ms.
+
+## Etapa 5 — Seleções: Eurocopa, Copa Africana, Copa Ouro e Mundiais de base
+
+Usam o motor genérico de `engine/nations.ts` (grupos de 4, mata-mata, 3º lugar, final). Dados em `data/nationsExtra.ts` (`EXTRA_EDITIONS`).
+
+| Copa | `CupId` | Seleções | Edições |
+|---|---|---|---|
+| Eurocopa | `eurocopa` | 24 | 2028 (Wembley, 09/06–09/07), 2032 |
+| Copa Africana | `copa-africana` | 24 | 2027, 2029, 2031 (Quênia/Tanzânia/Uganda em 2027) |
+| Copa Ouro | `copa-ouro` | 16 | 2027, 2029, 2031, 2033 |
+| Mundial Sub-20 | `mundial-sub20` | 24 | 2027, 2029, 2031, 2033 (ago) |
+| Mundial Sub-17 | `mundial-sub17` | 48 | 2027–2034 (jan–fev) |
+
+- ~30 seleções novas em `data/nations.ts`, com aeroporto e rotas (`EXTRA_CAPITAL_AIRPORTS`, `EXTRA_ROUTES`).
+- Mundiais de base reusam as seleções principais (mesmos ids e força). Datas escolhidas para não bater com as Datas FIFA; ficam fora do bloqueio de amistosos e do "Brasil na Copa" (fanCelebrate).
+- Datas, classificados e sorteios são simulados; só sedes e Wembley são reais.
+- Ficam para a próxima etapa: Eliminatórias e Nations League.
