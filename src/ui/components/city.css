@@ -1,0 +1,81 @@
+/* ===== Cidade viva ===== */
+.city { position: relative; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line2); aspect-ratio: 4 / 5; background: #23303a; box-shadow: var(--shadow); isolation: isolate; }
+.city-world { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .7s var(--ease); }
+.city-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: city-in .8s ease; }
+@keyframes city-in { from { opacity: 0; } }
+
+.city-pin { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 9px 2px 3px; border: 0; border-radius: 12px; background: rgba(18, 12, 16, .9); color: #fff; text-align: left; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); cursor: pointer; transition: opacity .3s; }
+.city-pin::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; z-index: -1; }
+/* área de toque de 44px sem aumentar a etiqueta */
+.city-pin::before { content: ''; position: absolute; inset: -6px; }
+.city-pin:active { background: #000; }
+.cp-ico { display: grid; place-items: center; width: 26px; height: 26px; font-size: 16px; }
+.cp-txt { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.cp-txt b { font-size: 12.5px; font-weight: 700; }
+.cp-txt small { font-size: 11px; color: #d6cbce; }
+.city-pin.good small { color: #6fe3b4; }
+.city-pin.warn small { color: #ffc56b; }
+.city-pin.bad small { color: #ff98a2; }
+.city-pin.hot { box-shadow: 0 0 0 2px var(--gold), 0 6px 16px rgba(0, 0, 0, .35); }
+.cp-me { position: absolute; top: -15px; right: -4px; padding: 1px 7px; border-radius: 99px; background: var(--gold); color: #1c1204; font-size: 11px; font-weight: 800; }
+.city.zoomed .city-pin { opacity: 0; pointer-events: none; }
+
+.city-head { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 14px 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: #fff; background: linear-gradient(transparent, rgba(8, 6, 12, .82)); pointer-events: none; font-size: 13px; }
+.city-head b { font-family: var(--font-display); font-size: 24px; line-height: 1; }
+.city-away { color: var(--gold); }
+
+.city-sheet { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 12px; border-radius: 16px; background: rgba(20, 13, 17, .96); color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); animation: city-up .35s var(--ease); }
+@keyframes city-up { from { transform: translateY(30px); opacity: 0; } }
+.cs-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cs-head b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.05; }
+.cs-head small { font-size: 12.5px; color: #d6cbce; }
+.cs-head small.good { color: #6fe3b4; }
+.cs-head small.warn { color: #ffc56b; }
+.cs-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cs-acts .btn { min-height: 44px; justify-content: center; white-space: normal; }
+
+.city-rain { position: absolute; inset: 0; pointer-events: none; opacity: .4; background: repeating-linear-gradient(103deg, transparent 0 13px, rgba(210, 225, 255, .5) 13px 14px, transparent 14px 29px); -webkit-mask: linear-gradient(#000, transparent 90%); mask: linear-gradient(#000, transparent 90%); }
+
+@media (orientation: landscape), (min-width: 700px) {
+  .city { aspect-ratio: 2 / 1; }
+  .city-sheet { left: auto; width: min(340px, 48%); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* cabe inteiro entre a barra de cima e o fim da tela */
+  .city { width: min(100%, (100dvh - 68px) * 2); margin-inline: auto; }
+  .city-pin { min-height: 30px; }
+  /* a janelinha "Agora" ocupa o canto de baixo */
+  .city-sheet { top: 10px; bottom: auto; }
+}
+
+/* ===== Cenas do dia de jogo ===== */
+.cine { position: fixed; inset: 0; z-index: 200; display: block; width: 100%; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; text-align: left; cursor: pointer; animation: cine-in .45s ease; }
+@keyframes cine-in { from { opacity: 0; } }
+.cine-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; animation: cine-push var(--cine-t) linear both; will-change: transform; }
+@keyframes cine-push { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+.cine-hino .cine-img { animation-name: cine-pull; }
+@keyframes cine-pull { from { transform: scale(1.16); } to { transform: scale(1.02); } }
+.cine-gol .cine-img { animation: cine-shake .5s linear 2, cine-push var(--cine-t) linear .1s both; }
+@keyframes cine-shake { 0%, 100% { transform: scale(1.08); } 20% { transform: scale(1.1) translate(-1.2%, .8%); } 45% { transform: scale(1.1) translate(1.1%, -.9%); } 70% { transform: scale(1.09) translate(-.7%, -.5%); } }
+.cine-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cine-text { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 6px; padding: 90px 22px calc(34px + var(--safe-bottom)); background: linear-gradient(transparent, rgba(4, 3, 8, .55) 38%, rgba(4, 3, 8, .9)); }
+.cine-kicker { font-size: 14px; font-weight: 600; color: #ffe0a0; }
+.cine-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(44px, 13vw, 84px); line-height: .92; text-wrap: balance; animation: cine-title .7s var(--ease) both .15s; }
+.cine-gol .cine-title { font-size: clamp(64px, 19vw, 150px); font-style: italic; color: var(--gold); }
+@keyframes cine-title { from { transform: translateY(26px); opacity: 0; } }
+.cine-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 44ch; font-size: 16px; line-height: 1.4; }
+.cine-skip { position: absolute; top: calc(14px + var(--safe-top)); right: 14px; padding: 8px 14px; border-radius: 99px; background: rgba(0, 0, 0, .5); font-size: 13px; font-weight: 600; }
+/* céu livre no alto: o texto fica lá e não cobre a torcida */
+.cine:not(.cine-festa) .cine-text { top: 0; bottom: auto; padding: calc(34px + var(--safe-top)) 22px 80px; background: linear-gradient(rgba(4, 3, 8, .72), rgba(4, 3, 8, .34) 60%, transparent); }
+.cine:not(.cine-festa) .cine-skip { top: auto; bottom: calc(18px + var(--safe-bottom)); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .cine:not(.cine-festa) .cine-text { padding: calc(14px + var(--safe-top)) 28px 40px; }
+  .cine-title { font-size: 46px; }
+  .cine-gol .cine-title { font-size: 84px; }
+  .cine-text { padding: 60px 28px calc(16px + var(--safe-bottom)); gap: 3px; }
+  .cine-line { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cine-img, .cine-title, .city-img, .city-sheet { animation: none !important; }
+  .city-world { transition: none; }
+}

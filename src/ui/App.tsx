@@ -36,6 +36,7 @@ import { useMenuPrefs } from './menuPrefs';
 import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { AutoBar, AutoReportModal } from './components/AutoPilot';
+import { CineHost } from './components/Cine';
 import { LiveMatchHost } from './components/LiveMatch';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
@@ -202,6 +203,7 @@ function GameShell() {
       <FxLayer />
       <NowWidget />
       <LiveMatchHost />
+      <CineHost />
       <EventModal />
       <AutoReportModal />
       {notifOpen && <NotificationsPanel onClose={() => setNotifOpen(false)} />}

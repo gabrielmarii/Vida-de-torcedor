@@ -34,7 +34,7 @@ function useGuard() {
 
 export function FoodScreen() {
   const g = useGame((s) => s.game)!;
-  const [sub, setSub] = useState<Sub>('comer');
+  const [sub, setSub] = useState<Sub>(() => (useNav.getState().params.sub as Sub | undefined) ?? 'comer');
   const f = g.food ?? ensureFood(structuredClone(g));
   const h = hungerLabel(g.needs.satiety);
   return (

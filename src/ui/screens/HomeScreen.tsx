@@ -20,6 +20,7 @@ import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
 import { Bar, BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
+import { CityMap } from '../components/CityMap';
 import { DayScene } from '../components/DayScene';
 import { MatchDayCard, MatchDayPlanner } from '../components/MatchDay';
 import { ClubMoodCard } from '../components/ClubMood';
@@ -49,6 +50,7 @@ export function HomeScreen() {
 
   return (
     <div className="stack">
+      <CityMap />
       <section className="hero">
         <DayScene />
         <div className="row" style={{ gap: 16, alignItems: 'center' }}>

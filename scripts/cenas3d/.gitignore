@@ -1,0 +1,5 @@
+hbm/
+tex/
+out/
+*.blend
+__pycache__/
