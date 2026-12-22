@@ -4,4 +4,5 @@
     <string name="title_activity_main">Minha Vida, Meu Futebol</string>
     <string name="package_name">br.com.minhavidameufutebol</string>
     <string name="custom_url_scheme">br.com.minhavidameufutebol</string>
+    <string name="widget_description">Próximo jogo do seu time</string>
 </resources>
