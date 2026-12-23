@@ -6,6 +6,7 @@ import { ARG_NEW, URU_NEW } from '../data/mais';
 import { LIGAS_NEW } from '../data/ligasMundo';
 import { CUP_CLUBS } from '../data/copasClubs';
 import { NATION_CLUBS, isBrazilTeam } from '../data/nations';
+import { openVault, vaultDelete, vaultEstimate, vaultGet, vaultHas, vaultPersist, vaultPut } from './vault';
 
 // as seleções (menos as do Brasil) também: ensureNationTeams refaz os elencos ao carregar
 const EURO_ONLY = new Set([...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW, ...LIGAS_NEW, ...NATION_CLUBS.filter((c) => !isBrazilTeam(c.id))].map((c) => c.id));
@@ -63,11 +64,19 @@ export function serializeGame(g: GameState): string {
   });
 }
 
-/** Vários jogos salvos (slots). Cada slot é uma chave própria no localStorage + um índice com os resumos. */
-export const LEGACY_KEY = 'minha-vida-meu-futebol:save';
-const INDEX_KEY = 'minha-vida-meu-futebol:slots';
-const slotKey = (id: string) => `minha-vida-meu-futebol:slot:${id}`;
-export const MAX_SLOTS = 10;
+/**
+ * Vários jogos salvos (slots). O índice com os resumos fica no localStorage; o save de cada slot fica no banco do
+ * aparelho (vault.ts), que não tem o limite de ~5 MB. Sem banco, os slots ficam no localStorage, como antes.
+ */
+const PREFIX = 'minha-vida-meu-futebol';
+export const LEGACY_KEY = `${PREFIX}:save`;
+const INDEX_KEY = `${PREFIX}:slots`;
+/** marca de que este aparelho já guardou saves no banco */
+const VAULT_FLAG = `${PREFIX}:banco`;
+const slotKey = (id: string) => `${PREFIX}:slot:${id}`;
+const backupKey = (id: string) => `${PREFIX}:backup:${id}`;
+const exitKey = (id: string) => `${PREFIX}:saida:${id}`;
+export const MAX_SLOTS = 50;
 
 export interface SlotMeta {
   id: string;
@@ -84,9 +93,17 @@ export interface SlotMeta {
   season: number;
   /** quando o backup automático deste slot foi feito (relógio real) */
   backupAt?: number;
+  /** número da última gravação: a cópia com o maior número é a mais nova */
+  seq?: number;
+  /** tamanho do save gravado (caracteres) */
+  size?: number;
 }
 
 interface Index { active: string | null; slots: SlotMeta[]; }
+
+const lsGet = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k: string, v: string): boolean => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const lsDel = (k: string): void => { try { localStorage.removeItem(k); } catch { /* sem acesso */ } };
 
 function readIndex(): Index {
   try {
@@ -96,10 +113,15 @@ function readIndex(): Index {
   return { active: null, slots: [] };
 }
 function writeIndex(ix: Index): boolean {
-  try { localStorage.setItem(INDEX_KEY, JSON.stringify(ix)); } catch { return false; }
+  if (!lsSet(INDEX_KEY, JSON.stringify(ix))) return false;
   useSlotsUI.setState({ version: useSlotsUI.getState().version + 1 });
   return true;
 }
+const patchSlot = (id: string, p: Partial<SlotMeta>) => {
+  const ix = readIndex();
+  const s = ix.slots.find((x) => x.id === id);
+  if (s) { Object.assign(s, p); writeIndex(ix); }
+};
 
 /** Só a interface: tela "Meus jogos" aberta e contador para redesenhar a lista. */
 export const useSlotsUI = create<{ open: boolean; creating: boolean; version: number; setOpen: (o: boolean) => void; setCreating: (c: boolean) => void }>((set) => ({
@@ -126,43 +148,22 @@ function nextName(slots: SlotMeta[]) {
   return `Jogo ${n}`;
 }
 
-/** Move o save único antigo para o slot "Jogo 1" (sem apagar o original até o slot estar gravado). */
-export function migrateLegacy(): void {
-  try {
-    const ix = readIndex();
-    const raw = localStorage.getItem(LEGACY_KEY);
-    if (!raw || ix.slots.length) return;
-    const g = JSON.parse(raw) as GameState;
-    const id = newId();
-    if (!putSlot(id, raw)) return;
-    const m: SlotMeta = { id, name: 'Jogo 1', createdAt: Date.now(), ...meta(g) };
-    if (writeIndex({ active: id, slots: [m] })) localStorage.removeItem(LEGACY_KEY);
-  } catch { /* mantém o save antigo intacto */ }
-}
-
 export const listSlots = () => readIndex().slots;
 export const activeSlotId = () => readIndex().active;
-/** Save comprimido (lossless) guardado quando o localStorage (~5 MB no celular) não comporta o JSON puro. */
-const LZ_PREFIX = 'lz1:';
-const unpack = (v: string | null): string | null => (v && v.startsWith(LZ_PREFIX) ? LZ.decompressFromUTF16(v.slice(LZ_PREFIX.length)) : v);
-/** Texto de um save exportado (JSON puro ou comprimido `lz1:`) → JSON puro; null se estiver corrompido. */
-export const unpackText = (v: string): string | null => {
-  const s = v.trim();
-  if (!s.startsWith(LZ_PREFIX)) return s;
-  try { return LZ.decompressFromUTF16(s.slice(LZ_PREFIX.length)); } catch { return null; }
-};
-/** Comprime o JSON para exportar (arquivo ~10x menor). */
-export const packText = (json: string): string => LZ_PREFIX + LZ.compressToUTF16(json);
-export const readSlot = (id: string) => { try { return unpack(localStorage.getItem(slotKey(id))); } catch { return null; } };
+export function setActiveSlot(id: string | null) { const ix = readIndex(); ix.active = id; writeIndex(ix); }
 
-// ---------- Backup automático e uso do armazenamento ----------
-const backupKey = (id: string) => `minha-vida-meu-futebol:backup:${id}`;
-/** Intervalo mínimo (tempo real) entre backups de um mesmo slot. */
-export const BACKUP_EVERY_MS = 10 * 60_000;
-/** Estimativa conservadora da cota do localStorage (caracteres). */
-export const STORAGE_LIMIT = 5_000_000;
+// ---------- Compressão ----------
+/** Save comprimido (lossless, ~10x menor): backups, exportação e o localStorage quando falta espaço. */
+const LZ_PREFIX = 'lz1:';
+const isPacked = (v: string) => v.startsWith(LZ_PREFIX);
+const unpack = (v: string | null): string | null => (v && isPacked(v) ? LZ.decompressFromUTF16(v.slice(LZ_PREFIX.length)) : v);
+/** Texto de um save exportado (JSON puro ou comprimido `lz1:`) → JSON puro; null se estiver corrompido. */
+export const unpackText = (v: string): string | null => { try { return unpack(v.trim()); } catch { return null; } };
+/** Comprime o JSON para exportar (arquivo ~10x menor). */
+export const packText = (json: string): string => (isPacked(json) ? json : LZ_PREFIX + LZ.compressToUTF16(json));
 
 let lzWorker: Worker | null | undefined;
+let lzJob = 0;
 const lzWaiting = new Map<string, (packed: string | null) => void>();
 function getLzWorker(): Worker | null {
   if (lzWorker !== undefined) return lzWorker;
@@ -174,165 +175,330 @@ function getLzWorker(): Worker | null {
   } catch { lzWorker = null; }
   return lzWorker;
 }
+/** Comprime fora da tela principal quando dá; sem Worker, comprime aqui mesmo. */
+async function packInBackground(text: string): Promise<string> {
+  if (isPacked(text)) return text;
+  const w = getLzWorker();
+  const packed = w && await new Promise<string | null>((resolve) => {
+    const id = String(++lzJob);
+    lzWaiting.set(id, resolve);
+    w.postMessage({ id, text });
+  });
+  return packed || packText(text);
+}
 
+// ---------- Abertura ----------
+/** false = saves no localStorage (sem banco, ou antes de abrir). */
+let useVault = false;
+let blocked = false;
+/** O banco já guardou saves neste aparelho, mas não abriu agora: os jogos existem, só não dá para ler. */
+export const savesBlocked = () => blocked;
+
+/** Abre o banco e leva para ele o que ainda estiver no localStorage. Chamar uma vez, antes de ler qualquer save. */
+export async function openSaves(): Promise<void> {
+  useVault = await openVault();
+  blocked = !useVault && lsGet(VAULT_FLAG) !== null;
+  if (useVault) {
+    lsSet(VAULT_FLAG, '1');
+    void vaultPersist();
+    for (const s of listSlots()) await moveToVault(s);
+    trimMirrors();
+  }
+  await migrateLegacy();
+  await refreshUsage();
+}
+
+/** Só apaga do localStorage depois de reler do banco e conferir. */
+async function moveToVault(s: SlotMeta): Promise<void> {
+  try {
+    const v = lsGet(slotKey(s.id));
+    if (v !== null) {
+      // a cópia de saída da última gravação é mais nova que este texto
+      const exit = readExit(s.id);
+      const seq = (s.seq ?? 0) - (exit && exit.seq === s.seq ? 1 : 0);
+      if (await vaultPut(slotKey(s.id), v, seq) && (await vaultGet(slotKey(s.id)))?.v === v) {
+        lsDel(slotKey(s.id));
+        patchSlot(s.id, { size: v.length });
+      }
+    }
+    const b = lsGet(backupKey(s.id));
+    if (b !== null && !vaultHas(backupKey(s.id))) await vaultPut(backupKey(s.id), b, 0);
+  } catch { /* continua no localStorage, de onde readSlot também lê */ }
+}
+
+/** Move o save único antigo para o slot "Jogo 1" (sem apagar o original até o slot estar gravado). */
+export async function migrateLegacy(): Promise<void> {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    if (!raw || listSlots().length) return;
+    const g = JSON.parse(raw) as GameState;
+    const id = newId();
+    if (!await putSlot(id, raw, 0)) return;
+    const m: SlotMeta = { id, name: 'Jogo 1', createdAt: Date.now(), ...meta(g), size: raw.length };
+    if (writeIndex({ active: id, slots: [m] })) lsDel(LEGACY_KEY);
+  } catch { /* mantém o save antigo intacto */ }
+}
+
+// ---------- Cópia de saída ----------
 /**
- * Guarda (comprimida) a versão que está prestes a ser substituída, sem travar: a compressão roda num Worker.
- * Sem Worker, só comprime com o relógio parado (ver backupSync). Nunca lança erro.
+ * O banco grava em segundo plano, e o sistema pode matar o app no meio. Ao sair, o save também vai para o
+ * localStorage, que grava na hora; a cópia some quando o banco confirma. Se não couber como texto, vai com dois
+ * bytes por caractere (metade do espaço, instantâneo, ao contrário da compressão).
  */
-function backupPrevious(ix: Index, cur: SlotMeta): void {
-  try {
-    if (Date.now() - (cur.backupAt ?? 0) < BACKUP_EVERY_MS) return;
-    const w = getLzWorker();
-    if (!w && !backupSync) return;
-    const prev = localStorage.getItem(slotKey(cur.id));
-    if (!prev) return;
-    cur.backupAt = Date.now();
-    if (prev.startsWith(LZ_PREFIX)) { localStorage.setItem(backupKey(cur.id), prev); return; }
-    if (!w) { localStorage.setItem(backupKey(cur.id), LZ_PREFIX + LZ.compressToUTF16(prev)); return; }
-    const id = cur.id + ':' + Date.now();
-    lzWaiting.set(id, (packed) => { try { if (packed) localStorage.setItem(backupKey(cur.id), packed); } catch { /* sem espaço */ } });
-    w.postMessage({ id, text: prev });
-  } catch { /* sem espaço para o backup: o save principal tem prioridade */ }
-  void ix;
+const exitSeq = new Map<string, number>();
+function writeExit(id: string, json: string, seq: number): void {
+  if (!lsSet(exitKey(id), `j1:${seq}|${json}`)) {
+    const bytes = new TextEncoder().encode(json);
+    const padded = new Uint8Array(bytes.length + (bytes.length % 2));
+    padded.set(bytes);
+    const units = new Uint16Array(padded.buffer);
+    const parts: string[] = [];
+    for (let i = 0; i < units.length; i += 8192) parts.push(String.fromCharCode(...units.subarray(i, i + 8192)));
+    if (!lsSet(exitKey(id), `j2:${seq}:${bytes.length}|${parts.join('')}`)) return;
+  }
+  exitSeq.set(id, seq);
 }
-/** Sem Worker: o backup comprimido (lento) só acontece quando o relógio está parado. */
-let backupSync = true;
-export const setBackupSync = (v: boolean) => { backupSync = v; };
-export const hasBackup = (id: string): boolean => { try { return localStorage.getItem(backupKey(id)) !== null; } catch { return false; } };
-/** JSON do backup do slot (ou null). */
-export const readBackup = (id: string): string | null => { try { return unpack(localStorage.getItem(backupKey(id))); } catch { return null; } };
-/** Troca o save do slot pelo backup. O save atual não é perdido: vira o novo backup. */
-export function restoreBackup(id: string): boolean {
-  const ix = readIndex();
-  const s = ix.slots.find((x) => x.id === id);
+function readExit(id: string): { seq: number; json: string } | null {
   try {
-    const b = localStorage.getItem(backupKey(id));
-    const cur = localStorage.getItem(slotKey(id));
-    if (!s || !b) return false;
-    localStorage.setItem(slotKey(id), b);
-    if (cur) { try { localStorage.setItem(backupKey(id), cur.startsWith(LZ_PREFIX) ? cur : LZ_PREFIX + LZ.compressToUTF16(cur)); } catch { /* ok */ } }
-    s.backupAt = Date.now();
-    return writeIndex(ix);
-  } catch { return false; }
+    const t = lsGet(exitKey(id));
+    if (!t) return null;
+    const cut = t.indexOf('|');
+    const [kind, seq, size] = t.slice(0, cut).split(':');
+    if (kind === 'j1') return { seq: Number(seq), json: t.slice(cut + 1) };
+    const units = new Uint16Array(t.length - cut - 1);
+    for (let i = 0; i < units.length; i++) units[i] = t.charCodeAt(cut + 1 + i);
+    // fatal: texto estragado pelo navegador vira erro, nunca um save quebrado
+    return { seq: Number(seq), json: new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(units.buffer, 0, Number(size))) };
+  } catch { return null; }
 }
 
-/** Uso do localStorage deste jogo (caracteres) contra a cota estimada. */
-export function storageUsage(): { used: number; limit: number; pct: number } {
-  let used = 0;
+// ---------- Leitura e gravação de um slot ----------
+/** JSON da cópia mais nova do slot (null se não existir ou se o banco não abriu). */
+export async function readSlot(id: string): Promise<string | null> {
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith('minha-vida-meu-futebol')) continue;
-      // o save aberto tem MBs: usa o tamanho da última gravação em vez de relê-lo
-      used += k.length + (lastWritten && k === lastWritten.key ? lastWritten.len : (localStorage.getItem(k)?.length ?? 0));
-    }
-  } catch { /* sem acesso */ }
-  return { used, limit: STORAGE_LIMIT, pct: Math.min(100, Math.round((used / STORAGE_LIMIT) * 100)) };
+    const exit = readExit(id);
+    const newest = exit && exit.seq === (listSlots().find((s) => s.id === id)?.seq ?? 0);
+    const local = lsGet(slotKey(id));
+    if (local !== null) return newest ? exit.json : unpack(local); // só existe aqui se o banco falhou: é o mais novo
+    const rec = useVault ? await vaultGet(slotKey(id)) : null;
+    if (exit && (newest || !rec || exit.seq > rec.seq) && exit.seq !== rec?.seq) return exit.json;
+    if (exit && rec) lsDel(exitKey(id)); // o banco confirmou: a cópia de saída já cumpriu o papel
+    if (rec) return unpack(rec.v);
+    // o sistema apagou o banco (aparelho sem espaço): volta do backup
+    return blocked ? null : await readBackup(id);
+  } catch { return null; }
 }
 
-/** Comprime os saves e backups que ainda estão em JSON puro (menos o aberto, que é regravado toda hora). */
-export function compactStorage(): number {
-  const before = storageUsage().used;
-  try {
-    const ix = readIndex();
-    const keys = ix.slots.filter((s) => s.id !== ix.active).map((s) => slotKey(s.id)).concat(ix.slots.map((s) => backupKey(s.id)));
-    for (const k of keys) {
-      const v = localStorage.getItem(k);
-      if (v && !v.startsWith(LZ_PREFIX)) { try { localStorage.setItem(k, LZ_PREFIX + LZ.compressToUTF16(v)); } catch { /* segue */ } }
-    }
-  } catch { /* ok */ }
-  return Math.max(0, before - storageUsage().used);
+/** Número da gravação que caiu no localStorage porque o banco falhou. */
+const localSeq = new Map<string, number>();
+async function putSlot(id: string, json: string, seq: number): Promise<boolean> {
+  if (useVault && await vaultPut(slotKey(id), json, seq)) {
+    if ((localSeq.get(id) ?? 0) <= seq) lsDel(slotKey(id));
+    if ((exitSeq.get(id) ?? 0) <= seq) lsDel(exitKey(id));
+    return true;
+  }
+  if (!putLocal(id, json)) return false;
+  localSeq.set(id, seq);
+  return true;
 }
 
 /**
- * Grava um slot sem nunca perder o save anterior: tenta o JSON puro (rápido); se estourar a cota,
+ * Grava no localStorage sem nunca perder o save anterior: tenta o JSON puro (rápido); se estourar a cota,
  * comprime (~10x menor); se ainda faltar espaço, comprime os outros slots e apaga só o formato antigo já migrado.
  * O valor antigo só é trocado quando a gravação nova dá certo (setItem que falha não altera nada).
  */
-export function putSlot(id: string, json: string): boolean {
+function putLocal(id: string, json: string): boolean {
   const key = slotKey(id);
-  try { localStorage.setItem(key, json); return true; } catch { /* cota: tenta comprimido */ }
-  let packed: string | null = null;
-  try { packed = LZ_PREFIX + LZ.compressToUTF16(json); localStorage.setItem(key, packed); return true; } catch { /* ainda sem espaço */ }
-  try {
-    for (const s of readIndex().slots) {
-      if (s.id === id) continue;
-      const k = slotKey(s.id);
-      const v = localStorage.getItem(k);
-      if (v && !v.startsWith(LZ_PREFIX)) { try { localStorage.setItem(k, LZ_PREFIX + LZ.compressToUTF16(v)); } catch { /* segue */ } }
-    }
-    if (listSlots().length) localStorage.removeItem(LEGACY_KEY);
-    localStorage.setItem(key, packed ?? LZ_PREFIX + LZ.compressToUTF16(json));
-    return true;
-  } catch { return false; }
+  if (lsSet(key, json)) return true;
+  const packed = packText(json);
+  if (lsSet(key, packed)) return true;
+  const slots = listSlots();
+  for (const s of slots) if (s.id !== id) packLocal(slotKey(s.id));
+  if (slots.length) lsDel(LEGACY_KEY);
+  return lsSet(key, packed);
 }
-export function setActiveSlot(id: string | null) { const ix = readIndex(); ix.active = id; writeIndex(ix); }
+function packLocal(key: string): void {
+  const v = lsGet(key);
+  if (v && !isPacked(v)) lsSet(key, packText(v));
+}
 
-/** Grava o jogo no slot ativo (cria um slot se não houver). Devolve false se o armazenamento falhar/encher. */
-let writes = 0;
-let lastWritten: { key: string; len: number } | null = null;
-export function writeActive(g: GameState): boolean {
+/**
+ * Grava o jogo no slot ativo (cria um slot se não houver). Devolve false se o armazenamento falhar/encher.
+ * O texto e o pedido de gravação saem na hora, antes do primeiro await. `leaving`: também faz a cópia de saída.
+ */
+export async function writeActive(g: GameState, leaving = false): Promise<boolean> {
   try {
     const ix = readIndex();
     let cur = ix.slots.find((s) => s.id === ix.active);
+    const isNew = !cur;
     if (!cur) {
       if (ix.slots.length >= MAX_SLOTS) return false;
       cur = { id: newId(), name: nextName(ix.slots), createdAt: Date.now(), ...meta(g) };
       ix.slots.push(cur);
       ix.active = cur.id;
     }
+    const { id } = cur;
     const json = serializeGame(g);
-    backupPrevious(ix, cur);
-    if (!putSlot(cur.id, json)) return false;
-    lastWritten = { key: slotKey(cur.id), len: json.length };
-    // conferência: o que foi gravado tem que ter o tamanho certo (setItem que falha calado não pode passar)
-    // (reler 3,5 MB do armazenamento a cada gravação custa caro: confere só a cada 8ª)
-    if (++writes % 8 === 1) {
-      const back = localStorage.getItem(slotKey(cur.id));
-      if (!back || (!back.startsWith(LZ_PREFIX) && back.length !== json.length)) return false;
-    }
-    Object.assign(cur, meta(g, { backupAt: cur.backupAt }));
-    return writeIndex(ix);
+    const seq = (cur.seq ?? 0) + 1;
+    if (leaving && useVault) writeExit(id, json, seq);
+    backupPrevious(cur);
+    Object.assign(cur, meta(g, { backupAt: cur.backupAt, seq, size: json.length }));
+    const saving = putSlot(id, json, seq);
+    const indexed = writeIndex(ix);
+    if (await saving) return indexed;
+    if (isNew) removeFromIndex(id); // nada foi gravado: não deixa um jogo vazio na lista
+    return false;
   } catch { return false; }
 }
+/** Gravação de quem está saindo do app (minimizar, fechar, recarregar). */
+export const writeExitSave = (g: GameState) => writeActive(g, true);
 
-export function addSlotFromJson(json: string, g: GameState, name?: string): string | null {
+export async function addSlotFromJson(json: string, g: GameState, name?: string): Promise<string | null> {
+  if (listSlots().length >= MAX_SLOTS) return null;
+  const id = newId();
+  if (!await putSlot(id, json, 0)) return null;
   const ix = readIndex();
-  if (ix.slots.length >= MAX_SLOTS) return null;
-  try {
-    const id = newId();
-    if (!putSlot(id, json)) return null;
-    ix.slots.push({ id, name: name ?? nextName(ix.slots), createdAt: Date.now(), ...meta(g) });
-    return writeIndex(ix) ? id : null;
-  } catch { return null; }
+  ix.slots.push({ id, name: name ?? nextName(ix.slots), createdAt: Date.now(), ...meta(g), size: json.length });
+  return writeIndex(ix) ? id : null;
 }
 
 export function renameSlot(id: string, name: string) {
-  const ix = readIndex();
-  const s = ix.slots.find((x) => x.id === id);
   const n = name.trim().slice(0, 30);
-  if (!s || !n) return;
-  s.name = n;
-  writeIndex(ix);
+  if (n) patchSlot(id, { name: n });
 }
 
-export function duplicateSlot(id: string): string | null {
+export async function duplicateSlot(id: string): Promise<string | null> {
+  const s = listSlots().find((x) => x.id === id);
+  const raw = await readSlot(id);
+  if (!s || !raw || listSlots().length >= MAX_SLOTS) return null;
+  const nid = newId();
+  if (!await putSlot(nid, raw, 0)) return null;
   const ix = readIndex();
-  const s = ix.slots.find((x) => x.id === id);
-  const raw = readSlot(id);
-  if (!s || !raw || ix.slots.length >= MAX_SLOTS) return null;
-  try {
-    const nid = newId();
-    if (!putSlot(nid, raw)) return null;
-    ix.slots.push({ ...s, id: nid, name: `${s.name} (cópia)`.slice(0, 30), createdAt: Date.now() });
-    return writeIndex(ix) ? nid : null;
-  } catch { return null; }
+  ix.slots.push({ ...s, id: nid, name: `${s.name} (cópia)`.slice(0, 30), createdAt: Date.now(), backupAt: undefined, seq: 0, size: raw.length });
+  return writeIndex(ix) ? nid : null;
 }
 
-export function deleteSlot(id: string) {
+function removeFromIndex(id: string) {
   const ix = readIndex();
   ix.slots = ix.slots.filter((s) => s.id !== id);
   if (ix.active === id) ix.active = null;
-  try { localStorage.removeItem(slotKey(id)); localStorage.removeItem(backupKey(id)); } catch { /* ignora */ }
   writeIndex(ix);
+}
+export function deleteSlot(id: string) {
+  removeFromIndex(id);
+  for (const k of [slotKey(id), backupKey(id), exitKey(id)]) lsDel(k);
+  if (useVault) { void vaultDelete(slotKey(id)); void vaultDelete(backupKey(id)); }
+}
+
+// ---------- Backup automático ----------
+/** Intervalo mínimo (tempo real) entre backups de um mesmo slot. */
+export const BACKUP_EVERY_MS = 10 * 60_000;
+/**
+ * Os backups ficam no banco e os dos jogos mais recentes também no localStorage: se o sistema apagar o banco por
+ * falta de espaço, ainda dá para voltar. O teto deixa lugar para a cópia de saída.
+ */
+const MIRROR_LIMIT = 1_000_000;
+
+/** Sem Worker: o backup comprimido (lento) só acontece quando o relógio está parado. */
+let backupSync = true;
+export const setBackupSync = (v: boolean) => { backupSync = v; };
+let backupJob: Promise<void> = Promise.resolve();
+
+/** Guarda (comprimida) a versão que está prestes a ser substituída, sem travar. Nunca lança erro. */
+function backupPrevious(cur: SlotMeta): void {
+  if (!cur.seq && !lsGet(slotKey(cur.id)) && !vaultHas(slotKey(cur.id))) return;
+  if (Date.now() - (cur.backupAt ?? 0) < BACKUP_EVERY_MS) return;
+  if (!getLzWorker() && !backupSync) return;
+  const { id } = cur;
+  // lê ANTES do pedido de gravação que vem a seguir (o banco atende na ordem)
+  const local = lsGet(slotKey(id));
+  const reading = local === null && useVault ? vaultGet(slotKey(id)).then((r) => r?.v ?? null) : Promise.resolve(local);
+  cur.backupAt = Date.now();
+  backupJob = reading.then(async (prev) => {
+    if (!prev) return;
+    const packed = await packInBackground(prev);
+    if (listSlots().some((s) => s.id === id)) await putBackup(id, packed); // pode ter sido excluído no meio
+  }).catch(() => { /* sem espaço para o backup: o save principal tem prioridade */ });
+}
+async function putBackup(id: string, packed: string): Promise<boolean> {
+  if (!useVault) return lsSet(backupKey(id), packed);
+  const saved = await vaultPut(backupKey(id), packed, 0);
+  if (saved) trimMirrors(id, packed.length);
+  else lsDel(backupKey(id));
+  return (packed.length <= MIRROR_LIMIT && lsSet(backupKey(id), packed)) || saved;
+}
+/** Tira do localStorage os backups mais antigos (já guardados no banco) até caber no teto. */
+function trimMirrors(keep?: string, incoming = 0): void {
+  let total = incoming;
+  for (const s of listSlots().sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (s.id === keep) continue;
+    total += lsGet(backupKey(s.id))?.length ?? 0;
+    if (total > MIRROR_LIMIT && vaultHas(backupKey(s.id))) lsDel(backupKey(s.id));
+  }
+  if (keep && incoming > MIRROR_LIMIT) lsDel(backupKey(keep));
+}
+async function rawBackup(id: string): Promise<string | null> {
+  await backupJob;
+  const rec = useVault ? await vaultGet(backupKey(id)).catch(() => null) : null;
+  return rec?.v ?? lsGet(backupKey(id));
+}
+export const hasBackup = (id: string): boolean => (useVault && vaultHas(backupKey(id))) || lsGet(backupKey(id)) !== null;
+/** JSON do backup do slot (ou null). */
+export async function readBackup(id: string): Promise<string | null> { try { return unpack(await rawBackup(id)); } catch { return null; } }
+/** Troca o save do slot pelo backup. O save atual não é perdido: vira o novo backup. */
+export async function restoreBackup(id: string): Promise<boolean> {
+  try {
+    const b = await rawBackup(id);
+    const s = listSlots().find((x) => x.id === id);
+    if (!s || !b) return false;
+    const cur = await readSlot(id);
+    const seq = (s.seq ?? 0) + 1;
+    if (!await putSlot(id, b, seq)) return false;
+    lsDel(exitKey(id));
+    if (cur) await putBackup(id, await packInBackground(cur));
+    patchSlot(id, { seq, size: b.length, backupAt: Date.now() });
+    return true;
+  } catch { return false; }
+}
+
+// ---------- Uso do armazenamento ----------
+/** Estimativa conservadora da cota do localStorage (caracteres). */
+const LOCAL_LIMIT = 5_000_000;
+let estimate: { usage: number; quota: number } | null = null;
+/** Atualiza a medida do espaço do aparelho usada por storageUsage. */
+export async function refreshUsage(): Promise<void> { if (useVault) estimate = await vaultEstimate(); }
+
+/** Espaço usado pelos saves contra o disponível (~bytes). `limit` null: o aparelho não informa. */
+export function storageUsage(): { used: number; limit: number | null; pct: number } {
+  let used = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIX)) used += k.length + (localStorage.getItem(k)?.length ?? 0);
+    }
+  } catch { /* sem acesso */ }
+  if (!useVault) return { used, limit: LOCAL_LIMIT, pct: Math.min(100, Math.round((used / LOCAL_LIMIT) * 100)) };
+  for (const s of listSlots()) used += s.size ?? 0;
+  if (!estimate) return { used, limit: null, pct: 0 };
+  return { used, limit: estimate.quota, pct: Math.min(100, Math.round((Math.max(used, estimate.usage) / estimate.quota) * 100)) };
+}
+
+/** Comprime os saves que ainda estão em JSON puro (menos o aberto, que é regravado toda hora). Devolve o que liberou. */
+export async function compactStorage(): Promise<number> {
+  const before = storageUsage().used;
+  const { active, slots } = readIndex();
+  for (const s of slots) {
+    packLocal(backupKey(s.id));
+    if (s.id === active) continue;
+    packLocal(slotKey(s.id));
+    if (!useVault) continue;
+    try {
+      const rec = await vaultGet(slotKey(s.id));
+      if (!rec || isPacked(rec.v)) continue;
+      const packed = await packInBackground(rec.v);
+      if (activeSlotId() !== s.id && await vaultPut(slotKey(s.id), packed, rec.seq)) patchSlot(s.id, { size: packed.length });
+    } catch { /* segue */ }
+  }
+  await refreshUsage();
+  return Math.max(0, before - storageUsage().used);
 }

@@ -3,7 +3,7 @@ import { Camera, Star, Trash2, Send } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { albumFacets, deletePhoto, filterAlbum, postPhoto, setCaption, toggleFav, type AlbumFilter, type AlbumPhoto } from '../../engine/album';
 import { fmtDateTime } from '../../engine/time';
-import { Card, Empty, Modal, Seg, Stat } from '../components/ui';
+import { Card, Empty, Modal, Seg, Stat, usePaged } from '../components/ui';
 import { useNav } from '../nav';
 import { LifeAlbum } from './LifeAlbum';
 import '../album.css';
@@ -35,6 +35,7 @@ function Photos() {
   const [text, setText] = useState('');
   const all = g.album ?? [];
   const list = filterAlbum(g, { cat, clubId: clubId || undefined, cityId: cityId || undefined });
+  const [shown, more] = usePaged(list, 60, `${cat}|${clubId}|${cityId}`);
   const fx = albumFacets(g);
   const sel = all.find((p) => p.id === open);
   const pick = (p: AlbumPhoto) => { setOpen(p.id); setText(p.caption ?? ''); };
@@ -57,7 +58,7 @@ function Photos() {
       )}
       {list.length === 0 && <Card><Empty>{all.length ? 'Nenhuma foto com esse filtro.' : 'Sem fotos ainda. Vá a um jogo no estádio, viaje ou saia com a galera.'}</Empty></Card>}
       <div className="album-grid">
-        {list.map((p) => (
+        {shown.map((p) => (
           <button key={p.id} className="album-pic" onClick={() => pick(p)} style={{ background: bg(p.hue) }}>
             <span className="album-art">{p.art}</span>
             {p.fav && <span className="album-star"><Star size={14} fill="currentColor" /></span>}
@@ -65,6 +66,7 @@ function Photos() {
           </button>
         ))}
       </div>
+      {more}
       {sel && (
         <Modal title={sel.kind === 'idolo' ? 'Selfie com ídolo' : 'Foto do álbum'} onClose={() => setOpen(null)}>
           <figure className="mem-polaroid">

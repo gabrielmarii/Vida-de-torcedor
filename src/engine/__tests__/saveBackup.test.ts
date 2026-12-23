@@ -19,45 +19,45 @@ const mkGame = () => createGame({ firstName: 'B', lastName: 'K', birth: mk(1997,
 describe('backup automático e uso do armazenamento', () => {
   beforeEach(() => { mem.clear(); clearErrors(); });
 
-  it('faz backup do save anterior só a cada 10 min e restaura sem perder o atual', () => {
+  it('faz backup do save anterior só a cada 10 min e restaura sem perder o atual', async () => {
     const g = mkGame();
-    expect(writeActive(g)).toBe(true);
+    expect(await writeActive(g)).toBe(true);
     const id = activeSlotId()!;
     expect(hasBackup(id)).toBe(false);
     g.now += 100;
-    expect(writeActive(g)).toBe(true); // 1º backup: guarda a versão anterior
+    expect(await writeActive(g)).toBe(true); // 1º backup: guarda a versão anterior
     expect(hasBackup(id)).toBe(true);
-    const nowAtBackup = JSON.parse(readBackup(id)!).now;
+    const nowAtBackup = JSON.parse((await readBackup(id))!).now;
     expect(nowAtBackup).toBe(g.now - 100);
     g.now += 100;
-    expect(writeActive(g)).toBe(true); // dentro dos 10 min: backup não muda
-    expect(JSON.parse(readBackup(id)!).now).toBe(nowAtBackup);
-    expect(restoreBackup(id)).toBe(true);
-    expect(JSON.parse(readSlot(id)!).now).toBe(nowAtBackup);
-    expect(JSON.parse(readBackup(id)!).now).toBe(g.now); // o save que estava aberto virou backup
+    expect(await writeActive(g)).toBe(true); // dentro dos 10 min: backup não muda
+    expect(JSON.parse((await readBackup(id))!).now).toBe(nowAtBackup);
+    expect(await restoreBackup(id)).toBe(true);
+    expect(JSON.parse((await readSlot(id))!).now).toBe(nowAtBackup);
+    expect(JSON.parse((await readBackup(id))!).now).toBe(g.now); // o save que estava aberto virou backup
     void BACKUP_EVERY_MS;
   });
 
-  it('renova o backup depois de 10 min', () => {
+  it('renova o backup depois de 10 min', async () => {
     vi.useFakeTimers();
     try {
       const g = mkGame();
-      writeActive(g);
+      await writeActive(g);
       const id = activeSlotId()!;
-      g.now += 1; writeActive(g);
-      g.now += 1; vi.setSystemTime(Date.now() + BACKUP_EVERY_MS + 1000); writeActive(g);
-      expect(JSON.parse(readBackup(id)!).now).toBe(g.now - 1);
+      g.now += 1; await writeActive(g);
+      g.now += 1; vi.setSystemTime(Date.now() + BACKUP_EVERY_MS + 1000); await writeActive(g);
+      expect(JSON.parse((await readBackup(id))!).now).toBe(g.now - 1);
     } finally { vi.useRealTimers(); }
   });
 
-  it('mede o uso e compacta o que está em JSON puro', () => {
+  it('mede o uso e compacta o que está em JSON puro', async () => {
     const g = mkGame();
-    writeActive(g);
+    await writeActive(g);
     const id = activeSlotId()!;
-    const other = addSlotFromJson(readSlot(id)!, g)!; // slot inativo, JSON puro
+    const other = (await addSlotFromJson((await readSlot(id))!, g))!; // slot inativo, JSON puro
     const before = storageUsage();
     expect(before.pct).toBeGreaterThan(0);
-    expect(compactStorage()).toBeGreaterThan(0);
+    expect(await compactStorage()).toBeGreaterThan(0);
     expect(storageUsage().used).toBeLessThan(before.used);
     expect(mem.get(`minha-vida-meu-futebol:slot:${other}`)!.startsWith('lz1:')).toBe(true);
   });

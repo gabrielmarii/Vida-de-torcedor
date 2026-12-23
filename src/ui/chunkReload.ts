@@ -1,6 +1,6 @@
 /**
  * Após um novo deploy, a aba aberta ainda aponta para arquivos (chunks) com hash antigo.
- * Recarrega a página uma vez (o save fica no localStorage) com guarda anti-loop.
+ * Recarrega a página uma vez (o save fica no aparelho) com guarda anti-loop.
  */
 const KEY = 'vmmf-chunk-reload';
 const WINDOW_MS = 60_000;

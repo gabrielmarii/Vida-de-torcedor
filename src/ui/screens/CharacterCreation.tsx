@@ -75,7 +75,7 @@ export function CharacterCreation() {
       jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy, perks } : {}),
     });
     setGame(g);
-    saveNow();
+    void saveNow();
   };
 
   return (
@@ -290,7 +290,7 @@ export function CharacterCreation() {
       <details className="card flat mt">
         <summary className="small muted" style={{ cursor: 'pointer' }}>Já tem um jogo exportado? Importar save</summary>
         <textarea className="input mt" rows={3} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Cole aqui o texto do save" />
-        <button className="btn mt" onClick={() => setImportErr(!importSave(importText))}><Upload size={16} /> Importar</button>
+        <button className="btn mt" onClick={async () => setImportErr(!await importSave(importText))}><Upload size={16} /> Importar</button>
         {importErr && <p className="tiny bad">Save inválido.</p>}
       </details>
     </div>

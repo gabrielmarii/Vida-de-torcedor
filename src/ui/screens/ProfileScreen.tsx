@@ -231,7 +231,7 @@ function Config() {
       <DifficultyCard />
       <Card title="Meus jogos" icon={<Settings size={20} />}>
         <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
-        <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
+        <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); void saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
       </Card>
       <Card title="Tema e acessibilidade" icon={<Settings size={20} />}>
         <p className="small muted" style={{ marginTop: 0 }}>Tema claro, escuro ou automático, texto maior e alto contraste. Fica salvo neste aparelho.</p>
@@ -242,9 +242,9 @@ function Config() {
         <SceneryToggle />
       </Card>
       <Card title="Salvamento" icon={<Settings size={20} />}>
-        <p className="small muted">O jogo salva automaticamente no navegador a cada mudança{lastSaved ? ` (último: ${new Date(lastSaved).toLocaleTimeString('pt-BR')})` : ''}.</p>
+        <p className="small muted">O jogo salva automaticamente neste aparelho a cada mudança{lastSaved ? ` (último: ${new Date(lastSaved).toLocaleTimeString('pt-BR')})` : ''}.</p>
         <div className="row wrap">
-          <button className="btn" onClick={() => { saveNow(); toast('Jogo salvo.'); }}>Salvar agora</button>
+          <button className="btn" onClick={async () => { if (await saveNow()) toast('Jogo salvo.'); }}>Salvar agora</button>
           <button className="btn" onClick={() => {
             const blob = new Blob([exportSave()], { type: 'application/json' });
             const a = document.createElement('a');
@@ -254,7 +254,7 @@ function Config() {
           }}><Download size={16} /> Exportar save</button>
         </div>
         <textarea className="input mt" rows={3} placeholder="Cole um save exportado para importar" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn mt" onClick={() => toast(importSave(text) ? 'Save importado!' : 'Save inválido.', true)}><Upload size={16} /> Importar</button>
+        <button className="btn mt" onClick={async () => { const done = await importSave(text); toast(done ? 'Save importado!' : 'Save inválido.', done); }}><Upload size={16} /> Importar</button>
       </Card>
       <Card title="Sobre os dados">
         <p className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos.</p>

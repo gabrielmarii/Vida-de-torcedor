@@ -24,6 +24,14 @@ describe('álbum do estádio', () => {
     expect(albumFacets(g).clubs[0].id).toBe('corinthians');
   });
 
+  it('guarda 2000 fotos antes de descartar as mais antigas', () => {
+    const g = createGame(input);
+    for (let i = 0; i < 2050; i++) addMoment(g, 'estadio', `Foto ${i}`, 'Neo Química', '📸', 10, 1);
+    const al = ensureAlbum(g);
+    expect(al).toHaveLength(2000);
+    expect(al[0].title).toBe('Foto 2049');
+  });
+
   it('legenda, favorita e postar na Fotorcida', () => {
     const g = createGame(input);
     addMoment(g, 'estadio', 'Jogão', 'Neo Química', '📸', 10, 1);

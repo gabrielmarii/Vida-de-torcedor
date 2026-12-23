@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Copy, History, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from 'lucide-react';
-import { useGame, importSave, startNewSlot, switchSlot, reloadActive as switchSlotForce } from '../../store/gameStore';
-import { MAX_SLOTS, activeSlotId, deleteSlot, duplicateSlot, hasBackup, listSlots, packText, readSlot, renameSlot, restoreBackup, storageUsage, useSlotsUI, type SlotMeta } from '../../store/saves';
+import { useGame, importSave, restoreSlot, startNewSlot, switchSlot, BLOCKED_MSG } from '../../store/gameStore';
+import { MAX_SLOTS, activeSlotId, deleteSlot, duplicateSlot, hasBackup, listSlots, packText, readSlot, renameSlot, restoreBackup, savesBlocked, storageUsage, useSlotsUI, type SlotMeta } from '../../store/saves';
 import { DeviceHealthButton } from '../components/DeviceHealth';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -27,9 +27,9 @@ export function SavesScreen() {
   const [text, setText] = useState('');
   const full = slots.length >= MAX_SLOTS;
 
-  const open = (id: string) => {
+  const open = async (id: string) => {
     if (id === active) { setOpen(false); return; }
-    if (switchSlot(id)) setOpen(false); else toast('Esse save está inválido ou de versão antiga.', false);
+    if (await switchSlot(id)) setOpen(false); else toast(savesBlocked() ? BLOCKED_MSG : 'Esse save está inválido ou de versão antiga.', false);
   };
   const create = () => { startNewSlot(); setCreating(true); setOpen(false); };
   const remove = (id: string) => {
@@ -38,9 +38,9 @@ export function SavesScreen() {
     setDel(null);
     if (wasActive) { useGame.getState().setGame(null); setCreating(false); setOpen(false); }
   };
-  const download = (s: SlotMeta) => {
-    const raw = readSlot(s.id);
-    if (!raw) return;
+  const download = async (s: SlotMeta) => {
+    const raw = await readSlot(s.id);
+    if (!raw) { toast(savesBlocked() ? BLOCKED_MSG : 'Não consegui ler esse save.', false); return; }
     const a = document.createElement('a');
     // arquivo comprimido (~10x menor); a importação aceita este formato e o JSON antigo
     a.href = URL.createObjectURL(new Blob([packText(raw)], { type: 'text/plain' }));
@@ -48,17 +48,17 @@ export function SavesScreen() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
-  const restore = (s: SlotMeta) => {
+  const restore = async (s: SlotMeta) => {
     const wasActive = s.id === active;
-    if (!restoreBackup(s.id)) { toast('Não deu pra restaurar o backup.', false); return; }
+    if (!await (wasActive ? restoreSlot(s.id) : restoreBackup(s.id))) { toast('Não deu pra restaurar o backup.', false); return; }
     setRestoring(null);
-    if (wasActive) { if (switchSlotForce(s.id)) toast('Backup restaurado.'); } else toast('Backup restaurado. Abra o save para continuar.');
+    toast(wasActive ? 'Backup restaurado.' : 'Backup restaurado. Abra o save para continuar.');
   };
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     try {
       const txt = await file.text();
-      if (importSave(txt)) { setOpen(false); toast('Save importado em novo slot!'); } else toast('Arquivo inválido, de versão antiga ou sem espaço.', false);
+      if (await importSave(txt)) { setOpen(false); toast('Save importado em novo slot!'); } else toast('Arquivo inválido, de versão antiga ou sem espaço.', false);
     } catch { toast('Não consegui ler o arquivo.', false); }
   };
 
@@ -71,6 +71,7 @@ export function SavesScreen() {
         <p className="muted small" style={{ margin: 0 }}>{slots.length}/{MAX_SLOTS} saves. O jogo salva sozinho no save aberto.</p>
       </header>
       <div className="stack">
+        {savesBlocked() && <p className="card warn" role="alert">{BLOCKED_MSG}</p>}
         {inGame && <button className="btn" onClick={() => setOpen(false)}><ArrowLeft size={16} /> Voltar ao jogo</button>}
         {slots.map((s) => {
           const club = clubById(s.clubId);
@@ -111,7 +112,7 @@ export function SavesScreen() {
                 <div className="row wrap mt">
                   <button className="btn primary" onClick={() => open(s.id)}><FolderOpen size={16} /> {isActive ? 'Continuar' : 'Abrir'}</button>
                   <button className="btn" onClick={() => { setRenaming(s.id); setName(s.name); }}><Pencil size={16} /> Renomear</button>
-                  <button className="btn" disabled={full} onClick={() => { if (!duplicateSlot(s.id)) toast('Não deu pra duplicar (limite ou armazenamento cheio).', false); }}><Copy size={16} /> Duplicar</button>
+                  <button className="btn" disabled={full} onClick={async () => { if (!await duplicateSlot(s.id)) toast('Não deu pra duplicar (limite ou armazenamento cheio).', false); }}><Copy size={16} /> Duplicar</button>
                   <button className="btn" onClick={() => download(s)}><Download size={16} /> Exportar</button>
                   {hasBackup(s.id) && <button className="btn" onClick={() => setRestoring(s.id)}><History size={16} /> Backup</button>}
                   <button className="btn danger" onClick={() => setDel(s.id)}><Trash2 size={16} /></button>
@@ -132,7 +133,7 @@ export function SavesScreen() {
           </label>
           <p className="tiny dim">Ou cole o texto:</p>
           <textarea className="input mt" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Cole aqui o texto do save" />
-          <button className="btn mt" onClick={() => { if (importSave(text)) { setText(''); setOpen(false); toast('Save importado em novo slot!'); } else toast('Save inválido ou sem espaço.', false); }}><Upload size={16} /> Importar</button>
+          <button className="btn mt" onClick={async () => { if (await importSave(text)) { setText(''); setOpen(false); toast('Save importado em novo slot!'); } else toast('Save inválido ou sem espaço.', false); }}><Upload size={16} /> Importar</button>
         </details>
       </div>
     </div>

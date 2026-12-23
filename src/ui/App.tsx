@@ -100,15 +100,25 @@ export function App() {
     root.style.setProperty('--club2', c.colors[1]);
   }, [clubId]);
 
-  if (slotsOpen || (!game && !creating && listSlots().length > 0)) return <SavesScreen />;
-  if (!game) return <CharacterCreation />;
-  return <GameShell />;
+  const screen = slotsOpen || (!game && !creating && listSlots().length > 0) ? <SavesScreen /> : game ? <GameShell /> : <CharacterCreation />;
+  return <>{screen}<Toasts /></>;
+}
+
+/** Avisos rápidos, também em "Meus jogos" e na criação do personagem. */
+function Toasts() {
+  const toasts = useGame((s) => s.toasts);
+  const dismiss = useGame((s) => s.dismissToast);
+  return (
+    <div className="toasts">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.ok ? 'ok' : 'err'}`} onClick={() => dismiss(t.id)}>{t.text}</div>
+      ))}
+    </div>
+  );
 }
 
 function GameShell() {
   const { tab, sub, go } = useNav();
-  const toasts = useGame((s) => s.toasts);
-  const dismiss = useGame((s) => s.dismissToast);
   const [notifOpen, setNotifOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -223,11 +233,6 @@ function GameShell() {
       <EventModal />
       <AutoReportModal />
       {notifOpen && <NotificationsPanel onClose={() => setNotifOpen(false)} />}
-      <div className="toasts">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.ok ? 'ok' : 'err'}`} onClick={() => dismiss(t.id)}>{t.text}</div>
-        ))}
-      </div>
     </div>
   );
 }

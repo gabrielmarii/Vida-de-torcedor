@@ -9,7 +9,7 @@ import { MIN, startOfDay } from '../engine/time';
 import { guardRun, nextPlanStart } from '../engine/tripGuard';
 import { autopilotAdvance, autopilotPrep, autoReport, autoSnap, type AutoOpts, type AutoReport, type AutoSnap } from '../engine/autopilot';
 import { SAVE_VERSION } from '../engine/newGame';
-import { activeSlotId, addSlotFromJson, compactStorage, migrateLegacy, readSlot, setActiveSlot, serializeGame, setBackupSync, storageUsage, unpackText, writeActive } from './saves';
+import { activeSlotId, addSlotFromJson, compactStorage, openSaves, readSlot, refreshUsage, restoreBackup, savesBlocked, setActiveSlot, serializeGame, setBackupSync, storageUsage, unpackText, writeActive, writeExitSave } from './saves';
 import { ensurePhone } from '../engine/phone';
 import { ensureTourism } from '../engine/tourism';
 import { ensureTicketStubs } from '../engine/ticketStub';
@@ -120,7 +120,7 @@ function autoSkip(prev: GameState, next: GameState): Skip | null {
 }
 
 export const useGame = create<Store>((set, get) => ({
-  game: loadGame(),
+  game: null, // bootGame carrega o jogo antes da primeira tela
   speed: 0,
   toasts: [],
   lastSaved: null,
@@ -326,34 +326,50 @@ function parseSave(raw: string | null): GameState | null {
   }
 }
 
-/** Carrega o jogo do slot ativo (migra o save único antigo para o slot "Jogo 1"). */
-export function loadGame(): GameState | null {
-  migrateLegacy();
+/** Abre o armazenamento e carrega o jogo do slot ativo. Chamar uma vez, antes da primeira tela. */
+export async function bootGame(): Promise<void> {
+  await openSaves();
   const id = activeSlotId();
-  return id ? parseSave(readSlot(id)) : null;
+  const game = id ? parseSave(await readSlot(id)) : null;
+  if (game) useGame.setState({ game });
+  if (savesBlocked()) useGame.getState().toast(BLOCKED_MSG, false);
 }
+export const BLOCKED_MSG = '⚠️ O armazenamento do aparelho não respondeu. Seus jogos estão guardados: feche o jogo e abra de novo.';
 
-export function saveNow() {
-  setBackupSync(useGame.getState().speed === 0 && !useGame.getState().skip && !useGame.getState().auto);
-  const g = useGame.getState().game;
-  if (!g) return; // sem jogo ativo: os slots ficam como estão
-  if (writeActive(g)) { useGame.setState({ lastSaved: Date.now() }); checkStorage(); }
-  else if (Date.now() - lastFailWarn > 30000) {
+/** Trocando ou restaurando um jogo: gravar agora colocaria o jogo antigo por cima do escolhido. */
+let holding = false;
+let lastExit: GameState | null = null;
+/** Grava o jogo aberto; true quando o aparelho confirmou. `leaving`: saindo do app (não pode esperar o banco). */
+export async function saveNow(leaving = false): Promise<boolean> {
+  const { game: g, speed, skip, auto } = useGame.getState();
+  if (!g || holding) return false; // sem jogo ativo: os slots ficam como estão
+  if (leaving && g === lastExit) return true; // fechar dispara vários eventos seguidos com o mesmo jogo
+  setBackupSync(speed === 0 && !skip && !auto);
+  if (leaving) lastExit = g;
+  if (await (leaving ? writeExitSave(g) : writeActive(g))) {
+    useGame.setState({ lastSaved: Date.now() });
+    void checkStorage();
+    return true;
+  }
+  if (leaving) lastExit = null;
+  if (Date.now() - lastFailWarn > 30000) {
     lastFailWarn = Date.now();
     useGame.getState().toast('⚠️ NÃO consegui salvar! Seu progresso recente pode se perder. Apague jogos antigos em Meus jogos ou use Exportar save.', false);
   }
+  return false;
 }
 let lastFailWarn = 0;
 let lastUsageCheck = 0;
 let lastUsageWarn = 0;
 /** A cada ~1 min: se o armazenamento passa de 80%, comprime o que dá; se continua alto, avisa (no máximo a cada 10 min). */
-function checkStorage() {
+async function checkStorage() {
   const now = Date.now();
   if (now - lastUsageCheck < 60_000) return;
   lastUsageCheck = now;
+  await refreshUsage();
   let u = storageUsage();
   if (u.pct < 80) return;
-  compactStorage();
+  await compactStorage();
   u = storageUsage();
   if (u.pct >= 80 && now - lastUsageWarn > 600_000) {
     lastUsageWarn = now;
@@ -366,40 +382,44 @@ export function exportSave(): string {
 }
 
 /** Importa um save como NOVO slot e abre ele (não sobrescreve nenhum jogo). */
-export function importSave(text: string): boolean {
+export async function importSave(text: string): Promise<boolean> {
   const json = unpackText(text);
   const g = json ? parseSave(json) : null;
   if (!g) return false;
-  saveNow();
-  const id = addSlotFromJson(serializeGame(g), g, 'Importado');
+  await saveNow();
+  const id = await addSlotFromJson(serializeGame(g), g, 'Importado');
   if (!id) return false;
   setActiveSlot(id);
   useGame.getState().setGame(g);
   return true;
 }
 
-/** Recarrega o slot ativo do armazenamento (usado depois de restaurar backup), sem gravar o estado atual por cima. */
-export function reloadActive(id: string): boolean {
-  const g = parseSave(readSlot(id));
-  if (!g) return false;
-  setActiveSlot(id);
-  useGame.getState().setGame(g);
-  return true;
+/** Abre o slot sem gravar o jogo atual por cima (`before` roda antes de ler). */
+async function openSlot(id: string, before?: () => Promise<boolean>): Promise<boolean> {
+  if (holding) return false;
+  holding = true;
+  try {
+    if (before && !await before()) return false;
+    const g = parseSave(await readSlot(id));
+    if (!g) return false;
+    setActiveSlot(id);
+    useGame.getState().setGame(g);
+    return true;
+  } finally { holding = false; }
 }
 
 /** Troca para outro slot: grava o atual antes e abre o escolhido. */
-export function switchSlot(id: string): boolean {
-  saveNow();
-  const g = parseSave(readSlot(id));
-  if (!g) return false;
-  setActiveSlot(id);
-  useGame.getState().setGame(g);
-  return true;
+export async function switchSlot(id: string): Promise<boolean> {
+  await saveNow();
+  return openSlot(id);
 }
+
+/** Volta o jogo aberto para o backup automático e recarrega. */
+export const restoreSlot = (id: string): Promise<boolean> => openSlot(id, () => restoreBackup(id));
 
 /** Guarda o jogo atual no slot e vai para a criação de personagem (novo slot na hora de salvar). */
 export function startNewSlot() {
-  saveNow();
+  void saveNow(); // o texto e o slot de destino são definidos na hora; só a confirmação vem depois
   setActiveSlot(null);
   useGame.getState().setGame(null);
 }
@@ -415,14 +435,15 @@ useGame.subscribe((st, prev) => {
   // Ao pausar, minimizar ou sair o jogo é gravado na hora (veja abaixo).
   const every = st.speed > 0 || st.skip || st.auto ? 15000 : 4000;
   const wait = Math.max(600, every - (Date.now() - lastWrite));
-  saveTimer = setTimeout(() => { saveTimer = null; lastWrite = Date.now(); saveNow(); }, wait);
+  saveTimer = setTimeout(() => { saveTimer = null; lastWrite = Date.now(); void saveNow(); }, wait);
 });
 useGame.subscribe((st, prev) => {
-  if (st.speed === 0 && prev.speed !== 0) saveNow();
+  if (st.speed === 0 && prev.speed !== 0) void saveNow();
 });
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', saveNow);
-  window.addEventListener('pagehide', saveNow);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+  const leave = () => { void saveNow(true); };
+  window.addEventListener('beforeunload', leave);
+  window.addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
 }

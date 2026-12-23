@@ -18,15 +18,15 @@ const LIMIT = 600_000; // cota pequena (em caracteres) para forçar o fallback
 
 describe('save com cota estourada', () => {
   beforeEach(() => mem.clear());
-  it('comprime em vez de falhar e lê de volta igual; dois slots cabem', () => {
+  it('comprime em vez de falhar e lê de volta igual; dois slots cabem', async () => {
     const g = createGame({ firstName: 'T', lastName: 'L', birth: mk(1997, 3, 2), homeCityId: 'itapetininga', country: 'Brasil', avatar: { skin: 1, hair: 1, emoji: '🧑' }, gender: 'm', clubId: 'corinthians', financial: 'medio', jobId: 'aux-adm', personality: 'equilibrado', education: 'superior' } as never);
-    expect(writeActive(g)).toBe(true);
+    expect(await writeActive(g)).toBe(true);
     const id = activeSlotId()!;
-    const back = JSON.parse(readSlot(id)!);
+    const back = JSON.parse((await readSlot(id))!);
     expect(back.character.firstName).toBe('T');
     g.now += 60;
-    expect(writeActive(g)).toBe(true);
-    expect(JSON.parse(readSlot(id)!).now).toBe(g.now);
+    expect(await writeActive(g)).toBe(true);
+    expect(JSON.parse((await readSlot(id))!).now).toBe(g.now);
     expect(listSlots()).toHaveLength(1);
   });
 });
