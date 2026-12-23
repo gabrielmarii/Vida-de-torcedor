@@ -1,5 +1,5 @@
 import { venueOf } from '../../engine/world';
-import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { HOME_CARDS, useMenuPrefs } from '../menuPrefs';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -27,7 +27,7 @@ import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
 import { buildToday } from '../../engine/today';
-import { compCard } from '../../data/compCard';
+import { backdropProps } from '../../data/compBackdrop';
 import type { Fixture } from '../../engine/types';
 import '../nextGames.css';
 import { careerView, overallOf, ageOf } from '../../engine/career';
@@ -187,9 +187,7 @@ function TodayCard() {
   );
 }
 
-const compVars = (f: Fixture) => { const c = compCard(f); return { '--g-bg': c.bg, '--g-tag': c.tag } as CSSProperties; };
-
-/** Os jogos seguintes do clube, cada um na cor do seu campeonato. Tocar abre os ingressos do jogo. */
+/** Os jogos seguintes do clube, cada um nas cores do seu campeonato. Tocar abre os ingressos do jogo. */
 function NextGamesStrip({ after }: { after: Fixture }) {
   const g = useGame((s) => s.game)!;
   const { go } = useNav();
@@ -203,7 +201,7 @@ function NextGamesStrip({ after }: { after: Fixture }) {
         {list.map((f) => {
           const has = g.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido');
           return (
-            <button key={f.id} className="ng" style={compVars(f)} aria-label={`${compName(f)}: ${clubById(f.home).name} x ${clubById(f.away).name}, ${fmtWeekdayDate(f.kickoff)} às ${fmtTime(f.kickoff)}`} onClick={() => go('time', has ? 'jogos' : 'ingressos', { fixture: f.id })}>
+            <button key={f.id} className="ng" {...backdropProps(f)} aria-label={`${compName(f)}: ${clubById(f.home).name} x ${clubById(f.away).name}, ${fmtWeekdayDate(f.kickoff)} às ${fmtTime(f.kickoff)}`} onClick={() => go('time', has ? 'jogos' : 'ingressos', { fixture: f.id })}>
               <span className="ng-tag"><b>{compName(f)}</b>{has && <span>🎟️</span>}</span>
               <span className="ng-row"><Crest clubId={f.home} size={36} /><b>{fmtTime(f.kickoff)}</b><Crest clubId={f.away} size={36} /></span>
               <small>{venueOf(f).stadium}</small>
@@ -240,13 +238,10 @@ function NextMatchCard() {
     )}
     <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
       {finalThemeFor(g, f) ? <div className="fold-keep"><FinalBanner f={f} prep /></div> : (
-        <div className="ng big fold-keep" style={compVars(f)}>
-          <div className="ng-tag"><b>{compName(f)}</b><span>{f.live ? 'Ao vivo' : f.kickoff > g.now ? `Em ${left(f.kickoff - g.now)}` : ''}</span></div>
-          <div className="match">
-            <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-            <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={40} /><b>{fmtTime(f.kickoff)}</b></div>
-            <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
-          </div>
+        <div className="match fold-keep">
+          <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
+          <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
+          <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
         </div>
       )}
       <hr className="sep" />

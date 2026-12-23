@@ -1,18 +1,13 @@
-/* Cartões de próximo jogo no Início, cada um na cor do seu campeonato (data/compCard.ts). */
-.ng { background: var(--g-bg); color: #fff; border-radius: 14px; overflow: hidden; }
-.ng-tag { display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; background: var(--g-tag); color: #14161a; font: 700 14px/1.2 var(--font-display); }
-.ng-tag b { font: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ng-tag span { white-space: nowrap; }
-.ng.big .ng-tag { font-size: 17px; padding: 7px 14px; }
-.ng.big .match { padding: 14px 10px; }
-.ng.big .vs, .ng.big .vs .tiny { color: #fff; }
-.ng.big .vs b { display: block; font: 700 34px/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Faixa "Próximos jogos" no Início. Cada jogo usa as cores que o seu campeonato já tem no jogo ([data-cb] em compBackdrop.css). */
 .ng-title { margin: 18px 0 8px; font: 700 16px/1.2 var(--font-display); }
 .ng-strip { display: flex; gap: 8px; margin-right: -14px; padding-right: 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .ng-strip::-webkit-scrollbar { display: none; }
-.ng-strip .ng { flex: 1 0 144px; padding: 0; border: 0; text-align: center; scroll-snap-align: start; cursor: pointer; font-family: inherit; }
-.ng-strip .ng:focus-visible { outline: 3px solid var(--g-tag); outline-offset: -3px; }
-.ng-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 10px 8px 4px; }
+.ng { flex: 1 0 144px; min-width: 0; padding: 0; overflow: hidden; text-align: center; font-family: inherit; color: #fff; cursor: pointer; scroll-snap-align: start; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--cb-ac) 55%, transparent); background: linear-gradient(180deg, var(--cb2), var(--cb1)); }
+.ng:focus-visible { outline: 3px solid var(--cb-ac); outline-offset: -3px; }
+.ng-tag { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px 0; color: var(--cb-ac); font: 700 14px/1.2 var(--font-display); }
+.ng-tag b { font: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 8px 4px; }
 .ng-row b { font: 700 21px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.ng-strip small { display: block; padding: 0 8px; font-size: 12px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ng-strip small:last-child { padding-bottom: 10px; }
+.ng small { display: block; padding: 0 8px; font-size: 12px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng small:last-child { padding-bottom: 10px; }
