@@ -32,7 +32,7 @@ export interface AlbumPhoto {
 }
 export interface AlbumCtx { clubId?: string; fixtureId?: string; idol?: string; kind?: AlbumKind }
 
-const MAX_ALBUM = 400;
+const MAX_ALBUM = 2000;
 interface Res { ok: boolean; msg: string }
 const ok = (msg: string): Res => ({ ok: true, msg });
 const fail = (msg: string): Res => ({ ok: false, msg });

@@ -298,7 +298,7 @@ function applyVisit(s: GameState, sp: Spot, o: VisitOpts = {}): Res & { guests: 
     if (p) { p.affinity = clamp(p.affinity + 4); p.lastContact = s.now; if (p.id === s.relationship.partnerId) p.romance = clamp(p.romance + 4); }
   }
   t.visits.push({ spotId: sp.id, t: s.now, with: comp.length, ...(comp.length ? { ids: comp } : {}) });
-  if (t.visits.length > 400) t.visits.splice(0, t.visits.length - 400);
+  if (t.visits.length > 2000) t.visits.splice(0, t.visits.length - 2000);
   addXp(s, first ? 10 + sp.star * 5 : 3);
   ensurePhone(s);
   const who = comp.length ? ` com ${comp.map((id) => firstName(s, id)).filter(Boolean).slice(0, 2).join(' e ')}` : '';

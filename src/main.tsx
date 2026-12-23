@@ -41,7 +41,8 @@ import { initSoundtrack } from './audio/soundtrack';
 import { initStadiumAudio } from './audio/stadium';
 import { App } from './ui/App';
 import { initChunkReload } from './ui/chunkReload';
-import { installErrorLog } from './store/errorLog';
+import { bootGame } from './store/gameStore';
+import { installErrorLog, logError } from './store/errorLog';
 
 installErrorLog();
 initMotion();
@@ -50,24 +51,29 @@ applyTheme();
 watchSystemTheme();
 applyA11y();
 initPerf();
-initNativeReminders();
-initScenery();
-initSoundtrack();
-initStadiumAudio();
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+/** O jogo é lido do banco do aparelho antes da primeira tela; até lá fica a tela de abertura. */
+async function start() {
+  await bootGame().catch((e: unknown) => logError('abertura', e));
+  initNativeReminders();
+  initScenery();
+  initSoundtrack();
+  initStadiumAudio();
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
 
-// abertura: a tela de abertura some assim que o jogo pintou o primeiro quadro (sem espera fixa)
-const splash = document.getElementById('splash');
-if (splash) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    splash.classList.add('out');
-    setTimeout(() => splash.remove(), 500);
-  }));
+  // abertura: a tela de abertura some assim que o jogo pintou o primeiro quadro (sem espera fixa)
+  const splash = document.getElementById('splash');
+  if (splash) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      splash.classList.add('out');
+      setTimeout(() => splash.remove(), 500);
+    }));
+  }
 }
+void start();
 
 // instalável no PC (Chrome/Edge: ícone "Instalar" na barra) e abre sem internet; fora do app Android
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {

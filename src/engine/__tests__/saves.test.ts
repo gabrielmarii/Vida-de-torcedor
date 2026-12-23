@@ -22,49 +22,49 @@ const mem = new Map<string, string>();
 describe('vários saves', () => {
   beforeEach(() => localStorage.clear());
 
-  it('migra o save único antigo para o slot Jogo 1 sem perder nada', () => {
+  it('migra o save único antigo para o slot Jogo 1 sem perder nada', async () => {
     const g = createGame(input);
     const raw = JSON.stringify(g);
     localStorage.setItem(LEGACY_KEY, raw);
-    migrateLegacy();
+    await migrateLegacy();
     expect(localStorage.getItem(LEGACY_KEY)).toBeNull();
     const [s] = listSlots();
     expect(s.name).toBe('Jogo 1');
     expect(activeSlotId()).toBe(s.id);
-    expect(readSlot(s.id)).toBe(raw);
-    migrateLegacy(); // idempotente
+    expect(await readSlot(s.id)).toBe(raw);
+    await migrateLegacy(); // idempotente
     expect(listSlots()).toHaveLength(1);
   });
 
-  it('autosave cria slot e grava no slot ativo; trocar de slot não mistura jogos', () => {
+  it('autosave cria slot e grava no slot ativo; trocar de slot não mistura jogos', async () => {
     const a = createGame(input);
-    expect(writeActive(a)).toBe(true);
+    expect(await writeActive(a)).toBe(true);
     const idA = activeSlotId()!;
     setActiveSlot(null);
     const b = createGame({ ...input, firstName: 'Outro', clubId: 'palmeiras' });
-    expect(writeActive(b)).toBe(true);
+    expect(await writeActive(b)).toBe(true);
     const idB = activeSlotId()!;
     expect(idB).not.toBe(idA);
     b.finance.balance = 123;
-    writeActive(b);
-    expect(JSON.parse(readSlot(idA)!).character.firstName).toBe('Teste');
-    expect(JSON.parse(readSlot(idB)!).finance.balance).toBe(123);
+    await writeActive(b);
+    expect(JSON.parse((await readSlot(idA))!).character.firstName).toBe('Teste');
+    expect(JSON.parse((await readSlot(idB))!).finance.balance).toBe(123);
     expect(listSlots().find((s) => s.id === idB)!.balance).toBe(123);
   });
 
-  it('renomear, duplicar, excluir e limite de slots', () => {
-    writeActive(createGame(input));
+  it('renomear, duplicar, excluir e limite de slots', async () => {
+    await writeActive(createGame(input));
     const id = activeSlotId()!;
     renameSlot(id, '  Minha vida  ');
     expect(listSlots()[0].name).toBe('Minha vida');
-    const copy = duplicateSlot(id)!;
-    expect(readSlot(copy)).toBe(readSlot(id));
+    const copy = (await duplicateSlot(id))!;
+    expect(await readSlot(copy)).toBe(await readSlot(id));
     deleteSlot(id);
     expect(activeSlotId()).toBeNull();
-    expect(readSlot(id)).toBeNull();
+    expect(await readSlot(id)).toBeNull();
     expect(listSlots().map((s) => s.id)).toEqual([copy]);
-    for (let i = listSlots().length; i < MAX_SLOTS; i++) duplicateSlot(copy);
+    for (let i = listSlots().length; i < MAX_SLOTS; i++) await duplicateSlot(copy);
     expect(listSlots()).toHaveLength(MAX_SLOTS);
-    expect(duplicateSlot(copy)).toBeNull();
+    expect(await duplicateSlot(copy)).toBeNull();
   });
 });
