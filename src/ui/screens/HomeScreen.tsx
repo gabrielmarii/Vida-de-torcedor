@@ -1,5 +1,5 @@
 import { venueOf } from '../../engine/world';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { HOME_CARDS, useMenuPrefs } from '../menuPrefs';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -27,10 +27,12 @@ import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
 import { buildToday } from '../../engine/today';
+import { compCard } from '../../data/compCard';
+import type { Fixture } from '../../engine/types';
+import '../nextGames.css';
 import { careerView, overallOf, ageOf } from '../../engine/career';
 
-/** `embedded`: só os cartões que a tela inicial nova (ConsoleHome) ainda não mostra. */
-export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
+export function HomeScreen() {
   const g = useGame((s) => s.game)!;
   const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
@@ -50,7 +52,7 @@ export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="stack">
-      {!embedded && <section className="hero">
+      <section className="hero">
         <DayScene />
         <div className="row" style={{ gap: 16, alignItems: 'center' }}>
           <Crest clubId={club.id} size={84} />
@@ -79,7 +81,7 @@ export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
             <div className={`value gold money ${exact ? 'exact' : ''}`}>{exact ? brl(g.finance.balance) : brlCompact(g.finance.balance)}</div>
           </div>
         </div>
-      </section>}
+      </section>
 
       {unpaid.length > 0 && home.hidden.includes('hoje') && (
         <Notice tone="bad" icon={<AlertTriangle size={18} />}>
@@ -88,7 +90,7 @@ export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
       )}
 
       <div className="home-tabs">
-        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: embedded ? 'Resumo' : 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
+        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
         <button className="btn sm ghost" onClick={() => setCustom(true)} aria-label="Personalizar o Início">⚙️ Personalizar</button>
       </div>
       {custom && <HomeCustomize onClose={() => setCustom(false)} />}
@@ -149,7 +151,7 @@ export function HomeScreen({ embedded = false }: { embedded?: boolean }) {
             </div>
           </Card>,
         };
-        const col = (c: 'main' | 'side') => home.order.filter((id) => HOME_CARDS.find((x) => x.id === id)?.col === c && !home.hidden.includes(id) && !(embedded && ['hoje', 'proximo', 'atalhos'].includes(id))).map((id) => <Fragment key={id}>{cards[id]}</Fragment>);
+        const col = (c: 'main' | 'side') => home.order.filter((id) => HOME_CARDS.find((x) => x.id === id)?.col === c && !home.hidden.includes(id)).map((id) => <Fragment key={id}>{cards[id]}</Fragment>);
         return (
           <div className="home-cols">
             <div className="home-main">{col('main')}</div>
@@ -185,6 +187,35 @@ function TodayCard() {
   );
 }
 
+const compVars = (f: Fixture) => { const c = compCard(f); return { '--g-bg': c.bg, '--g-tag': c.tag } as CSSProperties; };
+
+/** Os jogos seguintes do clube, cada um na cor do seu campeonato. Tocar abre os ingressos do jogo. */
+function NextGamesStrip({ after }: { after: Fixture }) {
+  const g = useGame((s) => s.game)!;
+  const { go } = useNav();
+  const my = g.character.clubId;
+  const list = g.league.fixtures.filter((f) => (f.home === my || f.away === my) && !f.played && f.id !== after.id && f.kickoff > after.kickoff).sort((a, b) => a.kickoff - b.kickoff).slice(0, 4);
+  if (!list.length) return null;
+  return (
+    <div className="fold-keep">
+      <h4 className="ng-title">Próximos jogos</h4>
+      <div className="ng-strip" data-noswipe>
+        {list.map((f) => {
+          const has = g.tickets.some((t) => t.fixtureId === f.id && t.status === 'valido');
+          return (
+            <button key={f.id} className="ng" style={compVars(f)} aria-label={`${compName(f)}: ${clubById(f.home).name} x ${clubById(f.away).name}, ${fmtWeekdayDate(f.kickoff)} às ${fmtTime(f.kickoff)}`} onClick={() => go('time', has ? 'jogos' : 'ingressos', { fixture: f.id })}>
+              <span className="ng-tag"><b>{compName(f)}</b>{has && <span>🎟️</span>}</span>
+              <span className="ng-row"><Crest clubId={f.home} size={36} /><b>{fmtTime(f.kickoff)}</b><Crest clubId={f.away} size={36} /></span>
+              <small>{venueOf(f).stadium}</small>
+              <small>{fmtWeekdayDate(f.kickoff)}</small>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function NextMatchCard() {
   const g = useGame((s) => s.game)!;
   const skipTo = useGame((s) => s.skipTo);
@@ -208,11 +239,14 @@ function NextMatchCard() {
       <div style={{ marginBottom: 12 }}><FinalBanner f={upcomingFinal} prep /></div>
     )}
     <Card title="Próximo Jogo" icon={<CircleDot size={20} />} aside={compLabel(f).split(' • ')[1]}>
-      {finalThemeFor(g, f) ? <FinalBanner f={f} prep /> : (
-        <div className="match">
-          <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
-          <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={44} />{compName(f).toUpperCase()}<div className="tiny muted" style={{ marginTop: 4 }}>x</div></div>
-          <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
+      {finalThemeFor(g, f) ? <div className="fold-keep"><FinalBanner f={f} prep /></div> : (
+        <div className="ng big fold-keep" style={compVars(f)}>
+          <div className="ng-tag"><b>{compName(f)}</b><span>{f.live ? 'Ao vivo' : f.kickoff > g.now ? `Em ${left(f.kickoff - g.now)}` : ''}</span></div>
+          <div className="match">
+            <div><Crest clubId={f.home} size={74} /><div className="team-name">{home.name}</div></div>
+            <div className="vs"><CompMark comp={f.comp} group={f.group} name={compName(f)} height={40} /><b>{fmtTime(f.kickoff)}</b></div>
+            <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
+          </div>
         </div>
       )}
       <hr className="sep" />
@@ -236,6 +270,7 @@ function NextMatchCard() {
         {!f.played && <button className="btn" onClick={() => setDayPlan(true)}>🗓️ Dia de jogo</button>}
         <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
       </div>
+      <NextGamesStrip after={f} />
       {dayPlan && <MatchDayPlanner f={f} onClose={() => setDayPlan(false)} />}
       {lineup && (
         <Modal title="Escalações" onClose={() => setLineup(false)} wide>
@@ -309,8 +344,6 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
   const setHidden = useMenuPrefs((s) => s.setHidden);
   const move = useMenuPrefs((s) => s.moveCard);
   const reset = useMenuPrefs((s) => s.resetHome);
-  const consoleHome = useMenuPrefs((s) => s.consoleHome);
-  const setConsoleHome = useMenuPrefs((s) => s.setConsoleHome);
   const section = (col: 'main' | 'side', title: string) => {
     const ids = home.order.filter((id) => HOME_CARDS.find((c) => c.id === id)?.col === col);
     return (
@@ -337,11 +370,7 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal title="⚙️ Personalizar o Início" onClose={onClose}>
-      <button className="btn eco-btn" aria-pressed={consoleHome} onClick={() => { setConsoleHome(!consoleHome); onClose(); }}>
-        🏟️ Início novo (em teste): {consoleHome ? 'Ligado' : 'Desligado'}
-        <small style={{ display: 'block', opacity: 0.7 }}>Cor do clube, abas no topo e painéis. Toque para alternar.</small>
-      </button>
-      <p className="small muted">Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
       <div className="stack">
         {section('main', 'Principal')}
         {section('side', 'Lateral')}

@@ -1,4 +1,4 @@
-// Cor do cartão de cada jogo na tela inicial nova: fundo vivo e tarja, por campeonato.
+// Cor dos cartões de próximo jogo no Início: fundo vivo e tarja, por campeonato.
 // Parte das mesmas identidades de compBackdrop.ts, em tons mais vivos (lá o fundo é a tela toda).
 import type { Fixture } from '../engine/types';
 import { backdropIdFor, type BackdropId } from './compBackdrop';
@@ -6,7 +6,7 @@ import { backdropIdFor, type BackdropId } from './compBackdrop';
 export interface CompCard {
   /** fundo do cartão, com texto branco */
   bg: string;
-  /** tarja com o nome do campeonato e botão principal, com texto escuro */
+  /** tarja com o nome do campeonato, com texto escuro */
   tag: string;
 }
 
