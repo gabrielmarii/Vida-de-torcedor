@@ -20,7 +20,6 @@ import { BrandMark, CompMark, Crest, hasBrandLogo } from './ui';
 import { TimeSheet, left } from './TimeControls';
 import { HomeScreen } from '../screens/HomeScreen';
 import { clubPalette } from '../clubPalette';
-import estadio from '../../assets/console/estadio.webp';
 import tunel from '../../assets/console/tunel.webp';
 import mesa from '../../assets/console/mesa.webp';
 import microfones from '../../assets/console/microfones.webp';
@@ -37,7 +36,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'perfil', label: 'Minha vida' },
 ];
 
-interface Story { id: string; t: number; title: string; body: string; art: 'coletiva' | 'tunel' | 'estadio'; to: [TabId, string?] }
+interface Story { id: string; t: number; title: string; body: string; art: 'coletiva' | 'tunel'; to: [TabId, string?] }
 
 /** "COR 2 x 0 VAS" vira "Corinthians 2 x 0 Vasco da Gama": na tela inicial há espaço para o nome. */
 function spellNames(g: GameState, fixtureId: string, text: string) {
@@ -56,7 +55,7 @@ function stories(g: GameState): Story[] {
   const news: Story[] = g.league.news
     .filter((n) => n.clubId === g.character.clubId && !(n.kind === 'resultado' && seen.has(n.t)))
     .slice(0, 3)
-    .map((n) => ({ id: n.id, t: n.t, title: n.title, body: n.body, art: n.kind === 'resultado' || n.kind === 'titulo' ? 'estadio' : 'coletiva', to: ['time'] }));
+    .map((n) => ({ id: n.id, t: n.t, title: n.title, body: n.body, art: n.kind === 'resultado' || n.kind === 'titulo' ? 'tunel' : 'coletiva', to: ['time'] }));
   return [...paper, ...news].sort((a, b) => b.t - a.t).slice(0, 4);
 }
 
@@ -71,7 +70,7 @@ export default function ConsoleHome({ onBell, onSearch, onMore }: { onBell: () =
   const pal = useMemo(() => clubPalette(club.colors), [club]);
   const div = divisionInfo(g.league, club.id);
   const unread = unreadCount(g);
-  const vars = { '--k-tint': pal.tint, '--k-deep': pal.deep, '--k-mid': pal.mid, '--k-photo': `url(${estadio})` } as CSSProperties;
+  const vars = { '--k-tint': pal.tint, '--k-deep': pal.deep, '--k-mid': pal.mid } as CSSProperties;
   useEffect(() => {
     document.documentElement.dataset.home = 'console';
     // as outras fotos já ficam prontas: trocar de manchete não pisca
@@ -136,7 +135,7 @@ function Clock({ onBell, onSearch }: { onBell: () => void; onSearch: () => void 
   );
 }
 
-/** Próximos quatro jogos. O primeiro traz as ações; em pé ele fica solto sobre a foto do estádio. */
+/** Próximos quatro jogos. O primeiro traz as ações; em pé ele fica maior. */
 function Games({ g }: { g: GameState }) {
   const { go } = useNav();
   const skipTo = useGame((s) => s.skipTo);
@@ -255,9 +254,9 @@ function NewsPanel({ g }: { g: GameState }) {
   const list = stories(g);
   const [at, setAt] = useState(0);
   const my = clubById(g.character.clubId);
-  const s = list[Math.min(at, list.length - 1)] ?? { id: '0', t: g.now, title: `A temporada do ${my.name} está começando`, body: 'As manchetes do seu time aparecem aqui depois de cada jogo.', art: 'estadio' as const, to: ['time'] as [TabId, string?] };
+  const s = list[Math.min(at, list.length - 1)] ?? { id: '0', t: g.now, title: `A temporada do ${my.name} está começando`, body: 'As manchetes do seu time aparecem aqui depois de cada jogo.', art: 'tunel' as const, to: ['time'] as [TabId, string?] };
   return (
-    <section className="k-panel k-news" style={{ ['--art' as string]: `url(${s.art === 'tunel' ? tunel : estadio})` }}>
+    <section className="k-panel k-news" style={{ ['--art' as string]: `url(${tunel})` }}>
       {s.art === 'coletiva' ? (
         <div className="k-wall" aria-hidden>
           <div>{Array.from({ length: 28 }, (_, i) => <span key={i}><Crest clubId={my.id} size={46} /></span>)}</div>

@@ -339,7 +339,7 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
     <Modal title="⚙️ Personalizar o Início" onClose={onClose}>
       <button className="btn eco-btn" aria-pressed={consoleHome} onClick={() => { setConsoleHome(!consoleHome); onClose(); }}>
         🏟️ Início novo (em teste): {consoleHome ? 'Ligado' : 'Desligado'}
-        <small style={{ display: 'block', opacity: 0.7 }}>Estádio ao fundo, abas no topo e painéis. Toque para alternar.</small>
+        <small style={{ display: 'block', opacity: 0.7 }}>Cor do clube, abas no topo e painéis. Toque para alternar.</small>
       </button>
       <p className="small muted">Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
       <div className="stack">
