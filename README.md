@@ -8,7 +8,7 @@ O jogo é publicado automaticamente no GitHub Pages a cada mudança na `main` (w
 
 **https://gabrielmarii.github.io/Vida-de-torcedor/**
 
-O save fica no navegador de cada aparelho (localStorage); para levar o progresso de um aparelho para outro, use exportar/importar save em Perfil > Jogo.
+O save fica no banco de dados de cada aparelho (IndexedDB); para levar o progresso de um aparelho para outro, use exportar/importar save em Perfil > Jogo.
 
 ## Como rodar
 
@@ -19,7 +19,7 @@ npm test         # testes do motor de simulação
 npm run build    # build de produção em dist/
 ```
 
-O progresso é salvo automaticamente no navegador (localStorage). Dá para exportar/importar o save na aba Perfil > Jogo.
+O progresso é salvo automaticamente no aparelho (IndexedDB; veja `src/store/vault.ts`). Dá para exportar/importar o save na aba Perfil > Jogo.
 
 ## Stack e arquitetura
 
