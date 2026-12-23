@@ -64,6 +64,8 @@ html[data-cbn='champions']:not([data-theme='light']) { --bg: #03062a; --bg2: #07
 html[data-cbn='mundial']:not([data-theme='light']) { --bg: #020202; --bg2: #0a0803; --card: #15110a; --card2: #201a0e; --accent: #e6b94d; --accent2: #f5d58a; --wine: #5c4410; --on-accent: #241800; --line: color-mix(in srgb, #e6b94d 16%, transparent); --line2: color-mix(in srgb, #e6b94d 30%, transparent); }
 html[data-cbn]:not([data-theme='light']) body { background: radial-gradient(900px 480px at 0% -10%, color-mix(in srgb, var(--cb2) 55%, transparent), transparent 70%), var(--bg); background-attachment: fixed; }
 html[data-cbn]:not([data-theme='light']) .topbar { background: color-mix(in srgb, var(--cb1) 82%, transparent); }
+/* botões cheios: identity.css usa texto branco, ilegível nos destaques claros (verde-limão, dourado). :where mantém o peso baixo, para não vencer quem já define a própria cor */
+:where(html[data-cbn]:not([data-theme='light'])) :is(.btn.primary, .icon-btn.on, .seg button.on, .pill-tabs button.on) { color: var(--on-accent); text-shadow: none; }
 
 /* Copas de seleções */
 [data-cb='copa-mundo'], [data-cbn='copa-mundo'] { --cb1: #050f2a; --cb2: #123f94; --cb-ac: #f4c430;
