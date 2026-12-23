@@ -6,6 +6,7 @@ import { Bar, Card, Modal, usePaged } from '../components/ui';
 import { DIFFICULTIES, DIFFICULTY_ORDER, difficultyOf, setDifficulty, type DifficultyId } from '../../engine/difficulty';
 import { GOAL_GROUPS, allGoals, claimAllGoals, claimGoal, nearestGoals, togglePin, ensureGoals, type GoalGroup, type GoalView } from '../../engine/goals';
 import { brl } from '../../engine/util';
+import { MomentsCard } from '../components/PlayMoments';
 import './goals.css';
 
 export function DifficultyPicker({ value, onChange }: { value: DifficultyId; onChange: (d: DifficultyId) => void }) {
@@ -103,6 +104,7 @@ export function GoalsScreen() {
           {GOAL_GROUPS.map((x) => <button key={x.id} className={`chip ${grp === x.id ? 'on' : ''}`} onClick={() => setGrp(x.id)}>{x.emoji} {x.label}</button>)}
         </div>
       </Card>
+      {(grp === 'aovivo' || grp === 'todas') && <MomentsCard />}
       <div className="goal-list">{shown.map((v) => <GoalRow key={v.def.id} v={v} />)}</div>
       {more}
     </div>

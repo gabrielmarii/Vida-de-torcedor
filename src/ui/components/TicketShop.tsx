@@ -382,6 +382,7 @@ export function TicketShopModal({ fixtureId, initialCompanions, planId, onClose 
               <div className="small">{sectorProfile(layout, block).vibe}</div>
               <div className="ts-tags">{sectorProfile(layout, block).tags.map((t) => <span key={t}>{t}</span>)}</div>
               {block.type === 'arquibancada' && g.torcida && ticketQuote(g, f, block, 1).torcidaOff > 0 && <div className="tiny good">🚩 Desconto da organizada de {Math.round(ticketQuote(g, f, block, 1).torcidaOff * 100)}% já aplicado.</div>}
+              {f.away === g.character.clubId && !f.venue && block.type !== 'visitante' && <div className="tiny">🕶️ Aqui é a torcida deles: você vai infiltrado. Se sair gol, segure a comemoração ou será descoberto.</div>}
             </div>
           )}
         </div>

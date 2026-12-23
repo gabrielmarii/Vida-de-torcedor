@@ -141,5 +141,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sonho-set-capitais', name: 'Casas dos gigantes paulistas', desc: 'Conheça os cinco estádios paulistas da coleção.', emoji: '🔱', xp: 300 },
   { id: 'metas-5', name: 'Cumpridor de metas', desc: 'Resgate 5 metas de longo prazo.', emoji: '🎯', xp: 200 },
   { id: 'metas-15', name: 'Obstinado', desc: 'Resgate 15 metas de longo prazo.', emoji: '🧗', xp: 800 },
+  { id: 'agente-duplo', name: 'Agente duplo', desc: 'Veja um jogo inteiro no meio da torcida rival sem ser descoberto.', emoji: '🕶️', xp: 150 },
+  { id: 'bola-na-mao', name: 'Mãos de goleiro', desc: 'Agarre uma bola que caiu na arquibancada.', emoji: '🏐', xp: 80 },
+  { id: 'chefe-convertido', name: 'Reunião importante', desc: 'Convença o chefe a ver o jogo com você no expediente.', emoji: '🤝', xp: 100 },
   { id: 'quiz-gabarito', name: 'Cabeça de craque', desc: 'Gabarite o quiz do intervalo.', emoji: '🧠', xp: 60 },
 ];

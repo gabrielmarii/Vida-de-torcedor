@@ -29,6 +29,8 @@ import { derbyLine } from '../../engine/derby';
 import { ArenaLive, ArenaPre } from './ArenaLive';
 import { ShoutHost, QuizHost } from './LiveGames';
 import { CoreoHost } from './CoreoHost';
+import { CoverStrip, MomentHost } from './PlayMoments';
+import { peekingAtWork, undercover } from '../../engine/playMoments';
 import { ArcadeHost, CrowdStrip, GuessCard, GuessResult, LiveOptions, PostMatch, ReplayButton, ReplayModal, StatsPlus, useLiveCrowd } from './LiveExtras';
 import { climaLabel, climaOf, planOf, standLine } from '../../engine/matchDay';
 
@@ -104,6 +106,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
   const flash = useGoalFlash(v, f, my);
   const mySide: 0 | 1 = f.home === my ? 0 : 1;
   const [replay, setReplay] = useState(false);
+  const hidden = undercover(g, f); // no meio da torcida deles: nada de puxar canto
   const crowd = useLiveCrowd(f, v, mySide, !pre && !finished, how !== 'estadio');
   const theme = finalThemeFor(g, f);
   const ambient = ambientLine(f, how, my, now, v.score, g.torcida && f.home === my ? torcidaById(g.torcida.orgId)?.short : undefined);
@@ -142,7 +145,7 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
 
         {pre ? (
           <div className="live-body">
-            <FlagPicker f={f} />
+            {hidden ? <CoverStrip f={f} where={hidden} /> : <FlagPicker f={f} />}
             <GuessCard f={f} />
             <ArenaPre f={f} />
             {hasAnthem(f) && f.kickoff - now <= 3600_000 && <AnthemScene f={f} />}
@@ -162,7 +165,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
                 {derbyLine(g, f) && <div className="tiny bold" style={{ color: 'var(--accent, #e8b84a)' }}>⚔️ CLÁSSICO • {derbyLine(g, f)}</div>}
                 <div key={ambient} className="small muted now-line">“{ambient}”</div>
                 {!finished && <CrowdStrip crowd={crowd} />}
-                {how === 'estadio' && !finished && <StandStrip f={f} elapsed={v.clock.elapsed} diff={v.score[mySide] - v.score[1 - mySide]} lastGoalMine={v.lastGoal && v.clock.elapsed - v.lastGoal.at < 4 ? (v.lastGoal.side === 'home' ? f.home : f.away) === my : null} />}
+                {hidden && !finished && <CoverStrip f={f} where={hidden} />}
+                {how === 'estadio' && !finished && !hidden && <StandStrip f={f} elapsed={v.clock.elapsed} diff={v.score[mySide] - v.score[1 - mySide]} lastGoalMine={v.lastGoal && v.clock.elapsed - v.lastGoal.at < 4 ? (v.lastGoal.side === 'home' ? f.home : f.away) === my : null} />}
                 {how === 'estadio' && !finished && <ArenaLive f={f} elapsed={v.clock.elapsed} />}
               </div>
               {result && (
@@ -202,7 +206,8 @@ function LiveSheet({ f, now, onClose, finished }: { f: Fixture; now: number; onC
         )}
 
         {!pre && !finished && <ArcadeHost f={f} elapsed={v.clock.elapsed} enabled={!pre} />}
-        {!pre && !finished && <ShoutHost f={f} v={v} mySide={mySide} enabled={!pre} />}
+        {!pre && !finished && <ShoutHost f={f} v={v} mySide={mySide} enabled={!hidden && !peekingAtWork(g, f)} />}
+        {!pre && !finished && <MomentHost f={f} elapsed={v.clock.elapsed} />}
         {!pre && !finished && <CoreoHost f={f} elapsed={v.clock.elapsed} enabled={!pre} />}
         {!pre && !finished && <QuizHost f={f} v={v} enabled={!pre} />}
         {replay && <ReplayModal f={f} v={v} m={m} onClose={() => setReplay(false)} />}
