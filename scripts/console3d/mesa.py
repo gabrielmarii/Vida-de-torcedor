@@ -1,7 +1,7 @@
 import sys;from lib import *
 W,H,SPP,OUT=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]
 S=reset();q=random.Random(4)
-m=bpy.data.materials.new('w');m.use_nodes=True;nt=m.node_tree;p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED');g=nt.nodes.new('ShaderNodeNewGeometry');mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1.1,14,14);t=nt.nodes.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=3;t.inputs['Detail'].default_value=9;t.inputs['Distortion'].default_value=1.1;r=nt.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.32;r.color_ramp.elements[1].position=.7;r.color_ramp.elements[0].color=lin('#34302c');r.color_ramp.elements[1].color=lin('#79726a')
+m=bpy.data.materials.new('w');m.use_nodes=True;nt=m.node_tree;p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED');g=nt.nodes.new('ShaderNodeNewGeometry');mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1.1,14,14);t=nt.nodes.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=3;t.inputs['Detail'].default_value=9;t.inputs['Distortion'].default_value=1.1;r=nt.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.32;r.color_ramp.elements[1].position=.7;r.color_ramp.elements[0].color=lin('#7a4522');r.color_ramp.elements[1].color=lin('#d08d50')
 nt.links.new(g.outputs['Position'],mp.inputs[0]);nt.links.new(mp.outputs[0],t.inputs['Vector']);nt.links.new(t.outputs[0],r.inputs[0]);nt.links.new(r.outputs[0],p.inputs['Base Color']);b=nt.nodes.new('ShaderNodeBump');b.inputs['Strength'].default_value=.12;b.inputs['Distance'].default_value=.004;nt.links.new(t.outputs[0],b.inputs['Height']);nt.links.new(b.outputs[0],p.inputs['Normal']);p.inputs['Roughness'].default_value=.42
 for k in range(16): box((3.6,.158,.03),(0,-.7+k*.16,-.03),m,bev=.003)
 def lathe(pr,mat,o,n=64):
@@ -17,7 +17,7 @@ def tube(pts,r,mat,cyc=False):
     for b,p in zip(s.bezier_points,pts): b.co=p;b.handle_left_type=b.handle_right_type='AUTO'
     c.materials.append(mat);o=bpy.data.objects.new('c',c);S.collection.objects.link(o)
 # caneca de café
-wh=M('#eceef0',.25,coat=.8);mx,my=-.17,.13
+wh=M('#d3121d',.25,coat=.8);mx,my=-.17,.13
 lathe([(0,.004),(.034,.004),(.038,.0),(.041,.006),(.042,.09),(.0405,.0915),(.039,.09),(.037,.012),(0,.010)],wh,(mx,my,0));lathe([(0,.076),(.0385,.076)],M('#1b120d',.08,coat=1),(mx,my,0));tube([(mx-.040,my,.074),(mx-.066,my,.070),(mx-.070,my,.045),(mx-.060,my,.026),(mx-.040,my,.022)],.0055,wh)
 # cachecol listrado dobrado sobre a mesa
 def scarf(path,w,cols):
@@ -49,16 +49,16 @@ def ticket(x,y,rz,z=0):
     for k in range(18): box((.0011,.0018,.0003),(.043,-.034+k*.004,.0012),dk,parent=g,bev=0)
 ticket(-.055,-.085,.16);ticket(-.035,-.115,-.10,.0016)
 # chaves
-br=M('#c7ccd3',.2,1);kx,ky=-.21,-.07;tube([(kx+.016*math.cos(a*.785),ky+.016*math.sin(a*.785),.004) for a in range(8)],.0014,br,True)
+br=M('#e8b84a',.2,1);kx,ky=-.21,-.07;tube([(kx+.016*math.cos(a*.785),ky+.016*math.sin(a*.785),.004) for a in range(8)],.0014,br,True)
 for a in(-1.9,-1.2,-.5):
     g=grp((kx+.016*math.cos(a),ky+.016*math.sin(a),.0015+abs(a)*.001),a);o=cyl(.0125,.002,(.012,0,0),br,seg=30,parent=g);box((.036,.0065,.002),(.040,0,0),br,parent=g,bev=.0005)
     for k in range(5): box((.003,.003,.002),(.036+k*.0052,-.0038,0),br,parent=g,bev=0)
 # celular com tela acesa
-g=grp((-.02,.22,0),-.35);box((.074,.156,.008),(0,0,0),M('#0c0d10',.2,.3,coat=1),parent=g,bev=.0035);box((.068,.149,.0003),(0,0,.0079),M('#1d222b',.1,emit=.7),parent=g,bev=0)
+g=grp((-.02,.22,0),-.35);box((.074,.156,.008),(0,0,0),M('#0c0d10',.2,.3,coat=1),parent=g,bev=.0035);box((.068,.149,.0003),(0,0,.0079),M('#1c4fd6',.1,emit=1.3),parent=g,bev=0)
 for k,(w,z) in enumerate([(.05,.045),(.056,.022),(.056,.002),(.056,-.018),(.03,-.05)]): box((w,.013,.0003),(0,z,.0083),M('#e6ebf2',.3,emit=1.4 if k in(0,4) else .5),parent=g,bev=0)
 def area(loc,tgt,e,sz,sy=None):
     l=bpy.data.lights.new('a','AREA');l.energy=e;l.size=sz
     if sy: l.shape='RECTANGLE';l.size_y=sy
     o=bpy.data.objects.new('a',l);o.location=loc;o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler();S.collection.objects.link(o)
-area((-.95,.75,.62),(0,0,0),13,.22,.5);area((.8,.9,.9),(0,.1,0),5,.5);world((.2,.21,.24,1),.18)
-cam((-.03,-.52,.60),(-.03,.06,-.01),42,.74,3.5);render(OUT,W,H,SPP,.25)
+area((-.95,.75,.62),(0,0,0),30,.35,.7);area((.8,.9,.9),(0,.1,0),12,.6);world((1,.93,.84,1),.55)
+cam((-.03,-.52,.60),(-.03,.06,-.01),42,.74,3.5);render(OUT,W,H,SPP,.45,'AgX - High Contrast')

@@ -6,6 +6,7 @@ import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { divisionInfo } from '../../engine/brasil';
 import { compName, nextFixtureOf, standings } from '../../engine/league';
+import { zoneAt, zonesOf, type HubComp } from '../../engine/compHub';
 import { venueOf } from '../../engine/world';
 import { liveFixture } from '../../engine/live';
 import { upcoming } from '../../engine/calendar';
@@ -22,6 +23,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { clubPalette } from '../clubPalette';
 import tunel from '../../assets/console/tunel.webp';
 import mesa from '../../assets/console/mesa.webp';
+import cachecol from '../../assets/console/cachecol.webp';
 import microfones from '../../assets/console/microfones.webp';
 import '../console.css';
 
@@ -67,10 +69,10 @@ export default function ConsoleHome({ onBell, onSearch, onMore }: { onBell: () =
   const g = useGame((s) => s.game)!;
   const { go } = useNav();
   const club = clubById(g.character.clubId);
-  const pal = useMemo(() => clubPalette(club.colors), [club]);
+  const pal = useMemo(() => clubPalette(club.colors, club.id), [club]);
   const div = divisionInfo(g.league, club.id);
   const unread = unreadCount(g);
-  const vars = { '--k-tint': pal.tint, '--k-deep': pal.deep, '--k-mid': pal.mid } as CSSProperties;
+  const vars = { '--k-accent': pal.accent, '--k-onaccent': pal.onAccent, '--k-top': pal.top, '--c-deep': pal.deep, '--c-panel': pal.panel, '--c-mid': pal.mid, '--k-mask': `url(${cachecol})` } as CSSProperties;
   useEffect(() => {
     document.documentElement.dataset.home = 'console';
     // as outras fotos já ficam prontas: trocar de manchete não pisca
@@ -78,8 +80,8 @@ export default function ConsoleHome({ onBell, onSearch, onMore }: { onBell: () =
     return () => { delete document.documentElement.dataset.home; };
   }, []);
   return (
-    <div className="k" style={vars}>
-      <div className="k-bg" aria-hidden />
+    <div className={`k ${pal.neutral ? 'alvi' : ''}`} style={vars}>
+      <div className="k-bg" aria-hidden><i /><i /><i /></div>
       <div className="k-screen">
         <header className="k-head">
           <button className="k-club" onClick={() => go('time')}>
@@ -209,8 +211,8 @@ function DayPanel({ g }: { g: GameState }) {
   const later = upcoming(g, 6).filter((i) => i.start > g.now && !i.kind.startsWith('jogo')).map((i) => ({ id: i.id, text: i.title, sub: `${fmtDate(i.start)}${i.allDay ? '' : `, ${fmtTime(i.start)}`}`, tone: 'info', to: ['calendario'] as [TabId, string?] }));
   const list = [...today, ...later].slice(0, 3);
   return (
-    <section className="k-panel k-day" style={{ ['--art' as string]: `url(${matchDay ? tunel : mesa})` }}>
-      <div className="k-art" aria-hidden />
+    <section className="k-panel k-day">
+      <div className="k-art" aria-hidden style={{ backgroundImage: `url(${matchDay ? tunel : mesa})` }}>{!matchDay && !clubPalette(clubById(g.character.clubId).colors).neutral && <i />}</div>
       <div className="k-cap">
         <h2>{matchDay ? 'Hoje tem jogo' : 'Seu dia'}</h2>
         {list.length === 0 && <p>Dia livre, sem pendências. Bom para chamar a galera.</p>}
@@ -230,6 +232,7 @@ function TablePanel({ g }: { g: GameState }) {
   const div = divisionInfo(g.league, my);
   const uf = f?.comp === 'estadual' ? f.group : undefined;
   const rows = useMemo(() => (uf ? standings(g.league, 'estadual', uf) : standings(g.league, div.comp, div.group)), [g.league, uf, div.comp, div.group]);
+  const zones = zonesOf((uf ? 'estadual' : div.comp) as HubComp, rows.length);
   const size = wide ? 10 : tiny ? 5 : low ? 6 : 8;
   const pos = rows.findIndex((r) => r.clubId === my);
   const from = Math.max(0, Math.min(rows.length - size, pos - Math.floor(size / 2)));
@@ -239,7 +242,7 @@ function TablePanel({ g }: { g: GameState }) {
         <h2>{uf && f ? compName(f) : div.label}</h2>
         <ol>
           {rows.slice(from, from + size).map((r, i) => (
-            <li key={r.clubId} className={r.clubId === my ? 'me' : ''}>
+            <li key={r.clubId} className={r.clubId === my ? 'me' : ''} title={zoneAt(zones, from + i + 1)?.label} style={{ ['--zone' as string]: zoneAt(zones, from + i + 1)?.color }}>
               <i>{from + i + 1}</i><Crest clubId={r.clubId} size={20} /><span>{clubById(r.clubId).name}</span><b>{r.pts}</b>
             </li>
           ))}
@@ -256,13 +259,13 @@ function NewsPanel({ g }: { g: GameState }) {
   const my = clubById(g.character.clubId);
   const s = list[Math.min(at, list.length - 1)] ?? { id: '0', t: g.now, title: `A temporada do ${my.name} está começando`, body: 'As manchetes do seu time aparecem aqui depois de cada jogo.', art: 'tunel' as const, to: ['time'] as [TabId, string?] };
   return (
-    <section className="k-panel k-news" style={{ ['--art' as string]: `url(${tunel})` }}>
+    <section className="k-panel k-news">
       {s.art === 'coletiva' ? (
         <div className="k-wall" aria-hidden>
           <div>{Array.from({ length: 28 }, (_, i) => <span key={i}><Crest clubId={my.id} size={46} /></span>)}</div>
           <img src={microfones} alt="" />
         </div>
-      ) : <div className="k-art" aria-hidden />}
+      ) : <div className="k-art" aria-hidden style={{ backgroundImage: `url(${tunel})` }} />}
       <button className="k-cap" onClick={() => go(s.to[0], s.to[1])}>
         <h2>{s.title}</h2>
         <p>{s.body}</p>

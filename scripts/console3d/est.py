@@ -27,7 +27,7 @@ ring([(22.6,11),(24.8,11),(24.8,14.1),(22.6,14.1)],M('#1c1e22',.3,coat=.5),n=480
 ring([(24.7,13.0),(24.6,14.0)],M('#ffffff',emit=5),n=480,skip=gap)            # anel de led
 ring([(42.4,29),(43,0)],M('#3b3e44',.7))
 # publico
-rr=random.Random(5);cols=['#e9e9ea','#cfd2d6','#1a1b1e','#8d9299','#2a2c31','#b9bdc3'];V={c:([],[]) for c in cols}
+rr=random.Random(5);cols=['#f4f4f4','#ffffff','#1a1b1e','#d3121d','#e8e8ea','#f2c14a'];V={c:([],[]) for c in cols}
 near=(lambda x,y:VIEW=='tunel' and y<-30 and abs(x)<13)
 for (r0,z0,n,run,rise) in(T1,T2):
     for i in range(n):
@@ -59,8 +59,8 @@ for q in range(220):
 ring([(46.4,.6),(46.5,4.4)],M('#ffe9c8',emit=2.2))
 # gramado
 FX,FY=105,68
-for q in range(18): box((FX/18,FY,.1),(-FX/2+FX/36+q*FX/18,0,.02),noisy('#7c8a78','#8b9987',.5) if q%2 else noisy('#66735f','#758270',.5),bev=0)
-box((FX+12,FY+9,.05),(0,0,0),noisy('#5f6b5a','#6d7968',.5),bev=0);wl=M('#ffffff',.6,emit=.4)
+for q in range(18): box((FX/18,FY,.1),(-FX/2+FX/36+q*FX/18,0,.02),noisy('#3f9a3a','#52b04a',.5) if q%2 else noisy('#2f8230','#3d9440',.5),bev=0)
+box((FX+12,FY+9,.05),(0,0,0),noisy('#2f7a30','#3a8a3a',.5),bev=0);wl=M('#ffffff',.6,emit=.4)
 def ln(w,h,x,y): box((w,h,.02),(x,y,.13),wl,bev=0)
 for s in(-1,1):
     ln(FX,.22,0,s*34);ln(.22,FY,s*52.5,0);ln(.22,40.3,s*36,0);ln(16.5,.22,s*44.2,20.15);ln(16.5,.22,s*44.2,-20.15);ln(.22,18.3,s*47,0);ln(5.5,.22,s*49.7,9.15);ln(5.5,.22,s*49.7,-9.15)
@@ -113,7 +113,7 @@ if VIEW!='tunel':
     for k in range(5200):
         t=q.random()*6.28;r=52+abs(q.gauss(0,13));x,y=se(t,A+r,B+r);b=len(v);w=.28;v+=[(x-w,y-w,0),(x+w,y-w,0),(x+w,y+w,0),(x-w,y+w,0),(x,y,1.8)];f+=[(b,b+1,b+4),(b+1,b+2,b+4),(b+2,b+3,b+4),(b+3,b,b+4)]
     mesh(v,f,M('#d8d8d8',.8))
-world((.09,.10,.12,1),.8);sun(.5,(.9,.15,-.9),(1,1,1),.1)
+world((.30,.42,.75,1),1.0);sun(.5,(.9,.15,-.9),(1,1,1),.1)
 if VIEW=='wide': cam((-150,-215,118),(-2,0,24),39)
 if VIEW=='tall': cam((-120,-190,150),(0,0,-14),30)
 if VIEW=='tunel':
