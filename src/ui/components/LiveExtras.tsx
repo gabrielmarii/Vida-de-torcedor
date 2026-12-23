@@ -40,7 +40,7 @@ export function LiveOptions() {
             <input type="range" min={0} max={100} step={10} value={Math.round(p.volume * 100)} onChange={(e) => setStadiumPrefs({ volume: Number(e.target.value) / 100 })} aria-label="Volume do estádio" />
           </label>
           <label className="small"><input type="checkbox" checked={vib.vibrate} onChange={(e) => setTouchPrefs({ vibrate: e.target.checked })} /> Vibração</label>
-          <label className="small"><input type="checkbox" checked={arc} onChange={(e) => { setArc(e.target.checked); setArcadeEnabled(e.target.checked); }} /> Minigames: pênalti, escanteio, grito da torcida e quiz</label>
+          <label className="small"><input type="checkbox" checked={arc} onChange={(e) => { setArc(e.target.checked); setArcadeEnabled(e.target.checked); }} /> Minigames: bola parada, grito, quiz e lances de torcedor</label>
         </div>
       )}
     </span>

@@ -46,7 +46,7 @@ export const BARS: BarInfo[] = [
   { id: 'padrao', name: 'Bar da esquina', emoji: '🍺', crowd: 'mista', tv: 2, price: 1, vibe: 'O de sempre: mesa, telão e a galera.' },
   { id: 'gol-de-placa', name: 'Bar Gol de Placa', emoji: '🥁', crowd: 'torcida', tv: 3, price: 1.15, vibe: 'Só torcedor do seu time. Barulhento e lotado.', risk: 'Perder aqui dói em dobro, mas junto.' },
   { id: 'telao', name: 'Pizzaria do Telão', emoji: '🍕', crowd: 'familia', tv: 3, price: 0.95, vibe: 'Tranquilo, com família e criança. Sem exagero.' },
-  { id: 'rivais', name: 'Choperia dos Rivais', emoji: '😈', crowd: 'rival', tv: 2, price: 0.9, vibe: 'Mesa cercada de rival. Vitória ali vale ouro.', risk: 'Derrota rende zoeira pesada.' },
+  { id: 'rivais', name: 'Choperia dos Rivais', emoji: '😈', crowd: 'rival', tv: 2, price: 0.9, vibe: 'Mesa cercada de rival. Vitória ali vale ouro.', risk: 'Derrota rende zoeira pesada, e gol seu ali se comemora por dentro.' },
   { id: 'arena', name: 'Sport Bar Arena 4K', emoji: '📺', crowd: 'premium', tv: 4, price: 1.6, vibe: 'Telões gigantes, ar-condicionado e couvert.' },
 ];
 export const barById = (id?: string) => BARS.find((b) => b.id === id) ?? BARS[0];
