@@ -14,7 +14,9 @@
 /* cartões compridos que abrem e fecham */
 .card[data-fold] > .card-title { cursor: pointer; }
 .card[data-fold='shut'] > .card-title { margin-bottom: 0; }
-.card[data-fold='shut'] > :not(.card-title) { display: none; }
+/* .fold-keep: parte que continua à vista com o cartão fechado (próximos jogos) */
+.card[data-fold='shut'] > :not(.card-title):not(.fold-keep) { display: none; }
+.card[data-fold='shut'] > .card-title + .fold-keep { margin-top: 14px; }
 .fold-btn { flex: none; width: 40px; height: 40px; margin: -8px -8px -8px 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .fold-btn svg { transition: transform .15s; }
 .card[data-fold='open'] .fold-btn svg { transform: rotate(180deg); }
