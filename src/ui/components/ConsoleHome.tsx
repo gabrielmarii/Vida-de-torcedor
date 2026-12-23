@@ -21,6 +21,7 @@ import { BrandMark, CompMark, Crest, hasBrandLogo } from './ui';
 import { TimeSheet, left } from './TimeControls';
 import { HomeScreen } from '../screens/HomeScreen';
 import { clubPalette } from '../clubPalette';
+import { compCard } from '../../data/compCard';
 import tunel from '../../assets/console/tunel.webp';
 import mesa from '../../assets/console/mesa.webp';
 import cachecol from '../../assets/console/cachecol.webp';
@@ -80,7 +81,7 @@ export default function ConsoleHome({ onBell, onSearch, onMore }: { onBell: () =
     return () => { delete document.documentElement.dataset.home; };
   }, []);
   return (
-    <div className={`k ${pal.neutral ? 'alvi' : ''}`} style={vars}>
+    <div className="k" style={vars}>
       <div className="k-bg" aria-hidden><i /><i /><i /></div>
       <div className="k-screen">
         <header className="k-head">
@@ -164,13 +165,14 @@ function Games({ g }: { g: GameState }) {
 
   function card(f: Fixture, i: number) {
         const d = dateParts(f.kickoff);
+        const color = compCard(f);
         return (
-          <div key={f.id} className={`k-game ${i === 0 ? 'first' : ''}`}>
+          <div key={f.id} className={`k-game ${i === 0 ? 'first' : ''}`} style={{ '--g-bg': color.bg, '--g-tag': color.tag } as CSSProperties}>
+            <span className="k-comp"><b>{compName(f)}</b>{i === 0 && <em>{live ? 'Ao vivo' : `Em ${left(f.kickoff - g.now)}`}</em>}</span>
             <button className="k-match" onClick={() => go('time', has(f) ? 'jogos' : 'ingressos', { fixture: f.id })}>
-              {i === 0 && <em>{live ? 'Ao vivo' : `Em ${left(f.kickoff - g.now)}`}</em>}
               <Crest clubId={f.home} size={56} />
               <span className="k-when">
-                <CompMark comp={f.comp} group={f.group} name={compName(f)} height={i === 0 ? 30 : 28} fallback={<small>{compName(f)}</small>} />
+                <CompMark comp={f.comp} group={f.group} name={compName(f)} height={i === 0 ? 30 : 28} />
                 <b>{fmtTime(f.kickoff)}</b>
               </span>
               <Crest clubId={f.away} size={56} />
@@ -233,7 +235,7 @@ function TablePanel({ g }: { g: GameState }) {
   const uf = f?.comp === 'estadual' ? f.group : undefined;
   const rows = useMemo(() => (uf ? standings(g.league, 'estadual', uf) : standings(g.league, div.comp, div.group)), [g.league, uf, div.comp, div.group]);
   const zones = zonesOf((uf ? 'estadual' : div.comp) as HubComp, rows.length);
-  const size = wide ? 10 : tiny ? 5 : low ? 6 : 8;
+  const size = wide ? 10 : tiny ? 4 : low ? 6 : 8;
   const pos = rows.findIndex((r) => r.clubId === my);
   const from = Math.max(0, Math.min(rows.length - size, pos - Math.floor(size / 2)));
   return (
