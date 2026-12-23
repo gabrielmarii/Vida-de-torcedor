@@ -1,7 +1,5 @@
 /* Lances de torcedor: infiltrado, chefe, antena e bola na arquibancada */
 .pm-card { user-select: none; -webkit-user-select: none; }
-/* temas de campeonato com destaque claro (verde-limão, dourado): texto escuro no botão */
-html[data-cbn]:not([data-theme='light']) .pm-card .btn.primary, html[data-cbn]:not([data-theme='light']) .pm-game .btn.primary { color: var(--on-accent); text-shadow: none; }
 .pm-win, .pm-card .lb-win { color: var(--good); }
 .pm-game { display: flex; flex-direction: column; gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .pm-scene { width: 100%; display: block; border-radius: 14px; aspect-ratio: 320 / 150; }
