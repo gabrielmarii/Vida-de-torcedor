@@ -92,14 +92,6 @@ describe('duelo ao vivo', () => {
     expect(useDuel.getState().active).toBeNull();
   });
 
-  it('dá para ir ao duelo com outro time; sem escolha, vai o do coração', async () => {
-    await challenge('beto', 'palmeiras', 'santos');
-    expect([row!.home, row!.away]).toEqual(['santos', 'palmeiras']);
-    useDuel.setState({ waiting: null });
-    await challenge('beto', 'palmeiras');
-    expect([row!.home, row!.away]).toEqual(['corinthians', 'palmeiras']);
-  });
-
   it('recusa e falta de resposta tiram a espera', async () => {
     await challenge('beto', 'palmeiras');
     await fake.replyDuel('d1', false);

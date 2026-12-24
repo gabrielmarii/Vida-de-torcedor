@@ -15,5 +15,3 @@
 .online-stats { margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
 .online-stats div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .online-stats dd { margin: 0; font-weight: 700; }
-.online-pick-go { position: sticky; bottom: calc(var(--nav-h, 0px) + 74px); z-index: 2; display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line2); }
-.modal .online-pick-go { bottom: 0; }

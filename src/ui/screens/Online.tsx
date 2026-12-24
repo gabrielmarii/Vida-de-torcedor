@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CloudDownload, CloudUpload, Copy, LogOut, RefreshCw, Share2, Swords, Trash2, UserMinus, UserPlus } from 'lucide-react';
-import { CLUBS, SERIE_B_CLUBS, clubById } from '../../data/clubs';
+import { clubById } from '../../data/clubs';
 import { RANKINGS, type FanStats } from '../../engine/fanCard';
 import { fmtDate } from '../../engine/time';
 import {
@@ -8,7 +8,7 @@ import {
   showThisGame, signIn, signOut, signUp, startOnline, uploadSlot, useOnline,
 } from '../../online/online';
 import type { Friend, Profile } from '../../online/backend';
-import { challenge, myClub, useDuel } from '../../online/duels';
+import { challenge, useDuel } from '../../online/duels';
 import { duelRecord } from '../../engine/duelLife';
 import { useGame } from '../../store/gameStore';
 import { activeSlotId, listSlots, useSlotsUI } from '../../store/saves';
@@ -146,37 +146,6 @@ function Ranking({ onInvite }: { onInvite: () => void }) {
   );
 }
 
-interface Rival { uid: string; name: string; clubId: string }
-/** Com que time ir para o duelo: o do coração já vem marcado. O amigo joga com o dele. */
-function PickTeam({ rival, onBack, onSent }: { rival: Rival; onBack: () => void; onSent: () => void }) {
-  const heart = myClub();
-  const [club, setClub] = useState(heart);
-  const busy = useDuel((s) => s.busy);
-  const error = useDuel((s) => s.error);
-  const own = [...CLUBS, ...SERIE_B_CLUBS].some((c) => c.id === heart) || !heart ? [] : [clubById(heart)];
-  const groups = [{ title: 'Seu time', clubs: own }, { title: 'Série A', clubs: CLUBS }, { title: 'Série B', clubs: SERIE_B_CLUBS }];
-  return (
-    <Card title="Escolha seu time" icon={<Swords size={20} />}>
-      <div className="stack">
-        <p className="small muted" style={{ margin: 0 }}>{rival.name} joga com o {clubById(rival.clubId).name}.</p>
-        {groups.map((g) => g.clubs.length > 0 && (
-          <div key={g.title} role="group" aria-label={g.title}>
-            <div className="tiny muted bold">{g.title}</div>
-            <div className="club-pick">
-              {g.clubs.map((c) => <button key={c.id} className={club === c.id ? 'on' : ''} aria-pressed={club === c.id} onClick={() => setClub(c.id)}><Crest clubId={c.id} size={44} />{c.name}</button>)}
-            </div>
-          </div>
-        ))}
-        {error && <p className="small warn" role="alert" style={{ margin: 0 }}>{error}</p>}
-        <div className="online-pick-go">
-          <button className="btn" onClick={onBack}>Voltar</button>
-          <button className="btn primary grow" disabled={busy || !club} onClick={async () => { if (await challenge(rival.uid, rival.clubId, club)) onSent(); }}>{club && <Crest clubId={club} size={22} />} Chamar {rival.name}</button>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 function Friends() {
   const { friends, code, busy } = useOnline();
   const toast = useGame((s) => s.toast);
@@ -185,12 +154,11 @@ function Friends() {
   const [view, setView] = useState<string | null>(null);
   const game = useGame((s) => s.game);
   const duelBusy = useDuel((s) => s.busy);
+  const duelError = useDuel((s) => s.error);
   const close = useOnline((s) => s.setOpen);
-  const [rival, setRival] = useState<Rival | null>(null);
   const text = `Joga comigo no Minha Vida, Meu Futebol!\n1. Baixe: ${APK}\n2. Crie seu torcedor e abra Perfil > Jogo > Online\n3. Toque em Criar uma conta e use meu código: ${showCode(code)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); toast('Convite copiado. Cole na conversa com seu amigo.'); } catch { toast(`Não consegui copiar. Seu código é ${showCode(code)}.`, false); } };
   const share = async () => { try { await navigator.share({ text }); } catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) await copy(); } };
-  if (rival) return <PickTeam rival={rival} onBack={() => setRival(null)} onSent={() => { setRival(null); close(false); }} />;
   return (
     <div className="stack">
       <Card title="Seu convite" icon={<span>🎟️</span>}>
@@ -208,6 +176,7 @@ function Friends() {
           <button className="btn primary" type="submit" disabled={busy}>Adicionar</button>
         </form>
       </Card>
+      {duelError && <p className="card warn small" role="alert">{duelError}</p>}
       {friends?.map((f) => {
         const p = f.profile;
         const rec = game ? duelRecord(game, f.uid) : null;
@@ -232,7 +201,7 @@ function Friends() {
               </div>
             ) : (
               <div className="row wrap mt">
-                {p?.clubId && <button className="btn primary" disabled={busy || duelBusy} onClick={() => setRival({ uid: f.uid, name: p.name, clubId: p.clubId })}><Swords size={16} /> Duelo ao vivo</button>}
+                {p?.clubId && <button className="btn primary" disabled={busy || duelBusy} onClick={async () => { if (await challenge(f.uid, p.clubId)) close(false); }}><Swords size={16} /> Duelo ao vivo</button>}
                 {p?.gameId && <button className="btn" aria-expanded={view === f.uid} onClick={() => setView(view === f.uid ? null : f.uid)}>{view === f.uid ? 'Fechar' : 'Ver números'}</button>}
                 <button className="btn" onClick={() => setDrop(f)}><UserMinus size={16} /> Desfazer amizade</button>
               </div>
