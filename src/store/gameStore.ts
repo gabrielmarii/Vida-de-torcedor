@@ -29,6 +29,7 @@ import { ensureFood } from '../engine/food';
 import { ensureBoteco } from '../engine/boteco';
 import { ensureBastidores } from '../engine/bastidores';
 import { ensureVarzea } from '../engine/varzea';
+import { dropMoments } from '../engine/removedMoments';
 import { ensureClubMood } from '../engine/clubMood';
 import { ensureClubLife } from '../engine/clubLife';
 import { ensureFanLife } from '../engine/fanLife';
@@ -312,6 +313,7 @@ export function migrateGame(g: GameState): GameState {
   ensureFriends(g);
   ensureGifts(g);
   ensureWorkJob(g);
+  dropMoments(g);
   return g;
 }
 

@@ -72,8 +72,6 @@ export const GOALS: GoalDef[] = [
   { id: 'bola-parada-10', group: 'aovivo', emoji: '🥅', name: 'Sabe onde ele bate', desc: 'Acerte 10 palpites de pênalti ou escanteio.', target: 10, money: 800, xp: 150, prog: (s) => s.liveBoost?.arcadeStat.hits ?? 0 },
   { id: 'grito-10', group: 'aovivo', emoji: '📣', name: 'Voz da geral', desc: 'Faça o estádio cantar de verdade em 10 gritos.', target: 10, money: 800, xp: 150, prog: (s) => ensureLiveGames(s).shout.great },
   { id: 'quiz-30', group: 'aovivo', emoji: '🧠', name: 'Enciclopédia do futebol', desc: 'Acerte 30 perguntas do quiz do intervalo.', target: 30, money: 1200, xp: 200, prog: (s) => ensureLiveGames(s).quiz.right },
-  { id: 'infiltrado-3', group: 'aovivo', emoji: '🕶️', name: 'Rosto na multidão', desc: 'Termine 3 jogos no meio da torcida rival sem ser descoberto.', target: 3, money: 1500, xp: 300, prog: (s) => s.moments?.cleanGames ?? 0 },
-  { id: 'lances-15', group: 'aovivo', emoji: '⚡', name: 'Reflexo de torcedor', desc: 'Vença 15 lances: infiltrado, chefe, antena ou bola na arquibancada.', target: 15, money: 1200, xp: 250, prog: (s) => Object.values(s.moments?.stats ?? {}).reduce((n, x) => n + x.win, 0) },
   { id: 'quiz-perfeito-3', group: 'aovivo', emoji: '💡', name: 'Gabaritou três vezes', desc: 'Acerte as 3 perguntas do quiz em 3 jogos.', target: 3, money: 1000, xp: 200, prog: (s) => ensureLiveGames(s).quiz.perfect },
 ];
 

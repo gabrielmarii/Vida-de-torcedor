@@ -85,7 +85,6 @@ import { careerOnFullTime } from './careerPlay';
 import { carDaily, carOnArrive, carOnDepart } from './carUse';
 import { matchDayStep } from './matchDay';
 import { liveBoostOnFullTime } from './liveBoost';
-import { momentsOnFullTime } from './playMoments';
 import { preAfterDaily, preAfterOnFullTime, preAfterStep } from './preAfter';
 import { finalDayStep } from './finalDay';
 import { clubMoodDaily, clubMoodOnCoach, clubMoodOnFullTime, clubMoodOnSeason, clubMoodStep, isMajorTitle, titleFestStart } from './clubMood';
@@ -566,7 +565,6 @@ function onFullTime(s: GameState, f: Fixture) {
   preAfterOnFullTime(s, f, result, how);
   caravanRoadOnFullTime(s, f);
   liveBoostOnFullTime(s, f);
-  momentsOnFullTime(s, f);
   addNews(s, my, `${score}`, `${clubById(f.home).name} e ${clubById(f.away).name} se enfrentaram no ${venueOf(f).stadium}. Público: ${f.attendance?.toLocaleString('pt-BR')}.`, 'resultado');
   if (champ) {
     s.inventory.push({ id: uid(s, 'i'), itemId: 'historico', name: `Recorte de jornal: título ${ofComp(f)} ${L.season}`, category: 'historico', acquiredAt: s.now, note: `Final contra ${opp.name}`, displayed: true, value: 150 });
