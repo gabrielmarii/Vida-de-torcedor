@@ -35,8 +35,9 @@ export interface SelState {
 
 const WC0 = 2030;
 type Conf = 'CONMEBOL' | 'UEFA';
-/** Seleções da casa já classificadas para a Copa. */
+/** Seleções da casa já classificadas para a Copa; de 2038 em diante as sedes se alternam (laterEditions em data/nations.ts). */
 const WC_HOSTS: Record<number, string[]> = { 2030: ['ESP', 'POR', 'MAR', 'URU', 'ARG', 'PAR'], 2034: ['KSA'] };
+const wcHosts = (year: number) => WC_HOSTS[WC0 + ((year - WC0) % 8)] ?? [];
 const CONFED: Partial<Record<SelId, Conf>> = { eliminatorias: 'CONMEBOL', 'elim-europa': 'UEFA' };
 const codeOf = (id: string) => nationInfo(id)!.code;
 export const menOf = (c: Conf) => NATION_CLUBS.filter((n) => !n.id.endsWith('-f') && nationInfo(n.id)!.confed === c).map((n) => n.id);
@@ -130,7 +131,7 @@ export function selSlots(id: SelId, cycle: number): number {
   const ed = EDITIONS.find((e) => e.cup === 'copa-mundo' && e.year === cycle);
   return c && ed ? ed.teams.filter((t) => nationInfo(nationId(t, 'm'))!.confed === c).length : c === 'CONMEBOL' ? 7 : 16;
 }
-export const selHosts = (id: SelId, cycle: number) => (WC_HOSTS[cycle] ?? []).filter((c) => nationInfo(nationId(c, 'm'))!.confed === CONFED[id]);
+export const selHosts = (id: SelId, cycle: number) => wcHosts(cycle).filter((c) => nationInfo(nationId(c, 'm'))!.confed === CONFED[id]);
 
 /** Quem estaria na Copa com a tabela de agora (anfitriões primeiro). */
 export function qualifiedNow(L: LeagueState, id: SelId): string[] {

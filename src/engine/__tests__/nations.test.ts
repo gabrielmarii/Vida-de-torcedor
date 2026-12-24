@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type NewGameInput } from '../newGame';
 import { applyOutcome, closeSeason, compLabel, ofComp, progressCompetitions, rollOutcome } from '../league';
 import { braOf, cupChampion, cupRun, groupTable, nationsPackageDraft, nationsPackageOk, nationsUpcoming } from '../nations';
-import { BRA_F, BRA_M, EDITIONS, NATION_CLUBS, cupTheme, editionOf, isNationId } from '../../data/nations';
+import { BRA_F, BRA_M, CUP_ORDER, EDITIONS, LAST_CUP_YEAR, NATION_CLUBS, cupTheme, editionOf, isNationId } from '../../data/nations';
+import { selHosts } from '../seletivas';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { tvScoreKind } from '../tvScore';
@@ -48,6 +49,23 @@ describe('Copas de seleções', () => {
       for (const v of [...ed.venues, ed.finalVenue]) expect(cityById(venueOf({ home: '', venue: v }).cityId), v).toBeTruthy();
       expect(ed.ko[ed.ko.length - 1].stage).toBe('Final');
     }
+  });
+
+  it('100 temporadas: toda copa segue no seu intervalo até 2126, com sede e título do ano certo', () => {
+    const every: Partial<Record<string, number>> = { 'copa-ouro': 2, 'mundial-sub20': 2, 'mundial-sub17': 1 };
+    for (const cup of CUP_ORDER) {
+      const years = EDITIONS.filter((e) => e.cup === cup && e.year >= 2034).map((e) => e.year).sort((a, b) => a - b);
+      expect(new Set(years).size, cup).toBe(years.length);
+      for (let i = 1; i < years.length; i++) expect(years[i] - years[i - 1], `${cup} ${years[i]}`).toBe(every[cup] ?? 4);
+      expect(LAST_CUP_YEAR - years[years.length - 1], cup).toBeLessThan(every[cup] ?? 4);
+    }
+    for (const e of EDITIONS.filter((x) => x.year > 2034)) {
+      expect(e.title).toContain(String(e.year));
+      expect([e.real, e.finalReal, e.draw]).toEqual([false, false, undefined]);
+    }
+    expect(editionOf('olimp-m', 2036)!.title).toBe('Olimpíadas 2036 • futebol masculino');
+    expect(editionOf('copa-feminina', 2035)!.host).toBe('Brasil (sede simulada)');
+    expect(selHosts('elim-europa', 2038)).toEqual(['ESP', 'POR']); // quem sedia a Copa já entra classificado
   });
 
   it('2027: Copa do Mundo Feminina no Brasil, 24/06 a 25/07, sorteio e jogos do Brasil na TV', () => {

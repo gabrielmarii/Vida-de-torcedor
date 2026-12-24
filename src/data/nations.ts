@@ -275,7 +275,8 @@ export interface Edition {
 
 const H4 = [13, 16, 19, 22];
 
-export const EDITIONS: Edition[] = [
+/** Edições escritas à mão, com o que já se sabe de cada sede. */
+const BASE_EDITIONS: Edition[] = [
   ...EXTRA_EDITIONS,
   {
     cup: 'copa-feminina', year: 2027, title: 'Copa do Mundo Feminina 2027', host: 'Brasil', real: true,
@@ -393,19 +394,31 @@ export const EDITIONS: Edition[] = [
   },
 ];
 
-/** Anos das edições cadastradas de uma copa, em ordem. */
-export const editionYears = (cup: CupId) => EDITIONS.filter((e) => e.cup === cup).map((e) => e.year).sort((a, b) => a - b);
-/** Edição da copa no ano. Depois da última cadastrada, repete o formato dela no mesmo intervalo (save de uma copa só). */
-export const editionOf = (cup: CupId, year: number): Edition | undefined => {
-  const hit = EDITIONS.find((e) => e.cup === cup && e.year === year);
-  if (hit) return hit;
-  const ys = editionYears(cup);
-  const last = ys[ys.length - 1];
-  const every = last - ys[ys.length - 2];
-  if (!last || !(every > 0) || year < last || (year - last) % every) return undefined;
-  const { draw: _draw, ...base } = EDITIONS.find((e) => e.cup === cup && e.year === last)!;
-  return { ...base, year, title: base.title.replace(String(last), String(year)), real: false };
-};
+/** Última temporada com todas as copas de seleções: 100 temporadas a partir de 2027. */
+export const LAST_CUP_YEAR = 2126;
+/** De quantos em quantos anos cada copa volta (sem valor aqui: 4). */
+const EVERY: Partial<Record<CupId, number>> = { 'copa-ouro': 2, 'mundial-sub20': 2, 'mundial-sub17': 1 };
+/** Depois da última edição escrita à mão, a copa continua no mesmo intervalo, alternando as sedes e datas já usadas. */
+function laterEditions(base: Edition[]): Edition[] {
+  return [...new Set(base.map((e) => e.cup))].flatMap((cup) => {
+    const known = base.filter((e) => e.cup === cup).sort((a, b) => a.year - b.year);
+    const step = EVERY[cup] ?? 4;
+    const out: Edition[] = [];
+    for (let year = known[known.length - 1].year + step, i = 0; year <= LAST_CUP_YEAR; year += step, i++) {
+      const { draw: _, ...from } = known[i % known.length];
+      out.push({
+        ...from, year, title: from.title.replace(/(LA |Brisbane )?\d{4}/, String(year)), host: `${from.host.replace(/ \(.*\)$/, '')} (sede simulada)`,
+        real: false, finalReal: false, note: 'Sede, datas, participantes e sorteio são simulados.',
+      });
+    }
+    return out;
+  });
+}
+export const EDITIONS: Edition[] = [...BASE_EDITIONS, ...laterEditions(BASE_EDITIONS)];
+
+/** Anos das edições escritas à mão de uma copa, em ordem (as que dá para escolher ao criar um save só dela). */
+export const editionYears = (cup: CupId) => BASE_EDITIONS.filter((e) => e.cup === cup).map((e) => e.year).sort((a, b) => a - b);
+export const editionOf = (cup: CupId, year: number) => EDITIONS.find((e) => e.cup === cup && e.year === year);
 export const editionsIn = (year: number) => EDITIONS.filter((e) => e.year === year);
 
 export interface CupMeta { id: CupId; theme: CupTheme; name: string; short: string; emoji: string; gender: Gender; trophy: string; titleName: string }
