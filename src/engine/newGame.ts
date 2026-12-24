@@ -20,7 +20,8 @@ import { hashSeed } from './rng';
 import { initFamily } from './social';
 import { ensurePhone } from './phone';
 import type { PhoneState } from './types';
-import { dayKey, mk } from './time';
+import { dateParts, dayKey, mk } from './time';
+import { focusName, startFocus } from './focus';
 import type { Avatar, EducationLevel, FinancialStart, GameState, Personality } from './types';
 import { hire, refreshJobOffers } from './work';
 import { COMPANIES } from '../data/jobs';
@@ -55,6 +56,8 @@ export interface NewGameInput {
   difficulty?: DifficultyId;
   /** Jogo Novo+: herda o legado de uma lenda do Salão da Fama. */
   legacy?: import('./lenda').HallEntry;
+  /** Save de um campeonato só: chave do catálogo (engine/focusCatalog.ts) e edição. */
+  focus?: { key: string; season: number };
   /** Heranças escolhidas do Jogo Novo+ (engine/legado.ts PERKS). */
   perks?: string[];
 }
@@ -148,7 +151,7 @@ export function createGame(input: NewGameInput): GameState {
     people: [],
     relationship: { status: 'solteiro', partnerId: null, since: START_DATE },
     groups: [],
-    league: newLeague(seed, 2027, input.clubId),
+    league: newLeague(seed, 2027, input.clubId, !!input.focus),
     tickets: [],
     bookings: [],
     stays: [],
@@ -170,6 +173,14 @@ export function createGame(input: NewGameInput): GameState {
     torcida: null,
     memories: [],
   };
+  if (input.focus) {
+    // o relógio começa uma semana antes do primeiro jogo do campeonato escolhido
+    s.now = startFocus(s, input.focus.key, input.focus.season);
+    s.relationship.since = s.now;
+    s.lastProcessedDay = dayKey(s.now);
+    for (const n of s.league.news) n.t = s.now;
+    s.notifications = [];
+  }
   initFamily(s);
   ensurePhone(s);
   ensureDocs(s);
@@ -182,12 +193,16 @@ export function createGame(input: NewGameInput): GameState {
   }
   refreshJobOffers(s);
   generateMonthBills(s); // contas de janeiro (vencem dia 10/01 -> já vencidas não: ajusta para dia 20)
-  for (const b of s.finance.bills) b.due = mk(2027, 1, 20, 12);
-  progressCompetitions(s);
+  const day0 = dateParts(s.now);
+  // vencem no dia 20; quem começa depois disso paga no mês seguinte
+  const due = mk(day0.y, day0.m + (day0.d >= 18 ? 1 : 0), 20, 12);
+  for (const b of s.finance.bills) b.due = due;
+  if (!s.focus) progressCompetitions(s);
   const club = clubById(input.clubId);
-  addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. ${estadualOf(input.clubId) ? `O ${estadualOf(input.clubId)!.name} começa no meio de janeiro e o` : 'O'} ${s.league.divisions!.a.includes(input.clubId) ? 'Brasileirão' : 'Série B'} estreia no fim de janeiro.`, 'geral');
+  if (s.focus) addNews(s, input.clubId, `${focusName(s)}: tabela definida`, `A bola rola em uma semana. ${club.name} já treina com ${s.league.coaches[input.clubId]}.`, 'geral');
+  else addNews(s, input.clubId, `Pré-temporada: ${club.name} se prepara para 2027`, `O técnico ${s.league.coaches[input.clubId]} comanda os treinos no CT. ${estadualOf(input.clubId) ? `O ${estadualOf(input.clubId)!.name} começa no meio de janeiro e o` : 'O'} ${s.league.divisions!.a.includes(input.clubId) ? 'Brasileirão' : 'Série B'} estreia no fim de janeiro.`, 'geral');
   notify(s, `Bem-vindo, ${s.character.firstName}! ⚽`, `Sua vida de torcedor do ${club.name} começa agora. Use o relógio no topo para avançar o tempo.`, 'sucesso');
-  ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
+  if (!s.focus) ensureWorld(s); // ano de Mundial: sorteio dos grupos já no início
   ensureHome(s);
   ensureFriends(s);
   ensureGifts(s);

@@ -15,6 +15,7 @@ import { charge, earn, energyCut, financeDaily } from './finance';
 import { isEuroComp } from '../data/euro';
 import { altitudeOnArrive, docsDaily } from './abroad';
 import { stubOf } from './ticketStub';
+import { focusDaily } from './focus';
 import { addNews, closeSeason, expireStaleTickets, compLabel, dailyTransfers, ofComp, divisionsOf, isClassic, isFinal, matchWinner, maybeCoachChange, progressCompetitions, simulateFixture, tieWinner } from './league';
 import { birthdaysOn, socialDaily } from './social';
 import { DAY, HOUR, MIN, ageAt, dateParts, dayKey, fmtDateTime, fmtTime, hourOf, minuteOfDay, startOfDay, weekday } from './time';
@@ -723,7 +724,8 @@ function daily(s: GameState) {
   }
   progressCompetitions(s);
   const L = s.league;
-  if (!L.fixtures.some((f) => !f.played && !isEuroComp(f.comp)) && !L.seasonClosed) {
+  if (s.focus) focusDaily(s);
+  else if (!L.fixtures.some((f) => !f.played && !isEuroComp(f.comp)) && !L.seasonClosed) {
     const ids = new Set(L.fixtures.map((f) => f.id));
     const followed = s.matchLog.filter((e) => ids.has(e.fixtureId) && (e.how === 'estadio' || e.how === 'tv' || e.how === 'bar')).length;
     const attended = s.matchLog.filter((e) => ids.has(e.fixtureId) && e.how === 'estadio').length;

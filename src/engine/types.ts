@@ -830,6 +830,8 @@ export interface PendingEvent {
 
 export interface GameState {
   version: number;
+  /** Save de um campeonato só (engine/focus.ts); ausente = vida completa, com todos os campeonatos. */
+  focus?: import('./focus').FocusState;
   rng: number;
   now: number;
   createdAt: number;

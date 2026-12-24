@@ -43,6 +43,7 @@ const LOOKS: Record<TitleKey, Look> = {
   verde: { m: GOLD, base: '#0a2e14', base2: '#1d7a3a', shape: 'tall' },
   copinha: { m: GOLD, base: '#3a0f10', base2: '#c4161c', shape: 'cup' },
   estadual: { m: GOLD, base: '#241508', base2: '#4d2f12', shape: 'cup' },
+  outro: { m: SILVER, base: '#14243a', base2: '#33527d', shape: 'tall' },
 };
 
 export function Trophy({ kind, size = 84, detailed = false }: { kind: TitleKey; size?: number; detailed?: boolean }) {

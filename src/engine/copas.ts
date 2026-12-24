@@ -48,7 +48,7 @@ function sampleByStrength(L: LeagueState, rng: Rng, pool: string[], n: number): 
   return out;
 }
 
-/** Clubes da primeira fase de uma copa numa temporada sem calendário real (2027/28 em diante). */
+/** Clubes da primeira fase de uma copa (engine/focus.ts garante o seu) numa temporada sem calendário real (2027/28 em diante). */
 function cupField(s: GameState, cup: EuroCupId, season: number): string[] {
   const L = s.league;
   const E = L.euro!;
@@ -91,7 +91,8 @@ function makeStage(s: GameState, cup: EuroCupId, season: number, stage: CupStage
         stage: stage.name, ...(leg ? { leg } : {}), ...(venueId ? { venue: venueId } : {}),
         broadcast: isFinal ? def.broadcastFinal ?? def.broadcast : def.broadcast,
       });
-      if (rt && rt[4] >= 0 && season === EU_SEASON) {
+      // no save de uma copa só, os cruzamentos são os reais e os placares são do jogo
+      if (rt && rt[4] >= 0 && season === EU_SEASON && !s.focus) {
         f.hg = rt[4]; f.ag = rt[5]; f.attendance = 0;
         const x = f as Fixture & { real?: true; realPens?: [number, number] };
         x.real = true;
@@ -107,22 +108,22 @@ function makeStage(s: GameState, cup: EuroCupId, season: number, stage: CupStage
 const realStage = (cup: EuroCupId, size: number): Real[] => (COPA_REAL[cup]?.find((x) => x.size === size)?.ties ?? []) as Real[];
 
 /** Monta a primeira fase de cada copa na temporada `season` (2026 = calendário real). */
-export function cupSetup(s: GameState) {
+export function cupSetup(s: GameState, only?: EuroCupId, must?: string) {
   const L = s.league;
   const E = L.euro!;
   const season = E.season;
   L.fixtures = L.fixtures.filter((f) => !isCupComp(f.comp) && f.comp !== 'super-esp');
-  for (const cup of EURO_CUPS) {
+  for (const cup of only ? [only] : EURO_CUPS) {
     const spec = CUP_SPECS[cup];
     const first = spec.stages[0];
     const real = season === EU_SEASON ? realStage(cup, first.size) : [];
     const pairs: [string, string][] = real.length
       ? real.map((r) => [r[0], r[1]] as [string, string])
-      : (() => { const f = cupField(s, cup, season); return Array.from({ length: f.length / 2 }, (_, i) => [f[2 * i], f[2 * i + 1]] as [string, string]); })();
+      : (() => { const f = cupField(s, cup, season); if (must && !f.includes(must)) f[f.length - 1] = must; return Array.from({ length: f.length / 2 }, (_, i) => [f[2 * i], f[2 * i + 1]] as [string, string]); })();
     E.clubs[cup] = pairs.flat();
     L.fixtures.push(...makeStage(s, cup, season, first, 0, pairs, real));
   }
-  if (season === EU_SEASON) superEspSetup(s, SUPERCOPA_ESP_2027.semis.map((x) => [x.home, x.away] as [string, string]), true);
+  if (season === EU_SEASON && !only) superEspSetup(s, SUPERCOPA_ESP_2027.semis.map((x) => [x.home, x.away] as [string, string]), true);
   E.cups = season;
   E.cupNews ??= [];
 }

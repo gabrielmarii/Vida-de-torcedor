@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DifficultyPicker } from './Goals';
 import type { DifficultyId } from '../../engine/difficulty';
 import { Logo, Wordmark } from '../brand';
@@ -15,6 +15,9 @@ import type { EducationLevel, FinancialStart, Personality } from '../../engine/t
 import { listSlots, useSlotsUI } from '../../store/saves';
 import { importSave, saveNow, useGame } from '../../store/gameStore';
 import { Crest } from '../components/ui';
+import { ChampClubs, ChampPicker, type ChampChoice } from '../components/ChampPicker';
+import { editionLabel, focusDef } from '../../engine/focusCatalog';
+import { focusStartYear } from '../../engine/focus';
 
 const AVATARS = ['🧑', '👨', '👩', '🧔', '👱‍♂️', '👱‍♀️', '🧑‍🦱', '👩‍🦱', '👨‍🦲', '👩‍🦰', '🧑‍🦰', '🧕'];
 const SKINS = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c'];
@@ -22,6 +25,11 @@ const SKINS = ['#f2d3b1', '#e0b48c', '#c68b5f', '#9c6440', '#6e4428', '#47301c']
 export function CharacterCreation() {
   const setGame = useGame((s) => s.setGame);
   const [step, setStep] = useState(0);
+  const [solo, setSolo] = useState(false);
+  const [champ, setChamp] = useState<ChampChoice | null>(null);
+  useEffect(() => { window.scrollTo(0, 0); }, [step]); // listas longas: a etapa seguinte abre no topo
+  const pickMode = (one: boolean) => { setSolo(one); if (!one) { if (champ) setClub(''); setChamp(null); } };
+  const pickChamp = (c: ChampChoice) => { setChamp(c); if (!focusDef(c.key).clubs(c.season).includes(clubId)) setClub(''); };
   const [firstName, setFirst] = useState('');
   const [lastName, setLast] = useState('');
   const [gender, setGender] = useState<'m' | 'f' | 'x'>('m');
@@ -40,7 +48,7 @@ export function CharacterCreation() {
   const hall = useMemo(() => readHall(), []);
   const [perks, setPerks] = useState<string[]>(['caixa']);
   const togglePerk = (id: string) => setPerks((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length >= perkLimit((legacy?.gen ?? 1) + 1) ? x : [...x, id]));
-  const pickLegacy = (h: HallEntry | null) => { setLegacy(h); if (h) { setLast(h.name.split(' ').slice(1).join(' ') || h.name); setClub(h.clubId); } };
+  const pickLegacy = (h: HallEntry | null) => { setLegacy(h); if (h) { setLast(h.name.split(' ').slice(1).join(' ') || h.name); if (!champ) setClub(h.clubId); } };
   const [importText, setImportText] = useState('');
   const [importErr, setImportErr] = useState(false);
 
@@ -48,7 +56,9 @@ export function CharacterCreation() {
     const [y, m, d] = birth.split('-').map(Number);
     return mk(y || 2000, m || 1, d || 1);
   }, [birth]);
-  const age = ageAt(birthTs, START_DATE);
+  // só um campeonato: o relógio começa uma semana antes do primeiro jogo dele
+  const startDate = champ ? mk(focusStartYear(champ.key, champ.season), 6, 30) : START_DATE;
+  const age = ageAt(birthTs, startDate);
   const [balance, setBalance] = useState<number | null>(null); // null = do perfil
   const [savings, setSavings] = useState<number | null>(null);
   const [bankId, setBankId] = useState('caixa');
@@ -59,8 +69,9 @@ export function CharacterCreation() {
   const bank = banks.some((b) => b.id === bankId) ? bankId : 'caixa';
   const bal = balance ?? FINANCIAL_STARTS[financial].balance;
   const sav = savings ?? FINANCIAL_STARTS[financial].savings;
-  const steps = ['Identidade', 'Origem', 'Aparência', 'Time do coração', 'Vida'];
+  const steps = ['Modo de jogo', 'Identidade', 'Origem', 'Aparência', 'Time do coração', 'Vida'];
   const valid = [
+    !solo || !!champ,
     firstName.trim().length >= 2 && lastName.trim().length >= 2 && age >= 16 && age <= 80,
     !!cityId,
     true,
@@ -72,7 +83,7 @@ export function CharacterCreation() {
     const g = createGame({
       firstName, lastName, birth: birthTs, homeCityId: cityId, country: 'Brasil',
       avatar: { emoji: AVATARS[avatar], skin, hair: 0 }, gender, clubId, financial, balance: bal, savings: sav, bankId: bank,
-      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy, perks } : {}),
+      jobId: jobId && jobs.some((j) => j.id === jobId) ? jobId : null, personality, education, difficulty, ...(legacy ? { legacy, perks } : {}), ...(champ ? { focus: champ } : {}),
     });
     setGame(g);
     void saveNow();
@@ -92,6 +103,22 @@ export function CharacterCreation() {
         <div className="card-title"><h3>{step + 1}. {steps[step]}</h3><span className="aside">{step + 1}/{steps.length}</span></div>
 
         {step === 0 && (
+          <div className="stack">
+            <div className="grid g2 collapse">
+              <button type="button" className={`option-card ${solo ? '' : 'on'}`} aria-pressed={!solo} onClick={() => pickMode(false)}>
+                <div className="bold">Vida completa</div>
+                <div className="small muted">Todos os campeonatos no mesmo calendário, com um time das Séries A ou B.</div>
+              </button>
+              <button type="button" className={`option-card ${solo ? 'on' : ''}`} aria-pressed={solo} onClick={() => pickMode(true)}>
+                <div className="bold">Só um campeonato</div>
+                <div className="small muted">Escolha qualquer campeonato do jogo e viva ele do começo ao título.</div>
+              </button>
+            </div>
+            {solo && <ChampPicker value={champ} onChange={pickChamp} />}
+          </div>
+        )}
+
+        {step === 1 && (
           <div className="stack">
             {hall.length > 0 && (
               <div className="field"><label>🏆 Jogo Novo+ (herdar um legado)</label>
@@ -125,7 +152,7 @@ export function CharacterCreation() {
                 <input className="input" type="number" min={16} max={80} value={age} onChange={(e) => {
                   const a = Number(e.target.value);
                   const { m, d } = dateParts(birthTs);
-                  const y = dateParts(START_DATE).y - a - 1;
+                  const y = dateParts(startDate).y - a - 1;
                   setBirth(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
                 }} />
               </div>
@@ -138,11 +165,11 @@ export function CharacterCreation() {
                 ))}
               </div>
             </div>
-            <p className="small muted" style={{ margin: 0 }}>O jogo começa em {fmtDate(START_DATE)}. Seu aniversário será comemorado todo ano e a idade avança com o calendário.</p>
+            <p className="small muted" style={{ margin: 0 }}>{champ ? `O jogo começa uma semana antes da estreia (${focusDef(champ.key).name} ${editionLabel(champ.key, champ.season)}).` : `O jogo começa em ${fmtDate(START_DATE)}.`} Seu aniversário será comemorado todo ano e a idade avança com o calendário.</p>
           </div>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <div className="stack">
             <div className="grid g3 collapse">
               <div className="field"><label>País</label><select className="input" value="Brasil" disabled><option>Brasil</option></select></div>
@@ -169,7 +196,7 @@ export function CharacterCreation() {
           </div>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <div className="stack">
             <div className="row" style={{ justifyContent: 'center' }}>
               <div className="avatar lg" style={{ background: SKINS[skin] }}>{AVATARS[avatar]}</div>
@@ -183,8 +210,9 @@ export function CharacterCreation() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="stack">
+            {champ ? <ChampClubs choice={champ} value={clubId} onChange={setClub} /> : <>
             <div className="tiny muted bold">Série A</div>
             <div className="club-pick">
               {CLUBS.map((c) => (
@@ -203,17 +231,18 @@ export function CharacterCreation() {
                 </button>
               ))}
             </div>
+            </>}
             {clubId && (
               <div className="notice good">
                 <span>🏟️</span>
                 <div className="small">{clubById(clubId).name} manda seus jogos no {clubById(clubId).stadium} ({cityById(clubById(clubId).cityId).name}). Capacidade: {clubById(clubId).capacity.toLocaleString('pt-BR')}.</div>
               </div>
             )}
-            <p className="tiny dim" style={{ margin: 0 }}>Clubes, cidades e estádios reais (base Séries A e B 2026). Escudos estilizados, elencos, treinadores, diretoria e resultados são simulados pelo jogo.</p>
+            <p className="tiny dim" style={{ margin: 0 }}>Clubes, cidades e estádios reais{champ ? '' : ' (base Séries A e B 2026)'}. Escudos estilizados, elencos, treinadores, diretoria e resultados são simulados pelo jogo.</p>
           </div>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <div className="stack">
             <div className="field"><label>Modo de jogo</label>
               <DifficultyPicker value={difficulty} onChange={setDifficulty} />
@@ -284,7 +313,7 @@ export function CharacterCreation() {
             <button className="btn primary" onClick={start}>Começar minha vida ⚽</button>
           )}
         </div>
-        {step === 0 && !valid[0] && (firstName || lastName) && <p className="tiny warn">Preencha nome e sobrenome (mín. 2 letras) e uma idade entre 16 e 80 anos.</p>}
+        {step === 1 && !valid[1] && (firstName || lastName) && <p className="tiny warn">Preencha nome e sobrenome (mín. 2 letras) e uma idade entre 16 e 80 anos.</p>}
       </div>
 
       <details className="card flat mt">

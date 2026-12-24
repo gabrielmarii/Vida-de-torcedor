@@ -1,0 +1,28 @@
+/* Save de um campeonato só: escolha do campeonato e tela "Meu campeonato". */
+.champ-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+.champ-cats .chip { cursor: pointer; min-height: 34px; }
+.champ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.champ-card { border: 1px solid var(--line); background: rgba(0, 0, 0, .2); border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; min-height: 104px; }
+.champ-card.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.champ-name { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+/* logos escuros (Premier League, Ligue 1) somem no fundo do jogo: plaquinha clara */
+.champ-logo { display: inline-flex; background: #fff; border-radius: 10px; padding: 4px 7px; flex: none; }
+/* o da Champions é todo branco */
+.champ-logo.dark { background: #0b1a4a; }
+.champ-emoji { line-height: 1; }
+.champ-info { border: 1px solid var(--accent); border-radius: 14px; padding: 10px 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.champ-info .seg { flex-wrap: wrap; }
+.focus-hero { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.focus-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.focus-stats > div { background: rgba(0, 0, 0, .2); border-radius: 12px; padding: 8px; min-width: 0; }
+.focus-stats b { display: block; font-size: 14px; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+.focus-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.focus-tables > * { min-width: 0; }
+.focus-tables td, .focus-tables th { padding: 5px 4px; }
+.focus-tables .dot { width: 6px; height: 16px; border-radius: 3px; flex: none; }
+.focus-table-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+[data-theme='light'] :is(.champ-card, .focus-stats > div) { background: rgba(120, 40, 50, .05); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .champ-grid { max-height: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .champ-card { min-height: 84px; }
+}

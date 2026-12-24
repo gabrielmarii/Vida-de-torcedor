@@ -23,6 +23,8 @@ export function Estante() {
   const [clubId, setClubId] = useState(mine);
   const [open, setOpen] = useState<TitleGroup | null>(null);
   const club = clubById(clubId);
+  // save de um campeonato só: os times dele
+  const clubs = g.focus ? Array.from(new Set([mine, ...g.focus.clubs])) : CLUBS.map((c) => c.id);
   const groups = useMemo(() => clubTitles(g, clubId), [g, clubId, g.league.titles]);
   const total = totalTitles(groups);
   const last = groups.reduce<TitleGroup | null>((a, t) => (!a || t.latest > a.latest ? t : a), null);
@@ -35,9 +37,9 @@ export function Estante() {
       <div className="estante" style={{ ['--c1' as string]: club.colors[0], ['--c2' as string]: club.colors[1] }}>
         <div className="estante-top">
           <select className="input estante-pick" value={clubId} onChange={(e) => setClubId(e.target.value)} aria-label="Clube da estante">
-            {CLUBS.map((c) => <option key={c.id} value={c.id}>{c.id === mine ? `★ ${c.name}` : c.name}</option>)}
-            <option value={BRA_M}>🇧🇷 Seleção Brasileira (masculina)</option>
-            <option value={BRA_F}>🇧🇷 Seleção Brasileira (feminina)</option>
+            {clubs.map((id) => <option key={id} value={id}>{id === mine ? `★ ${clubById(id).name}` : clubById(id).name}</option>)}
+            {!g.focus && <><option value={BRA_M}>🇧🇷 Seleção Brasileira (masculina)</option>
+            <option value={BRA_F}>🇧🇷 Seleção Brasileira (feminina)</option></>}
           </select>
           <div className="estante-count"><b>{total}</b> títulos{gameCount > 0 && <span> • {gameCount} no jogo</span>}</div>
         </div>
@@ -46,7 +48,7 @@ export function Estante() {
           {shelves.map((row, i) => (
             <div key={i} className="estante-shelf">
               {row.map((t) => (
-                <button key={t.key} className={`estante-item ${t.game.length ? 'new' : ''}`} onClick={() => setOpen(t)} aria-label={`${t.label}: ${t.total} título(s)`}>
+                <button key={t.key + t.label} className={`estante-item ${t.game.length ? 'new' : ''}`} onClick={() => setOpen(t)} aria-label={`${t.label}: ${t.total} título(s)`}>
                   <span className="estante-glow" />
                   <Trophy kind={t.key} />
                   {t.total > 1 && <span className="estante-n">×{t.total}</span>}

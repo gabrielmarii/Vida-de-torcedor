@@ -20,6 +20,7 @@ import { Estante } from './Estante';
 import { Museum } from './Museum';
 import { ChampionsScreen } from './ChampionsScreen';
 import { CompHub } from './CompHub';
+import { FocusHistory, FocusHub } from './FocusHub';
 import { BrasilComps } from './BrasilComps';
 import { MaisComps } from './MaisComps';
 import { zoneAt, zonesOf } from '../../engine/compHub';
@@ -41,12 +42,18 @@ import { countdownTo, myFinals } from '../../engine/finalDay';
 import { OtherGames } from './OtherGames';
 import { FinalBanner, FinalPoster } from '../components/FinalBanner';
 
-type Sub = 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'brasil' | 'mais' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'estadio' | 'historico' | 'estante' | 'museu' | 'vidaclube';
+type Sub = 'campeonato' | 'jogos' | 'torcida' | 'decisoes' | 'tabela' | 'estadual' | 'copa' | 'copas' | 'mundial' | 'champions' | 'central' | 'brasil' | 'mais' | 'selecoes' | 'elenco' | 'clube' | 'ingressos' | 'outros' | 'socio' | 'estadio' | 'historico' | 'estante' | 'museu' | 'vidaclube';
+
+/** Telas dos outros campeonatos: só existem no jogo completo. */
+const FULL_ONLY: Sub[] = ['decisoes', 'tabela', 'estadual', 'copa', 'copas', 'mundial', 'champions', 'central', 'brasil', 'mais', 'selecoes'];
 
 export function TeamScreen() {
   const g = useGame((s) => s.game)!;
   const nav = useNav();
-  const [sub, setSub] = useState<Sub>((nav.sub as Sub) ?? 'jogos');
+  const [picked, setSub] = useState<Sub>((nav.sub as Sub) ?? 'jogos');
+  const focus = !!g.focus;
+  // save de um campeonato só: as telas de tabela viram "Meu campeonato" (e o contrário no jogo completo)
+  const sub: Sub = focus && FULL_ONLY.includes(picked) ? 'campeonato' : !focus && picked === 'campeonato' ? 'tabela' : picked;
   const club = clubById(g.character.clubId);
   return (
     <div className="stack">
@@ -59,12 +66,13 @@ export function TeamScreen() {
         </div>
       </div>
       <GroupTabs value={sub} onChange={setSub} groups={[
-        { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, { id: 'decisoes', label: 'Decisões' }] },
+        { id: 'jogos', label: '⚽ Jogos', items: [{ id: 'jogos', label: 'Calendário' }, ...(focus ? [] : [{ id: 'decisoes' as Sub, label: 'Decisões' }])] },
         { id: 'ingressos', label: '🎟️ Ingressos', items: [{ id: 'ingressos', label: 'Ingressos' }, { id: 'outros', label: 'Outros jogos' }, { id: 'socio', label: 'Sócio' }, { id: 'estadio', label: '🪑 Estádio' }] },
-        { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }, { id: 'mais', label: '👩‍🦰 Feminino, Sub-20 e Américas' }, { id: 'selecoes', label: '🇧🇷 Seleções' }] },
+        focus ? { id: 'tabelas', label: '🏆 Meu campeonato', items: [{ id: 'campeonato', label: 'Meu campeonato' }] } : { id: 'tabelas', label: '📊 Tabelas', items: [{ id: 'tabela', label: 'Classificação' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'copas', label: 'Libertadores' }, { id: 'mundial', label: 'Mundial' }, { id: 'champions', label: '🌍 Europa' }, { id: 'central', label: '🏅 Central' }, { id: 'brasil', label: '🇧🇷 Séries C/D e copas' }, { id: 'mais', label: '👩‍🦰 Feminino, Sub-20 e Américas' }, { id: 'selecoes', label: '🇧🇷 Seleções' }] },
         { id: 'clube', label: '🏟️ Clube', items: [{ id: 'elenco', label: 'Elenco' }, { id: 'clube', label: 'Clube' }, { id: 'torcida', label: 'Torcida' }, { id: 'vidaclube', label: '🗳️ Clube e torcida' }] },
         { id: 'estante', label: '🏆 Títulos', items: [{ id: 'estante', label: 'Estante' }, { id: 'museu', label: 'Museu' }, { id: 'historico', label: 'Histórico' }] },
       ]} />
+      {sub === 'campeonato' && <FocusHub />}
       {sub === 'jogos' && <Fixtures />}
       {sub === 'ingressos' && <Tickets key={nav.params.plan ?? 'livre'} initialFixture={nav.params.fixture} initialCompanions={nav.params.companions} planId={nav.params.plan} />}
       {sub === 'outros' && <OtherGames />}
@@ -111,7 +119,7 @@ function Fixtures() {
   const from = Math.max(0, (next ? list.indexOf(next) : list.length) - 3);
   const [shown, more] = usePaged(past ? list : list.slice(from), past ? from + 15 : 15, `${filter}|${past}`);
   return (
-    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
+    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={!g.focus && <Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
       {!past && from > 0 && <button className="btn block" onClick={() => setPast(true)}>Ver jogos anteriores ({from})</button>}
       <div className="list">
         {shown.map((f) => {
@@ -520,7 +528,7 @@ function History() {
   const attended = g.matchLog.filter((e) => e.how === 'estadio');
   return (
     <div className="stack">
-      <Card title="Temporadas" icon={<Trophy size={20} />}>
+      {g.focus ? <FocusHistory /> : <Card title="Temporadas" icon={<Trophy size={20} />}>
         {L.history.length === 0 && <Empty>A primeira temporada ({L.season}) está em andamento.</Empty>}
         <div className="list">
           {L.history.map((h) => (
@@ -531,7 +539,7 @@ function History() {
             </div>
           ))}
         </div>
-      </Card>
+      </Card>}
       <Card title="Partidas assistidas no estádio" icon={<Ticket size={20} />} aside={`${attended.length}`}>
         {attended.length === 0 && <Empty>Você ainda não foi ao estádio.</Empty>}
         <div className="list">

@@ -4,6 +4,7 @@ import { HOME_CARDS, useMenuPrefs } from '../menuPrefs';
 import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { divisionInfo } from '../../engine/brasil';
+import { focusName, focusPosition } from '../../engine/focus';
 import { useNav } from '../nav';
 import { GoalsHomeCard } from './Goals';
 import { clubById } from '../../data/clubs';
@@ -43,9 +44,9 @@ export function HomeScreen() {
   const home = useMenuPrefs((st) => st.home);
   const club = clubById(g.character.clubId);
   const next = nextFixtureOf(g.league, club.id, g.now);
-  const div = divisionInfo(g.league, club.id);
-  const table = standings(g.league, div.comp, div.group);
-  const pos = table.findIndex((r) => r.clubId === club.id) + 1;
+  // save de um campeonato só: vale a tabela dele
+  const div = g.focus ? null : divisionInfo(g.league, club.id);
+  const pos = div ? standings(g.league, div.comp, div.group).findIndex((r) => r.clubId === club.id) + 1 : focusPosition(g)?.pos ?? 0;
   const lvl = fanLevel(g.fan.xp);
   const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
   const unpaid = g.finance.bills.filter((b) => !b.paid && b.overdueDays > 0);
@@ -60,7 +61,7 @@ export function HomeScreen() {
             <h1 className="ellipsis">{club.name}</h1>
             <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
             <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
-              <span className="chip on">🏆 {div.label} {g.league.season}</span>
+              <span className="chip on">🏆 {div ? `${div.label} ${g.league.season}` : focusName(g)}</span>
               <span className="chip">⭐ {lvl.name}</span>
             </div>
           </div>
@@ -102,10 +103,10 @@ export function HomeScreen() {
           clima: <ClubMoodCard />,
           crises: <CrisisCards compact />,
           proximo: next ? <NextMatchCard /> : <Card>
-            <Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty>
+            <Empty>{g.focus ? 'Seu time não tem jogo marcado agora. Veja o andamento em Meu campeonato.' : 'Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.'}</Empty>
             <div className="row wrap center-row">
               <button className="btn" onClick={() => setTab('agenda')}><CalendarDays size={16} /> Ver agenda</button>
-              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
+              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 {g.focus ? 'Meu campeonato' : 'Ver classificação'}</button>
             </div>
           </Card>,
           atalhos: <div className="grid g3">
@@ -119,7 +120,7 @@ export function HomeScreen() {
             </Card>
             <Card className="center quick" onClick={() => go('time', 'tabela')}>
               <span className="quick-ico display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos ? `${pos}º` : '–'}</span>
-              <div className="muted quick-lbl">Classificação</div>
+              <div className="muted quick-lbl">{g.focus ? 'Meu campeonato' : 'Classificação'}</div>
             </Card>
           </div>,
           rotina: <Card title="Rotina rápida" icon={<Zap size={20} />}>

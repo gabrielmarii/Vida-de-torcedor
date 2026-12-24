@@ -39,12 +39,12 @@ type Conf = 'CONMEBOL' | 'UEFA';
 const WC_HOSTS: Record<number, string[]> = { 2030: ['ESP', 'POR', 'MAR', 'URU', 'ARG', 'PAR'], 2034: ['KSA'] };
 const CONFED: Partial<Record<SelId, Conf>> = { eliminatorias: 'CONMEBOL', 'elim-europa': 'UEFA' };
 const codeOf = (id: string) => nationInfo(id)!.code;
-const menOf = (c: Conf) => NATION_CLUBS.filter((n) => !n.id.endsWith('-f') && nationInfo(n.id)!.confed === c).map((n) => n.id);
+export const menOf = (c: Conf) => NATION_CLUBS.filter((n) => !n.id.endsWith('-f') && nationInfo(n.id)!.confed === c).map((n) => n.id);
 const strengthOf = (L: LeagueState, id: string) => L.strength[id] ?? clubById(id).strength;
 const yearOf = (t: number) => new Date(t).getUTCFullYear();
 
 /** Quartas de final reais da Nations League 2026/27 (sorteio da UEFA em 20/11/2026): [1º jogo em casa, 2º jogo em casa, dia de março da ida]. */
-const NL27_QF: [string, string, number][] = [['ESP', 'FRA', 25], ['NED', 'POR', 26], ['BEL', 'GER', 26], ['NOR', 'ENG', 27]];
+export const NL27_QF: [string, string, number][] = [['ESP', 'FRA', 25], ['NED', 'POR', 26], ['BEL', 'GER', 26], ['NOR', 'ENG', 27]];
 /** Liga A de 2028: os que ficaram na elite em 2026/27, os 4 que subiram e mais 2 (a UEFA terá 18 por liga; as 2 últimas são simuladas). */
 const NL_A = ['FRA', 'BEL', 'ITA', 'GER', 'NED', 'GRE', 'ENG', 'ESP', 'CRO', 'POR', 'NOR', 'DEN', 'AUT', 'NIR', 'SWE', 'SUI', 'SRB', 'HUN'];
 
@@ -217,9 +217,9 @@ function buildSeason(s: GameState, id: SelId, st: SelState, fresh: boolean) {
 }
 
 /** Cria os ciclos da temporada e os jogos do ano (início do ano, save antigo). */
-export function ensureSeletivas(s: GameState) {
+export function ensureSeletivas(s: GameState, only: SelId[] = SEL_IDS) {
   const L = s.league;
-  for (const id of SEL_IDS) {
+  for (const id of only) {
     const cycle = cycleOf(id, L.season);
     if (cycle == null) continue;
     let st = L.seletivas?.[id];

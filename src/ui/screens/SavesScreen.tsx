@@ -90,8 +90,9 @@ export function SavesScreen() {
                     <b className="save-name">{s.name}{isActive && <span className="tag" style={{ marginLeft: 8 }}>aberto</span>}</b>
                   )}
                   <div className="small muted">{s.player} • {club.name}</div>
+                  {s.focus && <span className="chip gold tiny">🏆 {s.focus}</span>}
                   <div className="tiny dim">
-                    {fmtDate(s.now)} • {cityById(s.cityId)?.name ?? '—'} • {brl(s.balance)} • Temporada {s.season}
+                    {fmtDate(s.now)} • {cityById(s.cityId)?.name ?? '—'} • {brl(s.balance)} {s.focus ? '' : `• Temporada ${s.season}`}
                   </div>
                   <div className="tiny dim">Jogado em {new Date(s.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>
                 </div>

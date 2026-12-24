@@ -158,7 +158,7 @@ export function friendliesSetup(s: GameState) {
 }
 
 export function ensureFriendlies(s: GameState) {
-  if (s.league.friendliesYear === s.league.season) return;
+  if (s.focus || s.league.friendliesYear === s.league.season) return;
   // as seleções precisam ter força/elenco criados antes
   if (!s.league.nationsInit || s.league.strength[BRA_M] == null) return;
   friendliesSetup(s);

@@ -1,7 +1,7 @@
 // Títulos históricos (até 2026) dos clubes da Série A. Dados reais, conferidos em
 // listas oficiais/enciclopédias; o jogo soma os títulos conquistados na partida (2027 em diante).
 
-export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'seriec' | 'seried' | 'nordeste' | 'verde' | 'copinha' | 'estadual' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas';
+export type TitleKey = 'mundial' | 'intercontinental' | 'libertadores' | 'brasileirao' | 'copa' | 'sulamericana' | 'recopa' | 'supercopa' | 'serieb' | 'seriec' | 'seried' | 'nordeste' | 'verde' | 'copinha' | 'estadual' | 'copa-mundo' | 'copa-feminina' | 'copa-america' | 'olimpiadas' | 'outro';
 
 export interface TitleInfo {
   label: string;
@@ -29,6 +29,8 @@ export const TITLE_INFO: Record<TitleKey, TitleInfo> = {
   seried: { label: 'Série D', rank: 12 },
   copinha: { label: 'Copinha', rank: 13 },
   estadual: { label: 'Estadual', rank: 14 },
+  /** qualquer outro campeonato (ligas da Europa, base, feminino...): o rótulo é o nome do próprio título */
+  outro: { label: 'Outros campeonatos', rank: 7.5 },
 };
 
 export interface HistTitles {

@@ -62,8 +62,8 @@ function clearWindow(s: GameState, clubs: string[], from: number, to: number, wh
   if (moved.length) addNews(s, null, `Jogos adiados por causa ${why}`, moved.slice(0, 6).map((f) => `${clubById(f.home).short} x ${clubById(f.away).short} → ${new Date(f.kickoff).toISOString().slice(8, 10)}/${new Date(f.kickoff).toISOString().slice(5, 7)}`).join(' • '), 'geral');
 }
 
-/** Clubes de fora (Europa, Concacaf, Ásia, África, Oceania) em saves antigos. */
-export function ensureWorld(s: GameState) {
+/** Força, elenco e diretoria dos clubes que o save ainda não tem. */
+export function ensureWorldClubs(s: GameState) {
   const L = s.league;
   const rng = createRng(hashSeed('migra-world', s.createdAt));
   for (const c of [...WORLD_CLUBS, ...ALL_CLUBS]) {
@@ -74,6 +74,12 @@ export function ensureWorld(s: GameState) {
     L.presidents[c.id] = `${rng.pick(FIRST_M)} ${rng.pick(LAST)}`;
     L.boardApproval[c.id] = rng.int(55, 85);
   }
+}
+
+/** Clubes de fora (Europa, Concacaf, Ásia, África, Oceania) em saves antigos. */
+export function ensureWorld(s: GameState) {
+  const L = s.league;
+  ensureWorldClubs(s);
   // save no ano do Mundial e antes da abertura: monta o torneio
   if (isMundialYear(L.season) && !L.mundial && s.now < mundialStart(L.season) - DAY) mundialSetup(s);
   ensureEuro(s);
@@ -106,7 +112,9 @@ function intercontinentalSides(s: GameState) {
 export function progressIntercontinental(s: GameState) {
   const L = s.league;
   const lib = L.fixtures.find((f) => f.comp === 'libertadores' && f.stage === 'Final');
-  if (!lib?.played) return;
+  // no save só da Intercontinental, o campeão da América já vem definido
+  const america = s.focus ? s.focus.libChampion : lib?.played ? matchWinner(lib) : null;
+  if (!america) return;
   const games = L.fixtures.filter((f) => f.comp === 'intercontinental').sort((a, b) => a.round - b.round);
   if (games.some((f) => !f.played) || games.length >= INTERCONTINENTAL.stages.length) return;
   const sides = intercontinentalSides(s);
@@ -115,7 +123,7 @@ export function progressIntercontinental(s: GameState) {
   if (games.length) day = startOfDay(games[0].kickoff);
   const i = games.length;
   const st = INTERCONTINENTAL.stages[i];
-  const home = i === 0 ? matchWinner(lib)! : matchWinner(games[i - 1])!;
+  const home = i === 0 ? america : matchWinner(games[i - 1])!;
   const away = i === 0 ? sides.concacaf : i === 1 ? sides.challenger : sides.uefa;
   const f = koFixture(s, 'intercontinental', `${INTERCONTINENTAL.code}${L.season}-${i}`, st.stage, i + 1, home, away, day + st.dayOffset * DAY + st.hour * HOUR, { venue: st.venue, broadcast: isBrazilian(home) ? ITC_BROADCAST : ['CazéTV'] });
   if (i === 0) {
@@ -215,10 +223,9 @@ export function mundialEntries(L: LeagueState, year: number): MundialEntry[] {
 }
 
 /** Sorteio dos grupos e tabela da fase de grupos do Mundial (no início da temporada). */
-export function mundialSetup(s: GameState) {
+export function mundialSetup(s: GameState, entries = mundialEntries(s.league, s.league.season)) {
   const L = s.league;
   const year = L.season;
-  const entries = mundialEntries(L, year);
   const rng = createRng(hashSeed(MUNDIAL.code, year, s.createdAt));
   const ranked = [...entries].sort((a, b) => (L.strength[b.clubId] ?? 0) - (L.strength[a.clubId] ?? 0));
   const groups: Record<string, string[]> = Object.fromEntries(MUNDIAL_GROUPS.map((g) => [g, [] as string[]]));

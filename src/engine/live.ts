@@ -7,7 +7,7 @@ import { scanList, scanWindow } from './scan';
 import { venueOf } from './world';
 import { clubById } from '../data/clubs';
 import { hashSeed, createRng } from './rng';
-import { rollOutcome } from './league';
+import { rollOutcome, squadOf, strengthOf } from './league';
 import { MIN } from './time';
 import type { Fixture, GameState, LiveItem, LiveMatch, MatchLogEntry, SquadPlayer } from './types';
 import { R, clamp } from './util';
@@ -61,7 +61,7 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
   const away = clubById(f.away);
   const clubOf = (side: 'home' | 'away') => (side === 'home' ? home : away);
   const other = (side: 'home' | 'away') => (side === 'home' ? away : home);
-  const squad = (side: 'home' | 'away') => L.squads[side === 'home' ? f.home : f.away];
+  const squad = (side: 'home' | 'away') => squadOf(L, f, side === 'home' ? f.home : f.away);
   const sheets = { home: buildSheet(f.home, squad('home'), f.id), away: buildSheet(f.away, squad('away'), f.id) };
   const fill = (tpl: string, side: 'home' | 'away', p: string) => tpl.replaceAll('{p}', p).replaceAll('{c}', clubOf(side).name).replaceAll('{o}', other(side).name);
   const rnd = () => r.next();
@@ -102,8 +102,8 @@ export function buildLive(s: GameState, f: Fixture): LiveMatch {
   if (pol) push(pol.minute, 'var', pol.text, pol.hurt);
 
   // Lances de perigo (proporcionais à força dos times)
-  const hs = L.strength[f.home];
-  const as = L.strength[f.away];
+  const hs = strengthOf(L, f.home);
+  const as = strengthOf(L, f.away);
   const pHome = clamp(0.55 + (hs - as) / 60, 0.25, 0.8);
   const shots: [number, number] = [0, 0];
   const onTarget: [number, number] = [0, 0];

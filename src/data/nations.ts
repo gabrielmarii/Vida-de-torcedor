@@ -393,7 +393,19 @@ export const EDITIONS: Edition[] = [
   },
 ];
 
-export const editionOf = (cup: CupId, year: number) => EDITIONS.find((e) => e.cup === cup && e.year === year);
+/** Anos das edições cadastradas de uma copa, em ordem. */
+export const editionYears = (cup: CupId) => EDITIONS.filter((e) => e.cup === cup).map((e) => e.year).sort((a, b) => a - b);
+/** Edição da copa no ano. Depois da última cadastrada, repete o formato dela no mesmo intervalo (save de uma copa só). */
+export const editionOf = (cup: CupId, year: number): Edition | undefined => {
+  const hit = EDITIONS.find((e) => e.cup === cup && e.year === year);
+  if (hit) return hit;
+  const ys = editionYears(cup);
+  const last = ys[ys.length - 1];
+  const every = last - ys[ys.length - 2];
+  if (!last || !(every > 0) || year < last || (year - last) % every) return undefined;
+  const { draw: _draw, ...base } = EDITIONS.find((e) => e.cup === cup && e.year === last)!;
+  return { ...base, year, title: base.title.replace(String(last), String(year)), real: false };
+};
 export const editionsIn = (year: number) => EDITIONS.filter((e) => e.year === year);
 
 export interface CupMeta { id: CupId; theme: CupTheme; name: string; short: string; emoji: string; gender: Gender; trophy: string; titleName: string }

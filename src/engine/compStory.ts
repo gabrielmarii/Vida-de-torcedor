@@ -10,13 +10,13 @@ export const CUP_HUBS: CupHub[] = ['copa', 'libertadores', 'sulamericana', 'cham
 export const CUP_NAME: Record<CupHub, string> = { copa: 'Copa do Brasil', libertadores: 'Libertadores', sulamericana: 'Sul-Americana', champions: 'Champions League', 'copa-sub20': 'Copa do Brasil Sub-20', 'copa-arg': 'Copa Argentina', 'copa-uru': 'Copa do Uruguai', 'copa-fem': 'Copa do Brasil Feminina' };
 export const isCupHub = (c: string): c is CupHub => (CUP_HUBS as string[]).includes(c);
 
-const cupFixtures = (L: LeagueState, comp: CupHub) => L.fixtures.filter((f) => f.comp === comp);
+const cupFixtures = (L: LeagueState, comp: Fixture['comp']) => L.fixtures.filter((f) => f.comp === comp);
 
 export interface Tie { stage: string; a: string; b: string; legs: Fixture[]; aggA: number; aggB: number; winner: string | null; pens: boolean }
 export interface StageTies { stage: string; round: number; ties: Tie[]; done: boolean }
 
 /** Mata-mata da copa, fase a fase (ida e volta somadas). */
-export function cupTies(L: LeagueState, comp: CupHub): StageTies[] {
+export function cupTies(L: LeagueState, comp: Fixture['comp']): StageTies[] {
   const byStage = new Map<string, Map<string, Fixture[]>>();
   const roundOf = new Map<string, number>();
   for (const f of cupFixtures(L, comp)) {
@@ -72,7 +72,7 @@ export function myCampaign(L: LeagueState, comp: CupHub, clubId: string): Campai
 }
 
 /** Artilharia e cartões de todas as fases da copa. */
-export function cupBoards(L: LeagueState, comp: CupHub) {
+export function cupBoards(L: LeagueState, comp: Fixture['comp']) {
   const sc: Record<string, { name: string; clubId: string; goals: number; pens: number; games: number }> = {};
   const cd: Record<string, { name: string; clubId: string; yellow: number; red: number }> = {};
   for (const f of cupFixtures(L, comp)) {

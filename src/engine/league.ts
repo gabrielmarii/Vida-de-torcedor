@@ -239,7 +239,8 @@ const FOREIGN_LEAGUE = new Set([...ARG_IDS, ...URU_IDS, ...LIGAS_DEFS.flatMap((l
 
 const EURO_ONLY_IDS = new Set([...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW, ...LIGAS_NEW].map((c) => c.id));
 
-export function newLeague(seed: number, season: number, myClub: string): LeagueState {
+/** `bare`: sem calendário (o save de um campeonato só monta os próprios jogos em engine/focus.ts). */
+export function newLeague(seed: number, season: number, myClub: string, bare = false): LeagueState {
   const rng = createRng(hashSeed('init', seed));
   const strength: Record<string, number> = {};
   const squads: Record<string, SquadPlayer[]> = {};
@@ -263,7 +264,7 @@ export function newLeague(seed: number, season: number, myClub: string): LeagueS
     divisions,
     continental: cont.continental,
     supercopa: [...SUPERCOPA.initial] as [string, string],
-    fixtures: addSupercopa(withContinental(seasonFixtures(season, seed, divisions, strength), cont.fixtures), season, seed, SUPERCOPA.initial),
+    fixtures: bare ? [] : addSupercopa(withContinental(seasonFixtures(season, seed, divisions, strength), cont.fixtures), season, seed, SUPERCOPA.initial),
     squads,
     realRosters: true,
     coaches,
@@ -506,7 +507,9 @@ export function strengthOf(L: LeagueState, id: string) {
 }
 
 /** Elenco usado na partida: o sub-20 da Copinha é gerado na hora, não vai para o save. */
-function squadOf(L: LeagueState, f: Fixture, clubId: string): SquadPlayer[] {
+export function squadOf(L: LeagueState, f: Fixture, clubId: string): SquadPlayer[] {
+  // save de um campeonato só: o seu time feminino ou de base tem elenco próprio guardado
+  if (L.squads[clubId]) return L.squads[clubId];
   if (isFemId(clubId)) return femSquad(clubId, L.season, strengthOf(L, clubId));
   return f.comp === 'copinha' || f.comp === 'sub20' || f.comp === 'copa-sub20' || f.comp === 'sub17' || f.comp === 'lib-sub20' ? youthSquad(clubId, L.season, strengthOf(L, clubId)) : L.squads[clubId];
 }
@@ -645,7 +648,7 @@ export function progressCup(s: GameState) {
   for (let i = 0; i < CUP_STAGES.length; i++) {
     const stage = L.fixtures.filter((f) => f.comp === 'copa' && f.round === i + 1);
     if (stage.length === 0) {
-      if (i === 0) drawCupStage(s, 0, L.cupClubs);
+      if (i === 0 && (!s.focus || s.focus.key === 'copa')) drawCupStage(s, 0, L.cupClubs);
       return;
     }
     if (stage.some((f) => !f.played)) return;
@@ -665,12 +668,17 @@ export function cupChampion(L: LeagueState): string | null {
 
 // ---------- Mercado de transferências ----------
 
+/** Seleção, sub-20 e sub-17 não contratam. */
+const isBaseId = (id: string) => id.startsWith('sel-') || /-(sub20|sub17)$/.test(id);
+
 export function dailyTransfers(s: GameState, inWindow: boolean) {
   const r = R(s);
   const L = s.league;
   if (!r.chance(inWindow ? 0.35 : 0.04)) return null;
   const d = divisionsOf(L);
-  const club = r.pick([...d.a, ...d.b]);
+  const pool = s.focus ? s.focus.clubs.filter((c) => L.squads[c] && L.strength[c] >= 50 && !isBaseId(c)) : [...d.a, ...d.b];
+  if (!pool.length) return null;
+  const club = r.pick(pool);
   const squad = L.squads[club];
   const pos = r.pick(POS_PLAN)[0];
   const signing = makePlayer(r, pos, L.strength[club] + 4, 0, uid(s, 'pl'));
@@ -807,6 +815,27 @@ export const compName = (f: Fixture) => compLabel(f).split(' • ')[0];
 /** "da Libertadores", "do Brasileirão"... */
 export const ofComp = (f: Fixture) => f.cup === 'olimp-m' || f.cup === 'olimp-f' ? 'das Olimpíadas' : f.cup === 'eliminatorias' || f.cup === 'elim-europa' ? `das ${compName(f)}` : `${f.comp === 'brasileirao' || f.comp === 'estadual' || f.comp === 'mundial' ? 'do' : 'da'} ${compName(f)}`;
 
+/** Virada de temporada: envelhece e renova os elencos; quem sobe se reforça, quem cai perde peças. */
+export function ageSquads(s: GameState, up: string[] = [], down: string[] = []) {
+  const L = s.league;
+  const r = R(s);
+  for (const id of Object.keys(L.squads)) {
+    const squad = L.squads[id];
+    for (const p of squad) {
+      p.age += 1;
+      p.goals = 0;
+      p.overall = clamp(p.overall + (p.age < 24 ? r.int(0, 4) : p.age > 31 ? -r.int(1, 4) : r.int(-1, 2)), 40, 94);
+    }
+    const retired = squad.filter((p) => p.age >= 37);
+    for (const p of retired) {
+      squad.splice(squad.indexOf(p), 1, makePlayer(r, p.pos, L.strength[id], p.number, uid(s, 'pl'), true));
+    }
+    // quem sobe se reforça, quem cai perde peças
+    const bump = up.includes(id) ? 2 : down.includes(id) ? -2 : 0;
+    L.strength[id] = clamp(L.strength[id] * 0.85 + (clubById(id).strength + bump + r.int(-4, 4)) * 0.15 + bump, 45, 92);
+  }
+}
+
 /** Fecha a temporada: títulos, rebaixamento/acesso e calendário novo. */
 export function closeSeason(s: GameState, attended: number) {
   const L = s.league;
@@ -893,22 +922,7 @@ export function closeSeason(s: GameState, attended: number) {
     addNews(s, champ.replace(/-sub20$/, ''), `${clubById(champ).name} é campeão da ${REG_DEFS[comp].name}`, `Título da temporada ${L.season}.`, 'geral');
   }
   if (cPlayed) addNews(s, null, 'Série C: acesso e queda', `Sobem para a Série B: ${fromC.map((c) => clubById(c).name).join(', ')}. Caem para a Série D: ${toD.map((c) => clubById(c).name).join(', ')}.`, 'geral');
-  // envelhece elencos e renova
-  for (const id of Object.keys(L.squads)) {
-    const squad = L.squads[id];
-    for (const p of squad) {
-      p.age += 1;
-      p.goals = 0;
-      p.overall = clamp(p.overall + (p.age < 24 ? r.int(0, 4) : p.age > 31 ? -r.int(1, 4) : r.int(-1, 2)), 40, 94);
-    }
-    const retired = squad.filter((p) => p.age >= 37);
-    for (const p of retired) {
-      squad.splice(squad.indexOf(p), 1, makePlayer(r, p.pos, L.strength[id], p.number, uid(s, 'pl'), true));
-    }
-    // quem sobe se reforça, quem cai perde peças
-    const bump = L.divisions.a.includes(id) && promoted.includes(id) ? 2 : relegated.includes(id) ? -2 : 0;
-    L.strength[id] = clamp(L.strength[id] * 0.85 + (clubById(id).strength + bump + r.int(-4, 4)) * 0.15 + bump, 45, 92);
-  }
+  ageSquads(s, L.divisions.a.filter((c) => promoted.includes(c)), relegated);
   closeMais(s);
   L.season += 1;
   const cont = continentalSetup(L.season, s.createdAt, qualified);

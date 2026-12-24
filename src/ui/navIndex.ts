@@ -17,6 +17,7 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'time', sub: 'outros', label: 'Outros jogos', kw: 'tv ingresso outro time clássico' },
   { tab: 'time', sub: 'socio', label: 'Sócio-torcedor', kw: 'carteirinha plano' },
   { tab: 'time', sub: 'estadio', label: 'Estádio e cadeira cativa', kw: 'cadeira camarote' },
+  { tab: 'time', sub: 'campeonato', label: 'Meu campeonato', kw: 'save campeonato só tabela grupos mata-mata artilharia próxima edição' },
   { tab: 'time', sub: 'tabela', label: 'Classificação', kw: 'tabela brasileirão pontos' },
   { tab: 'time', sub: 'estadual', label: 'Estadual', kw: 'paulistão campeonato' },
   { tab: 'time', sub: 'copa', label: 'Copa do Brasil', kw: 'copa mata-mata' },

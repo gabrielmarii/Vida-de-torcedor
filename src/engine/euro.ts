@@ -89,7 +89,7 @@ export const uefaFinalInfo = (comp: EuroUefaId, season: number, seed: number) =>
 export const euroSeasonOf = (L: LeagueState) => L.euro?.season ?? L.season - 1;
 
 /** Datas (início do dia) das fases de mata-mata para a temporada. */
-function koDays(comp: EuroUefaId, season: number, seed: number): Record<string, number[]> {
+export function koDays(comp: EuroUefaId, season: number, seed: number): Record<string, number[]> {
   const sh = shiftMs(season);
   const t = EU_KO[comp];
   const fin = finalOf(comp, season, seed);
@@ -293,7 +293,7 @@ export function progressEuro(s: GameState) {
   if (!L.euro) return;
   for (const c of EURO_UEFA) progressUefa(s, c);
   progressCups(s);
-  if (euroSeasonOver(s)) nextSeason(s);
+  if (!s.focus && euroSeasonOver(s)) nextSeason(s);
 }
 
 // ---------- Virada de temporada europeia ----------
@@ -447,7 +447,7 @@ function templateSlots(comp: EuroComp): Map<number, number[]> {
   return m;
 }
 
-function leagueFixtures(comp: EuroLeagueId, season: number, clubs: string[], seed: number, createdAt: number): Fixture[] {
+export function leagueFixtures(comp: EuroLeagueId, season: number, clubs: string[], seed: number, createdAt: number): Fixture[] {
   const rng = createRng(hashSeed('euro-league', comp, season, createdAt, seed));
   const rounds = roundRobinDouble(rng, clubs);
   const slots = templateSlots(comp);
@@ -466,7 +466,7 @@ function leagueFixtures(comp: EuroLeagueId, season: number, clubs: string[], see
   return out;
 }
 
-function uefaPhaseFixtures(comp: EuroUefaId, season: number, clubs: string[], seed: number): Fixture[] {
+export function uefaPhaseFixtures(comp: EuroUefaId, season: number, clubs: string[], seed: number): Fixture[] {
   const def = EURO_DEFS[comp];
   const rng = createRng(hashSeed('uefa-phase', comp, season, seed));
   const ring = [...clubs];
@@ -492,7 +492,7 @@ function uefaPhaseFixtures(comp: EuroUefaId, season: number, clubs: string[], se
 }
 
 /** Supercopas do início da temporada `season`: UEFA (campeões da Champions e da Europa League) e as nacionais. */
-function superFixtures(s: GameState, season: number, tables: Record<string, string[]>, ucl: string | null, uel: string | null, cupWinners: Record<string, string | null> = {}): Fixture[] {
+export function superFixtures(s: GameState, season: number, tables: Record<string, string[]>, ucl: string | null, uel: string | null, cupWinners: Record<string, string | null> = {}): Fixture[] {
   const out: Fixture[] = [];
   const sh = shiftMs(season);
   const rng = createRng(hashSeed('euro-super', season, s.createdAt));
@@ -506,7 +506,7 @@ function superFixtures(s: GameState, season: number, tables: Record<string, stri
     const sup = SUPER_OF[lg];
     if (sup === 'super-esp') continue; // a Supercopa da Espanha é montada com as copas (data/copas.ts, engine/copas.ts)
     const t = tables[lg];
-    if (t.length < 2) continue;
+    if (!t || t.length < 2) continue;
     const home = t[0];
     // campeão da liga x campeão da copa (se for o mesmo clube, o vice da liga)
     const guest = sup !== 'super-ita' && cupWinners[lg] && cupWinners[lg] !== home ? cupWinners[lg]! : t[1];

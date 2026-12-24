@@ -6,6 +6,7 @@ import { ARG_NEW, URU_NEW } from '../data/mais';
 import { LIGAS_NEW } from '../data/ligasMundo';
 import { CUP_CLUBS } from '../data/copasClubs';
 import { NATION_CLUBS, isBrazilTeam } from '../data/nations';
+import { focusName } from '../engine/focus';
 import { openVault, vaultDelete, vaultEstimate, vaultGet, vaultHas, vaultPersist, vaultPut } from './vault';
 
 // as seleções (menos as do Brasil) também: ensureNationTeams refaz os elencos ao carregar
@@ -14,10 +15,10 @@ const EURO_ONLY = new Set([...EURO_CLUBS, ...CUP_CLUBS, ...ARG_NEW, ...URU_NEW, 
  * Serializa o jogo. Os elencos dos clubes só europeus (centenas de jogadores) não vão no save: são refeitos
  * dos dados reais ao carregar (ensureEuroClubs), o que mantém o save pequeno.
  */
-const dropEuro = (k: string, v: unknown) => (k === 'squads' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some((x) => EURO_ONLY.has(x))
-  ? Object.fromEntries(Object.entries(v).filter(([id]) => !EURO_ONLY.has(id))) : v);
+const dropEuro = (k: string, v: unknown, mine = '') => (k === 'squads' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some((x) => EURO_ONLY.has(x))
+  ? Object.fromEntries(Object.entries(v).filter(([id]) => id === mine || !EURO_ONLY.has(id))) : v);
 /** Serialização completa (referência; o save usa a incremental abaixo, que dá o mesmo texto). */
-export const serializeGameFull = (g: GameState): string => JSON.stringify(g, (k, v) => dropEuro(k, v));
+export const serializeGameFull = (g: GameState): string => JSON.stringify(g, (k, v) => dropEuro(k, v, g.character?.clubId));
 
 /**
  * Serialização incremental: o immer mantém a MESMA referência de tudo que não mudou, então o texto JSON de cada
@@ -44,17 +45,19 @@ const obj = (o: Record<string, unknown>, val: (k: string, v: unknown) => string)
   return '{' + out.join(',') + '}';
 };
 export function serializeGame(g: GameState): string {
+  // o elenco do seu time vai sempre (nos saves de um campeonato só ele pode ser estrangeiro ou seleção)
+  const mine = g.character?.clubId;
   if (++cacheUses % 25 === 0) jsonCache = new WeakMap();
   return obj(g as unknown as Record<string, unknown>, (k, v) => {
     // só o calendário e os elencos (>90% do tamanho) vêm do cache; o resto é pequeno e sempre refeito
-    if (k !== 'league' || !v || typeof v !== 'object') return JSON.stringify(v, (kk, vv) => dropEuro(kk, vv)) ?? 'null';
+    if (k !== 'league' || !v || typeof v !== 'object') return JSON.stringify(v, (kk, vv) => dropEuro(kk, vv, mine)) ?? 'null';
     return obj(v as Record<string, unknown>, (lk, lv) => {
       if (lk === 'fixtures' && Array.isArray(lv)) return '[' + lv.map(js).join(',') + ']';
       if (lk === 'squads' && lv && typeof lv === 'object' && !Array.isArray(lv)) {
         const sq = lv as Record<string, unknown>;
         const parts: string[] = [];
         for (const id of Object.keys(sq)) {
-          if (EURO_ONLY.has(id) || sq[id] === undefined) continue;
+          if ((EURO_ONLY.has(id) && id !== mine) || sq[id] === undefined) continue;
           parts.push(JSON.stringify(id) + ':' + js(sq[id]));
         }
         return '{' + parts.join(',') + '}';
@@ -95,6 +98,8 @@ export interface SlotMeta {
   backupAt?: number;
   /** número da última gravação: a cópia com o maior número é a mais nova */
   seq?: number;
+  /** save de um campeonato só: nome e edição (ex.: "Copa do Mundo 2030") */
+  focus?: string;
   /** tamanho do save gravado (caracteres) */
   size?: number;
 }
@@ -137,6 +142,7 @@ export function meta(g: GameState, base?: Partial<SlotMeta>): Omit<SlotMeta, 'id
     now: g.now,
     balance: Math.round(g.finance.balance),
     season: g.league.season,
+    focus: g.focus ? focusName(g) : undefined,
     ...(base ?? {}),
   };
 }

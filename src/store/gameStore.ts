@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Capacitor } from '@capacitor/core';
+import { focusMigrate } from '../engine/focus';
 import { ensureGarage } from '../engine/car';
 import { produce, setAutoFreeze } from 'immer';
 import type { GameState } from '../engine/types';
@@ -279,14 +280,17 @@ export function migrateGame(g: GameState): GameState {
   ensurePhone(g); // saves antigos ganham o celular sem perder o progresso
   ensureTourism(g);
   ensureRentals(g);
-  ensureCompetitions(g);
-  ensureContinental(g);
-  ensureRealRosters(g);
-  ensureSupercopa(g);
-  ensureRecopa(g);
-  ensureWorld(g);
-  ensureBrasil(g);
-  ensureMais(g);
+  if (g.focus) focusMigrate(g); // save de um campeonato só: nenhum outro entra no calendário
+  else {
+    ensureCompetitions(g);
+    ensureContinental(g);
+    ensureRealRosters(g);
+    ensureSupercopa(g);
+    ensureRecopa(g);
+    ensureWorld(g);
+    ensureBrasil(g);
+    ensureMais(g);
+  }
   ensureDocs(g);
   ensureSocio(g);
   ensureTicketStubs(g);
