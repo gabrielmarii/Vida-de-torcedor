@@ -54,6 +54,9 @@ const otherDevice = async (n: number, slot = '0') => {
 };
 
 beforeAll(async () => {
+  // o salvamento automático (600 ms depois de cada mudança) gravaria no meio dos testes: aqui só vale o saveNow de `play`
+  const later = globalThis.setTimeout;
+  vi.stubGlobal('setTimeout', (f: () => void, ms = 0) => (ms >= 600 ? 0 : later(f, ms)));
   await bootGame();
   useGame.getState().setGame(createGame(input('Ana')));
   await saveNow();
