@@ -43,6 +43,7 @@ import { App } from './ui/App';
 import { initChunkReload } from './ui/chunkReload';
 import { bootGame } from './store/gameStore';
 import { initOnline } from './online/online';
+import { initDuels } from './online/duels';
 import { installErrorLog, logError } from './store/errorLog';
 
 installErrorLog();
@@ -60,6 +61,7 @@ async function start() {
   initSoundtrack();
   initStadiumAudio();
   initOnline();
+  initDuels();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

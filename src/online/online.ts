@@ -6,7 +6,7 @@ import { importSave, useGame } from '../store/gameStore';
 import { activeSlotId, listSlots, readSlot, renameSlot, serializeGame, type SlotMeta } from '../store/saves';
 import { logError } from '../store/errorLog';
 import type { Backend, CloudSave, Friend, Profile } from './backend';
-import { ONLINE_CONFIG, ONLINE_EMULATOR, onlineAvailable } from './config';
+import { ONLINE_CONFIG, onlineAvailable } from './config';
 import { pack, unpack } from './gzip';
 
 const KEY = 'minha-vida-meu-futebol:online';
@@ -35,7 +35,6 @@ interface OnlineState {
   status: Status;
   email: string;
   code: string;
-  needsOwner: boolean;
   auto: boolean;
   /** null: ainda não carregou */
   saves: CloudSave[] | null;
@@ -49,7 +48,7 @@ interface OnlineState {
   open: boolean;
   setOpen: (o: boolean) => void;
 }
-const CLEAR = { code: '', needsOwner: false, saves: null, friends: null, profile: null, conflict: null, error: '' };
+const CLEAR = { code: '', saves: null, friends: null, profile: null, conflict: null, error: '' };
 export const useOnline = create<OnlineState>((set) => ({
   status: 'fechado', email: '', auto: true, busy: false, open: false, ...CLEAR, setOpen: (open) => set({ open }),
 }));
@@ -86,8 +85,11 @@ let mod: Promise<typeof import('./backend')> | null = null;
 let userId = '';
 const load = () => (mod ??= import('./backend').catch((e: unknown) => { mod = null; throw e; }));
 
+export const currentBackend = (): Backend | null => backend;
+export const currentUser = (): string => userId;
+
 /** Mensagem para o jogador; o detalhe técnico vai para o relatório do aparelho. */
-async function explain(e: unknown): Promise<string> {
+export async function explain(e: unknown): Promise<string> {
   logError('online', e);
   try { return (await load()).friendlyError(e); } catch { return 'Sem internet agora.'; }
 }
@@ -104,7 +106,7 @@ export async function startOnline(): Promise<void> {
   set({ status: 'abrindo', error: '' });
   try {
     if (!backend) {
-      attach((await load()).createBackend(ONLINE_CONFIG!, { emulator: ONLINE_EMULATOR }));
+      attach((await load()).createBackend(ONLINE_CONFIG!));
       return; // o login guardado responde em onUser
     }
     await enter();
@@ -124,13 +126,15 @@ async function enter(): Promise<void> {
   const who = userId;
   if (!who) { set({ status: 'entrar' }); return; }
   try {
-    const code = await b.membership();
-    const needsOwner = code ? false : await b.needsOwner();
+    let code = await b.membership();
     if (who !== userId) return; // trocou de conta no meio
-    if (!code) { set({ status: 'convite', needsOwner }); return; }
-    openLocal(who, code);
-    set({ status: 'dentro', code });
-    await refresh();
+    const fresh = !code && newcomer;
+    newcomer = null;
+    if (fresh) {
+      try { code = await b.join(fresh.name, fresh.invite); } catch (e) { const error = await explain(e); if (who === userId) set({ status: 'convite', error }); return; }
+    }
+    if (!code) { set({ status: 'convite' }); return; }
+    await inside(who, code, !!fresh);
     checkNewer();
   } catch (e) {
     const known = readLocal();
@@ -141,18 +145,25 @@ async function enter(): Promise<void> {
   }
 }
 
-// ---------- Conta ----------
-export const signUp = (email: string, pass: string) => act((b) => b.signUp(email, pass));
-export const signIn = (email: string, pass: string) => act((b) => b.signIn(email, pass));
-export const resetPassword = (email: string) => act((b) => b.resetPassword(email));
-export const signOut = () => act(async (b) => { await b.signOut(); });
-export const join = (name: string, invite: string | null) => act(async (b) => {
-  const code = await b.join(name.trim().slice(0, 30), invite);
-  openLocal(userId, code);
+async function inside(who: string, code: string, fresh: boolean): Promise<void> {
+  openLocal(who, code);
   set({ status: 'dentro', code });
   await refresh();
-  void autoUpload(0); // o jogo aberto já fica guardado
+  if (fresh) void autoUpload(0); // o jogo aberto já fica guardado
+}
+
+// ---------- Conta ----------
+/** Conta que acabou de ser criada: assim que o login abrir, entra no grupo com este nome e convite. */
+let newcomer: { name: string; invite: string } | null = null;
+const cleanName = (n: string) => n.trim().slice(0, 30);
+export const signUp = (name: string, email: string, pass: string, invite: string) => act(async (b) => {
+  newcomer = { name: cleanName(name), invite };
+  try { await b.signUp(email, pass, invite); } catch (e) { newcomer = null; throw e; }
 });
+export const signIn = (email: string, pass: string) => act((b) => b.signIn(email, pass));
+export const signOut = () => act(async (b) => { await b.signOut(); });
+/** Conta que ficou sem entrar no grupo (a internet caiu no meio do cadastro). */
+export const join = (name: string, invite: string) => act(async (b) => inside(userId, await b.join(cleanName(name), invite), true));
 export const deleteAccount = (pass: string) => act(async (b) => {
   await b.deleteAccount(pass);
   try { localStorage.removeItem(KEY); } catch { /* sem acesso */ }
@@ -173,18 +184,12 @@ export const addFriend = (code: string) => act(async (b) => {
   useGame.getState().toast(`${name} agora é seu amigo online.`);
   set({ friends: await b.listFriends() });
 });
-/** Desfaz a amizade e troca o convite, senão a pessoa voltaria com o código antigo. */
+const newCode = (code: string) => { patchLocal((l) => { l.code = code; }); set({ code }); };
 export const removeFriend = (uid: string) => act(async (b) => {
-  await b.removeFriend(uid);
-  await swapCode(b);
+  newCode(await b.removeFriend(uid));
   set({ friends: await b.listFriends() });
 });
-async function swapCode(b: Backend) {
-  const code = await b.changeCode(get().code, get().profile?.name ?? 'Torcedor');
-  patchLocal((l) => { l.code = code; });
-  set({ code });
-}
-export const changeCode = () => act(swapCode);
+export const changeCode = () => act(async (b) => newCode(await b.changeCode()));
 
 /** Atualiza o cartão que os amigos veem (só com o jogo escolhido para aparecer). */
 async function publish(b: Backend, g: GameState, gameId: string, force = false): Promise<void> {

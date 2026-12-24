@@ -2,10 +2,12 @@ import { Suspense, lazy } from 'react';
 import { Cloud } from 'lucide-react';
 import { onlineAvailable } from '../../online/config';
 import { downloadSave, postponeConflict, uploadSlot, useOnline } from '../../online/online';
+import { useDuel } from '../../online/duels';
 import { fmtDate } from '../../engine/time';
 import { listSlots } from '../../store/saves';
 import { Modal } from './ui';
 
+const DuelHost = lazy(() => import('./DuelHost').then((m) => ({ default: m.DuelHost })));
 const OnlinePanel = lazy(() => import('../screens/Online').then((m) => ({ default: m.OnlinePanel })));
 
 /** Abre o Online fora do jogo (Meus jogos e criação do personagem). Some quando não há servidor. */
@@ -17,6 +19,10 @@ export function OnlineButton({ label, center }: { label: string; center?: boolea
 
 /** Janelas do modo online que aparecem por cima de qualquer tela. */
 export function OnlineHost() {
+  const duel = useDuel((s) => !!(s.active || s.waiting || s.invite));
+  return <>{duel && <Suspense fallback={null}><DuelHost /></Suspense>}<Windows /></>;
+}
+function Windows() {
   const open = useOnline((s) => s.open);
   const setOpen = useOnline((s) => s.setOpen);
   const conflict = useOnline((s) => s.conflict);

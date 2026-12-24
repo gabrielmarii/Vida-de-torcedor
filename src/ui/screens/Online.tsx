@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CloudDownload, CloudUpload, Copy, LogOut, RefreshCw, Share2, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { CloudDownload, CloudUpload, Copy, LogOut, RefreshCw, Share2, Swords, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { clubById } from '../../data/clubs';
 import { RANKINGS, type FanStats } from '../../engine/fanCard';
 import { fmtDate } from '../../engine/time';
 import {
-  addFriend, changeCode, deleteAccount, deleteCloudSave, downloadSave, join, linkOf, refresh, removeFriend, resetPassword, setAuto,
+  addFriend, changeCode, deleteAccount, deleteCloudSave, downloadSave, join, linkOf, refresh, removeFriend, setAuto,
   showThisGame, signIn, signOut, signUp, startOnline, uploadSlot, useOnline,
 } from '../../online/online';
 import type { Friend, Profile } from '../../online/backend';
+import { challenge, useDuel } from '../../online/duels';
+import { duelRecord } from '../../engine/duelLife';
 import { useGame } from '../../store/gameStore';
 import { activeSlotId, listSlots, useSlotsUI } from '../../store/saves';
 import { Card, Crest, Tabs } from '../components/ui';
@@ -34,42 +36,51 @@ export function OnlinePanel() {
   );
 }
 
+const gameName = () => useGame.getState().game?.character.firstName ?? '';
+function InviteFields({ name, setName, code, setCode }: { name: string; setName: (v: string) => void; code: string; setCode: (v: string) => void }) {
+  return (
+    <>
+      <div className="field"><label htmlFor="on-code">Código do convite</label><input id="on-code" className="input code-input" required maxLength={12} autoCapitalize="characters" autoComplete="off" placeholder="ABCD-2345" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></div>
+      <div className="field"><label htmlFor="on-name">Como os amigos te chamam</label><input id="on-name" className="input" required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></div>
+    </>
+  );
+}
+
 function Login() {
   const busy = useOnline((s) => s.busy);
-  const toast = useGame((s) => s.toast);
   const [create, setCreate] = useState(false);
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
-  const submit = (e: FormEvent) => { e.preventDefault(); void (create ? signUp : signIn)(email, pass); };
-  const forgot = async () => {
-    if (!email.trim()) { useOnline.setState({ error: 'Digite seu e-mail primeiro.' }); return; }
-    if (await resetPassword(email)) toast('Se o e-mail tiver conta, chega uma mensagem para trocar a senha.');
-  };
+  const [name, setName] = useState(gameName);
+  const [code, setCode] = useState('');
+  const [forgot, setForgot] = useState(false);
+  const submit = (e: FormEvent) => { e.preventDefault(); void (create ? signUp(name, email, pass, code) : signIn(email, pass)); };
   return (
     <Card title={create ? 'Criar conta' : 'Entrar'} icon={<span>🌐</span>}>
       <form className="stack" onSubmit={submit}>
-        <p className="small muted" style={{ margin: 0 }}>Guarde seus jogos na nuvem e compare sua vida de torcedor com a dos amigos. É opcional: sem conta, o jogo continua igual.</p>
+        <p className="small muted" style={{ margin: 0 }}>{create ? 'Só entra quem foi convidado. Peça o código a um amigo que já joga.' : 'Guarde seus jogos na nuvem, compare sua vida de torcedor e desafie os amigos ao vivo. É opcional: sem conta, o jogo continua igual.'}</p>
+        {create && <InviteFields {...{ name, setName, code, setCode }} />}
         <div className="field"><label htmlFor="on-mail">E-mail</label><input id="on-mail" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="field"><label htmlFor="on-pass">Senha</label><input id="on-pass" className="input" type="password" autoComplete={create ? 'new-password' : 'current-password'} minLength={6} required value={pass} onChange={(e) => setPass(e.target.value)} /></div>
-        {create && <p className="tiny dim" style={{ margin: 0 }}>Pelo menos 6 caracteres. Seu e-mail nunca aparece para os amigos.</p>}
+        {create && <p className="tiny dim" style={{ margin: 0 }}>Pelo menos 6 caracteres. Anote: ainda não dá para trocar a senha por e-mail. Seu e-mail nunca aparece para os amigos.</p>}
         <button className="btn primary block" type="submit" disabled={busy}>{busy ? 'Aguarde…' : create ? 'Criar conta' : 'Entrar'}</button>
-        <button className="btn block" type="button" onClick={() => setCreate(!create)}>{create ? 'Já tenho conta' : 'Criar uma conta'}</button>
-        {!create && <button className="btn ghost block" type="button" disabled={busy} onClick={() => void forgot()}>Esqueci a senha</button>}
+        <button className="btn block" type="button" onClick={() => { setCreate(!create); useOnline.setState({ error: '' }); }}>{create ? 'Já tenho conta' : 'Criar uma conta'}</button>
+        {!create && <button className="btn ghost block" type="button" aria-expanded={forgot} onClick={() => setForgot(!forgot)}>Esqueci a senha</button>}
+        {!create && forgot && <p className="small muted" style={{ margin: 0 }}>Os jogos deste aparelho continuam em Meus jogos. Para voltar ao Online, peça um convite a um amigo e crie outra conta, com outro e-mail.</p>}
       </form>
     </Card>
   );
 }
 
+/** Conta criada que ainda não entrou no grupo. */
 function Join() {
-  const { busy, needsOwner, email } = useOnline();
-  const [name, setName] = useState(() => useGame.getState().game?.character.firstName ?? '');
+  const { busy, email } = useOnline();
+  const [name, setName] = useState(gameName);
   const [code, setCode] = useState('');
   return (
-    <Card title={needsOwner ? 'Criar o grupo' : 'Código do convite'} icon={<span>🎟️</span>}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); void join(name, needsOwner ? null : code); }}>
-        <p className="small muted" style={{ margin: 0 }}>{needsOwner ? 'Você é a primeira pessoa aqui. Depois de entrar, você recebe um código para chamar os amigos.' : 'Só entra quem foi convidado. Peça o código a um amigo que já joga.'}</p>
-        <div className="field"><label htmlFor="on-name">Como os amigos te chamam</label><input id="on-name" className="input" required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        {!needsOwner && <div className="field"><label htmlFor="on-code">Código</label><input id="on-code" className="input code-input" required maxLength={12} autoCapitalize="characters" autoComplete="off" placeholder="ABCD-2345" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></div>}
+    <Card title="Falta o convite" icon={<span>🎟️</span>}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); void join(name, code); }}>
+        <InviteFields {...{ name, setName, code, setCode }} />
         <button className="btn primary block" type="submit" disabled={busy || !name.trim()}>{busy ? 'Aguarde…' : 'Entrar'}</button>
         <button className="btn ghost block" type="button" disabled={busy} onClick={() => void signOut()}>Sair de {email}</button>
       </form>
@@ -141,7 +152,11 @@ function Friends() {
   const [other, setOther] = useState('');
   const [drop, setDrop] = useState<Friend | null>(null);
   const [view, setView] = useState<string | null>(null);
-  const text = `Joga comigo no Minha Vida, Meu Futebol!\n1. Baixe: ${APK}\n2. Crie seu torcedor e abra Perfil > Jogo > Online\n3. Crie a conta e use meu código: ${showCode(code)}`;
+  const game = useGame((s) => s.game);
+  const duelBusy = useDuel((s) => s.busy);
+  const duelError = useDuel((s) => s.error);
+  const close = useOnline((s) => s.setOpen);
+  const text = `Joga comigo no Minha Vida, Meu Futebol!\n1. Baixe: ${APK}\n2. Crie seu torcedor e abra Perfil > Jogo > Online\n3. Toque em Criar uma conta e use meu código: ${showCode(code)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text); toast('Convite copiado. Cole na conversa com seu amigo.'); } catch { toast(`Não consegui copiar. Seu código é ${showCode(code)}.`, false); } };
   const share = async () => { try { await navigator.share({ text }); } catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) await copy(); } };
   return (
@@ -161,8 +176,10 @@ function Friends() {
           <button className="btn primary" type="submit" disabled={busy}>Adicionar</button>
         </form>
       </Card>
+      {duelError && <p className="card warn small" role="alert">{duelError}</p>}
       {friends?.map((f) => {
         const p = f.profile;
+        const rec = game ? duelRecord(game, f.uid) : null;
         return (
           <div key={f.uid} className="card">
             <div className="row">
@@ -170,6 +187,7 @@ function Friends() {
               <div className="grow">
                 <b>{p?.name ?? 'Amigo'}</b>
                 <div className="tiny dim">{p?.gameId ? `${clubById(p.clubId).name} · está em ${fmtDate(p.gameNow)} · atualizado em ${when(p.at)}` : 'Ainda não enviou um jogo'}</div>
+                {rec && rec.V + rec.E + rec.D > 0 && <div className="tiny">⚔️ Duelos: {rec.V}V {rec.E}E {rec.D}D</div>}
               </div>
             </div>
             {view === f.uid && p && (
@@ -183,6 +201,7 @@ function Friends() {
               </div>
             ) : (
               <div className="row wrap mt">
+                {p?.clubId && <button className="btn primary" disabled={busy || duelBusy} onClick={async () => { if (await challenge(f.uid, p.clubId)) close(false); }}><Swords size={16} /> Duelo ao vivo</button>}
                 {p?.gameId && <button className="btn" aria-expanded={view === f.uid} onClick={() => setView(view === f.uid ? null : f.uid)}>{view === f.uid ? 'Fechar' : 'Ver números'}</button>}
                 <button className="btn" onClick={() => setDrop(f)}><UserMinus size={16} /> Desfazer amizade</button>
               </div>

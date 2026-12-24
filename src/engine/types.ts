@@ -892,6 +892,8 @@ export interface GameState {
   preAfter?: import('./preAfter').PreAfterState;
   /** Jogo ao vivo mais rico: palpite do jogo, ranking e minigames de bola parada (engine/liveBoost.ts). */
   liveBoost?: import('./liveBoost').LiveBoostState;
+  /** Duelos ao vivo contra amigos de verdade (engine/duelLife.ts). */
+  duels?: import('./duelLife').DuelLog[];
   /** Semana da final: eventos e histórico das decisões do seu time (engine/finalDay.ts; ensureFinalDay migra). */
   finalDay?: import('./finalDay').FinalDayState;
   commitments: Commitment[];

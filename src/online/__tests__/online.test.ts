@@ -35,7 +35,7 @@ const fake = {
   putSave: async (slot: string, known: CloudSave | null, info: CloudSaveInfo, data: Uint8Array) => {
     const rev = (known?.rev ?? 0) + 1;
     if (rev !== (cloud.get(slot)?.save.rev ?? 0) + 1) throw conflict();
-    cloud.set(slot, { save: { ...info, slot, rev, parts: 1, size: data.length, at: 1 }, data });
+    cloud.set(slot, { save: { ...info, slot, rev, size: data.length, at: 1 }, data });
     return rev;
   },
   getSave: async (s: CloudSave) => cloud.get(s.slot)!.data,

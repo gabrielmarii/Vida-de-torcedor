@@ -1,16 +1,10 @@
-// Conversa com o servidor (Firebase). Carregado só quando o modo online é usado: não pesa na abertura do jogo.
-import { deleteApp, initializeApp } from 'firebase/app';
-import {
-  EmailAuthProvider, browserLocalPersistence, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, inMemoryPersistence,
-  indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signOut, type User,
-} from 'firebase/auth';
-import {
-  Bytes, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, query, serverTimestamp, setDoc,
-  where, writeBatch, type Timestamp,
-} from 'firebase/firestore/lite';
+// Conversa com o servidor (Supabase). Carregado só quando o modo online é usado: não pesa na abertura do jogo.
+// Tudo passa pelas funções de server/online/supabase/migrations, que conferem quem está chamando.
+import { createClient } from '@supabase/supabase-js';
+import type { DuelAnswer, DuelAnswers } from '../engine/duel';
 import type { FanStats } from '../engine/fanCard';
 import type { OnlineConfig } from './config';
+import type { DuelRow } from './duels';
 
 export interface Profile {
   name: string; clubId: string; cityId: string; season: number; gameNow: number; gameId: string; stats: Partial<FanStats>;
@@ -24,211 +18,156 @@ export interface CloudSaveInfo {
   /** o mesmo jogo tem o mesmo gameId em todos os aparelhos */
   gameId: string;
 }
-export interface CloudSave extends CloudSaveInfo { slot: string; rev: number; parts: number; size: number; at: number }
+export interface CloudSave extends CloudSaveInfo { slot: string; rev: number; size: number; at: number }
 
-export const CLOUD_SLOTS = 10;
-const PART_SIZE = 900_000; // um documento aceita até 1 MiB
-const MAX_PARTS = 4; // sobra muito: um save de ~3,5 MB vira menos de um pedaço
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O e 1/I
 
+/** Cartão de quem entrou no grupo e ainda não enviou um jogo. */
+const NO_GAME = { clubId: '', cityId: '', season: 0, gameNow: 0, gameId: '', stats: {} };
+const MAX_SIZE = 3_600_000; // sobra muito: um save de ~2,7 MB vai com ~300 KB
+
+type Kind = 'convite' | 'proprio' | 'conflito' | 'grande' | 'estragado' | 'passou';
 export class OnlineError extends Error {
-  constructor(readonly kind: 'convite' | 'proprio' | 'conflito' | 'grande' | 'estragado', msg: string) { super(msg); }
+  constructor(readonly kind: Kind, msg: string) { super(msg); }
 }
-
-const AUTH_MSG: Record<string, string> = {
-  'auth/invalid-credential': 'E-mail ou senha errados.',
-  'auth/wrong-password': 'E-mail ou senha errados.',
-  'auth/user-not-found': 'E-mail ou senha errados.',
-  'auth/invalid-email': 'Esse e-mail não parece certo.',
-  'auth/missing-password': 'Digite a senha.',
-  'auth/email-already-in-use': 'Esse e-mail já tem conta. Use "Entrar".',
-  'auth/weak-password': 'Senha fraca: use pelo menos 6 caracteres.',
-  'auth/password-does-not-meet-requirements': 'Senha fraca: use uma mais longa.',
-  'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
-  'auth/network-request-failed': 'Sem internet agora.',
-  'auth/requires-recent-login': 'Saia e entre de novo antes de fazer isso.',
-  'auth/user-disabled': 'Essa conta foi desativada.',
-  'permission-denied': 'O servidor não aceitou. Atualize a tela e tente de novo.',
-  'resource-exhausted': 'O servidor gratuito chegou ao limite de hoje. Volta amanhã; seu jogo está salvo no aparelho.',
-  unavailable: 'Sem internet agora.',
+/** Recusas do servidor (raise exception '...') que têm explicação própria. */
+const REFUSED: Partial<Record<string, [Kind, string]>> = {
+  convite: ['convite', 'Esse código não vale. Confira com quem te convidou.'],
+  proprio: ['proprio', 'Esse é o seu próprio código. Mande para um amigo.'],
+  conflito: ['conflito', 'Tem um jogo mais novo na nuvem.'],
+  passou: ['passou', 'Esse duelo não está mais valendo.'],
 };
-export const codeOf = (e: unknown): string => (e && typeof e === 'object' && 'code' in e ? String(e.code) : '');
+const OFFLINE = 'Sem internet agora, ou o servidor está fora do ar.';
+const MSG: Record<string, string> = {
+  invalid_credentials: 'E-mail ou senha errados.',
+  email_not_confirmed: 'E-mail ou senha errados.',
+  email_address_invalid: 'Esse e-mail não parece certo.',
+  validation_failed: 'Esse e-mail não parece certo.',
+  email_exists: 'Esse e-mail já tem conta. Use "Entrar".',
+  user_already_exists: 'Esse e-mail já tem conta. Use "Entrar".',
+  weak_password: 'Senha fraca: use pelo menos 6 caracteres.',
+  over_request_rate_limit: 'Muitas tentativas. Espere um pouco e tente de novo.',
+  42501: 'O servidor não aceitou. Atualize a tela e tente de novo.',
+};
 export function friendlyError(e: unknown): string {
   if (e instanceof OnlineError) return e.message;
-  return AUTH_MSG[codeOf(e)] ?? 'Não deu certo agora. Confira a internet e tente de novo.';
+  const { code, message = '', status, name = '' } = (e && typeof e === 'object' ? e : {}) as { code?: string; message?: string; status?: number; name?: string };
+  if (code && MSG[code]) return MSG[code];
+  if (/fetch|network|load failed/i.test(`${name} ${message}`) || (status !== undefined && (status === 0 || status >= 500))) return OFFLINE;
+  return 'Não deu certo agora. Confira a internet e tente de novo.';
 }
 
-export function newCode(): string {
-  const r = crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(r, (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
-}
 /** "abcd-2345 " → "ABCD2345" */
 export const cleanCode = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const showCode = (c: string): string => `${c.slice(0, 4)}-${c.slice(4)}`;
 
-const millis = (t: unknown): number => (t && typeof t === 'object' && 'toMillis' in t ? (t as Timestamp).toMillis() : 0);
 
+function toBase64(d: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromBase64 = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+export interface Account { uid: string; email: string }
 export type Backend = ReturnType<typeof createBackend>;
-export function createBackend(cfg: OnlineConfig, opts: { emulator?: boolean; memory?: boolean; name?: string } = {}) {
-  const app = initializeApp(cfg, opts.name);
-  // sem o login por janela (Google etc.): dispensa carregar scripts de fora
-  const auth = initializeAuth(app, { persistence: opts.memory ? inMemoryPersistence : [indexedDBLocalPersistence, browserLocalPersistence] });
-  auth.languageCode = 'pt-BR';
-  const db = getFirestore(app);
-  if (opts.emulator) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  }
-  const uid = (): string => { if (!auth.currentUser) throw new Error('sem conta'); return auth.currentUser.uid; };
-  const pair = (a: string, b: string) => [a, b].sort();
-  const saveRef = (slot: string) => doc(db, 'users', uid(), 'saves', slot);
-  const partRef = (slot: string, i: number) => doc(db, 'users', uid(), 'saves', slot, 'parts', String(i));
+export function createBackend(cfg: OnlineConfig, opts: { memory?: boolean; name?: string } = {}) {
+  const storageKey = opts.name ?? 'minha-vida-meu-futebol:conta';
+  const sb = createClient(cfg.url, cfg.key, { auth: { persistSession: !opts.memory, autoRefreshToken: !opts.memory, detectSessionInUrl: false, storageKey } });
+  const auth = sb.auth;
 
-  /** Dono do convite; erro claro se o código não vale. */
-  async function inviteOwner(raw: string): Promise<{ code: string; uid: string; name: string }> {
-    const code = cleanCode(raw);
-    const snap = /^[A-HJ-NP-Z2-9]{8}$/.test(code) ? await getDoc(doc(db, 'invites', code)) : null;
-    if (!snap?.exists()) throw new OnlineError('convite', 'Esse código não vale. Confira com quem te convidou.');
-    const d = snap.data();
-    if (d.uid === uid()) throw new OnlineError('proprio', 'Esse é o seu próprio código. Mande para um amigo.');
-    return { code, uid: d.uid as string, name: d.name as string };
+  async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+    const { data, error, status } = await sb.rpc(fn, args);
+    if (error) {
+      const known = REFUSED[error.message];
+      if (known) throw new OnlineError(...known);
+      throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code, status });
+    }
+    return data as T;
   }
-  const readProfile = async (id: string): Promise<Profile | null> => {
-    const s = await getDoc(doc(db, 'profiles', id));
-    return s.exists() ? { ...(s.data() as Profile), at: millis(s.data().at) } : null;
+  /** Sem internet para renovar o login, o aparelho ainda sabe de quem é a conta. */
+  function remembered(): Account | null {
+    if (opts.memory) return null;
+    try {
+      const u = (JSON.parse(localStorage.getItem(storageKey) ?? 'null') as { user?: { id: string; email?: string } } | null)?.user;
+      return u ? { uid: u.id, email: u.email ?? '' } : null;
+    } catch { return null; }
+  }
+  const signIn = async (email: string, password: string) => {
+    const { error } = await auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw error;
   };
-  async function listFriends(): Promise<Friend[]> {
-    const me = uid();
-    const snap = await getDocs(query(collection(db, 'friendships'), where('uids', 'array-contains', me)));
-    const ids = snap.docs.map((d) => (d.data().uids as string[]).find((u) => u !== me)!);
-    return Promise.all(ids.map(async (id) => ({ uid: id, profile: await readProfile(id) })));
-  }
 
   return {
-    db, auth,
-    close: () => deleteApp(app),
-    onUser: (f: (u: User | null) => void) => onAuthStateChanged(auth, f),
-    signUp: async (email: string, password: string) => { await createUserWithEmailAndPassword(auth, email.trim(), password); },
-    signIn: async (email: string, password: string) => { await signInWithEmailAndPassword(auth, email.trim(), password); },
-    signOut: () => signOut(auth),
-    resetPassword: (email: string) => sendPasswordResetEmail(auth, email.trim()),
+    call,
+    close: async () => { await auth.stopAutoRefresh(); },
+    /** Avisa quando a conta muda (o servidor repete o aviso a cada renovação do login; aqui só passa a mudança). */
+    onUser: (f: (u: Account | null) => void) => {
+      let last: string | null | undefined;
+      const { data } = auth.onAuthStateChange((event, session) => {
+        const u = session ? { uid: session.user.id, email: session.user.email ?? '' } : event === 'SIGNED_OUT' ? null : remembered();
+        if ((u?.uid ?? null) === last) return;
+        last = u?.uid ?? null;
+        setTimeout(() => f(u), 0); // fora do aviso: chamar o servidor aqui dentro trava o login
+      });
+      return () => data.subscription.unsubscribe();
+    },
+    /** Cria a conta (só com convite que vale) e entra nela. */
+    signUp: async (email: string, password: string, invite: string) => {
+      const { data, error } = await sb.functions.invoke<{ ok?: boolean; error?: string }>('criar-conta', { body: { email: email.trim(), password, code: cleanCode(invite) } });
+      if (error) throw error;
+      if (data?.error) {
+        const known = REFUSED[data.error];
+        throw known ? new OnlineError(...known) : Object.assign(new Error(data.error), { code: data.error });
+      }
+      await signIn(email, password);
+    },
+    signIn,
+    signOut: async () => { await auth.signOut({ scope: 'local' }); },
 
     /** Código de convite da pessoa, ou null se ela ainda não entrou no grupo. */
-    membership: async (): Promise<string | null> => {
-      const s = await getDoc(doc(db, 'members', uid()));
-      return s.exists() ? (s.data().code as string) : null;
-    },
-    /** O servidor ainda não tem dono (primeira conta)? */
-    needsOwner: async (): Promise<boolean> => !(await getDoc(doc(db, 'config', 'dono'))).exists(),
-
-    /** Entra no grupo com o convite de um amigo (já ficam amigos) ou, sem convite, como dono do servidor novo. */
-    join: async (name: string, invite: string | null): Promise<string> => {
-      const me = uid();
-      const from = invite ? await inviteOwner(invite) : null;
-      const code = newCode();
-      const b = writeBatch(db);
-      b.set(doc(db, 'members', me), { via: from?.code ?? 'dono', code, at: serverTimestamp() });
-      if (!from) b.set(doc(db, 'config', 'dono'), { uid: me });
-      b.set(doc(db, 'invites', code), { uid: me, name });
-      b.set(doc(db, 'profiles', me), { name, clubId: '', cityId: '', season: 0, gameNow: 0, gameId: '', stats: {}, at: serverTimestamp() });
-      if (from) {
-        const uids = pair(me, from.uid);
-        b.set(doc(db, 'friendships', uids.join('_')), { uids, via: from.code, at: serverTimestamp() });
-      }
-      await b.commit();
-      return code;
-    },
+    membership: () => call<string | null>('meu_codigo'),
+    /** Entra no grupo com o convite de um amigo (já ficam amigos). Devolve o código da pessoa. */
+    join: (name: string, invite: string) => call<string>('entrar', { nome: name, convite: cleanCode(invite) }),
     /** Troca o convite: o antigo para de valer. Quem já é amigo continua. */
-    changeCode: async (old: string, name: string): Promise<string> => {
-      const code = newCode();
-      const b = writeBatch(db);
-      b.update(doc(db, 'members', uid()), { code });
-      b.set(doc(db, 'invites', code), { uid: uid(), name });
-      b.delete(doc(db, 'invites', old));
-      await b.commit();
-      return code;
-    },
+    changeCode: () => call<string>('trocar_codigo'),
 
-    addFriend: async (raw: string): Promise<string> => {
-      const from = await inviteOwner(raw);
-      const uids = pair(uid(), from.uid);
-      const already = await getDocs(query(collection(db, 'friendships'), where('uids', 'array-contains', uid())));
-      if (!already.docs.some((d) => d.id === uids.join('_'))) {
-        await setDoc(doc(db, 'friendships', uids.join('_')), { uids, via: from.code, at: serverTimestamp() });
-      }
-      return from.name;
-    },
-    removeFriend: (other: string) => deleteDoc(doc(db, 'friendships', pair(uid(), other).join('_'))),
-    listFriends,
-    myProfile: () => readProfile(uid()),
-    publish: (p: Omit<Profile, 'at'>) => setDoc(doc(db, 'profiles', uid()), { ...p, at: serverTimestamp() }),
+    addFriend: (code: string) => call<string>('adicionar_amigo', { convite: cleanCode(code) }),
+    /** Desfaz a amizade e troca o convite, senão a pessoa voltaria com o código antigo. */
+    removeFriend: (amigo: string) => call<string>('desfazer_amizade', { amigo }),
+    listFriends: () => call<Friend[]>('meus_amigos').then((l) => l.map((f) => ({ ...f, profile: f.profile && { ...NO_GAME, ...f.profile } }))),
+    myProfile: () => call<Profile | null>('meu_cartao').then((p) => p && { ...NO_GAME, ...p }),
+    publish: (p: Omit<Profile, 'at'>) => call<void>('publicar_cartao', { nome: p.name, clube: p.clubId, cidade: p.cityId, temporada: p.season, agora: Math.round(p.gameNow), jogo_id: p.gameId, numeros: p.stats }),
 
-    listSaves: async (): Promise<CloudSave[]> => {
-      const s = await getDocs(collection(db, 'users', uid(), 'saves'));
-      return s.docs.map((d) => ({ ...(d.data() as CloudSave), slot: d.id, at: millis(d.data().at) }));
+    listSaves: () => call<CloudSave[]>('meus_jogos'),
+    /** `known`: a versão da nuvem que este aparelho viu por último (null = lugar vazio). Se outro aparelho gravou depois, vira 'conflito'. */
+    putSave: (slot: string, known: Pick<CloudSave, 'rev'> | null, info: CloudSaveInfo, data: Uint8Array): Promise<number> => {
+      if (data.length > MAX_SIZE) return Promise.reject(new OnlineError('grande', 'Esse jogo ficou grande demais para a nuvem. Use Exportar em Meus jogos.'));
+      return call('guardar_jogo', { lugar: Number(slot), conhecida: known?.rev ?? 0, info, dados: toBase64(data) });
     },
-    /**
-     * Grava tudo ou nada. `known`: a versão que este aparelho viu por último (null = lugar vazio). Se outro aparelho
-     * gravou depois, o servidor recusa e vira 'conflito'.
-     */
-    putSave: async (slot: string, known: Pick<CloudSave, 'rev' | 'parts'> | null, info: CloudSaveInfo, data: Uint8Array): Promise<number> => {
-      const parts = Math.ceil(data.length / PART_SIZE);
-      if (parts > MAX_PARTS) throw new OnlineError('grande', 'Esse jogo ficou grande demais para a nuvem. Use Exportar em Meus jogos.');
-      const rev = (known?.rev ?? 0) + 1;
-      const b = writeBatch(db);
-      b.set(saveRef(slot), { ...info, rev, parts, size: data.length, at: serverTimestamp() });
-      for (let i = 0; i < parts; i++) b.set(partRef(slot, i), { rev, d: Bytes.fromUint8Array(data.subarray(i * PART_SIZE, (i + 1) * PART_SIZE)) });
-      for (let i = parts; i < (known?.parts ?? 0); i++) b.delete(partRef(slot, i));
-      try { await b.commit(); } catch (e) {
-        if (codeOf(e) === 'permission-denied') {
-          const cur = await getDoc(saveRef(slot));
-          if ((cur.exists() ? cur.data().rev : 0) !== (known?.rev ?? 0)) throw new OnlineError('conflito', 'Tem um jogo mais novo na nuvem.');
-        }
-        throw e;
-      }
-      return rev;
+    getSave: async (save: Pick<CloudSave, 'slot' | 'rev' | 'size'>): Promise<Uint8Array> => {
+      const d = fromBase64(await call<string>('baixar_jogo', { lugar: Number(save.slot), versao: save.rev }));
+      if (d.length !== save.size) throw new OnlineError('estragado', 'Esse jogo chegou incompleto. Tente de novo.');
+      return d;
     },
-    getSave: async (save: CloudSave): Promise<Uint8Array> => {
-      const docs = await Promise.all(Array.from({ length: save.parts }, (_, i) => getDoc(partRef(save.slot, i))));
-      const chunks = docs.map((d) => {
-        // outro aparelho gravou no meio da leitura: não mistura versões
-        if (!d.exists() || d.data().rev !== save.rev) throw new OnlineError('conflito', 'O jogo mudou na nuvem agora. Tente de novo.');
-        return (d.data().d as Bytes).toUint8Array();
-      });
-      const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
-      if (out.length !== save.size) throw new OnlineError('estragado', 'Esse jogo chegou incompleto. Tente de novo.');
-      let at = 0;
-      for (const c of chunks) { out.set(c, at); at += c.length; }
-      return out;
-    },
-    deleteSave: async (save: Pick<CloudSave, 'slot' | 'parts'>) => {
-      const b = writeBatch(db);
-      for (let i = 0; i < save.parts; i++) b.delete(partRef(save.slot, i));
-      b.delete(saveRef(save.slot));
-      await b.commit();
-    },
+    deleteSave: (save: Pick<CloudSave, 'slot'>) => call<void>('apagar_jogo', { lugar: Number(save.slot) }),
 
     /** Apaga tudo da pessoa no servidor e a própria conta. Os jogos do aparelho não são tocados. */
     deleteAccount: async (password: string) => {
-      const user = auth.currentUser;
-      if (!user?.email) throw new Error('sem conta');
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
-      const me = user.uid;
-      const saves = await getDocs(collection(db, 'users', me, 'saves'));
-      for (const s of saves.docs) {
-        const b = writeBatch(db);
-        for (let i = 0; i < (s.data().parts as number); i++) b.delete(partRef(s.id, i));
-        b.delete(s.ref);
-        await b.commit();
-      }
-      const friends = await getDocs(query(collection(db, 'friendships'), where('uids', 'array-contains', me)));
-      const member = await getDoc(doc(db, 'members', me));
-      const b = writeBatch(db);
-      for (const f of friends.docs) b.delete(f.ref);
-      b.delete(doc(db, 'profiles', me));
-      if (member.exists()) { b.delete(doc(db, 'invites', member.data().code as string)); b.delete(member.ref); }
-      await b.commit();
-      await deleteUser(user);
+      const { data } = await auth.getSession();
+      await signIn(data.session?.user.email ?? '', password); // confirma que é a pessoa
+      await call('apagar_conta');
+      await auth.signOut({ scope: 'local' });
     },
+
+    // ---------- Duelo ao vivo (ver duels.ts) ----------
+    serverNow: () => call<number>('hora_do_servidor'),
+    createDuel: (d: Pick<DuelRow, 'guest' | 'home' | 'away' | 'seed' | 'check'> & { ms: number }) => call<DuelRow>('chamar_duelo', { amigo: d.guest, casa: d.home, fora: d.away, semente: d.seed, confere: d.check, dura: d.ms }),
+    /** convites e duelos recentes em que a pessoa está */
+    myDuels: () => call<DuelRow[]>('meus_duelos'),
+    replyDuel: (duelo: string, aceita: boolean) => call<void>('responder_duelo', { duelo, aceita }),
+    cancelDuel: (duelo: string) => call<void>('cancelar_duelo', { duelo }),
+    /** só a primeira resposta de cada pergunta vale */
+    sendAnswer: (duelo: string, passo: string, a: DuelAnswer) => call<void>('responder_passo', { duelo, passo, opcao: a.pick, ms: a.ms }),
+    duelAnswers: (duelo: string) => call<Record<string, DuelAnswers>>('respostas_do_duelo', { duelo }),
   };
 }
