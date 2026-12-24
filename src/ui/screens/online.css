@@ -1,0 +1,17 @@
+.online .grow { min-width: 0; }
+.online > .tabs { background: var(--card); border-radius: 14px; }
+.online-pick { display: flex; flex-direction: column; gap: 12px; }
+.online-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.online-chips .chip { min-height: 36px; cursor: pointer; }
+.online-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.online-rank li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card); }
+.online-rank li.me { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.online-rank .place { min-width: 30px; font-size: 17px; }
+.online-rank .who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.online-rank .val { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.online-rank .val b { font-size: 18px; }
+.online-code { margin: 0; font: 700 32px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .08em; user-select: all; }
+.code-input { text-transform: uppercase; letter-spacing: .06em; }
+.online-stats { margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
+.online-stats div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.online-stats dd { margin: 0; font-weight: 700; }

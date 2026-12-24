@@ -384,12 +384,12 @@ export function exportSave(): string {
 }
 
 /** Importa um save como NOVO slot e abre ele (não sobrescreve nenhum jogo). */
-export async function importSave(text: string): Promise<boolean> {
+export async function importSave(text: string, name = 'Importado'): Promise<boolean> {
   const json = unpackText(text);
   const g = json ? parseSave(json) : null;
   if (!g) return false;
   await saveNow();
-  const id = await addSlotFromJson(serializeGame(g), g, 'Importado');
+  const id = await addSlotFromJson(serializeGame(g), g, name);
   if (!id) return false;
   setActiveSlot(id);
   useGame.getState().setGame(g);

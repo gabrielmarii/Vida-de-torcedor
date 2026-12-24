@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, Copy, History, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { useGame, importSave, restoreSlot, startNewSlot, switchSlot, BLOCKED_MSG } from '../../store/gameStore';
 import { MAX_SLOTS, activeSlotId, deleteSlot, duplicateSlot, hasBackup, listSlots, packText, readSlot, renameSlot, restoreBackup, savesBlocked, storageUsage, useSlotsUI, type SlotMeta } from '../../store/saves';
+import { OnlineButton } from '../components/OnlineHost';
 import { DeviceHealthButton } from '../components/DeviceHealth';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -122,6 +123,7 @@ export function SavesScreen() {
           );
         })}
         <button className="btn primary" disabled={full} onClick={create}><Plus size={16} /> Novo jogo</button>
+        <OnlineButton label="Online: amigos e jogos na nuvem" />
         {usage.pct >= 80 && <p className="tiny warn">💾 Armazenamento em {usage.pct}%: exporte e apague saves antigos.</p>}
         <DeviceHealthButton />
         {full && <p className="tiny warn">Limite de {MAX_SLOTS} saves: exclua um para criar outro.</p>}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // só para o servidor local de teste (npx supabase start)
+  "project_id": "vida-de-torcedor",
+  "api": { "schemas": ["public"] },
+  "db": { "major_version": 17, "seed": { "enabled": false } },
+  // igual ao servidor de verdade: conta criada direto pela API fica sem confirmar e não entra
+  "auth": { "email": { "enable_confirmations": true }, "minimum_password_length": 6 },
+  "functions": { "criar-conta": { "verify_jwt": false } }
+}

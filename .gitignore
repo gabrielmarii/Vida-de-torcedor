@@ -3,3 +3,7 @@ dist
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+
+# servidor local do modo online (tem chaves de teste)
+server/online/supabase/.temp/
+server/online/supabase/.branches/

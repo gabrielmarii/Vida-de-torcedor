@@ -1,3 +1,4 @@
+import { OnlineButton } from '../components/OnlineHost';
 import { useMemo, useState } from 'react';
 import { DifficultyPicker } from './Goals';
 import type { DifficultyId } from '../../engine/difficulty';
@@ -87,6 +88,7 @@ export function CharacterCreation() {
         <p className="muted" style={{ margin: 0, maxWidth: 420 }}>Crie seu torcedor. Trabalhe, viva e acompanhe seu time por onde ele for.</p>
       </header>
       {listSlots().length > 0 && <button className="btn" style={{ alignSelf: 'center' }} onClick={() => { useSlotsUI.getState().setCreating(false); useSlotsUI.getState().setOpen(true); }}>← Meus jogos</button>}
+      <OnlineButton label="Já tenho conta: baixar meu jogo" center />
       <div className="steps">{steps.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
       <div className="card">
         <div className="card-title"><h3>{step + 1}. {steps[step]}</h3><span className="aside">{step + 1}/{steps.length}</span></div>
