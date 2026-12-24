@@ -133,11 +133,11 @@ const braKey = (cup: CupId, year: number) => `${cup}:${year}`;
 export function braEditions(s: GameState): BraEdition[] {
   const out: BraEdition[] = [];
   for (const ed of EDITIONS as Edition[]) {
-    if (!cupTeams(s.league, ed).includes('BRA') || ed.cup.startsWith('mundial-sub')) continue;
     const start = mk(ed.year, ed.groupStart[0], ed.groupStart[1]);
     const last = ed.ko[ed.ko.length - 1];
     const end = mk(ed.year, last.day[0], last.day[1], 23);
     if (end < s.now || start - 75 * DAY > s.now) continue;
+    if (ed.cup.startsWith('mundial-sub') || !cupTeams(s.league, ed).includes('BRA')) continue;
     out.push({ key: braKey(ed.cup, ed.year), cup: ed.cup, year: ed.year, title: ed.title, start, end, running: start <= s.now });
   }
   return out.sort((a, b) => a.start - b.start);
