@@ -1,3 +1,4 @@
+import { onlineAvailable } from '../online/config';
 import type { TabId } from './nav';
 
 /** Índice das telas do jogo: alimenta a busca global ("achar qualquer tela") e os favoritos. */
@@ -120,6 +121,7 @@ export const NAV_INDEX: NavEntry[] = [
   { tab: 'perfil', sub: 'album', label: 'Álbum', kw: 'fotos estádio' },
   { tab: 'perfil', sub: 'album', label: 'Álbum da vida', kw: 'retrospectiva temporada ano compartilhar', params: { part: 'vida' } },
   { tab: 'perfil', sub: 'enredo', label: 'Histórias dos personagens', kw: 'enredo amigo amor rival arco decisões', params: { part: 'pessoas' } },
+  ...(onlineAvailable() ? [{ tab: 'perfil' as const, sub: 'online', label: 'Online: amigos e nuvem', kw: 'ranking amigo convite conta login save nuvem backup trocar celular' }] : []),
   { tab: 'perfil', sub: 'config', label: 'Configurações do jogo', kw: 'save salvar exportar importar aparência tema acessibilidade fonte contraste' },
 ];
 

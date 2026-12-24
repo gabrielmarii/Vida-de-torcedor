@@ -25,6 +25,8 @@ import { CareerScreen } from './CareerScreen';
 import { FoodScreen } from './FoodScreen';
 import { HealthScreen } from './HealthScreen';
 import { HousingScreen } from './HousingScreen';
+import { OnlinePanel } from './Online';
+import { onlineAvailable } from '../../online/config';
 import { useNav } from '../nav';
 import { useSlotsUI } from '../../store/saves';
 import { SceneryToggle } from '../components/Scenery';
@@ -37,7 +39,7 @@ import { Bar, Card, Crest, Meter, GroupTabs, Modal, Stat, usePaged } from '../co
 /** Atividades que ganharam versão completa em Perfil › Saúde. */
 const HEALTH_MOVED = new Set(['academia', 'corrida', 'medico', 'terapia']);
 
-type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'enredo' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'metas' | 'lenda' | 'varzea' | 'bastidores' | 'config';
+type Sub = 'perfil' | 'carreira' | 'stats' | 'memorias' | 'album' | 'museu' | 'eventos' | 'enredo' | 'antesdepois' | 'vida' | 'saude' | 'moradia' | 'comida' | 'torcedor' | 'conquistas' | 'planejar' | 'metas' | 'lenda' | 'varzea' | 'bastidores' | 'online' | 'config';
 
 export function ProfileScreen() {
   const nav = useNav();
@@ -47,7 +49,7 @@ export function ProfileScreen() {
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'metas', label: '🎯 Metas' }, { id: 'lenda', label: '🏆 Lenda' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
         { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'planejar', label: '🗓️ Planejar' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'enredo', label: '📖 Enredo' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'varzea', label: '⚽ Várzea do bairro' }, { id: 'bastidores', label: '🎬 Bastidores' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
-        { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
+        { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }, ...(onlineAvailable() ? [{ id: 'online' as const, label: '🌐 Online' }] : [])] },
       ]} />
       {sub === 'perfil' && <Profile />}
       {sub === 'carreira' && <CareerScreen />}
@@ -69,6 +71,7 @@ export function ProfileScreen() {
       {sub === 'metas' && <GoalsScreen />}
       {sub === 'lenda' && <LendaScreen />}
       {sub === 'planejar' && <PlanScreen />}
+      {sub === 'online' && <OnlinePanel />}
       {sub === 'config' && <Config />}
     </div>
   );

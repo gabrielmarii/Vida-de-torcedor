@@ -39,6 +39,7 @@ import { useMenuPrefs } from './menuPrefs';
 import { clubById } from '../data/clubs';
 import { NowWidget, TopBar } from './components/TimeControls';
 import { AutoBar, AutoReportModal } from './components/AutoPilot';
+import { OnlineHost } from './components/OnlineHost';
 import { LiveMatchHost } from './components/LiveMatch';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
@@ -101,7 +102,7 @@ export function App() {
   }, [clubId]);
 
   const screen = slotsOpen || (!game && !creating && listSlots().length > 0) ? <SavesScreen /> : game ? <GameShell /> : <CharacterCreation />;
-  return <>{screen}<Toasts /></>;
+  return <>{screen}<OnlineHost /><Toasts /></>;
 }
 
 /** Avisos rápidos, também em "Meus jogos" e na criação do personagem. */

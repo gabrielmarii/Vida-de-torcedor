@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Regras do modo online (só entre amigos). Colar em: Firebase > Firestore > Regras (Rules) > Publicar.
+// - a primeira conta criada vira a dona; as outras só entram com o código de convite de quem já está dentro;
+// - cada pessoa só lê e grava os próprios jogos; os amigos veem só o cartão de torcedor.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function isMember() { return request.auth != null && exists(/databases/$(database)/documents/members/$(me())); }
+    function joining() { return request.auth != null && existsAfter(/databases/$(database)/documents/members/$(me())); }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function isFriend(uid) { return exists(/databases/$(database)/documents/friendships/$(pair(me(), uid))); }
+    function goodCode(c) { return c is string && c.matches('^[A-HJ-NP-Z2-9]{8}$'); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function num(v) { return v is number && v >= 0 && v <= 1000000000000000; }
+
+    function goodStats(s) {
+      return s.keys().hasOnly(['jogos', 'estadios', 'classicos', 'finais', 'titulos', 'cidades', 'paises', 'km', 'conquistas', 'xp', 'temporadas'])
+        && num(s.get('jogos', 0)) && num(s.get('estadios', 0)) && num(s.get('classicos', 0)) && num(s.get('finais', 0))
+        && num(s.get('titulos', 0)) && num(s.get('cidades', 0)) && num(s.get('paises', 0)) && num(s.get('km', 0))
+        && num(s.get('conquistas', 0)) && num(s.get('xp', 0)) && num(s.get('temporadas', 0));
+    }
+
+    // quem criou o grupo (primeira conta)
+    match /config/dono {
+      allow get: if request.auth != null;
+      allow create: if joining() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+    }
+
+    // quem já entrou: 'via' é o convite usado; 'code' é o convite que a pessoa pode mandar
+    match /members/{uid} {
+      allow get: if request.auth != null && me() == uid;
+      allow create: if request.auth != null && me() == uid
+        && request.resource.data.keys().hasOnly(['via', 'code', 'at'])
+        && goodCode(request.resource.data.code) && request.resource.data.at == request.time
+        && ((request.resource.data.via == 'dono'
+              && !exists(/databases/$(database)/documents/config/dono)
+              && getAfter(/databases/$(database)/documents/config/dono).data.uid == uid)
+          || (goodCode(request.resource.data.via)
+              && exists(/databases/$(database)/documents/invites/$(request.resource.data.via))));
+      allow update: if request.auth != null && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['code'])
+        && goodCode(request.resource.data.code);
+      allow delete: if request.auth != null && me() == uid;
+    }
+
+    // convite: só abre quem sabe o código (não dá para listar); um por pessoa
+    match /invites/{code} {
+      allow get: if request.auth != null && goodCode(code);
+      allow create: if joining() && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == me() && text(request.resource.data.name, 40)
+        && getAfter(/databases/$(database)/documents/members/$(me())).data.code == code;
+      allow delete: if request.auth != null && resource.data.uid == me();
+    }
+
+    // amizade: nasce quando alguém usa o código que o outro mandou; qualquer um dos dois desfaz
+    match /friendships/{id} {
+      allow read: if request.auth != null && me() in resource.data.uids;
+      allow create: if joining() && request.resource.data.keys().hasOnly(['uids', 'via', 'at'])
+        && request.resource.data.uids.size() == 2 && request.resource.data.uids[0] < request.resource.data.uids[1]
+        && me() in request.resource.data.uids
+        && id == request.resource.data.uids[0] + '_' + request.resource.data.uids[1]
+        && request.resource.data.at == request.time
+        && goodCode(request.resource.data.via)
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.via)).data.uid in request.resource.data.uids
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.via)).data.uid != me();
+      allow delete: if request.auth != null && me() in resource.data.uids;
+    }
+
+    // cartão de torcedor: só a pessoa e os amigos
+    match /profiles/{uid} {
+      allow get: if request.auth != null && (me() == uid || isFriend(uid));
+      allow create, update: if joining() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'clubId', 'cityId', 'season', 'gameNow', 'gameId', 'at', 'stats'])
+        && text(request.resource.data.name, 40) && text(request.resource.data.clubId, 40)
+        && text(request.resource.data.cityId, 40) && text(request.resource.data.gameId, 40)
+        && num(request.resource.data.season) && num(request.resource.data.gameNow)
+        && request.resource.data.at == request.time
+        && request.resource.data.stats is map && goodStats(request.resource.data.stats);
+      allow delete: if request.auth != null && me() == uid;
+    }
+
+    // jogos salvos: privados. 'rev' sobe de 1 em 1, então um aparelho atrasado nunca apaga o mais novo
+    match /users/{uid}/saves/{slot} {
+      allow read: if request.auth != null && me() == uid;
+      allow create: if isMember() && me() == uid && slot.matches('^[0-9]$') && goodSave() && request.resource.data.rev == 1;
+      allow update: if isMember() && me() == uid && goodSave() && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if request.auth != null && me() == uid;
+      function goodSave() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['rev', 'parts', 'size', 'name', 'player', 'clubId', 'cityId', 'season', 'gameNow', 'balance', 'device', 'gameId', 'at'])
+          && d.rev is int && d.parts is int && d.parts >= 1 && d.parts <= 4 && d.at == request.time
+          && text(d.name, 40) && text(d.player, 80) && text(d.clubId, 40) && text(d.cityId, 40) && text(d.device, 40) && text(d.gameId, 40);
+      }
+      match /parts/{n} {
+        allow read: if request.auth != null && me() == uid;
+        allow create, update: if isMember() && me() == uid && n.matches('^[0-3]$')
+          && request.resource.data.keys().hasOnly(['rev', 'd'])
+          && request.resource.data.d is bytes
+          && getAfter(/databases/$(database)/documents/users/$(uid)/saves/$(slot)).data.rev == request.resource.data.rev;
+        allow delete: if request.auth != null && me() == uid;
+      }
+    }
+  }
+}
