@@ -66,9 +66,11 @@ async function guarded(f: (api: DuelApi) => Promise<void>): Promise<boolean> {
   try { await f(api); return true; } catch (e) { set({ error: await explain(e) }); return false; } finally { set({ busy: false }); }
 }
 
-export const challenge = (guest: string, guestClub: string) => guarded(async (api) => {
+export const myClub = (): string => useGame.getState().game?.character.clubId ?? useOnline.getState().profile?.clubId ?? '';
+/** Chama um amigo. `club`: o time escolhido para este duelo (sem escolha, o do coração). */
+export const challenge = (guest: string, guestClub: string, club?: string) => guarded(async (api) => {
   const me = useOnline.getState().profile;
-  const mine = useGame.getState().game?.character.clubId ?? me?.clubId;
+  const mine = club || myClub();
   if (!me || !mine || !guestClub) throw new Error('sem time');
   await syncClock(api);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] % 2_000_000_000;
@@ -206,7 +208,7 @@ export function rematch(): void {
   if (!a?.done) return;
   const { uid } = foeOf(a.row);
   const club = useOnline.getState().friends?.find((f) => f.uid === uid)?.profile?.clubId;
-  void challenge(uid, club || (a.row.host === currentUser() ? a.row.away : a.row.home));
+  void challenge(uid, club || (a.row.host === currentUser() ? a.row.away : a.row.home), a.row.host === currentUser() ? a.row.home : undefined);
 }
 
 // ---------- Verificação periódica ----------
