@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -85,7 +86,7 @@ function StartCareer() {
         <div className="grow">
           <div className="upper tiny banner-kicker">Modo Carreira</div>
           <h2 className="page-title">Do bairro ao profissional</h2>
-          <p className="small muted" style={{ margin: '6px 0 0' }}>Treine, jogue na várzea, encare peneiras, entre numa base, assine o primeiro contrato e escreva sua história em campo. Cada escolha muda sua vida: dinheiro, saúde, amizades, trabalho, cidade e até o seu time do coração ({heart.name}).</p>
+          <Tip className="small muted" style={{ margin: '6px 0 0' }}>Treine, jogue na várzea, encare peneiras, entre numa base, assine o primeiro contrato e escreva sua história em campo. Cada escolha muda sua vida: dinheiro, saúde, amizades, trabalho, cidade e até o seu time do coração ({heart.name}).</Tip>
         </div>
       </section>
       {!can && <Notice tone="warn">Você tem {age} anos. A carreira profissional começa entre {careerMinAge} e {careerMaxAge} anos.</Notice>}
@@ -103,7 +104,7 @@ function StartCareer() {
           <Seg value={foot} onChange={setFoot} options={[{ id: 'd', label: 'Destro' }, { id: 'e', label: 'Canhoto' }]} />
         </div>
       </Card>
-      <Card title="Como funciona" icon={<span>📖</span>}>
+      <Tip as="div"><Card title="Como funciona" icon={<span>📖</span>}>
         <ul className="small muted cr-list">
           <li><b>Amador:</b> treine por conta, em escolinha ou academia de futebol, e jogue na várzea para ser visto.</li>
           <li><b>Peneiras:</b> clubes reais fazem testes em suas cidades. Você precisa chegar lá (Viagens) em forma e descansado.</li>
@@ -112,7 +113,7 @@ function StartCareer() {
           <li><b>Idade pesa:</b> quanto mais cedo você começa, maior o potencial. Depois dos 30 o corpo cobra.</li>
         </ul>
         <SimTag>peneiras, contratos e salários são simulados</SimTag>
-      </Card>
+      </Card></Tip>
       <button className="btn primary lg" disabled={!can} onClick={() => run((s) => startCareer(s, pos, foot))}>Começar a carreira como {posDef(pos).name.toLowerCase()}</button>
     </div>
   );
@@ -248,7 +249,7 @@ function Training() {
       {modal}
       {c.contract && (
         <Card title="Agenda do clube" icon={<span>🏟️</span>}>
-          <p className="small muted" style={{ marginTop: 0 }}>Os treinos do {clubById(c.contract.clubId).name} entram sozinhos na agenda. Esteja na cidade e descansado. Faltar derruba a confiança e gera multa.</p>
+          <Tip className="small muted" style={{ marginTop: 0 }}>Os treinos do {clubById(c.contract.clubId).name} entram sozinhos na agenda. Esteja na cidade e descansado. Faltar derruba a confiança e gera multa.</Tip>
           {sched.length === 0 ? <Empty>Sem treinos próximos (folga, férias coletivas ou fim de semana).</Empty> : sched.map((x) => (
             <div key={x.id} className="row cr-line"><span className="grow small">{x.title}</span><span className="tiny muted">{fmtShortDate(x.start)} • {fmtTime(x.start)}</span></div>
           ))}
@@ -294,11 +295,11 @@ function Training() {
             </button>
           ))}
         </div>
-        <p className="tiny dim">Dormir bem, comer e estar em forma aumenta o ganho. Mais de dois treinos por dia rende menos e arrisca lesão.</p>
+        <Tip className="tiny dim">Dormir bem, comer e estar em forma aumenta o ganho. Mais de dois treinos por dia rende menos e arrisca lesão.</Tip>
       </Card>
       {!c.contract && (
         <Card title="Pelada e várzea" icon={<span>🥅</span>} aside={<span className="tiny muted">3 por semana</span>}>
-          <p className="small muted" style={{ marginTop: 0 }}>Jogo de verdade, sem treinador. Dá ritmo, rende um bicho e às vezes tem olheiro na beira do campo.</p>
+          <Tip className="small muted" style={{ marginTop: 0 }}>Jogo de verdade, sem treinador. Dá ritmo, rende um bicho e às vezes tem olheiro na beira do campo.</Tip>
           <button className="btn primary" onClick={() => guard('Jogo de várzea', 130, () => run((s) => playVarzea(s)))}>Jogar uma várzea (2h)</button>
         </Card>
       )}
@@ -328,7 +329,7 @@ function Clubs() {
       </Card>
       {showPeneiras && (
         <Card title="Peneiras abertas" icon={<span>📝</span>} aside={<SimTag />}>
-          <p className="small muted" style={{ marginTop: 0 }}>Os clubes são reais; datas, taxas e vagas são simuladas. Compre a viagem em <b>Viagens</b> e chegue com descanso: estar cansado, com sono ou machucado derruba sua nota.</p>
+          <Tip className="small muted" style={{ marginTop: 0 }}>Os clubes são reais; datas, taxas e vagas são simuladas. Compre a viagem em <b>Viagens</b> e chegue com descanso: estar cansado, com sono ou machucado derruba sua nota.</Tip>
           {c.peneiras.length === 0 ? <Empty>Sem peneiras por enquanto. Volte na segunda-feira.</Empty> : (
             <div className="stack" style={{ gap: 10 }}>
               {c.peneiras.map((p) => {
@@ -376,7 +377,7 @@ function Clubs() {
             ))}
           </div>
         )}
-        <p className="tiny dim">Cuidado com "empresários" que cobram taxa adiantada: nem todo mundo é de confiança.</p>
+        <Tip className="tiny dim">Cuidado com "empresários" que cobram taxa adiantada: nem todo mundo é de confiança.</Tip>
       </Card>
     </div>
   );
@@ -515,7 +516,7 @@ function Games() {
               <span className="grow" /><span className="tiny muted">{fmtDateTime(f.kickoff)}</span>
             </div>
           ))}
-          <p className="tiny dim">Concentração entra na agenda automaticamente. Em jogos fora, o clube viaja com você.</p>
+          <Tip className="tiny dim">Concentração entra na agenda automaticamente. Em jogos fora, o clube viaja com você.</Tip>
         </Card>
       )}
       <Card title="Últimos jogos" icon={<span>⚽</span>}>

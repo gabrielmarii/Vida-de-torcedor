@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { CLUBS, SERIE_B_CLUBS } from '../../data/clubs';
@@ -64,7 +65,7 @@ export function PersonEditor({ id, initialRole, onClose, onSaved }: { id?: strin
         <div className="field">
           <label>Apelido (opcional)</label>
           <input className="input" value={f.nickname} maxLength={20} placeholder="Ex.: Tia Cida, Juninho, Vô" onChange={(e) => set('nickname', e.target.value)} />
-          <span className="tiny dim">É assim que aparece no celular e nas conversas.</span>
+          <Tip as="span" className="tiny dim">É assim que aparece no celular e nas conversas.</Tip>
         </div>
 
         <div className="grid g2">
@@ -82,7 +83,7 @@ export function PersonEditor({ id, initialRole, onClose, onSaved }: { id?: strin
             </select>
           </div>
         </div>
-        {locked && <span className="tiny dim">Namoro, casamento e filhos mudam pelo próprio jogo, na aba Relacionamento.</span>}
+        {locked && <Tip as="span" className="tiny dim">Namoro, casamento e filhos mudam pelo próprio jogo, na aba Relacionamento.</Tip>}
 
         <div className="grid g2">
           <div className="field">
@@ -98,7 +99,7 @@ export function PersonEditor({ id, initialRole, onClose, onSaved }: { id?: strin
             </select>
           </div>
         </div>
-        {f.cityId !== g.character.homeCityId && <span className="tiny dim">Para sair com quem mora em outra cidade, você precisa estar lá (aproveite as viagens de jogo!). Mensagens e ligações funcionam de qualquer lugar.</span>}
+        {f.cityId !== g.character.homeCityId && <Tip as="span" className="tiny dim">Para sair com quem mora em outra cidade, você precisa estar lá (aproveite as viagens de jogo!). Mensagens e ligações funcionam de qualquer lugar.</Tip>}
 
         <div className="grid g2">
           <div className="field">

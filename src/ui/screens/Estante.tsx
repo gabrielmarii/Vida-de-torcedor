@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { CLUBS, clubById } from '../../data/clubs';
 import { clubTitles, totalTitles, type TitleGroup } from '../../engine/titles';
@@ -66,7 +67,7 @@ export function Estante() {
         <div className="estante-motto">
           {last ? <>ÚLTIMA CONQUISTA: <b>{last.label} {last.latest}</b></> : 'A HISTÓRIA COMEÇA AQUI.'}
         </div>
-        <div className="tiny dim center" style={{ padding: '0 6px 6px' }}>A estante começou zerada: só contam os títulos conquistados a partir de 2027, e eles entram sozinhos.</div>
+        <Tip as="div" className="tiny dim center" style={{ padding: '0 6px 6px' }}>A estante começou zerada: só contam os títulos conquistados a partir de 2027, e eles entram sozinhos.</Tip>
       </div>
       {clubId === mine && <FinalsPlayed />}
       {open && (
@@ -76,7 +77,7 @@ export function Estante() {
             <div className="row wrap" style={{ gap: 6 }}>
               {open.years.map((yr, i) => <span key={`${yr}-${i}`} className={`chip ${open.game.includes(yr) ? 'on' : ''}`}>{yr}{open.game.includes(yr) ? ' ⭐' : ''}</span>)}
             </div>
-            {open.total > open.years.length && <div className="tiny dim">Mostrando só os anos mais recentes: {open.total} títulos no total.</div>}
+            {open.total > open.years.length && <Tip as="div" className="tiny dim">Mostrando só os anos mais recentes: {open.total} títulos no total.</Tip>}
           </div>
         </Modal>
       )}

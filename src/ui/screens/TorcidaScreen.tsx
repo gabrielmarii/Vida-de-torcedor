@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Flag, Megaphone } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -49,7 +50,7 @@ function Join() {
   return (
     <>
       <Card title={`Torcidas organizadas do ${club.name}`} icon={<Megaphone size={20} />} aside={<SimTag>valores simulados</SimTag>}>
-        <p className="small muted" style={{ marginTop: 0 }}>Escolha uma organizada real do seu clube. Aqui a vida na torcida é festa: bateria, bandeirões, mosaicos, caravanas, ensaios e ação social. Mensalidade, patentes e benefícios são do jogo. Você pode sair quando quiser.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Escolha uma organizada real do seu clube. Aqui a vida na torcida é festa: bateria, bandeirões, mosaicos, caravanas, ensaios e ação social. Mensalidade, patentes e benefícios são do jogo. Você pode sair quando quiser.</Tip>
         <div className="grid auto-sm">
           {orgs.map((o) => (
             <div key={o.id} className="org-pick">
@@ -62,7 +63,7 @@ function Join() {
           ))}
         </div>
       </Card>
-      <Card title="O que a torcida oferece">
+      <Tip as="div"><Card title="O que a torcida oferece">
         <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
           <li>Desconto na arquibancada (10% e sobe até 26% com a patente)</li>
           <li>Caravanas oficiais com ônibus fretado (-20% e prioridade)</li>
@@ -71,7 +72,7 @@ function Join() {
           <li>Patentes: Calouro, Componente, Veterano, Liderança e Lenda</li>
           <li>Memórias, reputação e conquistas</li>
         </ul>
-      </Card>
+      </Card></Tip>
       {org && (
         <Modal title={`Entrar na ${org.name}`} onClose={() => setPick(null)}>
           <p className="small muted" style={{ marginTop: 0 }}>Adesão de {brl(org.adesao)} agora e mensalidade de {brl(org.monthly)} na conta do dia 10. Em atraso há {SUSPEND_AFTER}+ dias os benefícios são suspensos.</p>
@@ -142,7 +143,7 @@ function Member() {
       </Card>
 
       <Card title="Agenda da torcida" aside={`na sede em ${cityById(club.cityId).name}`}>
-        {!inCity && <p className="tiny muted">Os eventos acontecem em {cityById(club.cityId).name}. Viaje até lá para participar.</p>}
+        {!inCity && <Tip className="tiny muted">Os eventos acontecem em {cityById(club.cityId).name}. Viaje até lá para participar.</Tip>}
         <div className="grid auto-sm">
           {(Object.keys(EVENTS) as TorcidaEvent[]).map((k) => {
             const e = EVENTS[k];
@@ -186,11 +187,11 @@ function Member() {
             </div>
           );
         })}
-        <p className="tiny dim">Para o mosaico contar, esteja no estádio no dia. A ala Mosaico paga menos e rende mais.</p>
+        <Tip className="tiny dim">Para o mosaico contar, esteja no estádio no dia. A ala Mosaico paga menos e rende mais.</Tip>
       </Card>
 
       <Card title="Caravanas oficiais" icon={<Megaphone size={20} />}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>Jogos fora de casa nos próximos 30 dias. A caravana oficial ({org.name}) é exclusiva de filiados e rende presença e uma memória.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>Jogos fora de casa nos próximos 30 dias. A caravana oficial ({org.name}) é exclusiva de filiados e rende presença e uma memória.</Tip>
         {away.length === 0 && <Empty>Sem jogos fora da sua cidade no próximo mês.</Empty>}
         {away.map((f) => (
           <div key={f.id} className="list-item">
@@ -246,7 +247,7 @@ function Rivalry() {
           <button className="btn sm" onClick={() => run((s) => provokeRival(s, r.clubId))}>😜 Resenha</button>
         </div>
       ))}
-      <p className="tiny dim">Na semana do clássico o rival provoca no Resenha: rebater rende fama se você ganhar, e cobra caro se perder. Cada clássico vira uma Memória. Briga e violência não fazem parte da torcida deste jogo.</p>
+      <Tip className="tiny dim">Na semana do clássico o rival provoca no Resenha: rebater rende fama se você ganhar, e cobra caro se perder. Cada clássico vira uma Memória. Briga e violência não fazem parte da torcida deste jogo.</Tip>
     </Card>
   );
 }

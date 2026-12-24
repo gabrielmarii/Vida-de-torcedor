@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -49,7 +50,7 @@ function Budget() {
   return (
     <>
       <Card title="Orçamento do mês" aside={<button className={`chip${b.on ? ' on' : ''}`} onClick={() => run((s) => setFanBudget(s, { on: !b.on }))}>{b.on ? 'Ligado' : 'Desligado'}</button>}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>Quanto você topa gastar por mês com jogos e viagens. Alerta em 80% e 100%, fechamento no dia 1º e cofrinho com a sobra.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>Quanto você topa gastar por mês com jogos e viagens. Alerta em 80% e 100%, fechamento no dia 1º e cofrinho com a sobra.</Tip>
         <div className="fl-big">{brl(n.spent)} <span className="small muted">de {brl(n.limit)}</span></div>
         <Bar value={Math.min(100, n.pct * 100)} tone={n.tone === 'bad' ? 'bad' : n.tone === 'warn' ? 'warn' : 'good'} />
         <div className="tiny muted mt">{n.left >= 0 ? `Sobram ${brl(n.left)}` : `Estourou ${brl(-n.left)}`} • faltam {n.daysLeft} dia(s) no mês</div>
@@ -82,7 +83,7 @@ function Bag() {
   return (
     <>
       <Card title="Mala do jogo" icon={<span>🎒</span>}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>Chuva, frio e sol mudam o dia na arquibancada. Quem tem o item e deixa em casa sofre. Capa e casaco vêm de Clima.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>Chuva, frio e sol mudam o dia na arquibancada. Quem tem o item e deixa em casa sofre. Capa e casaco vêm de Clima.</Tip>
         <label className="small" style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={bag.auto} onChange={(e) => run((s) => { setBagAuto(s, e.target.checked); return { ok: true, msg: e.target.checked ? 'Mala automática (15% de chance de esquecer cada item).' : 'Mala manual: você arruma antes de sair.' }; })} /> Arrumar a mala sozinho na manhã do jogo (pode esquecer)</label>
         {BAG_IDS.map((id) => {
           const d = BAG[id];
@@ -132,7 +133,7 @@ function Luck() {
   return (
     <>
       <Card title="Superstições" icon={<span>🍀</span>} aside={<span className="tiny muted">{c.active.length}/{MAX_CHARMS}</span>}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>Rituais não mudam o placar, mas mexem com a cabeça: cinco vitórias seguidas viram lenda; quebrar o ritual e perder dá culpa.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>Rituais não mudam o placar, mas mexem com a cabeça: cinco vitórias seguidas viram lenda; quebrar o ritual e perder dá culpa.</Tip>
         {CHARM_IDS.map((id: CharmId) => {
           const d = CHARMS[id];
           const on = c.active.includes(id);
@@ -153,7 +154,7 @@ function Luck() {
       </Card>
       {next && c.active.length > 0 && (
         <Card title={`Próximo jogo: ${clubById(next.home).short} x ${clubById(next.away).short}`}>
-          <div className="tiny muted">Quebrar o ritual hoje é por sua conta e risco.</div>
+          <Tip as="div" className="tiny muted">Quebrar o ritual hoje é por sua conta e risco.</Tip>
           <div className="fl-chips">{c.active.map((id) => <button key={id} className={`chip${broke.includes(id) ? ' on' : ''}`} onClick={() => run((s) => breakCharm(s, next.id, id))}>{CHARMS[id].emoji} {broke.includes(id) ? 'Quebrando' : 'Quebrar'}</button>)}</div>
         </Card>
       )}
@@ -219,7 +220,7 @@ function Family() {
         )}
       </Card>
       <Card title="Presentes de torcedor" icon={<span>🎁</span>}>
-        <div className="tiny muted" style={{ marginTop: 0 }}>No seu aniversário, quem gosta de você traz algo de torcedor. Nos dos outros, aqui estão as melhores ideias pelo gosto de cada um.</div>
+        <Tip as="div" className="tiny muted" style={{ marginTop: 0 }}>No seu aniversário, quem gosta de você traz algo de torcedor. Nos dos outros, aqui estão as melhores ideias pelo gosto de cada um.</Tip>
         {F.givenLog.slice(0, 4).map((x, i) => <div key={i} className="small">🎁 {x.from}: {x.item} <span className="tiny muted">{fmtDate(x.t)}</span></div>)}
         {ideas.length === 0 && <Empty>Nenhum aniversário nos próximos 21 dias.</Empty>}
         {ideas.map((i) => (
@@ -246,7 +247,7 @@ function Celebrate() {
   return (
     <>
       <Card title="Aniversário de título" icon={<span>🏆</span>}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>No dia do título, todo ano, chega o convite para o churrasco da taça. Aqui você revê a final ou posta o vídeo quando quiser.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>No dia do título, todo ano, chega o convite para o churrasco da taça. Aqui você revê a final ou posta o vídeo quando quiser.</Tip>
         {annivs.length === 0 && <Empty>Seu time ainda não ganhou um título no jogo. Quando ganhar, a data vira festa todo ano.</Empty>}
         {annivs.map((a) => (
           <div key={a.key} className="fl-row">
@@ -257,7 +258,7 @@ function Celebrate() {
         ))}
       </Card>
       <Card title="Rua pintada para a Copa" icon={<span>🇧🇷</span>}>
-        <p className="tiny muted" style={{ marginTop: 0 }}>Pinte a rua com os vizinhos antes da Copa. A cada jogo do Brasil que você vê em casa a rua faz festa; se o Brasil cai, a rua é desmontada.</p>
+        <Tip className="tiny muted" style={{ marginTop: 0 }}>Pinte a rua com os vizinhos antes da Copa. A cada jogo do Brasil que você vê em casa a rua faz festa; se o Brasil cai, a rua é desmontada.</Tip>
         {eds.length === 0 && <Empty>Nenhuma Copa do Brasil por perto. O convite chega 30 dias antes.</Empty>}
         {eds.map((e) => {
           const plan = streetOf(g, e.cup, e.year);

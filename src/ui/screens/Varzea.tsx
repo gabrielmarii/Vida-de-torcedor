@@ -1,5 +1,6 @@
 // Várzea do bairro: o time da rua, jogos da Copa da Várzea, vaquinha e clássico. Motor em engine/varzea.ts.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import {
   KIT_STEPS, REP_LEVELS, VZ_MENUS, callCrowdfund, cancelRsvp, contribute, ensureVarzea, fundGoal, guestPool, isClassic, isMine, menuCost,
@@ -127,7 +128,7 @@ function Tabela() {
           })}
         </tbody>
       </table>
-      <div className="tiny muted mt">😈 é a rua de cima, o rival do bairro.</div>
+      <Tip as="div" className="tiny muted mt">😈 é a rua de cima, o rival do bairro.</Tip>
     </Card>
   );
 }

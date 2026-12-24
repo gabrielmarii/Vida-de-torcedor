@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 // Viagens › Bate e volta  e  Viagens › Imperdíveis (Brasil e mundo).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -66,7 +67,7 @@ export function DayTrips({ initialCity, onTours, onPlan }: { initialCity?: strin
           <div>
             <div className="upper tiny" style={{ opacity: 0.8 }}>Bate e volta</div>
             <h3 style={{ margin: '2px 0 0', fontSize: 20 }}>Vai de manhã, volta à noite</h3>
-            <div className="tiny" style={{ opacity: 0.85 }}>Cidades a até {DAY_TRIP_MAX_KM} km de {cityById(from).name}. Horários, custo, cansaço e o encaixe com o trabalho num lugar só.</div>
+            <Tip as="div" className="tiny" style={{ opacity: 0.85 }}>Cidades a até {DAY_TRIP_MAX_KM} km de {cityById(from).name}. Horários, custo, cansaço e o encaixe com o trabalho num lugar só.</Tip>
           </div>
           <SimTag>horários e preços simulados</SimTag>
         </div>
@@ -200,7 +201,7 @@ export function DayTrips({ initialCity, onTours, onPlan }: { initialCity?: strin
           </div>
         </>
       )}
-      <p className="tiny dim">A passagem vai para Minhas viagens (com cartão de embarque, paradas e mapa animado) e os passeios para a agenda. Quem vai junto ganha afinidade e aparece nas fotos. Cidades reais; horários e preços simulados.</p>
+      <Tip className="tiny dim">A passagem vai para Minhas viagens (com cartão de embarque, paradas e mapa animado) e os passeios para a agenda. Quem vai junto ganha afinidade e aparece nas fotos. Cidades reais; horários e preços simulados.</Tip>
       {mapId && <TripMapModal bookingId={mapId} onClose={() => setMapId(null)} />}
     </div>
   );
@@ -281,7 +282,7 @@ export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (c
           <div>
             <div className="upper tiny" style={{ opacity: 0.8 }}>Imperdíveis</div>
             <h3 style={{ margin: '2px 0 0', fontSize: 20 }}>{scope === 'brasil' ? 'O Brasil de cartão-postal' : 'Carimbos no passaporte'}</h3>
-            <div className="tiny" style={{ opacity: 0.85 }}>{scope === 'brasil' ? 'Os pontos turísticos mais famosos do país, com a melhor época e quanto custa ir.' : 'Alguns dos lugares mais famosos do mundo, com documento, câmbio e custo.'}</div>
+            <Tip as="div" className="tiny" style={{ opacity: 0.85 }}>{scope === 'brasil' ? 'Os pontos turísticos mais famosos do país, com a melhor época e quanto custa ir.' : 'Alguns dos lugares mais famosos do mundo, com documento, câmbio e custo.'}</Tip>
           </div>
           <SimTag>lugares reais • custos simulados</SimTag>
         </div>
@@ -299,7 +300,7 @@ export function Highlights({ onTours, onPlan, onDayTrip, onDocs }: { onTours: (c
       </div>
       {more}
       {list.length === 0 && <Empty>Nenhum imperdível com esse filtro.</Empty>}
-      <p className="tiny dim">Visitar o passeio principal de um imperdível marca ele como conhecido e rende conquistas. Fora do Brasil, confira o documento (RG só vale na América do Sul) e o câmbio em Exterior.</p>
+      <Tip className="tiny dim">Visitar o passeio principal de um imperdível marca ele como conhecido e rende conquistas. Fora do Brasil, confira o documento (RG só vale na América do Sul) e o câmbio em Exterior.</Tip>
     </div>
   );
 }

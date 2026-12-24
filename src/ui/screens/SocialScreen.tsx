@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { ChevronLeft, ChevronRight, Heart, UserPlus, Users } from 'lucide-react';
 import { PersonEditor } from './PersonEditor';
 import { PersonModal } from './PersonModal';
@@ -71,7 +72,7 @@ function nextBirthdayIn(p: Person, now: number): number {
 function attention(g: GameState): Alert[] {
   const out: Alert[] = [];
   const pend = g.phone.invites.filter((i) => i.status === 'pendente' && i.start > g.now).length;
-  if (pend) out.push({ id: 'inv', emoji: '📩', text: `${pend} convite(s) esperando resposta no Telefone`, to: 'hoje' });
+  if (pend) out.push({ id: 'inv', emoji: '📩', text: `${pend} ${pend === 1 ? 'convite' : 'convites'} para responder`, to: 'hoje' });
   const open = (g.friends?.crises ?? []).filter((c) => c.status === 'aberta').length;
   if (open) out.push({ id: 'cri', emoji: '🆘', text: `${open} amigo(s) precisando de você`, tone: 'bad', to: 'hoje' });
   for (const p of g.people) {
@@ -244,7 +245,7 @@ function Meet() {
           </div>
         ))}
       </div>
-      <p className="tiny dim">Pessoas viram amigos quando a afinidade passa de 60. Você também conhece gente no estádio, em churrascos e até discutindo com rivais. Total de contatos: {g.people.length}.</p>
+      <Tip className="tiny dim">Pessoas viram amigos quando a afinidade passa de 60. Você também conhece gente no estádio, em churrascos e até discutindo com rivais. Total de contatos: {g.people.length}.</Tip>
     </Card>
   );
 }
@@ -392,7 +393,7 @@ function Programs() {
           {whens.map((w) => <button key={w.t} className="btn sm" disabled={!who.length} onClick={() => schedule(w.t)}>📱 Combinar: {w.label}</button>)}
         </div>
         {busy && <Notice tone="warn">Ir agora cai no seu horário de trabalho: conta como falta.</Notice>}
-        <p className="tiny dim">"Combinar" manda o convite pelo celular (aba Telefone). Quem topar vai para sua agenda; se você não aparecer, a amizade cai.</p>
+        <Tip className="tiny dim">"Combinar" manda o convite pelo celular (aba Telefone). Quem topar vai para sua agenda; se você não aparecer, a amizade cai.</Tip>
       </Card>
       <Card title="Programas marcados" aside={`${upcoming.length}`}>
         {upcoming.length === 0 && <Empty>Nada marcado. Combine algo acima ou responda convites no Telefone.</Empty>}

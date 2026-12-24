@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import './friends.css';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -73,7 +74,7 @@ export function FriendDebts() {
           </div>
         ))}
       </div>
-      <p className="tiny dim">Dívida em dia fortalece a amizade. Passou de 45 dias, vira calote e a mágoa aparece.</p>
+      <Tip className="tiny dim">Dívida em dia fortalece a amizade. Passou de 45 dias, vira calote e a mágoa aparece.</Tip>
     </Card>
   );
 }
@@ -91,7 +92,7 @@ export function Rivalry() {
   return (
     <>
       <Card title="Placar da zoeira 😈" aside={<span className="tiny muted">contra amigos de outros times</span>}>
-        <p className="tiny dim">Cada jogo do seu time contra o clube deles entra no placar. Zoar demais esquenta o clima: com a zoeira lá em cima, qualquer exagero vira briga e a amizade cai. Amigos "Resenha boa" aguentam melhor.</p>
+        <Tip className="tiny dim">Cada jogo do seu time contra o clube deles entra no placar. Zoar demais esquenta o clima: com a zoeira lá em cima, qualquer exagero vira briga e a amizade cai. Amigos "Resenha boa" aguentam melhor.</Tip>
         {next && <div className="small">Próximo jogo: <b>{clubById(next.home).short} x {clubById(next.away).short}</b> • {fmtWeekdayDate(next.kickoff)} {fmtTime(next.kickoff)}</div>}
         <div className="row small mt" style={{ gap: 6 }}>Aposta: {[20, 50, 100, 200].map((v) => <button key={v} className={`chip ${stake === v ? 'on' : ''}`} onClick={() => setStake(v)}>{brl(v)}</button>)}</div>
       </Card>
@@ -143,7 +144,7 @@ export function TripCrew() {
             </div>
             <div className="small mt">Quem você quer chamar?</div>
             <div className="row wrap" style={{ gap: 6 }}>
-              {candidates.length === 0 && <span className="tiny muted">Só amigos a partir de "Colega de resenha" topam viajar.</span>}
+              {candidates.length === 0 && <Tip as="span" className="tiny muted">Só amigos a partir de "Colega de resenha" topam viajar.</Tip>}
               {candidates.map((p) => {
                 const on = who.includes(p.id);
                 const in_ = crew.includes(p.id);
@@ -156,7 +157,7 @@ export function TripCrew() {
                 ? <button className="btn" onClick={() => nav.go('viagens', 'roteiro', { mundial: '1' })}>🌐 Pacote do Mundial com {crew.length} amigo(s)</button>
                 : <button className="btn" onClick={() => nav.go('viagens', 'planejar', { fixture: fid, companion: crew.join(',') })}>✈️ Planejar viagem com {crew.length} amigo(s)</button>)}
             </div>
-            <p className="tiny dim">Cada amigo decide sozinho: quanto mais próximo, mais fácil topar. Quem for com você vira história (e amizade mais funda). Perrengues e rachas de conta aparecem na estrada.</p>
+            <Tip className="tiny dim">Cada amigo decide sozinho: quanto mais próximo, mais fácil topar. Quem for com você vira história (e amizade mais funda). Perrengues e rachas de conta aparecem na estrada.</Tip>
           </>
         )}
       </Card>

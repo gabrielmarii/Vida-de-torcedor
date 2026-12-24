@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 import { useMemo, useState } from 'react';
 import { Luggage, Ticket } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -52,7 +53,7 @@ function PassCard() {
           <Stat label="Pago no passe" value={brl(pass.paid)} />
           <Stat label="Lugares por jogo" value={pass.qty} sub={SECTORS.find((x) => x.id === pass.sector)?.name} />
         </div>
-        <p className="tiny muted">Os ingressos saem sozinhos quando a venda de cada jogo abre. Jogos que entrarem na temporada (mata-matas, finais) descontam da reserva; o que sobrar volta no fim da temporada.</p>
+        <Tip className="tiny muted">Os ingressos saem sozinhos quando a venda de cada jogo abre. Jogos que entrarem na temporada (mata-matas, finais) descontam da reserva; o que sobrar volta no fim da temporada.</Tip>
         <div className="stack" style={{ gap: 4 }}>
           {covered.slice(0, 12).map((i) => {
             const f = g.league.fixtures.find((x) => x.id === i.fixtureId);
@@ -66,7 +67,7 @@ function PassCard() {
   }
   return (
     <Card title="Passe de temporada" icon={<Ticket size={20} />} aside={<SimTag>-{Math.round(PASS_OFF * 100)}% no ingresso</SimTag>}>
-      <p className="small muted" style={{ marginTop: 0 }}>Um pagamento só para todos os jogos do {club.name} na temporada. Inclui uma reserva para os possíveis jogos (mata-matas e finais que ainda dependem de classificação): o que não acontecer é devolvido.</p>
+      <Tip className="small muted" style={{ marginTop: 0 }}>Um pagamento só para todos os jogos do {club.name} na temporada. Inclui uma reserva para os possíveis jogos (mata-matas e finais que ainda dependem de classificação): o que não acontecer é devolvido.</Tip>
       <div className="tiny muted">Setor</div>
       <Seg options={SECTOR_OPTS.map((x) => ({ id: x.id, label: x.name }))} value={sector} onChange={setSector} />
       <div className="tiny muted mt">Jogos</div>
@@ -112,7 +113,7 @@ function BatchCard() {
   const work = sel.filter((r) => r.work).length;
   return (
     <Card title="Viagens em lote" icon={<Luggage size={20} />} aside={<SimTag>jogos fora de casa</SimTag>}>
-      <p className="small muted" style={{ marginTop: 0 }}>Reserve de uma vez ida, volta, hospedagem e ingresso de vários jogos. Sai de casa, volta respeitando o trabalho e usa o passe de temporada quando cobre o jogo.</p>
+      <Tip className="small muted" style={{ marginTop: 0 }}>Reserve de uma vez ida, volta, hospedagem e ingresso de vários jogos. Sai de casa, volta respeitando o trabalho e usa o passe de temporada quando cobre o jogo.</Tip>
       <div className="tiny muted">Hospedagem</div>
       <Seg options={STAY_CHOICES.filter((x) => x.id !== 'casa').map((x) => ({ id: x.id, label: `${x.emoji} ${x.label.split(' ')[0]}` }))} value={opts.stay} onChange={(v: StayChoice) => setOpts({ ...opts, stay: v })} />
       <div className="tiny muted mt">Comida</div>

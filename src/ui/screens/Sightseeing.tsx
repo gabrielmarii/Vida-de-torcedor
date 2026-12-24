@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { BookOpen, CalendarClock, Camera, Heart, MapPin, Trash2, Users } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, cityById } from '../../data/cities';
@@ -54,7 +55,7 @@ export function Sightseeing({ initialCity }: { initialCity?: string }) {
           <div>
             <div className="upper tiny" style={{ opacity: 0.8 }}>Passaporte de turista</div>
             <h3 style={{ margin: '2px 0 0', fontSize: 20 }}>Viagem de jogo também é passeio</h3>
-            <div className="tiny" style={{ opacity: 0.85 }}>Conheça a cidade nas horas livres entre a chegada, o hotel, o jogo e a volta.</div>
+            <Tip as="div" className="tiny" style={{ opacity: 0.85 }}>Conheça a cidade nas horas livres entre a chegada, o hotel, o jogo e a volta.</Tip>
           </div>
           <SimTag>lugares reais • horários e preços simulados</SimTag>
         </div>
@@ -138,7 +139,7 @@ export function Sightseeing({ initialCity }: { initialCity?: string }) {
         {list.map((sp) => <SpotCard key={sp.id} sp={sp} here={!g.location.transit && g.location.cityId === sp.cityId} showCity={filter === 'fav'} onSchedule={() => setPick(sp)} onGo={() => run((s) => visitNow(s, sp.id))} onCrew={() => setCrewFor(sp)} />)}
       </div>
       {list.length === 0 && <Empty>{filter === 'fav' ? 'Nenhum favorito ainda. Toque no ❤️ de um lugar para guardá-lo aqui.' : 'Nada nesta categoria por aqui.'}</Empty>}
-      <p className="tiny dim">Cada passeio custa dinheiro, tempo e energia, e rende felicidade, menos estresse, XP, fotos para postar na Fotorcida e, na primeira visita, uma lembrança para a coleção. Quem viajou com você vai junto, e dá para chamar amigos e família que moram na cidade pelo Resenha (racha por Pix opcional). Os lugares existem de verdade; horários, preços e tempos de deslocamento são simulados.</p>
+      <Tip className="tiny dim">Cada passeio custa dinheiro, tempo e energia, e rende felicidade, menos estresse, XP, fotos para postar na Fotorcida e, na primeira visita, uma lembrança para a coleção. Quem viajou com você vai junto, e dá para chamar amigos e família que moram na cidade pelo Resenha (racha por Pix opcional). Os lugares existem de verdade; horários, preços e tempos de deslocamento são simulados.</Tip>
 
       {pick && <ScheduleModal sp={pick} win={windows.find((w) => w.cityId === pick.cityId)} onClose={() => setPick(null)} />}
       {crewFor && <GoNowModal sp={crewFor} onClose={() => setCrewFor(null)} />}
@@ -267,7 +268,7 @@ function ScheduleModal({ sp, win, onClose }: { sp: Spot; win?: TripWindow; onClo
           })}
         </div>
       )}
-      {slots.some((x) => x.clashes.some((c) => c.hard)) && <div className="tiny muted mt">Horários riscados batem com viagem, jogo, outro compromisso ou você não estará na cidade.</div>}
+      {slots.some((x) => x.clashes.some((c) => c.hard)) && <Tip as="div" className="tiny muted mt">Horários riscados batem com viagem, jogo, outro compromisso ou você não estará na cidade.</Tip>}
       {cur && (
         <div className="pass-fields mt" style={{ padding: 0 }}>
           <div><span className="tiny muted upper">Sai</span><b className="small">{fmtTime(cur.t)}</b></div>
@@ -304,7 +305,7 @@ function GoNowModal({ sp, onClose }: { sp: Spot; onClose: () => void }) {
         <div><span className="tiny muted">seu custo</span><b className="gold">{brl(tourCost(sp) + sp.price * ids.length) === brl(tourCost(sp)) ? brl(tourCost(sp)) : brl(tourCost(sp) + sp.price * ids.length) + ' *'}</b></div>
         <button className="btn primary" disabled={!ok} onClick={() => { if (run((s) => visitNow(s, sp.id, { invite: ids, split }))) onClose(); }}><Camera size={14} /> {ids.length ? 'Chamar e ir' : 'Ir agora'}</button>
       </div>
-      {ids.length > 0 && <div className="tiny muted">* quem aceitar entra na conta; no racha, cada um manda o Pix da parte depois.</div>}
+      {ids.length > 0 && <Tip as="div" className="tiny muted">* quem aceitar entra na conta; no racha, cada um manda o Pix da parte depois.</Tip>}
     </Modal>
   );
 }
@@ -339,7 +340,7 @@ function GuestPicker({ sp, start, ids, setIds, split, setSplit }: { sp: Spot; st
       {ids.length > 0 && (
         <label className="row small" style={{ gap: 8 }}>
           <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
-          <span>Racha por Pix ({sp.price ? 'cada um paga a sua parte depois' : 'só o transporte por app'}) <span className="muted tiny">— sem racha, você paga tudo e ganha confiança</span></span>
+          <span>Racha por Pix ({sp.price ? 'cada um paga a sua parte depois' : 'só o transporte por app'}) <Tip as="span" className="muted tiny">— sem racha, você paga tudo e ganha confiança</Tip></span>
         </label>
       )}
     </div>

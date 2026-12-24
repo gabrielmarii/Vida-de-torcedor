@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Camera, Star, Trash2, Send } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { albumFacets, deletePhoto, filterAlbum, postPhoto, setCaption, toggleFav, type AlbumFilter, type AlbumPhoto } from '../../engine/album';
@@ -42,7 +43,7 @@ function Photos() {
   return (
     <div className="stack">
       <Card title="Álbum do estádio" icon={<Camera size={20} />} aside={`${all.length} foto(s)`}>
-        <p className="small muted" style={{ marginTop: 0 }}>Toda foto que você tira no estádio, nas viagens e com a galera fica guardada aqui. Escreva legendas, favorite e poste na Fotorcida. Com sorte, rola selfie com ídolo na saída.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Toda foto que você tira no estádio, nas viagens e com a galera fica guardada aqui. Escreva legendas, favorite e poste na Fotorcida. Com sorte, rola selfie com ídolo na saída.</Tip>
         <div className="grid g3">
           <Stat label="Fotos" value={all.length} tone="gold" />
           <Stat label="Ídolos" value={all.filter((p) => p.kind === 'idolo').length} />

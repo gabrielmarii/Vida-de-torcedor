@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Tip } from '../tips';
 import { Modal } from './ui';
 import { ecoActive, getEco, setEco, weakDevice, type EcoMode } from '../perf';
 import { compactStorage, refreshUsage, storageUsage } from '../../store/saves';
@@ -48,9 +49,9 @@ export function DeviceHealth({ onClose }: { onClose: () => void }) {
       <div className="stack">
         <div className="card flat">
           <b>🔋 Modo economia</b>
-          <p className="small muted" style={{ margin: '4px 0' }}>
+          <Tip className="small muted" style={{ margin: '4px 0' }}>
             Agora: <b>{active ? 'ATIVO' : 'inativo'}</b> ({why}). Ativo = sem desfoque, animações curtas, campo ao vivo a 15 quadros/s e menos efeitos. Não muda o jogo, só o visual.
-          </p>
+          </Tip>
           <div className="row wrap" style={{ gap: 6 }}>
             {ECO.map((o) => (
               <button key={o.id} className={`btn${mode === o.id ? ' primary' : ''}`} onClick={() => { setEco(o.id); setMode(o.id); }}>{o.label}</button>
@@ -64,7 +65,7 @@ export function DeviceHealth({ onClose }: { onClose: () => void }) {
             <div style={{ width: `${Math.max(1, u.pct)}%`, height: '100%', background: u.pct >= 80 ? '#e5484d' : u.pct >= 60 ? '#f5a524' : '#30a46c' }} />
           </div>
           <p className="small muted" style={{ margin: 0 }}>Seus jogos ocupam {fmtSize(u.used)}{u.limit ? ` de até ${fmtSize(u.limit)}` : ''}. {u.pct >= 80 ? 'Perto do limite: compacte, exporte e apague saves antigos.' : 'Tudo certo.'}</p>
-          <p className="tiny dim" style={{ margin: '4px 0 0' }}>O jogo também guarda um backup automático de cada save (a cada 10 min). Restaure em Meus jogos.</p>
+          <Tip className="tiny dim" style={{ margin: '4px 0 0' }}>O jogo também guarda um backup automático de cada save (a cada 10 min). Restaure em Meus jogos.</Tip>
           <button className="btn mt" disabled={packing} onClick={async () => { setPacking(true); const freed = await compactStorage(); setPacking(false); toast(freed > 0 ? `Compactado: ${fmtSize(freed)} liberados.` : 'Nada para compactar.'); }}>{packing ? 'Compactando…' : 'Compactar saves antigos'}</button>
         </div>
         <div className="card flat">

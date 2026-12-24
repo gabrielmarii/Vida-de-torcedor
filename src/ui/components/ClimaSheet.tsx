@@ -1,4 +1,5 @@
 import { useGame } from '../../store/gameStore';
+import { Tip } from '../tips';
 import { cityById } from '../../data/cities';
 import { daySummary, forecastWeek, gearNeeded, gearTip, seasonOf, weatherOf } from '../../engine/climate';
 import { GEAR_NAME, GEAR_PRICE, buyGear, gearWorn, setOutfit, type Outfit } from '../../engine/climateLife';
@@ -47,11 +48,11 @@ export function ClimaSheet({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
-      <div className="tiny muted">Quanto mais longe, menos certa a previsão. % = chance de chuva.</div>
+      <Tip as="div" className="tiny muted">Quanto mais longe, menos certa a previsão. % = chance de chuva.</Tip>
 
       <div className="bold mt">Roupa</div>
       <Seg options={OUTFITS} value={outfit} onChange={(o) => run((s) => { setOutfit(s, o); return { ok: true, msg: '' }; })} />
-      <div className="tiny muted">Automático usa o que você tem para o clima do dia. Casaco protege do frio; capa, da chuva.</div>
+      <Tip as="div" className="tiny muted">Automático usa o que você tem para o clima do dia. Casaco protege do frio; capa, da chuva.</Tip>
       <div className="clima-gear">
         {(['casaco', 'capa'] as const).map((k) => (
           <div key={k} className="clima-gear-row">

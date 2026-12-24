@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Music } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -36,7 +37,7 @@ export function CoreoCard() {
   const toggle = (i: number) => run((s) => saveDesign(s, design.slice(0, i) + (design[i] === '1' ? '0' : '1') + design.slice(i + 1)));
   return (
     <Card title="Coreografias da torcida" icon={<Music size={20} />}>
-      <p className="tiny muted" style={{ marginTop: 0 }}>Monte, ensaie com a galera e comande no estádio (nos primeiros minutos de jogo). Quanto melhor o preparo e o ritmo, mais clima na arquibancada. O placar não muda.</p>
+      <Tip className="tiny muted" style={{ marginTop: 0 }}>Monte, ensaie com a galera e comande no estádio (nos primeiros minutos de jogo). Quanto melhor o preparo e o ritmo, mais clima na arquibancada. O placar não muda.</Tip>
       {games.length === 0 && <Empty>Nenhum jogo em casa nos próximos 14 dias.</Empty>}
       {games.map((x) => {
         const p = g.coreo?.plans[x.id];

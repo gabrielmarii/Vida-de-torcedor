@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Bot, Square, Play } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { AUTO_OPTS, AUTO_PRESETS, type AutoOpts, type AutoReport } from '../../engine/autopilot';
@@ -29,7 +30,7 @@ export function AutoSection({ onClose }: { onClose: () => void }) {
   return (
     <div className="auto-sec">
       <div className="upper tiny muted mt">🤖 Vários dias no piloto automático</div>
-      <p className="tiny dim" style={{ margin: '4px 0 6px' }}>O personagem trabalha, come, dorme, paga contas, cuida da saúde, treina e liga para a família sozinho. Você vê o resumo no final.</p>
+      <Tip className="tiny dim" style={{ margin: '4px 0 6px' }}>O personagem trabalha, come, dorme, paga contas, cuida da saúde, treina e liga para a família sozinho. Você vê o resumo no final.</Tip>
       <div className="skip-grid auto-grid">
         {AUTO_PRESETS.map((n) => (
           <button key={n} className="btn" onClick={() => go(dayTarget(n), `${n} ${n === 1 ? 'dia' : 'dias'}`)}>{n} {n === 1 ? 'dia' : 'dias'}</button>

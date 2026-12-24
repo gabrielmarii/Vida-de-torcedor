@@ -1,4 +1,5 @@
 import { Flame, Newspaper } from 'lucide-react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { Bar, Card, Crest, Empty } from '../components/ui';
@@ -77,7 +78,7 @@ export function MarketCard() {
         {past.map((r) => <div key={r.id} className="tiny">{STAGE_TXT[r.stage]}: {r.name} ({r.pos}) {r.closed ? `• ${fmtDate(r.closed)}` : ''}</div>)}
       </div>}
       {m.log.length > 0 && <div className="tiny dim mt">{m.log[0].emoji} {m.log[0].text}</div>}
-      <p className="tiny dim">Você só acompanha: o clube contrata sozinho e a torcida reage. Boatos podem ou não virar contratação.</p>
+      <Tip className="tiny dim">Você só acompanha: o clube contrata sozinho e a torcida reage. Boatos podem ou não virar contratação.</Tip>
     </Card>
   );
 }

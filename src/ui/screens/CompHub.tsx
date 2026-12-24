@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { useCalmGame } from '../../store/calmGame';
 import { clubById } from '../../data/clubs';
 import { ESTADUAIS, isContinental } from '../../data/competitions';
@@ -285,14 +286,14 @@ function Rules({ comp, zones }: { comp: Any; zones: ReturnType<typeof zonesOf> }
       : 'Fase única de pontos corridos e mata-mata em jogo único, com pênaltis em caso de empate.';
   return (
     <Card title="📘 Regulamento">
-      <p className="small">{intro}</p>
+      <Tip className="small">{intro}</Tip>
       <h4 className="upper tiny">Zonas da tabela</h4>
       <div className="list">
         {zones.map((z) => <div key={z.short} className="list-item"><span className="hub-dot" style={{ background: z.color }} /><div className="grow small"><b>{z.from === z.to ? `${z.from}º` : `${z.from}º ao ${z.to}º`}</b> {z.label}</div></div>)}
       </div>
       <h4 className="upper tiny">Critérios de desempate</h4>
       <ol className="small hub-ol">{TIEBREAK[comp as HubComp].map((c) => <li key={c}>{c}</li>)}</ol>
-      <p className="tiny dim">Na simulação, a tabela aplica pontos, vitórias, saldo e gols pró; os demais critérios entram como referência do regulamento.</p>
+      <Tip className="tiny dim">Na simulação, a tabela aplica pontos, vitórias, saldo e gols pró; os demais critérios entram como referência do regulamento.</Tip>
     </Card>
   );
 }
@@ -311,7 +312,7 @@ function CupRules({ comp }: { comp: CupHub }) {
   return (
     <Card title="📘 Regulamento">
       <ul className="small hub-ol">{CUP_RULES[comp].map((c) => <li key={c}>{c}</li>)}</ul>
-      <p className="tiny dim">Formato simplificado do jogo. Confrontos de ida e volta somam os gols; empate no agregado vai aos pênaltis.</p>
+      <Tip className="tiny dim">Formato simplificado do jogo. Confrontos de ida e volta somam os gols; empate no agregado vai aos pênaltis.</Tip>
     </Card>
   );
 }

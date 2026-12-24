@@ -31,6 +31,7 @@ import './ui/perf.css';
 import './ui/menus.css';
 import './ui/touch.css';
 import './ui/motion.css';
+import './ui/calm.css';
 import { initMotion } from './ui/motion';
 import { applyTheme, watchSystemTheme } from './ui/theme';
 import { applyA11y } from './ui/menuPrefs';

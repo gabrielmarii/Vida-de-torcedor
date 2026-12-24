@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { CUPS, CUP_ORDER, EDITIONS, PAST, SEL_IDS, editionOf, isBrazilTeam, isSelId, nationId, nationLabel, type CupId, type Edition, type SelId } from '../../data/nations';
@@ -150,7 +151,7 @@ function CupHistory({ cup, running }: { cup: CupId; running?: { year: number; ch
           );
         })}
       </div>
-      <p className="tiny dim">Edições anteriores à entrada do jogo (até 2026) são resultados reais. As próximas são simuladas.</p>
+      <Tip className="tiny dim">Edições anteriores à entrada do jogo (até 2026) são resultados reais. As próximas são simuladas.</Tip>
     </Card>
   );
 }
@@ -319,7 +320,7 @@ export function SelecoesScreen() {
   return (
     <div className="stack">
       <Card title={<>🇧🇷 Seleção Brasileira</>} aside={<SimTag>calendário real • resultados simulados</SimTag>}>
-        <p className="tiny dim">Os jogos do Brasil entram sozinhos na sua TV e abrem no apito. Dá para comprar ingresso, planejar a viagem e montar o pacote. A taça do Brasil vai para a Estante e para o Meu museu.</p>
+        <Tip className="tiny dim">Os jogos do Brasil entram sozinhos na sua TV e abrem no apito. Dá para comprar ingresso, planejar a viagem e montar o pacote. A taça do Brasil vai para a Estante e para o Meu museu.</Tip>
         <div className="list">
           {agenda.sort((a, b) => a.year - b.year || CUP_ORDER.indexOf(a.cup) - CUP_ORDER.indexOf(b.cup)).map((e) => (
             <div key={`${e.cup}${e.year}`} className="list-item clickable" onClick={() => setCup(e.cup)}>

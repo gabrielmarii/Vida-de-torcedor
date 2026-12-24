@@ -1,7 +1,8 @@
 import { venueOf } from '../../engine/world';
+import { Tip } from '../tips';
 import { Fragment, useState, type ReactNode } from 'react';
 import { HOME_CARDS, useMenuPrefs } from '../menuPrefs';
-import { AlertTriangle, Bed, CalendarDays, CircleDot, Landmark, MapPin, Plane, Ticket, Tv, Utensils, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CircleDot, MapPin, Plane, Ticket, Tv, Zap } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { divisionInfo } from '../../engine/brasil';
 import { useNav } from '../nav';
@@ -9,15 +10,15 @@ import { GoalsHomeCard } from './Goals';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { fanLevel } from '../../data/progression';
-import { BROADCAST_KIND, nextFixtureOf, standings, compLabel, compName } from '../../engine/league';
-import { AGENDA_COLORS, agenda, upcoming } from '../../engine/calendar';
-import { fmtDate, fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
+import { nextFixtureOf, standings, compLabel, compName } from '../../engine/league';
+import { agenda } from '../../engine/calendar';
+import { fmtDateTime, fmtTime, fmtWeekdayDate, MIN } from '../../engine/time';
 import { brl, brlCompact } from '../../engine/util';
 import { eat, sleep } from '../../engine/actions';
 import { plannedCityAt } from '../../engine/travel';
 import { FinalBanner } from '../components/FinalBanner';
 import { finalThemeFor, nextMyFinal } from '../../engine/finalDay';
-import { Bar, BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, Tabs, hasBrandLogo } from '../components/ui';
+import { Bar, BrandMark, Empty, Card, CompMark, Crest, Meter, Modal, Notice, hasBrandLogo } from '../components/ui';
 import { LineupPreview } from '../components/MatchViews';
 import { left } from '../components/TimeControls';
 import { DayScene } from '../components/DayScene';
@@ -26,7 +27,7 @@ import { ClubMoodCard } from '../components/ClubMood';
 import { CrisisCards } from './FriendsScreen';
 import { isFlex } from '../../engine/work';
 import { homeOfficeActive, quotaView, startHomeOffice } from '../../engine/workFlex';
-import { buildToday } from '../../engine/today';
+import { buildToday, nextStep } from '../../engine/today';
 import { backdropProps } from '../../data/compBackdrop';
 import type { Fixture } from '../../engine/types';
 import '../nextGames.css';
@@ -37,8 +38,6 @@ export function HomeScreen() {
   const skipMinutes = useGame((s) => s.skipMinutes);
   const run = useGame((s) => s.run);
   const { go } = useNav();
-  const [tab, setTab] = useState<'jogo' | 'agenda'>('jogo');
-  const [exact, setExact] = useState(false);
   const [custom, setCustom] = useState(false);
   const home = useMenuPrefs((st) => st.home);
   const club = clubById(g.character.clubId);
@@ -47,6 +46,7 @@ export function HomeScreen() {
   const table = standings(g.league, div.comp, div.group);
   const pos = table.findIndex((r) => r.clubId === club.id) + 1;
   const lvl = fanLevel(g.fan.xp);
+  const quota = g.job && isFlex(g.job) ? quotaView(g) : null;
   const validTickets = g.tickets.filter((t) => t.status === 'valido').length;
   const unpaid = g.finance.bills.filter((b) => !b.paid && b.overdueDays > 0);
 
@@ -54,32 +54,19 @@ export function HomeScreen() {
     <div className="stack">
       <section className="hero">
         <DayScene />
-        <div className="row" style={{ gap: 16, alignItems: 'center' }}>
-          <Crest clubId={club.id} size={84} />
+        <div className="row" style={{ gap: 14, alignItems: 'center' }}>
+          <Crest clubId={club.id} size={64} />
           <div className="grow" style={{ minWidth: 0 }}>
             <h1 className="ellipsis">{club.name}</h1>
-            <div className="sub">{g.character.firstName} {g.character.lastName} • 📅 {fmtDate(g.now)}</div>
-            <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
-              <span className="chip on">🏆 {div.label} {g.league.season}</span>
-              <span className="chip">⭐ {lvl.name}</span>
-            </div>
+            <div className="sub">{g.character.firstName} • {lvl.name}</div>
           </div>
         </div>
-        <div className="grid g3" style={{ marginTop: 16 }}>
-          <div className="tile">
-            <div className="upper label">Paixão</div>
-            <div className="value">{Math.round(g.fan.passion)}%</div>
-            <Bar value={g.fan.passion} thin />
-          </div>
-          <div className="tile">
-            <div className="upper label">Felicidade</div>
-            <div className="value">{Math.round(g.needs.happiness)}%</div>
-            <Bar value={g.needs.happiness} thin tone="auto" />
-          </div>
-          <div className="tile clickable" onClick={() => setExact((x) => !x)} style={{ cursor: 'pointer' }} role="button" aria-label="Saldo: toque para alternar entre valor resumido e exato">
-            <div className="upper label row between"><span>Saldo</span><button className="tile-go" aria-label="Abrir Finanças" onClick={(e) => { e.stopPropagation(); go('financas'); }}>›</button></div>
-            <div className={`value gold money ${exact ? 'exact' : ''}`}>{exact ? brl(g.finance.balance) : brlCompact(g.finance.balance)}</div>
-          </div>
+        <div className="hero-stats">
+          <HeroStat icon="❤️" label="Paixão" value={g.fan.passion} />
+          <HeroStat icon="😊" label="Felicidade" value={g.needs.happiness} />
+          <button className="hero-stat" onClick={() => go('financas')} aria-label={`Saldo ${brl(g.finance.balance)}: abrir Finanças`}>
+            <span className="hs-top"><i aria-hidden>💰</i><b className="gold money">{brlCompact(g.finance.balance)}</b></span>
+          </button>
         </div>
       </section>
 
@@ -89,29 +76,23 @@ export function HomeScreen() {
         </Notice>
       )}
 
-      <div className="home-tabs">
-        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'jogo', label: 'Próximo Jogo' }, { id: 'agenda', label: 'Agenda' }]} />
-        <button className="btn sm ghost" onClick={() => setCustom(true)} aria-label="Personalizar o Início">⚙️ Personalizar</button>
-      </div>
-      {custom && <HomeCustomize onClose={() => setCustom(false)} />}
-
-      {tab === 'jogo' && (() => {
+      {(() => {
         const cards: Record<string, ReactNode> = {
           hoje: <TodayCard />,
           diadejogo: <MatchDayCard />,
           clima: <ClubMoodCard />,
           crises: <CrisisCards compact />,
           proximo: next ? <NextMatchCard /> : <Card>
-            <Empty>Sem jogos programados por enquanto. A próxima temporada será divulgada em breve.</Empty>
+            <Empty>Sem jogos marcados.</Empty>
             <div className="row wrap center-row">
-              <button className="btn" onClick={() => setTab('agenda')}><CalendarDays size={16} /> Ver agenda</button>
-              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Ver classificação</button>
+              <button className="btn" onClick={() => go('calendario')}><CalendarDays size={16} /> Agenda</button>
+              <button className="btn" onClick={() => go('time', 'tabela')}>🏆 Tabela</button>
             </div>
           </Card>,
           atalhos: <div className="grid g3">
             <Card className="center quick" onClick={() => go('time', 'ingressos')}>
               <span className="quick-ico"><Ticket size={26} color="var(--accent)" /></span>
-              <div className="muted quick-lbl">{validTickets ? `${validTickets} ingresso(s)` : 'Ingressos'}</div>
+              <div className="muted quick-lbl">Ingressos{validTickets ? ` (${validTickets})` : ''}</div>
             </Card>
             <Card className="center quick" onClick={() => go('viagens')}>
               <span className="quick-ico"><Plane size={26} color="var(--accent)" /></span>
@@ -119,25 +100,23 @@ export function HomeScreen() {
             </Card>
             <Card className="center quick" onClick={() => go('time', 'tabela')}>
               <span className="quick-ico display" style={{ fontSize: 28, color: 'var(--accent2)' }}>{pos ? `${pos}º` : '–'}</span>
-              <div className="muted quick-lbl">Classificação</div>
+              <div className="muted quick-lbl">Tabela</div>
             </Card>
           </div>,
-          rotina: <Card title="Rotina rápida" icon={<Zap size={20} />}>
-            <div className="row wrap">
-              <button className="btn" onClick={() => run((s) => eat(s, 'casa'))}><Utensils size={16} /> Cozinhar</button>
-              <button className="btn" onClick={() => go('perfil', 'comida')}>🍽️ Comer / mercado</button>
-              <button className="btn" onClick={() => go('telefone', 'rango')}>🛵 Rango</button>
-              {g.job && isFlex(g.job) && (
-                <button className="btn" disabled={homeOfficeActive(g)} onClick={() => run((s) => startHomeOffice(s, 2))}>💻 Trabalhar 2h{(() => { const v = quotaView(g); return v ? ` (${Math.round(v.pct * 100)}% da meta)` : ''; })()}</button>
-              )}
-              <button className="btn" onClick={() => run((s) => sleep(s))}><Bed size={16} /> Dormir até 7h</button>
-              <button className="btn" onClick={() => skipMinutes(4 * 60, '+4 horas')}>⏩ +4 horas</button>
-              <button className="btn" onClick={() => skipMinutes(24 * 60, '+1 dia')}>⏩ +1 dia</button>
+          rotina: <Card title="Rotina" icon={<Zap size={20} />}>
+            <div className="act-grid">
+              <Act icon="🍳" label="Cozinhar" onClick={() => run((s) => eat(s, 'casa'))} />
+              <Act icon="🍽️" label="Comer fora" onClick={() => go('perfil', 'comida')} />
+              <Act icon="🛵" label="Rango" onClick={() => go('telefone', 'rango')} />
+              <Act icon="🛏️" label="Dormir" onClick={() => run((s) => sleep(s))} />
+              <Act icon="⏩" label="+4 horas" onClick={() => skipMinutes(4 * 60, '+4 horas')} />
+              <Act icon="📆" label="+1 dia" onClick={() => skipMinutes(24 * 60, '+1 dia')} />
+              {g.job && isFlex(g.job) && <Act icon="💻" label={quota ? `Trabalhar (${Math.round(quota.pct * 100)}%)` : 'Trabalhar 2h'} disabled={homeOfficeActive(g)} onClick={() => run((s) => startHomeOffice(s, 2))} />}
             </div>
             <div className="grid g3 mt">
               <Meter label="Energia" value={g.needs.energy} />
               <Meter label="Sono" value={g.needs.sleep} />
-              <Meter label="Alimentação" value={g.needs.satiety} />
+              <Meter label="Fome" value={g.needs.satiety} />
             </div>
           </Card>,
           metas: <GoalsHomeCard onOpen={() => go('perfil', 'metas')} />,
@@ -160,29 +139,56 @@ export function HomeScreen() {
         );
       })()}
 
-      {tab === 'agenda' && <UpcomingCard />}
-
+      <button className="btn sm ghost home-custom" onClick={() => setCustom(true)}>⚙️ Personalizar</button>
+      {custom && <HomeCustomize onClose={() => setCustom(false)} />}
     </div>
   );
 }
 
-/** Resumo do dia: só o que precisa de atenção (jogo, contas, convites, corpo). */
+/** Número do topo: ícone, valor e barrinha. O nome fica para leitor de tela. */
+function HeroStat({ icon, label, value }: { icon: string; label: string; value: number }) {
+  const v = Math.round(value);
+  return (
+    <div className="hero-stat" role="img" aria-label={`${label}: ${v}%`} title={label}>
+      <span className="hs-top"><i aria-hidden>{icon}</i><b>{v}</b></span>
+      <Bar value={value} thin tone="auto" />
+    </div>
+  );
+}
+
+/** Ação em ícone com nome curto. */
+function Act({ icon, label, onClick, disabled }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
+  return <button className="act" onClick={onClick} disabled={disabled}><span className="act-ico" aria-hidden>{icon}</span>{label}</button>;
+}
+
+/** O que fazer agora: um passo em destaque e, embaixo, só as outras pendências do dia. */
 function TodayCard() {
   const g = useGame((s) => s.game)!;
+  const run = useGame((s) => s.run);
+  const skipTo = useGame((s) => s.skipTo);
+  const setLiveOpen = useGame((s) => s.setLiveOpen);
   const { go } = useNav();
-  const items = buildToday(g);
-  if (!items.length) return null;
+  const step = nextStep(g);
+  const act = () => {
+    if (step.to) { go(...step.to); return; }
+    if (step.id === 'ao-vivo') setLiveOpen(true);
+    else if (step.id === 'sono') run((s) => sleep(s));
+    else if (step.id === 'jogo') { const f = nextFixtureOf(g.league, g.character.clubId, g.now); if (f) skipTo(f.kickoff, 'Até o apito inicial'); }
+  };
+  // o jogo já aparece no cartão Próximo Jogo
+  const others = buildToday(g).filter((i) => i.id !== step.id && i.id !== 'jogo');
   return (
-    <Card title="Hoje" icon={<CalendarDays size={20} />}>
-      <div className="col today-list">
-        {items.map((i) => (
-          <button key={i.id} className={`today-item ${i.tone}`} onClick={() => go(i.to[0], i.to[1])}>
-            <span className="today-ico">{i.icon}</span>
-            <span className="grow small">{i.text}</span>
-            <span className="muted">›</span>
-          </button>
-        ))}
-      </div>
+    <Card className="step-card">
+      <button className="step" onClick={act}>
+        <span className="step-ico" aria-hidden>{step.icon}</span>
+        <span className="grow step-title">{step.title}</span>
+        <span className="btn primary step-cta">{step.cta}</span>
+      </button>
+      {others.length > 0 && (
+        <div className="step-more">
+          {others.map((i) => <button key={i.id} className={`chip step-chip ${i.tone}`} onClick={() => go(i.to[0], i.to[1])}>{i.icon} {i.text}</button>)}
+        </div>
+      )}
     </Card>
   );
 }
@@ -244,26 +250,27 @@ function NextMatchCard() {
           <div><Crest clubId={f.away} size={74} /><div className="team-name">{away.name}</div></div>
         </div>
       )}
-      <hr className="sep" />
-      <div className="info-line"><CalendarDays size={18} /> {fmtWeekdayDate(f.kickoff)} • {fmtTime(f.kickoff)}</div>
-      <div className="info-line"><Landmark size={18} /> {venueOf(f).stadium}</div>
-      <div className="info-line"><MapPin size={18} /> {cityById(stadiumCity).name} – {cityById(stadiumCity).state}{stadiumCity !== g.character.homeCityId ? ' (fora da sua cidade)' : ''}</div>
-      <div className="info-line"><Tv size={18} /> <span className="row wrap" style={{ gap: 6 }}>{f.broadcast.map((b) => hasBrandLogo('tv', b)
-        ? <span key={b} className="chip bc-chip"><BrandMark kind="tv" id={b} name={b} height={22} fallback={b} /> <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>
-        : <span key={b} className="chip">{b} <span className="tiny muted">{BROADCAST_KIND[b]}</span></span>)}</span></div>
-      {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Conflito na agenda: o horário do jogo bate com outro compromisso (trabalho ou viagem). Veja no Calendário.</Notice>}
-      {ticket && needTravel && <Notice tone="bad" icon={<AlertTriangle size={18} />}>Você tem ingresso, mas ainda não tem viagem para {cityById(stadiumCity).name}! <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>Planejar</button></Notice>}
-      <div className="row wrap mt">
+      <div className="nm-info">
+        <span><CalendarDays size={16} /> <b>{fmtWeekdayDate(f.kickoff)}, {fmtTime(f.kickoff)}</b></span>
+        <span><MapPin size={16} /> {venueOf(f).stadium}{stadiumCity !== g.character.homeCityId ? ` • ${cityById(stadiumCity).name}` : ''}</span>
+        <span className="nm-tv"><Tv size={16} /> {f.broadcast.map((b) => (hasBrandLogo('tv', b) ? <BrandMark key={b} kind="tv" id={b} name={b} height={20} fallback={b} /> : <span key={b}>{b}</span>))}</span>
+      </div>
+      {conflicts.length > 0 && <Notice tone="warn" icon={<AlertTriangle size={18} />}>Bate com outro compromisso. <button className="btn sm" onClick={() => go('calendario')}>Ver</button></Notice>}
+      {ticket && needTravel && <Notice tone="bad" icon={<AlertTriangle size={18} />}>Falta a viagem para {cityById(stadiumCity).name}. <button className="btn sm" onClick={() => go('viagens', 'planejar', { fixture: f.id })}>Planejar</button></Notice>}
+      <div className="nm-main mt">
         {f.kickoff > g.now ? (
-          <button className="btn primary" onClick={() => skipTo(f.kickoff, 'Até o apito inicial')}>▶ Ir até o jogo <span className="tiny" style={{ opacity: .75 }}>em {left(f.kickoff - g.now)}</span></button>
+          <button className="btn primary" onClick={() => skipTo(f.kickoff, 'Até o apito inicial')}>▶ Ir ao jogo <span className="tiny" style={{ opacity: .75 }}>{left(f.kickoff - g.now)}</span></button>
         ) : f.live ? (
-          <button className="btn primary" onClick={() => setLiveOpen(true)}><span className="live-dot" /> Assistir ao vivo</button>
+          <button className="btn primary" onClick={() => setLiveOpen(true)}><span className="live-dot" /> Assistir</button>
         ) : null}
-        {ticket ? <span className="chip good">🎟️ Ingresso garantido ({ticket.sector})</span> : <button className="btn primary" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Comprar ingresso</button>}
-        {stadiumCity !== g.character.homeCityId && <button className="btn" onClick={() => go('viagens', 'planejar', { fixture: f.id })}><Plane size={16} /> Planejar viagem</button>}
-        <button className="btn" onClick={() => setLineup(true)}>👕 Escalações</button>
-        {!f.played && <button className="btn" onClick={() => setDayPlan(true)}>🗓️ Dia de jogo</button>}
-        <button className="btn" onClick={() => go('social', 'pessoas')}>🍻 Ver com amigos</button>
+        {ticket ? <span className="chip good">🎟️ {ticket.sector}</span> : <button className="btn" onClick={() => go('time', 'ingressos', { fixture: f.id })}><Ticket size={16} /> Ingresso</button>}
+      </div>
+      <div className="act-grid mt">
+        {stadiumCity !== g.character.homeCityId && <Act icon="🚌" label="Viagem" onClick={() => go('viagens', 'planejar', { fixture: f.id })} />}
+        <Act icon="👕" label="Escalação" onClick={() => setLineup(true)} />
+        {!f.played && <Act icon="🗓️" label="Meu plano" onClick={() => setDayPlan(true)} />}
+        <Act icon="🍖" label="Pré-jogo" onClick={() => go('perfil', 'antesdepois')} />
+        <Act icon="🍻" label="Amigos" onClick={() => go('social', 'pessoas')} />
       </div>
       <NextGamesStrip after={f} />
       {dayPlan && <MatchDayPlanner f={f} onClose={() => setDayPlan(false)} />}
@@ -274,29 +281,6 @@ function NextMatchCard() {
       )}
     </Card>
     </>
-  );
-}
-
-function UpcomingCard() {
-  const g = useGame((s) => s.game)!;
-  const { go } = useNav();
-  const items = upcoming(g, 8);
-  return (
-    <Card title="Próximos acontecimentos" icon={<CalendarDays size={20} />} aside={<button className="btn sm" onClick={() => go('calendario')}>Calendário</button>}>
-      <div className="col">
-        {items.length === 0 && <span className="muted">Nada agendado.</span>}
-        {items.map((i) => (
-          <div key={i.id} className={`agenda-item ${i.conflict ? 'conflict' : ''}`}>
-            <span className="stripe" style={{ background: AGENDA_COLORS[i.kind] }} />
-            <div className="grow">
-              <div className="bold small">{i.title} {i.conflict && <span className="chip bad tiny">conflito</span>}</div>
-              {i.subtitle && <div className="tiny muted">{i.subtitle}</div>}
-            </div>
-            <div className="right tiny muted">{fmtWeekdayDate(i.start)}<br />{i.allDay ? 'dia todo' : fmtTime(i.start)}</div>
-          </div>
-        ))}
-      </div>
-    </Card>
   );
 }
 
@@ -313,7 +297,7 @@ function CareerHomeCard() {
     if (age < 13 || age > 34) return null;
     return (
       <Card title="Quer virar jogador? ⚽" icon={<CircleDot size={20} />} aside={<button className="btn sm primary" onClick={() => go('perfil', 'carreira')}>Começar</button>}>
-        <p className="small muted" style={{ margin: 0 }}>Treine, encare peneiras, entre numa base e assine seu primeiro contrato profissional. Modo Carreira em Perfil.</p>
+        <p className="small muted" style={{ margin: 0 }}>Treine, passe na peneira e assine contrato.</p>
       </Card>
     );
   }
@@ -365,7 +349,7 @@ function HomeCustomize({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal title="⚙️ Personalizar o Início" onClose={onClose}>
-      <p className="small muted" style={{ marginTop: 0 }}>Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</p>
+      <Tip className="small muted" style={{ marginTop: 0 }}>Marque o que quer ver e mude a ordem. No celular tudo aparece em uma coluna: primeiro o grupo “Principal”, depois o “Lateral”.</Tip>
       <div className="stack">
         {section('main', 'Principal')}
         {section('side', 'Lateral')}

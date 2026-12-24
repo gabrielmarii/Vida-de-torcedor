@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import {
   BORDOES, MEME_KINDS, POD_COST, STATIONS, STYLE_LABEL, createMeme, debateTopics, dropMeme, famPeace, keepClipping, memesNew, narratable, narrate, narrationScenes,
@@ -48,7 +49,7 @@ function Jornal() {
   const waiting = peekMedia(g).paper.length - list.length;
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="tiny muted">O jornal do dia seguinte chega à banca às 6h. Leia e guarde as páginas históricas.</div>
+      <Tip as="div" className="tiny muted">O jornal do dia seguinte chega à banca às 6h. Leia e guarde as páginas históricas.</Tip>
       {waiting > 0 && <div className="chip tiny">🕕 {waiting} edição(ões) saindo da gráfica</div>}
       {list.length === 0 && <Empty>Nenhuma edição ainda. Jogue uma partida do seu time.</Empty>}
       {list.slice(0, 12).map((c) => (
@@ -99,7 +100,7 @@ function Memes() {
   const mine = m.memes.filter((x) => x.by === 'me');
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="tiny muted">Jogos marcantes viram meme sozinhos. Poste e torça para viralizar ({m.viral} viral até agora).</div>
+      <Tip as="div" className="tiny muted">Jogos marcantes viram meme sozinhos. Poste e torça para viralizar ({m.viral} viral até agora).</Tip>
       <div className="card stack" style={{ gap: 6 }}>
         <b className="small">Criar meme do último jogo</b>
         <select className="input" value={kind} onChange={(e) => { setKind(e.target.value); setTop(0); setBottom(0); }} aria-label="Tipo de meme">
@@ -222,7 +223,7 @@ function Tv() {
   const cur = topics.map((_, i) => picks[i] ?? 'dip');
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="tiny muted">Quem cresce no rádio, no podcast ou nas redes pode ser chamado para um programa de debate. Participações: {m.tv.shows} • melhor audiência: {m.tv.best}.</div>
+      <Tip as="div" className="tiny muted">Quem cresce no rádio, no podcast ou nas redes pode ser chamado para um programa de debate. Participações: {m.tv.shows} • melhor audiência: {m.tv.best}.</Tip>
       {!inv && <Empty>Sem convite agora. Cresça com podcast, rádio ou meme viral.</Empty>}
       {inv && (
         <div className="stack" style={{ gap: 8 }}>

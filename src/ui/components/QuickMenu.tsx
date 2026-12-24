@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '../tips';
 import { Search, Star } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -68,7 +69,7 @@ export function SearchModal({ onClose }: { onClose: () => void }) {
       ) : (
         <div className="sr-list">
           {favEntries.length > 0 && <><div className="upper tiny muted sr-h">⭐ Favoritos</div>{favEntries.map((e) => row(e))}</>}
-          {favEntries.length === 0 && <div className="tiny muted" style={{ padding: '4px 4px 8px' }}>Toque na estrela de qualquer tela para fixá-la nos favoritos do menu.</div>}
+          {favEntries.length === 0 && <Tip as="div" className="tiny muted" style={{ padding: '4px 4px 8px' }}>Toque na estrela de qualquer tela para fixá-la nos favoritos do menu.</Tip>}
           {TAB_ORDER.map((t) => (
             <details key={t} className="sr-group">
               <summary>{TAB_ICON[t]} {TAB_LABEL[t]}</summary>
@@ -77,7 +78,7 @@ export function SearchModal({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
-      <p className="tiny dim" style={{ marginBottom: 0 }}>Atalho no notebook: Ctrl+K ou “/”. Setas e Enter escolhem.</p>
+      <Tip className="tiny dim" style={{ marginBottom: 0 }}>Atalho no notebook: Ctrl+K ou “/”. Setas e Enter escolhem.</Tip>
     </Modal>
   );
 }
@@ -151,15 +152,15 @@ export function A11yPanel() {
       </div>
       <button className="btn eco-btn" aria-pressed={a.contrast} onClick={() => set({ contrast: !a.contrast })}>
         ◐ Alto contraste: {a.contrast ? 'Ligado' : 'Desligado'}
-        <small style={{ display: 'block', opacity: 0.7 }}>Textos mais fortes e bordas visíveis. Toque para alternar.</small>
+        <Tip as="small" style={{ display: 'block', opacity: 0.7 }}>Textos mais fortes e bordas visíveis. Toque para alternar.</Tip>
       </button>
       <button className="btn eco-btn" aria-pressed={a.motion} onClick={() => set({ motion: !a.motion })}>
         🐢 Menos movimento: {a.motion ? 'Ligado' : 'Desligado'}
-        <small style={{ display: 'block', opacity: 0.7 }}>Tira animações de entrada e piscadas. Toque para alternar.</small>
+        <Tip as="small" style={{ display: 'block', opacity: 0.7 }}>Tira animações de entrada e piscadas. Toque para alternar.</Tip>
       </button>
       <button className="btn eco-btn" aria-pressed={strip} onClick={() => setStrip(!strip)}>
         ▶ Faixa “Ir ao jogo” nas telas: {strip ? 'Ligada' : 'Desligada'}
-        <small style={{ display: 'block', opacity: 0.7 }}>Mostra o próximo jogo e o botão para avançar até ele em qualquer tela.</small>
+        <Tip as="small" style={{ display: 'block', opacity: 0.7 }}>Mostra o próximo jogo e o botão para avançar até ele em qualquer tela.</Tip>
       </button>
     </div>
   );
@@ -187,7 +188,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
           <div key={s.keys} className="list-item"><kbd className="kbd">{s.keys}</kbd><span className="grow small">{s.what}</span></div>
         ))}
       </div>
-      <p className="tiny dim" style={{ marginBottom: 0 }}>Os atalhos não disparam enquanto você digita em um campo de texto.</p>
+      <Tip className="tiny dim" style={{ marginBottom: 0 }}>Os atalhos não disparam enquanto você digita em um campo de texto.</Tip>
     </Modal>
   );
 }
@@ -229,11 +230,9 @@ export function useShortcuts(a: { search: () => void; help: () => void; notif: (
 // ---------- Tutorial curto ----------
 
 const STEPS: { icon: string; title: string; text: string }[] = [
-  { icon: '⏱️', title: 'O tempo passa sozinho', text: 'O relógio no topo mostra a hora do jogo. Toque nele para pausar, mudar a velocidade ou pular até o próximo compromisso.' },
-  { icon: '🧭', title: 'Menu e busca', text: 'Embaixo (ou na lateral, no notebook) ficam as áreas do jogo; “Mais” mostra todas. A lupa 🔍 do topo acha qualquer tela, e a estrela ⭐ fixa as suas favoritas.' },
-  { icon: '⚽', title: 'Ir ao jogo', text: 'Em qualquer tela, a faixa “Ir ao jogo” avança o tempo até o apito inicial. Compre ingresso e planeje a viagem antes!' },
-  { icon: '🏠', title: 'Início do seu jeito', text: 'No Início, “Personalizar” deixa você esconder ou reordenar os cartões.' },
-  { icon: '🔔', title: 'Avisos e acessibilidade', text: 'O sino reúne avisos agrupados por dia e com filtros. Em Perfil › Jogo você ajusta tema, tamanho do texto e contraste.' },
+  { icon: '👉', title: 'Siga o próximo passo', text: 'O Início mostra o que fazer agora.' },
+  { icon: '⏱️', title: 'Você controla o tempo', text: 'Toque no relógio para pausar, acelerar ou pular.' },
+  { icon: '❓', title: 'Ficou em dúvida?', text: 'O “?” no topo explica a tela. Em “Mais” dá para buscar qualquer coisa.' },
 ];
 
 export function TutorialModal({ onClose }: { onClose: () => void }) {

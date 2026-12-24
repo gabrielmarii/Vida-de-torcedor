@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { BookHeart, ChevronLeft, ChevronRight, Send, Share2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { postYearbook, setBookNote, yearbooksView, type BookGame, type Yearbook } from '../../engine/yearbook';
@@ -20,7 +21,7 @@ export function LifeAlbum() {
   return (
     <>
       <Card title="Álbum da vida" icon={<BookHeart size={20} />} aside={`${books.length} temporada(s)`}>
-        <p className="small muted" style={{ margin: 0 }}>Cada temporada vira um álbum: jogos, pessoas, estradas e decisões. Fecha sozinho no fim do ano e fica guardado para sempre.</p>
+        <Tip className="small muted" style={{ margin: 0 }}>Cada temporada vira um álbum: jogos, pessoas, estradas e decisões. Fecha sozinho no fim do ano e fica guardado para sempre.</Tip>
       </Card>
       <div className="book-shelf">
         {books.map((b) => (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Tip } from '../tips';
 import { Bell, BellOff } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { CATS, LEADS, bellState, peekAlarms, resetLeads, roundGroups, setAlarmsOn, toggleCat, toggleGameBell, toggleLead, upcomingAlarms } from '../../engine/roundAgenda';
@@ -62,11 +63,11 @@ export function RoundAgenda() {
               }} /> Notificações do Android para os alarmes
             </label>
             {np.on && perm === false && <div className="tiny" style={{ color: 'var(--danger, #ff5f57)' }}>Sem permissão: libere as notificações do app nas configurações do Android.</div>}
-            <div className="tiny muted">O relógio do jogo só anda com o app aberto. Ao sair, cada alarme vira um horário real neste ritmo (ex.: um jogo 24 h à frente, no ritmo de 10 min por hora, avisa em 4 h reais):</div>
+            <Tip as="div" className="tiny muted">O relógio do jogo só anda com o app aberto. Ao sair, cada alarme vira um horário real neste ritmo (ex.: um jogo 24 h à frente, no ritmo de 10 min por hora, avisa em 4 h reais):</Tip>
             <div className="row wrap" style={{ gap: 6, opacity: np.on ? 1 : 0.5 }}>
               {PACES.map((p) => <button key={p.realMinPerGameHour} className={`chip ${np.pace === p.realMinPerGameHour ? 'on' : ''}`} onClick={() => setPrefs({ ...np, pace: p.realMinPerGameHour })}>{p.label}</button>)}
             </div>
-            <div className="tiny muted">Widget "Próximo jogo": segure a tela inicial do celular, toque em Widgets e escolha Minha Vida, Meu Futebol. Atualiza quando você sai do app.</div>
+            <Tip as="div" className="tiny muted">Widget "Próximo jogo": segure a tela inicial do celular, toque em Widgets e escolha Minha Vida, Meu Futebol. Atualiza quando você sai do app.</Tip>
           </div>
         </Card>
       )}

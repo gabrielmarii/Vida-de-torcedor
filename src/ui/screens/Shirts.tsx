@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { Shirt } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { Card, Empty, Modal, PayPicker, Seg, Stat } from '../components/ui';
@@ -70,8 +71,8 @@ export function ShirtShop() {
         <div className="shirt-years mt">
           {kind === 'retro' ? years.map(row) : row(y)}
         </div>
-        {kind === 'retro' && <p className="tiny dim">Retrôs variam de estado e raridade; peças raras e lendárias valorizam com o tempo.</p>}
-        {kind === 'autografada' && <p className="tiny dim">Edição da temporada, assinada por um dos astros do elenco.</p>}
+        {kind === 'retro' && <Tip className="tiny dim">Retrôs variam de estado e raridade; peças raras e lendárias valorizam com o tempo.</Tip>}
+        {kind === 'autografada' && <Tip className="tiny dim">Edição da temporada, assinada por um dos astros do elenco.</Tip>}
         {team === mine && <p className="tiny gold">💳 Desconto de sócio vale para camisas do seu clube.</p>}
         <p className="tiny dim">Produtos e preços simulados.</p>
       </Card>

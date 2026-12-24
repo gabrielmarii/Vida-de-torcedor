@@ -1,4 +1,5 @@
 import { TicketStub } from '../components/TicketStub';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { ShoppingBag, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -57,7 +58,7 @@ function Store() {
           );
         })}
       </div>
-      <p className="tiny dim">Produtos e preços simulados. Itens do clube aumentam paixão e reputação e vão para a sua coleção.</p>
+      <Tip className="tiny dim">Produtos e preços simulados. Itens do clube aumentam paixão e reputação e vão para a sua coleção.</Tip>
       {it && (
         <Modal title={`${it.emoji} ${it.name}`} onClose={() => setPick(null)}>
           <p className="small muted">{it.desc}</p>

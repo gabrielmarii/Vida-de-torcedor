@@ -1,5 +1,6 @@
 // Bastidores: sorteio dos grupos ao vivo, VAR polêmico e tapetão, prêmios do ano. Motor em engine/bastidores.ts.
 import { useEffect, useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import {
@@ -20,7 +21,7 @@ export function BastidoresScreen() {
   return (
     <div className="stack">
       <Card title="Bastidores do futebol" icon="🎬">
-        <div className="small muted">O que rola fora de campo e que o torcedor vive: sorteio dos grupos, lances do VAR, tapetão e prêmios.</div>
+        <Tip as="div" className="small muted">O que rola fora de campo e que o torcedor vive: sorteio dos grupos, lances do VAR, tapetão e prêmios.</Tip>
         {open > 0 && <Notice tone="warn">⚖️ {open} caso(s) no tribunal esperando julgamento.</Notice>}
       </Card>
       <Seg options={[{ id: 'sorteio', label: '🎲 Sorteio' }, { id: 'var', label: '📺 VAR e tapetão' }, { id: 'premios', label: '🏅 Prêmios' }]} value={page} onChange={setPage} />
@@ -39,7 +40,7 @@ function Sorteios() {
   const run = useGame((s) => s.run);
   const b = ensureBastidores(structuredClone(g));
   const [show, setShow] = useState<string | null>(null);
-  if (!b.draws.length) return <Card><p className="small muted">Nenhum sorteio por perto. Quando seu time estiver numa fase de grupos (Libertadores, Sul-Americana ou Mundial de Clubes), o sorteio aparece aqui cerca de 10 dias antes.</p></Card>;
+  if (!b.draws.length) return <Card><p className="small muted">Nenhum sorteio por perto.</p></Card>;
   return (
     <div className="stack">
       {b.draws.map((d) => {
@@ -113,7 +114,7 @@ const TRIB: Record<string, string> = { aberto: '⚖️ No tribunal', arquivado: 
 function Polemicas() {
   const g = useGame((s) => s.game)!;
   const b = ensureBastidores(structuredClone(g));
-  if (!b.polemics.length) return <Card><p className="small muted">Nenhum lance polêmico ainda. Em cerca de 3 a cada 10 jogos do seu time o VAR dá o que falar: o lance aparece no ao vivo e vira debate aqui.</p></Card>;
+  if (!b.polemics.length) return <Card><p className="small muted">Nenhum lance polêmico ainda.</p></Card>;
   return <div className="stack">{b.polemics.slice(0, 10).map((p) => <PolemicCard key={p.id} p={p} />)}</div>;
 }
 
@@ -135,7 +136,7 @@ function PolemicCard({ p }: { p: Polemic }) {
         {!p.known && <button className="btn" onClick={() => run((s) => reactPolemic(s, p.id, 'debate'))}>📺 Ver debate (35 min)</button>}
         {p.hurt === 'meu' && !p.tribunal && <button className="btn primary" onClick={() => run((s) => reactPolemic(s, p.id, 'pressionar'))}>✍️ Assinar e subir a hashtag</button>}
       </div>
-      {p.hurt === 'meu' && !p.tribunal && p.res !== 'V' && <div className="tiny muted mt">Se a pressão e o erro forem grandes, o clube pode recorrer ao tribunal em 2 dias.</div>}
+      {p.hurt === 'meu' && !p.tribunal && p.res !== 'V' && <Tip as="div" className="tiny muted mt">Se a pressão e o erro forem grandes, o clube pode recorrer ao tribunal em 2 dias.</Tip>}
     </div>
   );
 }
@@ -169,7 +170,7 @@ function AwardCard({ a }: { a: Award }) {
           })}
         </div>
       ))}
-      {!a.revealed && <p className="tiny muted mt">Seu voto conta como o voto da torcida. Quanto mais forte o candidato, mais chance de vencer.</p>}
+      {!a.revealed && <Tip className="tiny muted mt">Seu voto conta como o voto da torcida. Quanto mais forte o candidato, mais chance de vencer.</Tip>}
       <div className="row wrap mt" style={{ gap: 8 }}>
         {started && !a.watched && <button className="btn primary" onClick={() => run((s) => watchCeremony(s, a.id))}>📺 Assistir à cerimônia (1h)</button>}
         {a.revealed && a.hits > 0 && <span className="small">Você acertou {a.hits} voto(s)! 🎯</span>}

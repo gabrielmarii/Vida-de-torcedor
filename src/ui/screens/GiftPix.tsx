@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { TAG_INFO } from '../../data/gifts';
 import { bankById } from '../../data/banks';
@@ -250,7 +251,7 @@ export function PixLimits() {
           </div>
         ))}
       </div>
-      <p className="tiny dim">À noite (20h às 6h) o limite cai, como nos bancos de verdade. Valores simulados.</p>
+      <Tip className="tiny dim">À noite (20h às 6h) o limite cai, como nos bancos de verdade. Valores simulados.</Tip>
       {log.length > 0 && (
         <>
           <div className="small bold mt">Últimos Pix</div>

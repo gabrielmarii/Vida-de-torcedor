@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Briefcase, GraduationCap, Store, TrendingUp, Trophy } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { WorkLogCard } from './LifePlan';
@@ -48,7 +49,7 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
   if (!j) {
     return (
       <Card title="Desempregado" icon={<Briefcase size={20} />}>
-        <p className="muted">Sem salário, contas e viagens ficam comprometidas. Procure uma vaga ou abra um negócio.</p>
+        <p className="muted">Sem salário no momento.</p>
         <button className="btn primary" onClick={onSearch}>Procurar emprego</button>
         {g.jobHistory.length > 0 && <JobHistory />}
       </Card>
@@ -73,7 +74,7 @@ function MyJob({ onSearch }: { onSearch: () => void }) {
         </div>
         <p className="tiny dim">Setor: {def.sector} • {MODE_EMOJI[modeOf(j)]} {MODE_NAME[modeOf(j)]} • nível {levelName(j)} • {isFlex(j) ? `${monthlyHours(j)}h por mês` : `${shiftHours(j)}h por dia`} • desde {fmtDate(j.hiredAt)}{def.promotesTo ? ` • próxima promoção: ${jobDef(def.promotesTo).title}` : ''}. </p>
         {!!def.perks?.length && <p className="tiny dim">🎁 Benefícios: {def.perks.join(', ')}.{def.vr ? ` Vale-refeição de ${brl(def.vr)} cai junto do salário.` : ''}</p>}
-        <p className="tiny dim">Regras: falta sem atestado desconta o dia e o DSR; 2 faltas em 30 dias = advertência, 3 = justa causa. Consulta marcada no horário vira atestado. Feriados, férias e folgas do banco de horas são pagos. 13º em 30/11 e 20/12. Rescisão se demitido sem justa causa hoje: {brl(severance(j, g.now).total)}.</p>
+        <Tip className="tiny dim">Regras: falta sem atestado desconta o dia e o DSR; 2 faltas em 30 dias = advertência, 3 = justa causa. Consulta marcada no horário vira atestado. Feriados, férias e folgas do banco de horas são pagos. 13º em 30/11 e 20/12. Rescisão se demitido sem justa causa hoje: {brl(severance(j, g.now).total)}.</Tip>
       </Card>
 
       <FlexCard />
@@ -166,7 +167,7 @@ function Clashes() {
           </div>
         ))}
       </div>
-      {list.length > 0 && <p className="tiny dim">Com horas no banco a folga é garantida e paga. Sem banco, depende do desempenho e o dia é descontado.</p>}
+      {list.length > 0 && <Tip className="tiny dim">Com horas no banco a folga é garantida e paga. Sem banco, depende do desempenho e o dia é descontado.</Tip>}
     </Card>
   );
 }
@@ -250,7 +251,7 @@ function Studies() {
   return (
     <div className="stack">
       <Card title="Faculdade e cursos técnicos" icon={<GraduationCap size={20} />} aside={`${lifeView(g).studies.length} em andamento`}>
-        <p className="small muted" style={{ marginTop: 0 }}>Vestibular, ProUni/FIES, aulas na agenda, provas, diploma e aumento na carreira.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Vestibular, ProUni/FIES, aulas na agenda, provas, diploma e aumento na carreira.</Tip>
         <button className="btn primary sm" onClick={() => nav.go('perfil', 'eventos', { life: 'estudos' })}>🎓 Abrir Estudos</button>
       </Card>
       <Card title="Cursos livres" icon={<GraduationCap size={20} />} aside={EDU_NAMES[g.education.level]}>
@@ -301,7 +302,7 @@ function Business() {
           <Stat label="Último mês" value={brl(b.lastProfit)} tone={b.lastProfit >= 0 ? 'good' : 'bad'} />
           <Stat label="Gestão" value={`${Math.round(b.management)}%`} />
         </div>
-        <p className="small muted">O lucro sai todo dia 1º e depende da gestão, que cai a cada mês. Dedique horas ao negócio para mantê-lo saudável.</p>
+        <Tip className="small muted">O lucro sai todo dia 1º e depende da gestão, que cai a cada mês. Dedique horas ao negócio para mantê-lo saudável.</Tip>
         <div className="row wrap">
           <button className="btn primary" onClick={() => run((s) => workOnBusiness(s))}>Trabalhar no negócio (4h)</button>
           <button className="btn danger" onClick={() => { const v = act((s) => sellBusiness(s)); toast(`Negócio vendido por ${brl(v ?? 0)}.`); }}>Vender negócio</button>
@@ -319,7 +320,7 @@ function Business() {
           </div>
         ))}
       </div>
-      <p className="tiny dim">Valores simulados. Dá para manter o emprego e o negócio ao mesmo tempo.</p>
+      <Tip className="tiny dim">Valores simulados. Dá para manter o emprego e o negócio ao mesmo tempo.</Tip>
     </Card>
   );
 }

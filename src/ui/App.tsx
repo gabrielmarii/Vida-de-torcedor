@@ -1,4 +1,5 @@
 import { menuBackdropId, menuFixture } from '../data/compBackdrop';
+import { Tip } from './tips';
 import { setWanted, setLiveSilence, trackFor } from '../audio/soundtrack';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { liveFixture } from '../engine/live';
@@ -12,7 +13,7 @@ import { getEco, setEco, ecoActive, type EcoMode } from './perf';
 import { Modal } from './components/ui';
 import { prefetchScreens } from './motion';
 import { useSwipeTabs, useTapBuzz } from './touch';
-import { TouchOptions } from './components/SoundPanel';
+import { SoundButton, TouchOptions } from './components/SoundPanel';
 import { Scenery, SceneryToggle } from './components/Scenery';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DeviceHealthButton } from './components/DeviceHealth';
@@ -43,17 +44,17 @@ import { LiveMatchHost } from './components/LiveMatch';
 import { applyAIText, deliverDue, needsChatUpdate } from '../engine/conversa';
 import { aiReply, chatAIActive } from '../services/chatAI';
 
-const NAV: { id: TabId; label: string; icon: ComponentType<IconProps>; hint: string }[] = [
-  { id: 'inicio', label: 'Início', icon: IcInicio, hint: 'Resumo do dia' },
-  { id: 'calendario', label: 'Calendário', icon: IcCalendario, hint: 'Jogos e compromissos' },
-  { id: 'time', label: 'Meu Time', icon: IcTime, hint: 'Jogos, tabela e ingressos' },
-  { id: 'trabalho', label: 'Trabalho', icon: IcTrabalho, hint: 'Emprego e carreira' },
-  { id: 'social', label: 'Social', icon: IcSocial, hint: 'Amigos, família e namoro' },
-  { id: 'telefone', label: 'Telefone', icon: IcTelefone, hint: 'Mensagens e apps' },
-  { id: 'viagens', label: 'Viagens', icon: IcViagens, hint: 'Passagens e passeios' },
-  { id: 'financas', label: 'Finanças', icon: IcFinancas, hint: 'Saldo, contas e renda' },
-  { id: 'compras', label: 'Compras', icon: IcCompras, hint: 'Camisas, casa e mais' },
-  { id: 'perfil', label: 'Perfil', icon: IcPerfil, hint: 'Você, saúde e memórias' },
+const NAV: { id: TabId; label: string; icon: ComponentType<IconProps> }[] = [
+  { id: 'inicio', label: 'Início', icon: IcInicio },
+  { id: 'calendario', label: 'Calendário', icon: IcCalendario },
+  { id: 'time', label: 'Meu Time', icon: IcTime },
+  { id: 'trabalho', label: 'Trabalho', icon: IcTrabalho },
+  { id: 'social', label: 'Social', icon: IcSocial },
+  { id: 'telefone', label: 'Telefone', icon: IcTelefone },
+  { id: 'viagens', label: 'Viagens', icon: IcViagens },
+  { id: 'financas', label: 'Finanças', icon: IcFinancas },
+  { id: 'compras', label: 'Compras', icon: IcCompras },
+  { id: 'perfil', label: 'Perfil', icon: IcPerfil },
 ];
 // atalhos fixos do menu inferior no celular; o resto fica em "Mais"
 const PRIMARY: TabId[] = ['inicio', 'time', 'viagens', 'telefone', 'perfil'];
@@ -204,24 +205,24 @@ function GameShell() {
               <button key={n.id} className={`more-item ${tab === n.id ? 'on' : ''}`} onClick={() => { setMoreOpen(false); go(n.id); }}>
                 <span className="mi-ico"><n.icon size={22} />{n.id === 'telefone' && unread > 0 && <i className="nav-badge">{unread > 99 ? '99+' : unread}</i>}</span>
                 {n.label}
-                <small>{n.hint}</small>
               </button>
             ))}
           </div>
           <FavoritesBar onPick={() => setMoreOpen(false)} />
-          <div className="row wrap" style={{ marginTop: 10 }}>
-            <button className="btn" onClick={() => { setMoreOpen(false); setSearchOpen(true); }}>🔍 Buscar telas</button>
-            <button className="btn" onClick={() => { setMoreOpen(false); setTutoOpen(true); }}>👋 Rever tutorial</button>
-            <button className="btn hide-touch" onClick={() => { setMoreOpen(false); setHelpOpen(true); }}>⌨️ Atalhos</button>
+          <div className="menu-tools">
+            <button className="act" onClick={() => { setMoreOpen(false); setSearchOpen(true); }}><span className="act-ico" aria-hidden>🔍</span>Buscar</button>
+            <button className="act" onClick={() => { setMoreOpen(false); setTutoOpen(true); }}><span className="act-ico" aria-hidden>👋</span>Tutorial</button>
+            <button className="act hide-touch" onClick={() => { setMoreOpen(false); setHelpOpen(true); }}><span className="act-ico" aria-hidden>⌨️</span>Atalhos</button>
+            <span className="act act-host"><SoundButton /><span aria-hidden>Som</span></span>
           </div>
           <details className="more-opts">
-            <summary>♿ Aparência e acessibilidade</summary>
+            <summary>⚙️ Ajustes</summary>
             <A11yPanel />
+            <TouchOptions />
+            <EcoToggle />
+            <DeviceHealthButton />
+            <SceneryToggle />
           </details>
-          <TouchOptions />
-          <EcoToggle />
-          <DeviceHealthButton />
-          <SceneryToggle />
         </Modal>
       )}
       {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
@@ -246,7 +247,7 @@ function EcoToggle() {
   return (
     <button className="btn eco-btn" onClick={() => { const n = ECO_NEXT[m]; setEco(n); setM(n); }}>
       🔋 Modo economia: {ECO_LABEL[m]}{m === 'auto' ? (ecoActive(m) ? ' (ativo neste aparelho)' : ' (inativo)') : ''}
-      <small style={{ display: 'block', opacity: 0.7 }}>Menos animação e desfoque. Toque para alternar; detalhes em Aparelho.</small>
+      <Tip as="small" style={{ display: 'block', opacity: 0.7 }}>Menos animação e desfoque. Toque para alternar; detalhes em Aparelho.</Tip>
     </button>
   );
 }

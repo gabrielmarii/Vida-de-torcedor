@@ -1,5 +1,6 @@
 // Finanças › Alto padrão: loja de luxo, experiências e projetos para quem tem milhões.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { LUX_CATS, LUX_EXPS, LUX_ITEMS, LUX_PROJECTS, TIERS, luxItem, luxProject, type LuxCat } from '../../data/luxury';
@@ -21,7 +22,7 @@ export function Luxury() {
   const st = statusOf(g);
   return (
     <div className="stack">
-      <Notice>Dinheiro grande pede destino: bens que valorizam (ou pesam no bolso), experiências inesquecíveis e projetos que mudam a comunidade. Tudo simulado.</Notice>
+      <Tip className="small">Dinheiro grande pede destino: bens que valorizam (ou pesam no bolso), experiências inesquecíveis e projetos que mudam a comunidade. Tudo simulado.</Tip>
       <div className="grid2">
         <Stat label="Patrimônio" value={brl(w)} sub={t ? `${TIERS[t - 1].emoji} ${TIERS[t - 1].name}` : 'Abaixo de R$ 1 mi'} tone="gold" />
         <Stat label="Status" value={`${Math.round(st)} pts`} sub={statusLabel(st)} />

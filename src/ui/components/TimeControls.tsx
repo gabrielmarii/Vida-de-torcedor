@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { ScreenHelp, Tip } from '../tips';
 import { Sun, Bell, Search, ChevronDown, Map as MapIcon, ChevronUp, FastForward, Moon, Pause, Play, SkipForward, Square, Sunrise } from 'lucide-react';
 import { useGame, SPEED_HINT, SPEED_LABEL, type Speed } from '../../store/gameStore';
 import { cityById } from '../../data/cities';
@@ -64,14 +65,17 @@ export function TopBar({ onBell, onSearch }: { onBell: () => void; onSearch?: ()
           <button className={`icon-btn ${running ? '' : 'on'}`} title={running ? 'Pausar' : 'Continuar'} onClick={() => setSpeed(running ? 0 : lastSpeed.current)}>
             {running ? <Pause size={16} /> : <Play size={16} />}
           </button>
-          <button className={`icon-btn speed-btn ${speed > 0 ? 'on' : ''}`} title="Trocar velocidade" onClick={cycle}>
+          <button className={`icon-btn tb-extra speed-btn ${speed > 0 ? 'on' : ''}`} title="Trocar velocidade" onClick={cycle}>
             <span className="tiny bold">{SPEED_LABEL[(speed || lastSpeed.current) as Speed]}</span>
           </button>
           <button className="icon-btn" title="Pular tempo" onClick={() => setSheet(true)}><SkipForward size={16} /></button>
-          <button className="icon-btn" title={effectiveTheme(theme) === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = effectiveTheme(theme) === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{effectiveTheme(theme) === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
-          <SoundButton />
-          {onSearch && <button className="icon-btn" title="Buscar telas (Ctrl+K)" aria-label="Buscar telas" onClick={onSearch}><Search size={16} /></button>}
-          <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</button>
+          <span className="tb-extra row" style={{ gap: 4 }}>
+            <button className="icon-btn" title={effectiveTheme(theme) === 'claro' ? 'Tema escuro' : 'Tema claro'} aria-label="Alternar tema" onClick={() => { const n: Theme = effectiveTheme(theme) === 'claro' ? 'escuro' : 'claro'; setTheme(n); setThemeState(n); }}>{effectiveTheme(theme) === 'claro' ? <Moon size={16} /> : <Sun size={16} />}</button>
+            <SoundButton />
+            {onSearch && <button className="icon-btn" title="Buscar telas (Ctrl+K)" aria-label="Buscar telas" onClick={onSearch}><Search size={16} /></button>}
+          </span>
+          <ScreenHelp />
+          <button className="icon-btn" title="Notificações" onClick={onBell}><Bell size={16} />{unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</button>
         </div>
       </div>
       <div className="day-progress" aria-hidden><span style={{ width: `${(md / 1440) * 100}%` }} /></div>
@@ -142,7 +146,7 @@ export function TimeSheet({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <p className="tiny dim" style={{ marginBottom: 0 }}>O relógio para sozinho no apito inicial do seu time (para você acompanhar ao vivo) e quando acontece algo que pede uma decisão.</p>
+      <Tip className="tiny dim" style={{ marginBottom: 0 }}>O relógio para sozinho no apito inicial do seu time (para você acompanhar ao vivo) e quando acontece algo que pede uma decisão.</Tip>
     </Modal>
   );
 }
@@ -189,6 +193,8 @@ export function NowWidget() {
   const pct = span ? Math.max(0, Math.min(1, (g.now - span[0]) / (span[1] - span[0]))) : 0;
   const remain = span ? span[1] - g.now : 0;
   const next = upcoming(g, 3).find((i) => i.start > g.now && !i.allDay);
+  // à toa não há o que mostrar: a janelinha só aparece quando algo está acontecendo
+  if (!span && !ride && !tripB) return null;
   return (
     <div className={`now-widget tone-${skip ? 'skip' : info.tone} ${open ? 'open' : ''}`}>
       <div className="now-main" onClick={() => setOpen(!open)} role="button" aria-expanded={open}>

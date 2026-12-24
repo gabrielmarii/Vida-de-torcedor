@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
+import { Tip } from '../tips';
 import type { TabId } from '../nav';
 import { applyScenery, getScenery, sceneFor, setScenery, type SceneId } from '../scenery';
 
@@ -29,7 +30,7 @@ export function SceneryToggle() {
   return (
     <button className="btn eco-btn" aria-pressed={on} onClick={() => { toggleScenery(!on); force((n) => n + 1); }}>
       🖼️ Fundos ilustrados: {on ? 'Ligados' : 'Desligados'}
-      <small style={{ display: 'block', opacity: 0.7 }}>Estádio, gramado, cidade e mais atrás das telas. Toque para alternar.</small>
+      <Tip as="small" style={{ display: 'block', opacity: 0.7 }}>Estádio, gramado, cidade e mais atrás das telas. Toque para alternar.</Tip>
     </button>
   );
 }

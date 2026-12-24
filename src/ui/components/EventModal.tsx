@@ -23,7 +23,7 @@ export function EventModal() {
     if (msg) toast(msg, true);
   };
   return (
-    <Modal title={<span>{ev.emoji} {ev.title}</span>} onClose={() => choose(ev.options.find((o) => o.action === 'ok' || o.action.endsWith(':nao') || o.action.endsWith(':recusar'))?.action ?? ev.options[0].action)}>
+    <Modal title={<span>{ev.title.startsWith(ev.emoji) ? '' : `${ev.emoji} `}{ev.title}</span>} onClose={() => choose(ev.options.find((o) => o.action === 'ok' || o.action.endsWith(':nao') || o.action.endsWith(':recusar'))?.action ?? ev.options[0].action)}>
       {theme && <div className="ev-poster"><FinalPoster theme={theme} variant="strip" comp={comp?.comp ?? 'copa'} group={comp?.group} /></div>}
       <p style={{ marginTop: 0, lineHeight: 1.5 }}>{ev.body}</p>
       <div className="col">
@@ -34,7 +34,6 @@ export function EventModal() {
           </button>
         ))}
       </div>
-      <p className="tiny dim" style={{ marginBottom: 0 }}>O relógio fica pausado até você decidir.</p>
     </Modal>
   );
 }

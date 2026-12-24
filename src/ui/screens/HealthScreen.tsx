@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { Activity, Brain, Cigarette, HeartPulse, Moon, Pill, Stethoscope } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -94,7 +95,7 @@ function Overview({ go }: { go: (s: Sub) => void }) {
       </div>
 
       <Card title="Como você está" icon={<HeartPulse size={18} />} aside={conds.length ? `${conds.length} ${conds.length > 1 ? 'problemas' : 'problema'}` : 'tudo bem'}>
-        {!conds.length && <p className="small muted">Nenhuma doença ou lesão. Treinar, dormir bem e comer direito mantêm assim.</p>}
+        {!conds.length && <p className="small muted">Nenhuma doença ou lesão.</p>}
         <div className="list">
           {conds.map((c) => {
             const d = condDef(c.defId);
@@ -174,7 +175,7 @@ function Training() {
             return <div key={d} className={`hl-day ${w.length ? 'on' : ''}`} title={fmtDate(d)}><span>{WEEKDAYS_SHORT[new Date(d).getUTCDay()][0]}</span>{w.length ? '✓' : ''}</div>;
           })}
         </div>
-        <p className="tiny muted mt">Sem treinar por 3 dias o condicionamento cai. Em forma: mais energia, menos estresse, sono melhor, menos lesão na pelada. 6 treinos fortes por semana sem descanso = tendinite.</p>
+        <Tip className="tiny muted mt">Sem treinar por 3 dias o condicionamento cai. Em forma: mais energia, menos estresse, sono melhor, menos lesão na pelada. 6 treinos fortes por semana sem descanso = tendinite.</Tip>
       </Card>
 
       <Card title="Treinar agora" icon={<span>💪</span>}>
@@ -212,7 +213,7 @@ function Training() {
             </div>
           ))}
         </div>
-        <p className="tiny dim">A mensalidade entra nas contas do mês (dia 1º, vence dia 10). Cancelar antes da fidelidade custa 1 mensalidade.</p>
+        <Tip className="tiny dim">A mensalidade entra nas contas do mês (dia 1º, vence dia 10). Cancelar antes da fidelidade custa 1 mensalidade.</Tip>
       </Card>
 
       <Card title="Rotina de treino" icon={<span>🗓️</span>} aside={h.routine ? <span className="chip good tiny">ligada</span> : <span className="chip tiny">desligada</span>}>
@@ -232,7 +233,7 @@ function Training() {
           <button className="btn primary sm" disabled={!rt.days.length} onClick={() => run((s) => setRoutine(s, rt))}>Salvar rotina</button>
           {h.routine && <button className="btn sm" onClick={() => run((s) => setRoutine(s, null))}>Desligar</button>}
         </div>
-        <p className="tiny dim">No horário, se estiver livre e bem, o personagem vai treinar sozinho. Doente, cansado ou ocupado, o treino é pulado.</p>
+        <Tip className="tiny dim">No horário, se estiver livre e bem, o personagem vai treinar sozinho. Doente, cansado ou ocupado, o treino é pulado.</Tip>
       </Card>
       {modal}
     </div>
@@ -281,7 +282,7 @@ function Sleep() {
           <span className="tiny muted">Hora de deitar (rotina):</span>
           <Seg options={[{ id: -1, label: 'padrão 23h' }, { id: 21, label: '21h' }, { id: 22, label: '22h' }]} value={h.bedtime ?? -1} onChange={(v) => run((s) => setBedtime(s, v === -1 ? null : v))} />
         </div>
-        <p className="tiny dim mt">O que melhora o sono: casa confortável, treino no dia, melatonina, estresse baixo. O que piora: álcool, cigarro, doença, fome, dormir sem hotel ou no ônibus.</p>
+        <Tip className="tiny dim mt">O que melhora o sono: casa confortável, treino no dia, melatonina, estresse baixo. O que piora: álcool, cigarro, doença, fome, dormir sem hotel ou no ônibus.</Tip>
       </Card>
       {modal}
     </div>
@@ -349,7 +350,7 @@ function Doctor() {
           })}
         </div>
         {inGrace(g) && <Notice tone="warn">Carência até {fmtDate(h.planSince + 30 * DAY)}: consultas eletivas pelo SUS ou particular. Urgência já está coberta.</Notice>}
-        <p className="tiny dim">Preço muda pela faixa etária. A mensalidade cai nas contas do dia 1º.</p>
+        <Tip className="tiny dim">Preço muda pela faixa etária. A mensalidade cai nas contas do dia 1º.</Tip>
       </Card>
     </div>
   );
@@ -367,7 +368,7 @@ function Routes({ sp }: { sp: Specialist }) {
         <span className="tiny muted">Horário:</span>
         <Seg options={[7, 9, 11, 14, 16, 18].map((x) => ({ id: x, label: `${x}h` }))} value={hour} onChange={setHour} />
       </div>
-      {shift && hour >= shift[0] && hour < shift[1] && <div className="tiny muted">No horário do expediente: a declaração de comparecimento abona as horas.</div>}
+      {shift && hour >= shift[0] && hour < shift[1] && <Tip as="div" className="tiny muted">No horário do expediente: a declaração de comparecimento abona as horas.</Tip>}
       <div className="list">
         {routes.map((r) => (
           <div key={r.via} className="list-item">
@@ -415,7 +416,7 @@ function Pharmacy() {
             );
           })}
         </div>
-        <p className="tiny dim">Remédios com receita (antibiótico, antidepressivo, pressão) são tomados sozinhos 1x por dia se estiverem em casa. Anti-inflamatório na dengue piora o quadro.</p>
+        <Tip className="tiny dim">Remédios com receita (antibiótico, antidepressivo, pressão) são tomados sozinhos 1x por dia se estiverem em casa. Anti-inflamatório na dengue piora o quadro.</Tip>
       </Card>
     </div>
   );
@@ -434,7 +435,7 @@ function Habits() {
       <Card title="Bebida" icon={<span>🍺</span>} aside={`${units} doses em 4 semanas`}>
         <Seg options={(['nao', 'social', 'frequente'] as DrinkHabit[]).map((d) => ({ id: d, label: DRINK_LABEL[d] }))} value={h.drink} onChange={(d) => run((s) => setDrink(s, d))} />
         <Bar value={units} max={100} tone="inverse" />
-        <p className="tiny muted mt">Bebe no bar, churrasco, jogo no estádio ou no bar (e em casa, se for frequente). Muito álcool: ressaca no dia seguinte, sono pior, peso, pressão alta e rendimento ruim no trabalho. Acima de 70 doses no mês a saúde cai sem parar.</p>
+        <Tip className="tiny muted mt">Bebe no bar, churrasco, jogo no estádio ou no bar (e em casa, se for frequente). Muito álcool: ressaca no dia seguinte, sono pior, peso, pressão alta e rendimento ruim no trabalho. Acima de 70 doses no mês a saúde cai sem parar.</Tip>
         <div className="row mt">
           {dry ? <span className="chip good">🏅 Mês sem álcool até {fmtDate(h.dryUntil!)}</span>
             : <button className="btn sm" disabled={h.drink === 'nao'} onClick={() => run((s) => dryMonth(s))}>Começar mês sem álcool</button>}
@@ -442,13 +443,13 @@ function Habits() {
       </Card>
       <Card title="Cigarro" icon={<Cigarette size={18} />} aside={h.cigs ? `${h.cigs}/dia • ${brl((h.cigs / 20) * PACK_PRICE * 30)}/mês` : h.quitSince ? `sem fumar há ${Math.floor((g.now - h.quitSince) / DAY)} dias` : 'não fuma'}>
         <Seg options={CIG_OPTIONS.map((c) => ({ id: c, label: c ? `${c}/dia` : 'Não fumo' }))} value={h.cigs} onChange={(c) => run((s) => setSmoking(s, c))} />
-        <p className="tiny muted mt">Opcional. Fumar alivia o estresse na hora, mas derruba saúde, fôlego (limite de condicionamento) e sono, aumenta gripe e pressão alta e custa todo dia. Parar dá 1 a 2 semanas de abstinência (adesivo ajuda) e risco de recaída quando o estresse sobe.</p>
+        <Tip className="tiny muted mt">Opcional. Fumar alivia o estresse na hora, mas derruba saúde, fôlego (limite de condicionamento) e sono, aumenta gripe e pressão alta e custa todo dia. Parar dá 1 a 2 semanas de abstinência (adesivo ajuda) e risco de recaída quando o estresse sobe.</Tip>
       </Card>
       <Card title="Cabeça" icon={<Brain size={18} />} aside={`saúde mental ${mentalScore(g)}`}>
         <div className="row wrap" style={{ gap: 8 }}>
           <button className="btn sm" onClick={() => run((s) => meditate(s))}>🧘 Meditar 15 min</button>
         </div>
-        <p className="tiny muted mt">Mais de 5 dias seguidos com estresse acima de 75 viram alerta; passando de 8, pode virar esgotamento (afastamento pelo psiquiatra). Tristeza e estresse juntos por dias abrem espaço para crise de ansiedade. Psicólogo toda semana, folga, treino e sono seguram.</p>
+        <Tip className="tiny muted mt">Mais de 5 dias seguidos com estresse acima de 75 viram alerta; passando de 8, pode virar esgotamento (afastamento pelo psiquiatra). Tristeza e estresse juntos por dias abrem espaço para crise de ansiedade. Psicólogo toda semana, folga, treino e sono seguram.</Tip>
       </Card>
     </div>
   );

@@ -1,4 +1,5 @@
 import { venueOf } from '../../engine/world';
+import { Tip } from '../tips';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 const PlacesMapScreen = lazy(() => import('./PlacesMap').then((m) => ({ default: m.PlacesMapScreen })));
 import { AlertTriangle, ArrowLeftRight, Landmark, Repeat, CalendarRange, BookOpen, Building2, Bus, Camera, Car, Clock, Gift, Hotel, KeyRound, Globe2, Map as MapIcon, MapPin, Minus, Plane, Plus, Route, Star, Ticket, Users } from 'lucide-react';
@@ -78,21 +79,21 @@ export function TravelScreen() {
   const openGame = (fixtureId: string) => { setGameFix(fixtureId); setSub('planejar'); window.scrollTo({ top: 0 }); };
   const dayTrips = (g.dayTrips ?? []).filter((t) => t.status === 'marcado').length;
   const TRAVEL_GROUPS: { id: string; label: string; ids: Sub[] }[] = [
-    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'caravana', 'passe', 'batevolta', 'minhas', 'preparo', 'grupo'] },
-    { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'eurotrip', 'imperdiveis', 'sonhos', 'passeios', 'tour', 'mapa'] },
-    { id: 'h', label: '🏨 Estadia e carro', ids: ['hospedagem', 'aluguel', 'carro'] },
+    { id: 'p', label: '✈️ Passagens', ids: ['planejar', 'minhas', 'batevolta', 'caravana', 'grupo', 'passe', 'preparo'] },
+    { id: 'r', label: '🧭 Roteiros', ids: ['roteiro', 'passeios', 'mapa', 'eurotrip', 'imperdiveis', 'sonhos', 'tour'] },
+    { id: 'h', label: '🏨 Estadia', ids: ['hospedagem', 'aluguel', 'carro'] },
     { id: 'd', label: '🛂 Documentos', ids: ['exterior', 'passaporte', 'milhas', 'terminais'] },
   ];
   const tabs: { id: Sub; label: string; icon: typeof Plane; badge?: number }[] = [
     { id: 'planejar', label: 'Passagens', icon: Plane },
-    { id: 'caravana', label: 'Minha caravana', icon: Bus, badge: activeCaravans(g).length },
+    { id: 'caravana', label: 'Caravana', icon: Bus, badge: activeCaravans(g).length },
     { id: 'passe', label: 'Passe e lote', icon: Ticket, badge: activePass(g) ? 1 : 0 },
     { id: 'batevolta', label: 'Bate e volta', icon: Repeat, badge: dayTrips },
     { id: 'imperdiveis', label: 'Imperdíveis', icon: Landmark },
     { id: 'sonhos', label: 'Estádio dos sonhos', icon: Star, badge: ensureDream(g).wishes.length },
-    { id: 'roteiro', label: 'Planejar viagem', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
+    { id: 'roteiro', label: 'Planejar', icon: CalendarRange, badge: (g.tripPlans ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
     { id: 'eurotrip', label: 'Eurotrip', icon: Globe2, badge: (g.euroTrips ?? []).filter((p) => p.status === 'reservado' || p.status === 'em-viagem').length },
-    { id: 'minhas', label: 'Minhas viagens', icon: Route, badge: upcomingTrips },
+    { id: 'minhas', label: 'Compradas', icon: Route, badge: upcomingTrips },
     { id: 'preparo', label: 'Preparo', icon: BookOpen, badge: nextTripChecklist(g)?.pending ?? 0 },
     { id: 'mapa', label: 'Meu mapa', icon: MapIcon },
     { id: 'tour', label: 'Estádios históricos', icon: Landmark },
@@ -111,7 +112,7 @@ export function TravelScreen() {
       <div className="travel-head">
         <div>
           <h2>Viagens</h2>
-          <div className="small muted">Passagens, hotéis e estrada para seguir o time onde ele for.</div>
+          <Tip as="div" className="small muted">Passagens, hotéis e estrada para seguir o time onde ele for.</Tip>
         </div>
         <SimTag>companhias reais • preços simulados</SimTag>
       </div>
@@ -344,7 +345,7 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
         <div className="field"><label>Quem vai com você</label><TripCrewBox ctx={{ start: goTs, end: backTs, cityId: to, perHead: Math.round(roadKm(from, to) * (mode === 'aviao' ? 0.5 : 0.22) + 80), split: true, fixtureId: fixtureId || null }} value={companions} onChange={(v) => { setCompanions(v); setPax(Math.max(1, 1 + v.length)); }} max={MAX_PAX - 1} /></div>
       </div>
 
-      {from === to && <Notice tone="warn">Origem e destino iguais. Para ir ao estádio na mesma cidade, escolha o transporte urbano na compra do ingresso.</Notice>}
+      {from === to && <Notice tone="warn">Origem e destino iguais. Na mesma cidade, o transporte é escolhido no ingresso.</Notice>}
 
       {from !== to && summary && (
         <>
@@ -361,7 +362,7 @@ function Planner({ initialFixture, initialCompanion, planId }: { initialFixture?
               <span className="reco-ico">💼</span>
               <div className="grow">
                 <div className="small bold">Adicione a volta</div>
-                <div className="tiny muted">Eu sugiro horários que te deixam em casa {IDEAL_REST_HOURS}h antes do trabalho, e mostro as opções mais apertadas com o risco de cada uma.</div>
+                <Tip as="div" className="tiny muted">Eu sugiro horários que te deixam em casa {IDEAL_REST_HOURS}h antes do trabalho, e mostro as opções mais apertadas com o risco de cada uma.</Tip>
               </div>
               <button className="btn sm" onClick={() => setBackDate(dayKey((fixture ? fixture.kickoff : goTs) + DAY))}>+ Volta</button>
             </div>
@@ -494,7 +495,7 @@ function Results({ mode, from, to, date, back, pax, companions, fixture, planId,
       {backHome && leg === 'ida' && (
         <button className="reco clickable" style={{ textAlign: 'left' }} onClick={() => setLeg('volta')}>
           <span className="reco-ico">🏠</span>
-          <div className="grow"><div className="small bold">Volta sugerida para o trabalho</div><div className="tiny muted">Toque para ver os horários que te deixam em casa {IDEAL_REST_HOURS}h antes do expediente.</div></div>
+          <div className="grow"><div className="small bold">Volta sugerida para o trabalho</div><Tip as="div" className="tiny muted">Toque para ver os horários que te deixam em casa {IDEAL_REST_HOURS}h antes do expediente.</Tip></div>
         </button>
       )}
       {leg === 'volta' && back && <ReturnAdvisor list={list} mode={mode} from={from} to={to} go={date} back={back} onPick={setPick} onBack={onBack} />}
@@ -784,7 +785,7 @@ function MyTrips({ onTours, onRent }: { onTours: (cityId: string) => void; onRen
           </div>
         </>
       )}
-      <p className="tiny dim">Check-in abre 48h antes do voo; sem ele há risco de perder o embarque. Atrasos, cancelamentos, mudanças de portão e perda de conexão são sorteados na hora da saída.</p>
+      <Tip className="tiny dim">Check-in abre 48h antes do voo; sem ele há risco de perder o embarque. Atrasos, cancelamentos, mudanças de portão e perda de conexão são sorteados na hora da saída.</Tip>
       {rebooking && <RebookModal bookingId={rebooking} onClose={() => setRebooking(null)} />}
     </div>
   );
@@ -981,7 +982,7 @@ function Lodging({ prefill }: { prefill?: { city: string; inDate: string; outDat
           <button key={k} className={`chip ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>{k === 'preco' ? 'Menor preço' : k === 'nota' ? 'Melhor nota' : 'Perto do estádio'}</button>
         ))}
       </div>
-      <div className="small muted">{results.length} opções em {cityById(city).name} • {nights} noite(s) • dormir fora sem hospedagem reduz muito a recuperação de sono e energia.{guests > 4 ? ' Mais de 4 pessoas: casas para grupo; se não couber, reservamos mais unidades.' : ''}</div>
+      <div className="small muted">{results.length} opções em {cityById(city).name} • {nights} noite(s){guests > 4 ? ' • casas para grupo' : ''}</div>
       {socioStay > 0 && <Notice tone="good">💳 Sócio-torcedor: {Math.round(socioStay * 100)}% off na hospedagem por causa do jogo do seu time em {cityById(city).name}.</Notice>}
       {outTs <= inTs && <Notice tone="warn">A data de saída precisa ser depois da entrada.</Notice>}
       <div className="stay-grid">
@@ -1075,7 +1076,7 @@ function BusStopsInfo({ o, pax }: { o: TransportOption; pax: number }) {
     <div className="road-stops">
       <div className="tiny bold">🛑 {list.length} parada{list.length > 1 ? 's' : ''} em posto de estrada • {stopsMinutes(list)} min parados (já na chegada)</div>
       {list.map((x) => <div key={x.id} className="tiny muted">{x.kind === 'restaurante' ? '🍽️' : '⛽'} {x.name} • km {x.km} • {x.minutes} min</div>)}
-      <div className="tiny dim">Em cada parada você escolhe: banheiro (~{brl(BUS_STOP_MENU.wc.cost * pax)}), lanche (~{brl(BUS_STOP_MENU.lanche.cost * pax)}), prato feito (~{brl(BUS_STOP_MENU.refeicao.cost * pax)}) ou ficar no ônibus.</div>
+      <Tip as="div" className="tiny dim">Em cada parada você escolhe: banheiro (~{brl(BUS_STOP_MENU.wc.cost * pax)}), lanche (~{brl(BUS_STOP_MENU.lanche.cost * pax)}), prato feito (~{brl(BUS_STOP_MENU.refeicao.cost * pax)}) ou ficar no ônibus.</Tip>
     </div>
   );
 }
@@ -1121,7 +1122,7 @@ function CarStopPicker({ from, to, km, picks, onChange, passengers, title }: { f
         );
       })}
       <div className="tiny muted">{stops.length ? `${stops.length} parada(s) • +${stopsMinutes(stops)} min na viagem • ~${brl(cost)} em comida (combustível já está no custo)` : 'Sem paradas: você vai direto.'}</div>
-      {stretch > TIRING_STRETCH_MIN && <Notice tone="warn">Mais de {Math.floor(stretch / 60)}h dirigindo sem parar: você chega cansado. Faça uma parada para descansar e comer.</Notice>}
+      {stretch > TIRING_STRETCH_MIN && <Notice tone="warn">{Math.floor(stretch / 60)}h sem parar: você chega cansado. Faça uma parada.</Notice>}
     </div>
   );
 }
@@ -1205,8 +1206,8 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
         <>
           <p className="small muted">Chegada prevista: {fmtDateTime(trip.option.arrive)} • Tanque: {g.car.fuel.toFixed(0)}/{g.car.tank} {unitOf(g.car)} (~{rangeKm(g)} km) • Mecânica {Math.round(g.car.condition)}% • Na reserva paga só os pedágios ({brl(trip.tolls)}); o combustível sai nos postos (na saída e nas paradas em posto).</p>
           {(() => { const e = carTripBlock(g, trip.option, passengers); return e ? <Notice tone="bad">{e}</Notice> : null; })()}
-          {g.car.condition < 30 && <Notice tone="warn">Carro com manutenção atrasada: maior risco de quebrar na estrada. Que tal alugar um para essa viagem?</Notice>}
-          {g.garage?.style === 'apressado' && <Notice tone="warn">🏎️ Dirigindo apressado: chega antes, mas a chance de multa na estrada é bem maior.</Notice>}
+          {g.car.condition < 30 && <Notice tone="warn">Manutenção atrasada: o carro pode quebrar na estrada.</Notice>}
+          {g.garage?.style === 'apressado' && <Notice tone="warn">🏎️ Apressado: chega antes, com mais risco de multa.</Notice>}
         </>
       )}
       {mode === 'alugado' && rental && (
@@ -1278,7 +1279,7 @@ function CarPlan({ from, to, date, back, companions, fixture }: { from: string; 
           </>
         )}
       </div>
-      {mode === 'alugar' && <p className="tiny dim">Quer outro horário, outra loja ou ficar mais dias com o carro? Use a aba Aluguel de carro.</p>}
+      {mode === 'alugar' && <Tip className="tiny dim">Quer outro horário, outra loja ou ficar mais dias com o carro? Use a aba Aluguel de carro.</Tip>}
     </Card>
   );
 }
@@ -1339,7 +1340,7 @@ function CarAndApps() {
     <div className="stack">
       <Garage />
       <Card title="Aplicativos e transporte urbano" icon={<Route size={20} />}>
-        <p className="small muted">Usados automaticamente para ir do terminal/casa até o estádio (você escolhe o meio na compra do ingresso). Valores para um trajeto típico de {STADIUM_BASE_MIN} min:</p>
+        <Tip className="small muted">Usados automaticamente para ir do terminal/casa até o estádio (você escolhe o meio na compra do ingresso). Valores para um trajeto típico de {STADIUM_BASE_MIN} min:</Tip>
         <div className="list">
           {URBAN_MODES.map((u) => {
             const c = urbanCost(u.id, STADIUM_BASE_MIN);

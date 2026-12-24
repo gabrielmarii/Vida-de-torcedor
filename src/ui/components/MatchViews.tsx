@@ -1,5 +1,6 @@
 // Visual de partida: escalações (pré-jogo), campo animado e abas do jogo ao vivo.
 import { ecoActive } from '../perf';
+import { Tip } from '../tips';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -302,7 +303,7 @@ export function LineupTabs({ f, v, m, fields, elapsed, tab, setTab, children }: 
             <div className="mlist"><div className="mlist-h"><Crest clubId={f.home} size={18} /> {home.short} <em>{fields.home.sheet.formation}</em></div>{renderSide('home')}</div>
             <div className="mlist"><div className="mlist-h right"><em>{fields.away.sheet.formation}</em> {away.short} <Crest clubId={f.away} size={18} /></div>{renderSide('away')}</div>
           </div>
-          {!bench && <p className="tiny dim center mt">▲ entrou • ▼ saiu • cartões e gols aparecem ao lado do nome.</p>}
+          {!bench && <Tip className="tiny dim center mt">▲ entrou • ▼ saiu • cartões e gols aparecem ao lado do nome.</Tip>}
         </>
       )}
       {tab === 'stats' && children.stats}
@@ -328,7 +329,7 @@ export function LineupTabs({ f, v, m, fields, elapsed, tab, setTab, children }: 
               </div>
             );
           })}
-          <p className="tiny dim center" style={{ gridColumn: '1 / -1' }}>O plano vem da diferença de força entre os times e do mando de campo. Quem decide o jogo é a simulação.</p>
+          <Tip className="tiny dim center" style={{ gridColumn: '1 / -1' }}>O plano vem da diferença de força entre os times e do mando de campo. Quem decide o jogo é a simulação.</Tip>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 // Compra de ingressos em passos: setor (mapa + comparação), lugares, galera, pagamento e confirmação.
 // A compra em si continua em engine/actions.buyTicket; aqui só a experiência.
 import { useEffect, useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { AlertTriangle, ArrowLeft, Bed, Check, Plane, Ticket as TicketIcon } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -58,11 +59,11 @@ export function GameSaleCard({ f, onBuy, extra }: { f: Fixture; onBuy: () => voi
       <Crest clubId={f.home === my ? f.away : f.home} size={34} />
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="small bold ellipsis">{clubById(f.home).short} x {clubById(f.away).short}</div>
-        <div className="tiny muted ellipsis">{fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {v.stadium} • {cityById(v.cityId).name}</div>
+        <div className="tiny muted ellipsis">{fmtWeekdayDate(f.kickoff)}, {fmtTime(f.kickoff)} • {cityById(v.cityId).name}</div>
         {d && !has && (
           <div className="ts-demand">
             <Bar pct={d.occupancy} tone={d.tone} />
-            <span className={`tiny ${d.tone}`}>{d.text}{d.free > 0 ? ` • ${d.free.toLocaleString('pt-BR')} lugares` : ''}{d.from ? ` • de ${brl(d.from)}` : ''}</span>
+            <span className={`tiny ${d.tone}`}>{d.text}{d.from ? ` • ${brl(d.from)}` : ''}</span>
           </div>
         )}
         {!open && <div className="tiny muted">Vendas abrem {fmtDate(opensAt)} ({countdown(opensAt - g.now)})</div>}
@@ -115,7 +116,7 @@ export function DigitalTicket({ ticketId, onClose }: { ticketId: string; onClose
             <div className="ts-kv"><span>Acesso</span><b>{gateFor(block, f.id)}</b></div>
             <div className="ts-kv"><span>Portões</span><b>{fmtTime(stub.gates)}</b></div>
             <div className="ts-kv"><span>Pessoas</span><b>{crew}{t.companions.length ? ` (com ${t.companions.map((id) => shortName(g.people.find((p) => p.id === id))).join(', ')})` : ''}</b></div>
-            <div className="tiny muted">QR, números e documento são fictícios, só para a brincadeira.</div>
+            <Tip as="div" className="tiny muted">QR, números e documento são fictícios, só para a brincadeira.</Tip>
           </div>
         </div>
         {t.status === 'valido' && <ShopShortcuts f={f} crew={crew} away={away} onGo={onClose} go={go} />}

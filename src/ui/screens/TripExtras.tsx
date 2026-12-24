@@ -2,6 +2,7 @@
 // fotos e avaliações da hospedagem, mapa offline, compra rápida, revenda, seguro, roteiro
 // compartilhado e checklist. Toda a lógica está em engine/tripExtras.ts.
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { Bell, Check, Copy, Download, Share2, ShieldCheck, Trash2 } from 'lucide-react';
 import '../tripextras.css';
 import { useGame } from '../../store/gameStore';
@@ -37,7 +38,7 @@ export function CompareModal({ routes, pax, onClose }: { routes: PlannedRoute[];
           </div>
         ))}
       </div>
-      <p className="tiny muted">★ marca a melhor opção em cada linha. Preços e horários são simulados.</p>
+      <Tip className="tiny muted">★ marca a melhor opção em cada linha. Preços e horários são simulados.</Tip>
     </Modal>
   );
 }
@@ -77,7 +78,7 @@ export function CheckInModal({ bookingId, onClose }: { bookingId: string; onClos
           {pick && pick.extra > 0 && <div className="mt"><PayPicker value={pay} onChange={setPay} amount={pick.extra} /></div>}
           {pick && <div className="tiny" style={{ marginTop: 4 }}>Novo assento: <b>{pick.label}</b> ({pick.kind}){pick.extra ? ` • ${brl(pick.extra)}` : ' • grátis'}</div>}
         </>
-      ) : <div className="tiny muted" style={{ margin: '6px 0' }}>Com mais de um passageiro, os assentos ficam como reservados.</div>}
+      ) : <Tip as="div" className="tiny muted" style={{ margin: '6px 0' }}>Com mais de um passageiro, os assentos ficam como reservados.</Tip>}
       <div className="buy-bar">
         <span className="tiny muted">Embarque às {fmtTime(b.option.depart - 40 * MIN)}</span>
         <button className="btn primary" onClick={() => { if (run((s) => checkInOnline(s, bookingId, seat ?? undefined, pay))) onClose(); }}>{seat ? 'Trocar e fazer check-in' : 'Fazer check-in'}</button>
@@ -225,7 +226,7 @@ export function OfflineMaps() {
       </div>
       {guide.downloaded && <div className="tiny good" style={{ marginBottom: 4 }}>✓ Salvo para usar sem internet desde {fmtDate(guide.downloadedAt!)}.</div>}
       <CityMap guide={guide} />
-      <div className="tiny muted" style={{ marginTop: 4 }}>Pontos: estádio, aeroporto, rodoviária, metrô, hospedagem reservada, passeios e comida. Viagens marcadas baixam o mapa sozinhas 3 dias antes.</div>
+      <Tip as="div" className="tiny muted" style={{ marginTop: 4 }}>Pontos: estádio, aeroporto, rodoviária, metrô, hospedagem reservada, passeios e comida. Viagens marcadas baixam o mapa sozinhas 3 dias antes.</Tip>
     </Card>
   );
 }

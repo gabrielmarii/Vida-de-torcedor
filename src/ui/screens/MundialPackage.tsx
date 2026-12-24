@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { AlertTriangle, Briefcase, Check, Globe2, PiggyBank, Users, Wallet } from 'lucide-react';
 import { useNav } from '../nav';
 import { useGame } from '../../store/gameStore';
@@ -214,7 +215,7 @@ function PassPanel({ pass }: { pass: MundialPass }) {
       <div className="row" style={{ gap: 8 }}>
         <button className="btn sm" onClick={() => run((s) => endPass(s, pass.id))}>Encerrar pacote</button>
       </div>
-      <p className="tiny dim">Voos, hotéis e viagens aparecem em Minhas viagens e Meus roteiros. A locomoção diária é cobrada à meia-noite.</p>
+      <Tip className="tiny dim">Voos, hotéis e viagens aparecem em Minhas viagens e Meus roteiros. A locomoção diária é cobrada à meia-noite.</Tip>
     </div>
   );
 }
@@ -292,7 +293,7 @@ function CrewBox({ j, start, end, city, quote, pkg, excluded, gift, onPkg, onGif
         </CrewRow>
       ))}</div>}
       <CrewInvite j={j} start={start} end={end} city={city} quote={quote} />
-      <div className="tiny dim">Cada um decide sozinho: amizade, grana, visto americano, folga e time contam. Quem topa entra nas passagens, quartos e ingressos; quem racha te paga a parte por Pix (pode atrasar ou dar calote).</div>
+      <Tip as="div" className="tiny dim">Cada um decide sozinho: amizade, grana, visto americano, folga e time contam. Quem topa entra nas passagens, quartos e ingressos; quem racha te paga a parte por Pix (pode atrasar ou dar calote).</Tip>
     </div>
   );
 }

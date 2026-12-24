@@ -1,6 +1,7 @@
 // Perfil › Lenda: o final do jogo. Cena final, Salão da Fama, final eterna do Mundial,
 // hino com seu nome, estátua, Modo Lenda e herança (Jogo Novo+).
 import { useEffect, useRef, useState } from 'react';
+import { Tip } from '../tips';
 import { Crown } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { Bar, Card, Crest, Modal } from '../components/ui';
@@ -141,7 +142,7 @@ export function LendaScreen() {
       <Card title="Lenda do Torcedor" icon={<Crown size={20} />} aside={legend ? '🏆 Lenda' : `${prog.done}/${prog.total} metas`}>
         {!legend && (
           <>
-            <p className="small muted" style={{ marginTop: 0 }}>Cumpra todas as metas (Perfil › Metas) para ver o final do jogo: Salão da Fama, final do Mundial na arquibancada, hino com seu nome, estátua e Jogo Novo+.</p>
+            <Tip className="small muted" style={{ marginTop: 0 }}>Cumpra todas as metas (Perfil › Metas) para ver o final do jogo: Salão da Fama, final do Mundial na arquibancada, hino com seu nome, estátua e Jogo Novo+.</Tip>
             <Bar value={prog.done} max={prog.total} tone="gold" />
             <div className="tiny muted">{prog.total - prog.done} meta(s) restante(s).</div>
           </>
@@ -168,7 +169,7 @@ export function LendaScreen() {
         <Card title="Modo Lenda" icon={<span aria-hidden>🕶️</span>} aside={l.legendMode ? `${Object.keys(l.secret).length}/${SECRET_GOALS.length}` : undefined}>
           {!l.legendMode ? (
             <>
-              <p className="small muted" style={{ marginTop: 0 }}>Metas secretas para quem já zerou o jogo: só aparecem as pistas.</p>
+              <Tip className="small muted" style={{ marginTop: 0 }}>Metas secretas para quem já zerou o jogo: só aparecem as pistas.</Tip>
               <button className="btn primary" onClick={() => run((s) => enterLegendMode(s))}>Ativar Modo Lenda</button>
             </>
           ) : (
@@ -203,7 +204,7 @@ export function LendaScreen() {
             ))}
           </div>
         )}
-        <p className="tiny muted" style={{ marginBottom: 0 }}>Jogo Novo+: ao criar um torcedor novo, escolha “Herdeiro de…” no primeiro passo.</p>
+        <Tip className="tiny muted" style={{ marginBottom: 0 }}>Jogo Novo+: ao criar um torcedor novo, escolha “Herdeiro de…” no primeiro passo.</Tip>
       </Card>
       {credits && <Credits onClose={() => setCredits(false)} />}
       {final && <FinalWizard onClose={() => setFinal(false)} />}

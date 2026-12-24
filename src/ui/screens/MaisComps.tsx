@@ -2,6 +2,7 @@
 // Argentina e do Uruguai. Participantes reais, tabela e resultados simulados. Dá para ir ao estádio:
 // os jogos aparecem em Ingressos > Outros jogos e, aqui, com atalho para ingresso e viagem.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { baseClubId, clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -104,7 +105,7 @@ function BaseStars() {
       {stars.length === 0 ? <p className="small muted">Sem gols da equipe sub-20 ainda. Os artilheiros da base aparecem aqui e viram notícia no fim do ano.</p> : (
         <div className="list">{stars.map((x, i) => <div key={x.name} className="list-item small"><b style={{ width: 22 }}>{i + 1}</b><span className="grow">{x.name}</span><b>{x.goals} gols</b></div>)}</div>
       )}
-      <p className="tiny dim">Contando Brasileiro Sub-17 e Sub-20, Libertadores Sub-20, Copa do Brasil Sub-20 e Copinha.</p>
+      <Tip className="tiny dim">Contando Brasileiro Sub-17 e Sub-20, Libertadores Sub-20, Copa do Brasil Sub-20 e Copinha.</Tip>
     </Card>
   );
 }
@@ -139,7 +140,7 @@ function BasePath() {
           ))}
         </div>
       )}
-      <p className="tiny dim">Os garotos do Sub-17 chegam ao Sub-20 e os melhores viram a "joia da base" do fim do ano.</p>
+      <Tip className="tiny dim">Os garotos do Sub-17 chegam ao Sub-20 e os melhores viram a "joia da base" do fim do ano.</Tip>
     </Card>
   );
 }
@@ -174,12 +175,12 @@ export function MaisComps() {
         </select>}>
         {hasMine && <Notice tone="good">O {clubById(my).name} tem time nesta competição.</Notice>}
         {champ && <Notice tone="good">🏆 Campeão{tag ? ` do ${tag}` : ''}: {clubById(champ).name}</Notice>}
-        <p className="tiny dim">{def.rules} Calendário: {def.when}. Participantes reais, resultados simulados.</p>
+        <Tip className="tiny dim">{def.rules} Calendário: {def.when}. Participantes reais, resultados simulados.</Tip>
         {tags.length > 1 && <Seg value={tag} onChange={(v) => { setTagSel(v); setGroupSel(undefined); }} options={tags.map((t) => ({ id: t, label: t }))} />}
         {groups.length > 1 && comp !== 'uruguai' && <Seg value={group ?? groups[0]} onChange={setGroupSel} options={groups.map((x) => ({ id: x, label: comp === 'fem-lib' || comp === 'lib-sub20' ? `Grupo ${x}` : x.replace(`${tag} `, 'Zona ') }))} />}
         {!CUPS_ONLY.has(comp) && <Rows rows={rows} me={my} advance={ADVANCE[comp]} />}
-        {CUPS_ONLY.has(comp) && <p className="small muted">Mata-mata de jogo único: os confrontos aparecem fase a fase abaixo.</p>}
-        {comp === 'fem-a2' && <p className="tiny dim">Sobem: 1º e 2º. Na A1, os 2 últimos descem ao fim da temporada.</p>}
+        {CUPS_ONLY.has(comp) && <Tip className="small muted">Mata-mata de jogo único: os confrontos aparecem fase a fase abaixo.</Tip>}
+        {comp === 'fem-a2' && <Tip className="tiny dim">Sobem: 1º e 2º. Na A1, os 2 últimos descem ao fim da temporada.</Tip>}
         {(comp === 'fem-lib' || comp === 'lib-sub20') && <p className="tiny dim">Sede simulada deste ano: {venueOf(games[0] ?? { home: 'boca-fem' }).stadium}, {cityById(venueOf(games[0] ?? { home: 'boca-fem' }).cityId).name}.</p>}
       </Card>
       <MyClub comp={comp} onOpen={setDetail} />

@@ -1,6 +1,7 @@
 // Perfil › Lenda › Legado: o que fazer depois da final. Marcos de longo prazo, plano do ano e
 // desafios para superar o ancestral (Jogo Novo+).
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { ANCESTOR_MONEY, TIER_NAMES, ancestorViews, claimAllTiers, claimAncestor, claimTier, claimYear, currentYear, ensureLegado, legadoOpen, trackViews } from '../../engine/legado';
 import { Bar, Card, Tabs } from '../components/ui';
@@ -23,7 +24,7 @@ export function LegadoCard() {
   const pending = tracks.reduce((n, v) => n + v.claimable.length, 0) + anc.filter((a) => a.done && !a.claimed).length;
   return (
     <Card title="Legado" icon={<span aria-hidden>🧬</span>} aside={pending ? `${pending} para resgatar` : year ? `${year.years} ano(s) de lenda` : undefined}>
-      <p className="tiny muted" style={{ marginTop: 0 }}>Depois da final o jogo continua: marcos de longo prazo medidos desde que você virou lenda, um plano novo a cada ano{anc.length ? ' e desafios para superar quem veio antes de você' : ''}.</p>
+      <Tip className="tiny muted" style={{ marginTop: 0 }}>Depois da final o jogo continua: marcos de longo prazo medidos desde que você virou lenda, um plano novo a cada ano{anc.length ? ' e desafios para superar quem veio antes de você' : ''}.</Tip>
       <Tabs<Tab> tabs={[{ id: 'marcos', label: '🏅 Marcos' }, { id: 'ano', label: '🌟 Ano' }, ...(anc.length ? [{ id: 'familia' as Tab, label: '🧬 Família' }] : [])]} value={tab} onChange={setTab} />
       {tab === 'marcos' && (
         <div className="goal-list" style={{ marginTop: 8 }}>
@@ -53,7 +54,7 @@ export function LegadoCard() {
             </div>
           ))}
           <button className="btn primary" disabled={year.paid || !year.views.every((v) => v.done)} onClick={() => run((s) => claimYear(s))}>{year.paid ? 'Ano de Lenda resgatado' : 'Resgatar Ano de Lenda'}</button>
-          <p className="tiny muted" style={{ margin: 0 }}>O plano muda todo dia 1º de janeiro. Se terminar completo, o prêmio cai sozinho na virada.</p>
+          <Tip className="tiny muted" style={{ margin: 0 }}>O plano muda todo dia 1º de janeiro. Se terminar completo, o prêmio cai sozinho na virada.</Tip>
         </div>
       )}
       {tab === 'familia' && (

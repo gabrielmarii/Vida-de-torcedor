@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { Card, Empty, Modal, PayPicker, Seg, Stat } from '../components/ui';
 import { ColArt } from '../components/ColArt';
@@ -131,7 +132,7 @@ function ColShop({ kinds }: { kinds: ColKind[] }) {
             );
           })}
         </div>
-        <p className="tiny dim">Peças antigas variam de estado e raridade; as raras e lendárias valorizam todo mês. Preços simulados.</p>
+        <Tip className="tiny dim">Peças antigas variam de estado e raridade; as raras e lendárias valorizam todo mês. Preços simulados.</Tip>
       </Card>
       {owned.length > 0 && (
         <Card title="Minhas peças">
@@ -173,7 +174,7 @@ function Medals() {
           </div>
         );
       })}</div>
-      <p className="tiny dim">Medalha não se compra: ela chega sozinha quando você cumpre o feito.</p>
+      <Tip className="tiny dim">Medalha não se compra: ela chega sozinha quando você cumpre o feito.</Tip>
     </Card>
   );
 }
@@ -198,7 +199,7 @@ function Stickers() {
         </div>
         <PayPicker value={pay} onChange={setPay} amount={PACK_PRICE} />
         <button className="btn primary block mt" onClick={() => run((s) => openPack(s, pay))}>Abrir pacote</button>
-        <p className="tiny dim">Álbum completo rende {brl(ALBUM_PRIZE)} da editora e uma medalha. Escudo brilhante é raro.</p>
+        <Tip className="tiny dim">Álbum completo rende {brl(ALBUM_PRIZE)} da editora e uma medalha. Escudo brilhante é raro.</Tip>
       </Card>
       {ALBUM_CLUBS.map((cl) => {
         const row = p.list.filter((d) => d.clubId === cl.id);
@@ -273,7 +274,7 @@ function Frames() {
             <div className="grow" style={{ minWidth: 0 }}><div className="small bold ellipsis">{shirtTitle(i.shirt)}</div><div className="tiny muted">{i.shirt.signedBy ? `Autógrafo de ${i.shirt.signedBy}` : RARITY_LABEL[i.shirt.rarity]} • vale {brl(shirtWorth(i))}</div></div>
             <button className="btn sm primary" onClick={() => run((s) => frameShirt(s, i.id, pay))}>Emoldurar</button></div>
         ))}</div>
-        <p className="tiny dim">Camisa emoldurada vira peça de parede (+12% no valor) e não pode ser vestida.</p>
+        <Tip className="tiny dim">Camisa emoldurada vira peça de parede (+12% no valor) e não pode ser vestida.</Tip>
       </Card>
       {unchecked.length > 0 && (
         <Card title="🔍 Conferir autenticidade" aside={brl(CHECK_PRICE)}>
@@ -305,7 +306,7 @@ function ShirtTrade() {
           <div className="right"><button className="btn sm" disabled={x.key in c.inspected} onClick={() => run((s) => inspectOffer(s, x.key))}>Examinar</button><br />
             <button className="btn sm primary" disabled={c.tradedOffers.includes(x.key)} onClick={() => { setSel(x.key); setGive(null); }}>{c.tradedOffers.includes(x.key) ? 'Trocada' : 'Trocar'}</button></div></div>
       ))}</div>
-      <p className="tiny dim">Cuidado: peça rara muitas vezes é falsificada. Examine a etiqueta (nem sempre pega) e confira a autenticidade depois na aba Quadro.</p>
+      <Tip className="tiny dim">Cuidado: peça rara muitas vezes é falsificada. Examine a etiqueta (nem sempre pega) e confira a autenticidade depois na aba Quadro.</Tip>
       {o && (
         <Modal title={`🔄 Trocar com ${o.fan}`} onClose={() => setSel(null)}>
           <div className="small">Você recebe: <b>{shirtTitle(o.shirt)}</b>. Escolha qual camisa sua entra na troca:</div>
@@ -344,7 +345,7 @@ function Almanac() {
           <div key={t} className="list-item"><span>{read.includes(i) ? '✅' : '📖'}</span><div className="grow small bold">{t}</div>
             <button className="btn sm" onClick={() => { if (read.includes(i) || run((s) => readChapter(s, club, i))) setOpen(i); }}>{read.includes(i) ? 'Reler' : 'Ler'}</button></div>
         ))}</div>
-        <p className="tiny dim">Um capítulo novo por dia. Todos lidos viram memória.</p></div>
+        <Tip className="tiny dim">Um capítulo novo por dia. Todos lidos viram memória.</Tip></div>
       )}
       {ch && <Modal title={`📘 ${ch.title}`} onClose={() => setOpen(null)}>{ch.lines.map((l, i) => <p key={i} className="small">{l}</p>)}</Modal>}
     </Card>

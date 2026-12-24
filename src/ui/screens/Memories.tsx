@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { BookHeart } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { publishPost } from '../../engine/phone';
@@ -25,7 +26,7 @@ export function Memories() {
   return (
     <div className="stack">
       <Card title="Memórias de Arquibancada" icon={<BookHeart size={20} />} aside={`${all.length} memória(s)`}>
-        <p className="small muted" style={{ marginTop: 0 }}>Os grandes momentos da sua vida de torcedor ficam guardados aqui automaticamente: primeiro jogo, clássicos, finais, títulos, viagens, estádios novos, camisas e temporadas marcantes.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Os grandes momentos da sua vida de torcedor ficam guardados aqui automaticamente: primeiro jogo, clássicos, finais, títulos, viagens, estádios novos, camisas e temporadas marcantes.</Tip>
         <div className="grid g3">
           <Stat label="Memórias" value={all.length} tone="gold" />
           <Stat label="Títulos vistos" value={all.filter((m) => m.category === 'titulo').length} />

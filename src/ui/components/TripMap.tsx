@@ -2,6 +2,7 @@
 // tempo restantes. Tudo lido do relógio do jogo (tripProgress), sem estado próprio.
 
 import { CITIES, cityById } from '../../data/cities';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { carStopKind } from '../../engine/roadStops';
 import { pointAt, projectionFor, routeOf, tripProgress } from '../../engine/tripMap';
@@ -142,7 +143,7 @@ export function TripMapModal({ bookingId, onClose }: { bookingId: string; onClos
   return (
     <Modal title={`🗺️ ${cityById(b.option.fromCity).name} → ${cityById(b.option.toCity).name}`} onClose={onClose}>
       <TripMap booking={b} big />
-      <p className="tiny dim" style={{ marginBottom: 0 }}>O veículo acompanha o relógio do jogo: acelere o tempo para vê-lo andar.</p>
+      <Tip className="tiny dim" style={{ marginBottom: 0 }}>O veículo acompanha o relógio do jogo: acelere o tempo para vê-lo andar.</Tip>
     </Modal>
   );
 }

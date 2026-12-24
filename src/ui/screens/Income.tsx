@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { Briefcase, Home, Megaphone, Tag } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -65,7 +66,7 @@ function Gigs() {
             );
           })}
         </div>
-        <p className="tiny dim">Os bicos respeitam seu expediente e a agenda. Consomem energia e estresse. Ganho entra como renda extra (conta no Imposto de Renda).</p>
+        <Tip className="tiny dim">Os bicos respeitam seu expediente e a agenda. Consomem energia e estresse. Ganho entra como renda extra (conta no Imposto de Renda).</Tip>
       </Card>
       <Card title="Ofertas agendadas" aside={`${offers.filter((o) => o.status === 'aberta').length} abertas`}>
         {offers.length === 0 && <Empty>Sem ofertas agora. Novas aparecem toda semana (e nos jogos em casa do seu time).</Empty>}
@@ -126,7 +127,7 @@ function Desapego() {
             </div>
           ))}
         </div>
-        <p className="tiny dim">Preço perto do mercado vende rápido; caro demais encalha. Anúncio vale 30 dias.</p>
+        <Tip className="tiny dim">Preço perto do mercado vende rápido; caro demais encalha. Anúncio vale 30 dias.</Tip>
       </Card>
       <Card title="Itens para vender">
         {items.length === 0 && <Empty>Sua coleção está vazia ou tudo já está anunciado.</Empty>}
@@ -162,7 +163,7 @@ function Desapego() {
             </div>
           );
         })}
-        <p className="tiny dim">Repasse oficial pelo app do clube, com taxa de 8%. Se o jogo estiver valorizado, dá lucro (conta como renda extra).</p>
+        <Tip className="tiny dim">Repasse oficial pelo app do clube, com taxa de 8%. Se o jogo estiver valorizado, dá lucro (conta como renda extra).</Tip>
       </Card>
     </div>
   );
@@ -182,7 +183,7 @@ function Room() {
             <Stat label="Aluguel" value={brl(room.rent)} sub="cai no dia 5" tone="gold" />
             <Stat label="Desde" value={fmtShortDate(room.since)} sub={room.late ? `${room.late} mês atrasado` : 'em dia'} />
           </div>
-          <p className="small muted">Ter alguém em casa gera um pouco de estresse todo mês. O inquilino pode atrasar ou sair.</p>
+          <Tip className="small muted">Ter alguém em casa gera um pouco de estresse todo mês. O inquilino pode atrasar ou sair.</Tip>
           <button className="btn danger" onClick={() => run((s) => endRoom(s))}>Encerrar contrato</button>
         </>
       ) : canRentRoom(g) ? (
@@ -196,7 +197,7 @@ function Room() {
           <button className="btn" onClick={() => nav.go('perfil')}>Ver moradias no Perfil</button>
         </>
       )}
-      <p className="tiny dim">Aluguel recebido entra como renda extra no Imposto de Renda.</p>
+      <Tip className="tiny dim">Aluguel recebido entra como renda extra no Imposto de Renda.</Tip>
     </Card>
   );
 }

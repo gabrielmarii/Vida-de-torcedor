@@ -1,6 +1,7 @@
 // Antes e depois do jogo: churrasco, bar, rádio, palpite, mesa, reação, ressaca moral,
 // rituais, estrada (música e carona) e o humor da semana. Motor em engine/preAfter.ts.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { squadFor } from '../../engine/brasil';
@@ -45,7 +46,7 @@ export function PreAfterScreen() {
           <div className="row between tiny muted"><span>Luto</span><span>{mood.score > 0 ? '+' : ''}{mood.score}</span><span>Euforia</span></div>
         </div>
         <div className="small mt">{mood.note}</div>
-        <div className="tiny muted mt">O resultado do jogo mexe no seu humor, no rendimento no trabalho e na paciência dos colegas durante a semana.</div>
+        <Tip as="div" className="tiny muted mt">O resultado do jogo mexe no seu humor, no rendimento no trabalho e na paciência dos colegas durante a semana.</Tip>
         {a.week.slice(0, 4).length > 0 && (
           <div className="pa-form mt">{a.week.slice(0, 5).map((e, i) => <span key={i} className={`pa-dot ${e.res}`} title={e.label}>{e.res}</span>)}</div>
         )}
@@ -104,7 +105,7 @@ function Bbq({ f }: { f: Fixture }) {
           </>
         ) : !home ? <Notice tone="warn">Esse jogo não é na sua cidade. Escolha um jogo em casa para receber a galera.</Notice> : (
           <>
-            <div className="small muted">Começa {Math.round((f.kickoff - bbqAt(f)) / 3600000)}h antes do apito, dura 2h. Quem você chama pode topar ou não.</div>
+            <Tip as="div" className="small muted">Começa {Math.round((f.kickoff - bbqAt(f)) / 3600000)}h antes do apito, dura 2h. Quem você chama pode topar ou não.</Tip>
             <div className="pa-grid mt">
               {BBQ_MENUS.map((m) => (
                 <button key={m.id} className={`pa-opt ${menu === m.id ? 'on' : ''}`} onClick={() => setMenu(m.id)}>
@@ -140,7 +141,7 @@ function BarPick({ f }: { f: Fixture }) {
   return (
     <div className="stack">
       <Card title="Onde ver o jogo fora de casa?" icon="🍺">
-        <div className="small muted">Vale para quando você marcar “No bar com a galera” no plano do dia de jogo. Cada bar muda preço, clima e o que acontece no apito final.</div>
+        <Tip as="div" className="small muted">Vale para quando você marcar “No bar com a galera” no plano do dia de jogo. Cada bar muda preço, clima e o que acontece no apito final.</Tip>
         <div className="stack mt">
           {BARS.map((b) => {
             const st = a.bars[b.id];
@@ -172,7 +173,7 @@ function Radio() {
   return (
     <div className="stack">
       <Card title="Rádio a caminho do estádio" icon="📻" aside={<span className="chip">{a.radio.hours.toFixed(1).replace('.', ',')} h ouvidas</span>}>
-        <div className="small muted">Ligue o ritual “Pré-jogo no rádio” no plano do dia de jogo e vá de carro, app, táxi ou ônibus: a estação toca durante o caminho e solta uma dica de escalação.</div>
+        <Tip as="div" className="small muted">Ligue o ritual “Pré-jogo no rádio” no plano do dia de jogo e vá de carro, app, táxi ou ônibus: a estação toca durante o caminho e solta uma dica de escalação.</Tip>
         <div className="stack mt">
           {STATIONS.map((st) => (
             <button key={st.id} className={`pa-bar ${a.radio.station === st.id ? 'on' : ''}`} onClick={() => run((d) => tuneRadio(d, st.id))}>
@@ -210,7 +211,7 @@ function Predict({ f }: { f: Fixture }) {
           <Notice tone={pred.hits! >= 8 ? 'good' : undefined}>Resultado: {pred.hits}/11 titulares{pred.formHit ? ' + formação certa' : ''} = {pred.score} pts.</Notice>
         ) : !open ? <Notice tone="warn">O palpite deste jogo já fechou (1 hora antes do apito).</Notice> : (
           <>
-            <div className="small muted">Escolha 11 titulares (1 goleiro) e a formação. Cada acerto vale 10 pontos, a formação 15 e acertar tudo dá +50. Sua galera também palpita.</div>
+            <Tip as="div" className="small muted">Escolha 11 titulares (1 goleiro) e a formação. Cada acerto vale 10 pontos, a formação 15 e acertar tudo dá +50. Sua galera também palpita.</Tip>
             {tips.length > 0 && <Notice icon="📻">Rádio: {tips.map((t) => `${t.name}${t.sure ? ' (fonte segura)' : ' (dizem por aí)'}`).join(' • ')}</Notice>}
             <div className="row wrap mt" style={{ gap: 6 }}>
               <Seg options={formationsList.map((x) => ({ id: x, label: x }))} value={formation} onChange={(v) => setFormation(v as FormationId)} />
@@ -255,7 +256,7 @@ function Mesa() {
   return (
     <div className="stack">
       <Card title="Mesa do bar" icon="🍻" aside={<span className="chip">{a.mesaScore.right} certos • {a.mesaScore.wrong} errados</span>}>
-        <div className="small muted">Depois dos jogos nascem discussões que duram semanas. Escolha seu lado: o veredito sai quando o time jogar o que a mesa previu.</div>
+        <Tip as="div" className="small muted">Depois dos jogos nascem discussões que duram semanas. Escolha seu lado: o veredito sai quando o time jogar o que a mesa previu.</Tip>
       </Card>
       {open.length === 0 && <Notice>Nenhum assunto quente. A mesa espera o próximo jogo.</Notice>}
       {open.map((m) => (
@@ -293,7 +294,7 @@ function Reaction({ f }: { f?: Fixture }) {
     <div className="stack">
       {f && (
         <Card title="Gravar a reação ao gol" icon="🎥">
-          <div className="small muted">Com o celular na mão, cada gol do seu time vira um vídeo. No estádio, no gol dos acréscimos e em clássico a qualidade sobe; com muita cerveja a imagem treme. Dura 3 dias para postar.</div>
+          <Tip as="div" className="small muted">Com o celular na mão, cada gol do seu time vira um vídeo. No estádio, no gol dos acréscimos e em clássico a qualidade sobe; com muita cerveja a imagem treme. Dura 3 dias para postar.</Tip>
           <label className="row small mt" style={{ gap: 8 }}><input type="checkbox" checked={!!a.rec[f.id]} onChange={(e) => run((d) => setRecording(d, f.id, e.target.checked))} /> Gravar a reação em {label(f)}</label>
         </Card>
       )}
@@ -328,7 +329,7 @@ function Moral() {
     <div className="stack">
       <Card title="Ressaca moral" icon="😶‍🌫️" aside={<span className="chip">nível {m.level}</span>}>
         <div className="bold">{m.cause}{fx ? ` • ${label(fx).split(' • ')[0]}` : ''}</div>
-        <div className="small muted">Enquanto durar: humor e rendimento no trabalho caem. Passa sozinha em {Math.max(1, Math.ceil((m.until - g.now) / 86400000))} dia(s) ou antes se você se cuidar. Uma vitória também ajuda.</div>
+        <Tip as="div" className="small muted">Enquanto durar: humor e rendimento no trabalho caem. Passa sozinha em {Math.max(1, Math.ceil((m.until - g.now) / 86400000))} dia(s) ou antes se você se cuidar. Uma vitória também ajuda.</Tip>
         <div className="mt"><Bar value={m.relief} tone="good" thin /><div className="tiny muted">Alívio {Math.round(m.relief)}/100</div></div>
       </Card>
       <Card title="Como se cuidar">
@@ -351,7 +352,7 @@ function Rituals() {
   const list = legendsList(g);
   return (
     <Card title="Camisa da sorte e rituais" icon="🍀">
-      <div className="small muted">Cada combinação de camisa e ritual do dia de jogo tem retrospecto. Com 4 vitórias e 70% de aproveitamento ela vira lenda e acalma seus nervos. Perder duas vezes aposenta o ritual.</div>
+      <Tip as="div" className="small muted">Cada combinação de camisa e ritual do dia de jogo tem retrospecto. Com 4 vitórias e 70% de aproveitamento ela vira lenda e acalma seus nervos. Perder duas vezes aposenta o ritual.</Tip>
       {list.length === 0 ? <Notice>Monte um ritual no plano do dia de jogo (camisa, café, rádio, reza) e jogue para ver o histórico.</Notice> : list.map((l) => (
         <div key={l.key} className={`pa-ritual ${l.legend ? 'legend' : ''}`}>
           <div className="row between"><b className="small">{l.legend ? '🍀 ' : l.retired ? '💀 ' : '🎽 '}{l.name}</b><span className="tiny muted">{l.v}V {l.e}E {l.d}D</span></div>
@@ -396,7 +397,7 @@ function Road({ f }: { f?: Fixture }) {
             </>
           ) : (
             <>
-              <div className="small muted">Para {label(f)}. Dividir carro economiza e todo mundo chega junto: mas atrasos acontecem.</div>
+              <Tip as="div" className="small muted">Para {label(f)}. Dividir carro economiza e todo mundo chega junto: mas atrasos acontecem.</Tip>
               <div className="bold small mt">Dar carona {g.car ? `(${g.car.name})` : '(precisa de carro próprio)'}</div>
               <PeoplePicker value={ids} onChange={setIds} max={4} />
               <div className="row between mt">

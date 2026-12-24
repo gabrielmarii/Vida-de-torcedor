@@ -43,7 +43,7 @@ export function useSwipeTabs(mainNext: (dir: 1 | -1) => void) {
       const dir = swipeDir(t.clientX - x0, t.clientY - y0, e.timeStamp - t0);
       if (!dir) return;
       const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(`main.content ${sel}`)];
-      const subs = all('.gtabs-sub button');
+      const subs = all('.gtabs-sub [role=tab]');
       const groups = all('.gtabs-main button');
       const sub = neighborTab(subs, dir);
       if (sub) { sub.click(); return; }
@@ -51,7 +51,7 @@ export function useSwipeTabs(mainNext: (dir: 1 | -1) => void) {
         const group = neighborTab(groups, dir);
         group?.click();
         // voltando, entra pela última aba do grupo anterior
-        if (group && dir === -1) requestAnimationFrame(() => all('.gtabs-sub button').at(-1)?.click());
+        if (group && dir === -1) requestAnimationFrame(() => all('.gtabs-sub [role=tab]').at(-1)?.click());
         return;
       }
       const tabs = all('.tabs .tab');

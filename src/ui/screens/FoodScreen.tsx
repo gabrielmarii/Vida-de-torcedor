@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { ShoppingCart, Trash2, Utensils } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -76,7 +77,7 @@ function EatNow() {
     <div className="stack">
       {home ? (
         <Card title="Em casa" icon={<Utensils size={18} />} aside={parents ? 'com a família' : `${cookableMeals(g)} porções para cozinhar`}>
-          {parents && <p className="tiny muted">Morando com os pais, a comida de casa é da família (você ajuda com uma parte das compras na conta do mês).</p>}
+          {parents && <Tip className="tiny muted">Morando com os pais, a comida de casa é da família (você ajuda com uma parte das compras na conta do mês).</Tip>}
           <div className="grid auto-sm">
             <button className="option-card" onClick={() => guard('Cozinhar', 45, () => run((s) => cookMeal(s, marmitas)))}>
               <div className="bold small">🍳 Cozinhar{fam > 1 && !parents ? ` para ${fam}` : ''}</div>
@@ -244,7 +245,7 @@ function Routine() {
   return (
     <div className="stack">
       <Card title="Rotina automática" icon={<span>⏰</span>}>
-        <p className="tiny muted">Nos horários de refeição (7h30, 12h30 e 19h30) o personagem come sozinho seguindo esta rotina, se ainda não tiver comido.</p>
+        <Tip className="tiny muted">Nos horários de refeição (7h30, 12h30 e 19h30) o personagem come sozinho seguindo esta rotina, se ainda não tiver comido.</Tip>
         <div className="stack" style={{ gap: 10 }}>
           <div><div className="tiny upper muted">Almoço em dia de trabalho</div><Seg options={WORK_LUNCH.map((x) => ({ ...x }))} value={f.workLunch} onChange={(v) => set({ workLunch: v })} /></div>
           <div><div className="tiny upper muted">Refeições nos horários livres</div><Seg options={HOME_MEAL.map((x) => ({ ...x }))} value={f.homeMeal} onChange={(v) => set({ homeMeal: v })} /></div>
@@ -255,7 +256,7 @@ function Routine() {
         {f.workLunch === 'marmita' && !pantryPortions(g, 'marmita') && !livesWithParents(g) && <Notice tone="warn">Sem marmita pronta: cozinhe com marmitas a mais, senão você almoça PF.</Notice>}
       </Card>
       <Card title="Quanto custa comer por mês" icon={<span>💰</span>} aside={livesWithParents(g) ? 'casa dos pais' : `${familySize(g)} pessoa(s)`}>
-        {livesWithParents(g) ? <p className="small muted">Morando com os pais você só ajuda na compra do mês. Os gastos aparecem quando come fora.</p> : (
+        {livesWithParents(g) ? <Tip className="small muted">Morando com os pais você só ajuda na compra do mês. Os gastos aparecem quando come fora.</Tip> : (
           <>
             <div className="small">Sua rotina atual: <b>{brl(now)}</b>/mês{now > cheap ? <span className="muted"> • levando marmita e cozinhando: {brl(cheap)} (economia de {brl(now - cheap)})</span> : null}</div>
             <div className="list mt">
@@ -266,7 +267,7 @@ function Routine() {
                 </div>
               ))}
             </div>
-            <p className="tiny dim mt">Estimativa com {g.job ? '22 dias de trabalho' : 'o mês todo livre'}; preços de {cityById(g.character.homeCityId).name} ({factor >= 1 ? '+' : ''}{Math.round((factor - 1) * 100)}% sobre a média).</p>
+            <Tip className="tiny dim mt">Estimativa com {g.job ? '22 dias de trabalho' : 'o mês todo livre'}; preços de {cityById(g.character.homeCityId).name} ({factor >= 1 ? '+' : ''}{Math.round((factor - 1) * 100)}% sobre a média).</Tip>
           </>
         )}
       </Card>

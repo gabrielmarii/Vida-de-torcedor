@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Clover, Gift, Ticket } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { bankById } from '../../data/banks';
@@ -37,7 +38,7 @@ export function Lottery() {
           <>
             <div className="small muted">{next[0].virada ? 'Mega da Virada • sem acumular' : 'Próximo sorteio'}: prêmio estimado</div>
             <div className="lot-pot gold">{money(next[0].pot)}</div>
-            <div className="tiny muted">Sorteios às terças, quintas e sábados (20h). A Mega da Virada sai em 31/12. Apostas até 1h antes.</div>
+            <Tip as="div" className="tiny muted">Sorteios às terças, quintas e sábados (20h). A Mega da Virada sai em 31/12. Apostas até 1h antes.</Tip>
           </>
         )}
         <div className="row between mt small">
@@ -69,7 +70,7 @@ export function Lottery() {
               for (const p of pendingPrizes(s)) { const r = claimPrize(s, p.id, dest); ok = ok || r.ok; msg = r.msg; }
               return { ok, msg: ok ? `Prêmio resgatado! ${msg}` : msg };
             })}>Resgatar na Caixa ({brl(pend.reduce((a, p) => a + p.net, 0), true)})</button>
-            <p className="tiny dim">Prêmios acima de {brl(IR_FREE_LIMIT, true)} pagam 13,8% de IR na fonte. Prazo de {CLAIM_DAYS} dias. Prêmio grande vira notícia: prepare-se para os pedidos de dinheiro.</p>
+            <Tip className="tiny dim">Prêmios acima de {brl(IR_FREE_LIMIT, true)} pagam 13,8% de IR na fonte. Prazo de {CLAIM_DAYS} dias. Prêmio grande vira notícia: prepare-se para os pedidos de dinheiro.</Tip>
           </div>
         </Card>
       )}
@@ -89,7 +90,7 @@ export function Lottery() {
               </div>
             ))}
           </div>
-          <p className="tiny dim">Família e amigos lembram do que você faz. Pedido de estranho com pressa e promessa de lucro é golpe.</p>
+          <Tip className="tiny dim">Família e amigos lembram do que você faz. Pedido de estranho com pressa e promessa de lucro é golpe.</Tip>
         </Card>
       )}
 
@@ -111,7 +112,7 @@ export function Lottery() {
         <button className="btn primary mt" disabled={cost <= 0} onClick={() => { if (run((s) => placeBet(s, { numbers: picks, draws, friends }))) { setPicks([]); } }}>
           Apostar • {brl((friends.length ? crewShare : cost) * draws, true)}
         </button>
-        <p className="tiny dim">Pago no saldo (Pix). Jogue com moderação: é entretenimento.</p>
+        <Tip className="tiny dim">Pago no saldo (Pix). Jogue com moderação: é entretenimento.</Tip>
       </Card>
 
       {last && (

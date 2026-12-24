@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 // Viagens › Estádios dos sonhos: lista de desejos, coleções, selos e planejamento.
 
 import { useState } from 'react';
@@ -100,7 +101,7 @@ export function DreamStadiums({ onTours, onPlan, onDayTrip, onDocs, onGame }: {
       </div>
       {more}
       {list.length === 0 && <Empty>{scope === 'desejos' ? 'Nenhum desejo ainda. Toque na ⭐ de um estádio para marcar.' : 'Nenhum estádio com esse filtro.'}</Empty>}
-      <p className="tiny dim">O estádio vale quando você assiste a um jogo nele ou faz o tour (Passeios). O selo vai para o Passaporte, rende XP, reputação e uma foto na galeria do celular. Conclua uma coleção para ganhar conquista e um quadro na estante.</p>
+      <Tip className="tiny dim">O estádio vale quando você assiste a um jogo nele ou faz o tour (Passeios). O selo vai para o Passaporte, rende XP, reputação e uma foto na galeria do celular. Conclua uma coleção para ganhar conquista e um quadro na estante.</Tip>
     </div>
   );
 }

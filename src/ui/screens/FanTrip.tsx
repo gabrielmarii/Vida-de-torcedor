@@ -1,5 +1,6 @@
 // Estádios com história + diário do torcedor na estrada (passageiro de caravana, perrengues e amizades).
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
 import { cityById } from '../../data/cities';
@@ -29,7 +30,7 @@ export function FanTripScreen() {
           <Stat label="Quiz do guia" value={st.trivia} sub="acertos" />
           <Stat label="Na estrada" value={st.rides} sub={`${st.friends} amizades`} />
         </div>
-        <p className="tiny muted mt">Em dia sem jogo, conheça os estádios da cidade onde você está: visita guiada, museu do clube e tour completo. Funciona das 9h às 17h30.</p>
+        <Tip className="tiny muted mt">Em dia sem jogo, conheça os estádios da cidade onde você está: visita guiada, museu do clube e tour completo. Funciona das 9h às 17h30.</Tip>
       </Card>
 
       {rides.length > 0 && (

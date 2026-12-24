@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { AlertTriangle, Briefcase, CalendarRange, Check, Minus, Package, Plus, Save, Trash2, Wallet } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -41,7 +42,7 @@ export function TripPlanner({ onRent, onTours, initialCity }: { onRent: (p: Rent
           <div>
             <div className="upper tiny" style={{ opacity: 0.8 }}>Planejar viagem</div>
             <h3 style={{ margin: '2px 0 0', fontSize: 20 }}>Quanto custa ficar uns dias?</h3>
-            <div className="tiny" style={{ opacity: 0.85 }}>Passagem, hospedagem, metrô ou app, comida, passeios e jogo: tudo somado antes de você gastar.</div>
+            <Tip as="div" className="tiny" style={{ opacity: 0.85 }}>Passagem, hospedagem, metrô ou app, comida, passeios e jogo: tudo somado antes de você gastar.</Tip>
           </div>
           <SimTag>preços simulados</SimTag>
         </div>
@@ -80,7 +81,7 @@ function Packages({ onCustomize }: { onCustomize: (d: TripDraft) => void }) {
       <div className="upper tiny muted">Turismo da semana</div>
       <div className="stay-grid">{tour.map((p) => <PackageCard key={p.key} p={p} onOpen={() => setPick(p)} onCustomize={() => onCustomize(p.draft)} />)}</div>
       {list.length === 0 && <Empty>Nenhum pacote disponível agora. Monte seu roteiro.</Empty>}
-      <p className="tiny dim">Pacotes de agências fictícias: passagem, hospedagem, passeios e ingresso (quando a venda já abriu) com desconto. Comida e locomoção na cidade ficam por sua conta e aparecem no custo total estimado.</p>
+      <Tip className="tiny dim">Pacotes de agências fictícias: passagem, hospedagem, passeios e ingresso (quando a venda já abriu) com desconto. Comida e locomoção na cidade ficam por sua conta e aparecem no custo total estimado.</Tip>
       {pick && <PackageModal p={pick} onClose={() => setPick(null)} onCustomize={() => { onCustomize(pick.draft); setPick(null); }} />}
     </div>
   );
@@ -270,7 +271,7 @@ function Builder({ initial, planId, onRent, onTours, onSaved }: { initial: TripD
             🔑 Reservar o carro na locadora
           </button>
         )}
-        <span className="tiny dim">Metrô e ônibus cobram por pessoa; app e táxi por carro (até 4 pessoas). A pé é de graça, mas cansa. Durante a viagem, a locomoção de cada dia é cobrada automaticamente.</span>
+        <Tip as="span" className="tiny dim">Metrô e ônibus cobram por pessoa; app e táxi por carro (até 4 pessoas). A pé é de graça, mas cansa. Durante a viagem, a locomoção de cada dia é cobrada automaticamente.</Tip>
       </div>
 
       {allFx.length > 0 && (
@@ -318,7 +319,7 @@ function Builder({ initial, planId, onRent, onTours, onSaved }: { initial: TripD
             <Check size={15} /> Reservar tudo
           </button>
         </div>
-        <span className="tiny dim">“Reservar tudo” compra ida, volta e hospedagem, o ingresso (se a venda já abriu) e agenda os passeios nos horários livres.</span>
+        <Tip as="span" className="tiny dim">“Reservar tudo” compra ida, volta e hospedagem, o ingresso (se a venda já abriu) e agenda os passeios nos horários livres.</Tip>
       </div>
     </div>
   );
@@ -369,7 +370,7 @@ function Breakdown({ est, discount = 0 }: { est: PlanEstimate; discount?: number
           </div>
         ))}
       </div>
-      <span className="tiny dim">Barras: locomoção, comida, passeios e ingressos de cada dia (passagem e hotel à parte).</span>
+      <Tip as="span" className="tiny dim">Barras: locomoção, comida, passeios e ingressos de cada dia (passagem e hotel à parte).</Tip>
       <Notice tone={left >= 0 ? 'good' : est.money.ok ? 'warn' : 'bad'} icon={<Wallet size={16} />}>
         Saldo {brl(est.money.balance)} • limite do cartão {brl(est.money.card)}.{' '}
         {left >= 0 ? `Sobram ${brl(left)} depois da viagem.` : est.money.ok ? `Falta ${brl(-left)} no saldo: o resto vai no cartão.` : 'Não dá para pagar essa viagem agora.'}
@@ -417,7 +418,7 @@ function MyPlans({ onOpen, onTours }: { onOpen: (d: TripDraft, id?: string) => v
           </div>
         );
       })}
-      <p className="tiny dim">Na viagem, a locomoção escolhida para cada dia é cobrada à meia-noite e mexe com energia e estresse. No fim, o jogo compara o estimado com o gasto real.</p>
+      <Tip className="tiny dim">Na viagem, a locomoção escolhida para cada dia é cobrada à meia-noite e mexe com energia e estresse. No fim, o jogo compara o estimado com o gasto real.</Tip>
     </div>
   );
 }

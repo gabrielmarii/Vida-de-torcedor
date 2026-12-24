@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { SEAT_NAME, SEAT_PRICE, TOUR_MIN, TOUR_PRICE, buySeat, canTour, guardOf, museumPieces, passSeat, renewSeat, seatActive, setHeir, setPlaque, tourStadium } from '../../engine/arena';
@@ -35,7 +36,7 @@ export function ArenaScreen() {
               <div className="tiny">{seat.games} jogos · vizinho: {seat.neighbor} · {seatActive(g) ? `válida até ${fmtDate(seat.paidUntil)}` : '⚠️ vencida'}</div>
               <div className="tiny">Gerações: {seat.owners.join(' → ')}</div>
             </div>
-            <div className="small muted" style={{ marginTop: 6 }}>Titular paga 35% menos no ingresso em casa, ganha +3 de clima e filma melhor.</div>
+            <Tip as="div" className="small muted" style={{ marginTop: 6 }}>Titular paga 35% menos no ingresso em casa, ganha +3 de clima e filma melhor.</Tip>
             <div className="row wrap gap" style={{ marginTop: 8 }}>
               <button className="btn sm primary" onClick={() => run((s) => renewSeat(s))}>Renovar 1 ano ({brl(Math.round((SEAT_PRICE[seat.sector] ?? 0) * 0.9))})</button>
               <input className="input" placeholder="Nova frase da placa" maxLength={40} value={plaque} onChange={(e) => setPlaqueText(e.target.value)} />
@@ -65,7 +66,7 @@ export function ArenaScreen() {
       </Card>
 
       <Card title="🧭 Tour e museu do clube" aside={`${brl(g.socio ? TOUR_PRICE / 2 : TOUR_PRICE)} · ${TOUR_MIN / 60}h`}>
-        <div className="small muted">Vestiário, túnel, gramado e sala de troféus. Tours feitos: {a?.tours[club.id] ?? 0}.</div>
+        <Tip as="div" className="small muted">Vestiário, túnel, gramado e sala de troféus. Tours feitos: {a?.tours[club.id] ?? 0}.</Tip>
         {pieces.length > 0 && <div className="row wrap gap" style={{ marginTop: 6 }}>{pieces.map((p) => <span key={p.label} className="chip">🏆 {p.label} ×{p.n}</span>)}</div>}
         {err && <Notice tone="warn">{err}</Notice>}
         <button className="btn primary" style={{ marginTop: 8 }} disabled={!!err} onClick={() => run((s) => tourStadium(s, club.id))}>Fazer o tour</button>
@@ -76,7 +77,7 @@ export function ArenaScreen() {
       </Card>
 
       <Card title="🪧 Mural de placas">
-        {a?.plaques.length ? <div className="stack">{a.plaques.map((p) => <div key={p.id} className="arena-plaque"><span>{p.emoji}</span><span>{p.text}</span><span className="grow" /><span className="tiny">{fmtDate(p.t)}</span></div>)}</div> : <div className="small muted">Suas placas aparecem aqui: cadeira, tours, marcos de jogos.</div>}
+        {a?.plaques.length ? <div className="stack">{a.plaques.map((p) => <div key={p.id} className="arena-plaque"><span>{p.emoji}</span><span>{p.text}</span><span className="grow" /><span className="tiny">{fmtDate(p.t)}</span></div>)}</div> : <Tip as="div" className="small muted">Suas placas aparecem aqui: cadeira, tours, marcos de jogos.</Tip>}
       </Card>
     </div>
   );

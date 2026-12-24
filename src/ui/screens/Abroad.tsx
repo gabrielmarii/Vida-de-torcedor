@@ -1,4 +1,5 @@
 import { venueOf } from '../../engine/world';
+import { Tip } from '../tips';
 import { ArrowDownRight, ArrowUpRight, BadgeCheck, Globe2, IdCard, Plane } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -75,7 +76,7 @@ export function Abroad() {
             <button className="btn sm" disabled={!!d.usVisaReadyAt || !!(d.usVisa && d.usVisa.expires - g.now > 365 * 86400_000)} onClick={() => run((s) => requestUsVisa(s))}>Pedir visto (US$ {US_VISA_FEE_USD}, ~{US_VISA_DAYS} dias)</button>
           </div>
         </div>
-        <p className="tiny dim">Dica: peça os documentos com antecedência. A venda de ingressos abre 20 dias antes do jogo e a Libertadores não espera ninguém.</p>
+        <Tip className="tiny dim">Dica: peça os documentos com antecedência. A venda de ingressos abre 20 dias antes do jogo e a Libertadores não espera ninguém.</Tip>
       </Card>
 
       <Card title="Jogos no exterior" icon={<Plane size={20} />} aside={games.length ? `${games.length} próximos` : undefined}>
@@ -122,7 +123,7 @@ export function Abroad() {
             </tbody>
           </table>
         </div>
-        <p className="tiny dim">Seta verde: o real valeu mais nos últimos 7 dias (bom para comprar). Cartão no exterior paga IOF de 3,5%; refeições e ingressos aparecem em moeda local no extrato.</p>
+        <Tip className="tiny dim">Seta verde: o real valeu mais nos últimos 7 dias (bom para comprar). Cartão no exterior paga IOF de 3,5%; refeições e ingressos aparecem em moeda local no extrato.</Tip>
       </Card>
 
       <Card title="Seu mapa-múndi" icon={<Globe2 size={20} />}>
@@ -134,7 +135,7 @@ export function Abroad() {
         <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
           {foreign.map((c) => <span key={c.name} className="chip" style={{ opacity: visited.has(c.name) ? 1 : 0.4 }}>{c.flag} {c.name}</span>)}
         </div>
-        <p className="tiny dim">{CONTINENTAL.libertadores.emoji} Libertadores e {CONTINENTAL.sulamericana.emoji} Sul-Americana em Meu Time › Libertadores; 🌍 Intercontinental (Catar) e 🌐 Mundial de Clubes (EUA) em Meu Time › Mundial.</p>
+        <Tip className="tiny dim">{CONTINENTAL.libertadores.emoji} Libertadores e {CONTINENTAL.sulamericana.emoji} Sul-Americana em Meu Time › Libertadores; 🌍 Intercontinental (Catar) e 🌐 Mundial de Clubes (EUA) em Meu Time › Mundial.</Tip>
       </Card>
     </div>
   );

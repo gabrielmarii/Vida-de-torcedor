@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
 import { EURO_CUPS, EURO_DEFS, EURO_LEAGUES, EURO_SUPERS, EURO_UEFA, UEFA_KO, type EuroComp, type EuroLeagueId } from '../../data/euro';
@@ -161,7 +162,7 @@ export function ChampionsScreen({ initial = 'champions', initialTab = 'jogos' }:
         <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
           {CATS.find((c) => c.id === cat)!.comps.map((c) => <button key={c} className={`chip${comp === c ? ' good' : ''}`} style={{ cursor: 'pointer' }} onClick={() => { setComp(c); setTab('jogos'); }}>{EURO_DEFS[c].emoji} {EURO_DEFS[c].short}</button>)}
         </div>
-        <p className="tiny dim">{note} Seu clube não joga: marque jogos para ver pela TV ou viaje para ver de perto (ingresso, passagem e hospedagem, também pela Eurotrip).</p>
+        <Tip className="tiny dim">{note} Seu clube não joga: marque jogos para ver pela TV ou viaje para ver de perto (ingresso, passagem e hospedagem, também pela Eurotrip).</Tip>
         {fin && <div className="small">🏟️ Final: {VENUES[fin.venue].stadium}, {cityById(VENUES[fin.venue].cityId).name} • {fmtDate(fin.day)} <span className="muted tiny">({fin.real ? 'sede oficial' : 'sede sorteada pelo jogo'})</span></div>}
         {champ && <Notice tone="good">🏆 Campeão {season}: {clubById(champ).name}</Notice>}
       </Card>

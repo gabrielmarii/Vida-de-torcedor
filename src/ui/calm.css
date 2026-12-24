@@ -1,0 +1,86 @@
+/* Jogo tranquilo: menos coisa na tela, um passo em destaque, ícones no lugar de frases.
+   Carregado por último: ajusta o que já existe sem trocar cores nem identidade. */
+
+/* ---- Explicações sob demanda (tips.tsx) ---- */
+.tip { border-left: 3px solid var(--accent); padding-left: 10px; }
+span.tip { display: inline-block; }
+.sim-tag.tip { border-left-width: 1px; padding-left: 6px; }
+.help-btn.on { background: var(--accent); color: var(--on-accent); }
+
+/* ---- Fundo ilustrado mais discreto: o texto vem primeiro ---- */
+.scenery { opacity: .3; }
+[data-theme='light'] .scenery { opacity: .28; }
+
+/* ---- Barra do topo: relógio, tempo, ajuda e avisos (o resto fica em "Mais") ---- */
+@media (max-width: 999px) { .tb-extra { display: none !important; } }
+@media (pointer: coarse) { .topbar .icon-btn { width: 40px; height: 40px; } }
+
+/* ---- Abas: grupos numa linha só, ícone em cima do nome ---- */
+.gtabs-main { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.gtabs-main button { position: relative; flex-direction: column; gap: 3px; padding: 8px 2px; border: 0; border-radius: 12px; background: none; font-size: 12.5px; line-height: 1.1; min-width: 0; }
+.gtabs-main .gt-ico { font-size: 19px; line-height: 1; }
+.gtabs-main .pill-badge { position: absolute; top: 3px; right: 6px; }
+.gtabs-sub { gap: 4px; }
+.gtabs-sub button { border-color: transparent; background: color-mix(in srgb, var(--card) 80%, transparent); font-size: 13px; }
+.gtabs-sub button[hidden] { display: none; }
+.gtabs-sub .gt-more { color: var(--text); }
+.gt-more svg { transition: transform .15s; }
+.gt-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+/* ---- Topo do Início ---- */
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.hero-stat { display: flex; flex-direction: column; justify-content: center; gap: 7px; min-width: 0; min-height: 52px; padding: 9px 11px; border: 0; border-radius: 14px; background: rgba(0, 0, 0, .3); color: #fff; font: inherit; text-align: left; }
+.hs-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.hs-top i { font-style: normal; font-size: 16px; line-height: 1; }
+.hs-top b { font-family: var(--font-display); font-size: 21px; line-height: 1; white-space: nowrap; }
+.hs-top .money { font-size: clamp(16px, 4.7vw, 21px); }
+
+/* ---- Próximo passo ---- */
+.card.step-card { padding: 8px; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.step-ico { font-size: 28px; line-height: 1; }
+.step-title { font-weight: 700; font-size: 16.5px; line-height: 1.25; min-width: 0; }
+.step-cta { flex: none; }
+.step-more { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 8px; }
+.step-chip { white-space: normal; text-align: left; }
+.step-chip.bad { border-color: var(--bad); }
+.step-chip.warn { border-color: var(--warn); }
+
+/* ---- Ações em ícone ---- */
+.act-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 66px; padding: 8px 4px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .06); color: inherit; font: 600 12.5px/1.15 var(--font-body); text-align: center; cursor: pointer; }
+.act:disabled { opacity: .45; }
+.act-ico { font-size: 22px; line-height: 1; }
+[data-theme='light'] .act { background: rgba(120, 40, 50, .07); }
+
+/* ---- Próximo jogo ---- */
+.nm-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.nm-info > span { display: inline-flex; align-items: center; gap: 6px; }
+.nm-info b { color: var(--text); }
+.nm-info svg { color: var(--accent); flex: none; }
+.nm-tv { flex-wrap: wrap; }
+.nm-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nm-main .btn { flex: 1 1 140px; }
+.home-custom { justify-self: center; align-self: center; }
+
+/* ---- Menu "Mais" ---- */
+.more-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.more-item { padding: 10px 2px; gap: 6px; border-color: transparent; font-size: 11.5px; }
+.menu-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.act-host { position: relative; }
+.act-host .icon-btn { width: 28px; height: 24px; border: 0; background: none; }
+.act-host .icon-btn::after { content: ''; position: absolute; inset: 0; } /* o quadro todo é o toque */
+.more-opts .more-opts { border: 0; padding: 0; }
+
+/* ---- Dia de jogo: só a etapa atual leva nome ---- */
+.md-stage:not(.now) em { display: none; }
+
+/* ---- Filtros e seletores ---- */
+.calm-seg { margin-bottom: 10px; }
+.calm-seg .seg { display: flex; flex-wrap: nowrap; }
+.calm-seg .seg button { flex: 1 1 0; min-width: 0; padding-inline: 4px; font-size: 13px; }
+.calm-filter > summary { display: inline-flex; width: auto; list-style: none; cursor: pointer; }
+.calm-filter > summary::-webkit-details-marker { display: none; }
+.calm-filter[open] > summary { margin-bottom: 8px; }
+.gtabs-sub button { padding-inline: 10px; }
+.card-title > h3 + .fold-btn { margin-left: auto; }

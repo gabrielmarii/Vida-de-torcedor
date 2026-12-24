@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { BOOKS, RANKS, SHOWS, TOPIC_LABEL, allEpisodes, bookOf, buyBook, dequeue, enqueue, heard, knowledgeTotal, listenNow, peekPodcasts, rankOf, setAuto, talkLine, unlocked, type Episode, type ShowId } from '../../engine/podcasts';
 import { Empty, Modal } from '../components/ui';
@@ -86,7 +87,7 @@ export function PodcastsApp() {
           {list.map(row)}
         </div>
       )}
-      <p className="tiny dim">Programas, apresentadores e livros fictícios. Níveis: {RANKS.map((r) => r.name).join(' › ')}.</p>
+      <Tip className="tiny dim">Programas, apresentadores e livros fictícios. Níveis: {RANKS.map((r) => r.name).join(' › ')}.</Tip>
       {scene && (
         <Modal title={`${scene.book ? '📚' : '🎧'} ${scene.title}`} onClose={() => setScene(null)}>
           <div className="stack" style={{ gap: 8 }}>

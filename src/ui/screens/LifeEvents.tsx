@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Tip } from '../tips';
 import { Baby, CalendarHeart, GraduationCap, Heart, Sparkles } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -110,7 +111,7 @@ function Studies() {
         })}
       </Card>
       <Card title="Vestibular" aside={ex ? `nota ${ex.score}` : 'sem nota'}>
-        <p className="small muted" style={{ marginTop: 0 }}>Públicas pedem nota de corte. A nota também vale para ProUni (bolsa) e FIES (financiamento) por 1 ano.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Públicas pedem nota de corte. A nota também vale para ProUni (bolsa) e FIES (financiamento) por 1 ano.</Tip>
         <div className="row wrap">
           <span className="chip">📚 {L.prepHours}h estudadas</span>
           <span className="chip">🎯 Nota esperada ~{examScoreEstimate(g)}</span>
@@ -211,15 +212,15 @@ function Wedding() {
             <Bar value={p.romance} tone="gold" thin />
           </div>
         </div>
-        {rel.status === 'namorando' && <p className="small muted">Para noivar: 90 dias de namoro e romance 70+. Peça em Social › Relacionamento.</p>}
+        {rel.status === 'namorando' && <Tip className="small muted">Para noivar: 90 dias de namoro e romance 70+. Peça em Social › Relacionamento.</Tip>}
         {rel.status === 'namorando' && <button className="btn mt" onClick={() => nav.go('social', 'mais', { part: 'amor' })}>💍 Ir para Relacionamento</button>}
-        {rel.status === 'casado' && L.spouse && <p className="small muted">{shortName(p)} coloca {brl(Math.round(L.spouse.salary * 0.3))} nas contas da casa todo dia 5. Viagens sem {shortName(p)} esfriam o romance.</p>}
+        {rel.status === 'casado' && L.spouse && <Tip className="small muted">{shortName(p)} coloca {brl(Math.round(L.spouse.salary * 0.3))} nas contas da casa todo dia 5. Viagens sem {shortName(p)} esfriam o romance.</Tip>}
         {rel.status === 'casado' && <Confirm className="btn sm danger mt" ask={'Pedir divórcio? Advogado R$ 3.800, metade da poupança e investimentos e pensão se houver filhos.'} onYes={() => run(divorce)}>Pedir divórcio</Confirm>}
       </Card>
       {w?.status === 'planejando' && <WeddingSummary />}
       {rel.status === 'noivo' && w?.status !== 'planejando' && (
         <Card title="Planejar o casamento" icon={<CalendarHeart size={20} />}>
-          <p className="small muted" style={{ marginTop: 0 }}>Escolha estilo, data, convidados, padrinhos e lua de mel. Sinal de 30% agora, resto no dia. Quem é próximo e não for convidado fica chateado.</p>
+          <Tip className="small muted" style={{ marginTop: 0 }}>Escolha estilo, data, convidados, padrinhos e lua de mel. Sinal de 30% agora, resto no dia. Quem é próximo e não for convidado fica chateado.</Tip>
           <button className="btn primary" onClick={() => setPlanning(true)}>💒 Começar a planejar</button>
         </Card>
       )}
@@ -338,7 +339,7 @@ function WeddingPlanner({ onClose }: { onClose: () => void }) {
         <div>Festa ({cost.guests} convidados) <b>{brl(cost.party)}</b></div>
         {cost.honeymoon > 0 && <div>Lua de mel <b>{brl(cost.honeymoon)}</b></div>}
         <div className="bold">Total {brl(cost.total)} • sinal agora {brl(Math.round(cost.total * 0.3))}</div>
-        <div className="tiny muted">Presentes dos convidados voltam em Pix no dia (mais para família e quem é próximo).</div>
+        <Tip as="div" className="tiny muted">Presentes dos convidados voltam em Pix no dia (mais para família e quem é próximo).</Tip>
       </div>
       <button className="btn primary block mt" onClick={() => { if (run((s) => planWedding(s, { style, date: t, buffet, guests, extraGuests: style === 'cartorio' ? 0 : extraG, godparents: god, honeymoon: honey, nights }))) onClose(); }}>Marcar casamento</button>
     </Modal>
@@ -370,7 +371,7 @@ function Kids() {
         </Card>
       )}
       <Card title="Quem fica com as crianças" aside={kids.length ? undefined : 'sem filhos'}>
-        <p className="small muted" style={{ marginTop: 0 }}>Quando você vai ao estádio sem eles ou dorme fora em viagem. Levar o filho como acompanhante no ingresso conta como jogo juntos.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Quando você vai ao estádio sem eles ou dorme fora em viagem. Levar o filho como acompanhante no ingresso conta como jogo juntos.</Tip>
         <Seg value={L.childcare} onChange={(v) => run((s) => setChildcare(s, v))} options={[{ id: 'parceiro', label: '❤️ Parceiro(a)' }, { id: 'avos', label: `👵 Avós${gp.length ? '' : ' (longe)'}` }, { id: 'baba', label: '🧑‍🍼 Babá' }]} />
         <p className="tiny dim">Parceiro(a): romance cai a cada saída • Avós: de graça, mas cansa • Babá: R$ 95 por jogo e R$ 170 por noite.</p>
       </Card>
@@ -414,7 +415,7 @@ function PregnancyCard() {
           );
         })}
       </div>
-      <p className="tiny dim">Faltou item essencial no parto? Compra correndo, 30% mais caro. O body do time já deixa o bebê mais perto de torcer junto.</p>
+      <Tip className="tiny dim">Faltou item essencial no parto? Compra correndo, 30% mais caro. O body do time já deixa o bebê mais perto de torcer junto.</Tip>
       {!pg.shower && <button className="btn mt" onClick={() => run(babyShower)}>🍼 Fazer chá de bebê (R$ 450)</button>}
     </Card>
   );
@@ -440,12 +441,12 @@ function KidCard({ id }: { id: string }) {
         {k.decided ? <span className={`chip ${k.decided === g.character.clubId ? 'good' : 'bad'}`}>Torce para o {clubById(k.decided).short}</span> : <span className="chip">Ainda escolhendo o time</span>}
       </div>
       <div className="mt"><span className="small">Afinidade</span><Bar value={p.affinity} thin tone="auto" /></div>
-      {!k.decided && <div className="mt"><span className="small">Puxando para o {clubById(g.character.clubId).short}</span><Bar value={k.loyalty} thin tone="gold" /><div className="tiny dim">Aos 6 anos escolhe o time. Estádio juntos, camisa e ver jogo em casa ajudam; parentes rivais atrapalham.</div></div>}
+      {!k.decided && <div className="mt"><span className="small">Puxando para o {clubById(g.character.clubId).short}</span><Bar value={k.loyalty} thin tone="gold" /><Tip as="div" className="tiny dim">Aos 6 anos escolhe o time. Estádio juntos, camisa e ver jogo em casa ajudam; parentes rivais atrapalham.</Tip></div>}
       {stage !== 'adulto' && (
         <div className="field mt">
           <label className="small bold">Escola {k.waitlist ? '(na fila da creche pública)' : ''}</label>
           <Seg value={k.school} onChange={(v) => run((s) => setSchool(s, id, v))} options={[...(age < 4 ? [{ id: 'nenhuma' as const, label: 'Em casa' }] : []), { id: 'publica', label: 'Pública' }, { id: 'particular', label: `Particular ${brl(PRIVATE_SCHOOL[stage])}` }]} />
-          {age < 4 && k.school === 'nenhuma' && g.job && <p className="tiny dim">Sem creche e trabalhando: babá mensal de R$ 1.900, a não ser que os avós cuidem.</p>}
+          {age < 4 && k.school === 'nenhuma' && g.job && <Tip className="tiny dim">Sem creche e trabalhando: babá mensal de R$ 1.900, a não ser que os avós cuidem.</Tip>}
         </div>
       )}
       <div className="row wrap mt">

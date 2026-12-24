@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 import { MUNDIAL_GROUPS, conmebolRanking, intercontinentalDay, mundialEntries, mundialRun, mundialStart, venueOf } from '../../engine/world';
 import { INTERCONTINENTAL, MUNDIAL, VENUES, nextMundialYear } from '../../data/world';
 import { useMemo, useState } from 'react';
@@ -111,8 +112,9 @@ function Fixtures() {
   const from = Math.max(0, (next ? list.indexOf(next) : list.length) - 3);
   const [shown, more] = usePaged(past ? list : list.slice(from), past ? from + 15 : 15, `${filter}|${past}`);
   return (
-    <Card title="Calendário de jogos" icon={<Trophy size={20} />} aside={<Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Internacional' }]} />}>
-      {!past && from > 0 && <button className="btn block" onClick={() => setPast(true)}>Ver jogos anteriores ({from})</button>}
+    <Card title="Jogos" icon={<Trophy size={20} />}>
+      <div className="calm-seg"><Seg value={filter} onChange={setFilter} options={[{ id: 'todos', label: 'Todos' }, { id: 'liga', label: 'Liga' }, { id: 'estadual', label: 'Estadual' }, { id: 'copa', label: 'Copa' }, { id: 'conti', label: 'Exterior' }]} /></div>
+      {!past && from > 0 && <button className="btn block" onClick={() => setPast(true)}>Anteriores ({from})</button>}
       <div className="list">
         {shown.map((f) => {
           const opp = f.home === my ? f.away : f.home;
@@ -123,7 +125,7 @@ function Fixtures() {
               <Crest clubId={opp} size={30} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="bold small ellipsis">{f.home === my ? 'vs' : '@'} {clubById(opp).name} {isClassic(f) && <span className="chip bad tiny">clássico</span>} {f.stage === 'Final' && <span className="chip gold tiny">FINAL</span>}</div>
-                <div className="tiny muted"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={16} /> {compLabel(f, true)} • {fmtWeekdayDate(f.kickoff)} {fmtTime(f.kickoff)} • {venueOf(f).stadium}</div>
+                <div className="tiny muted"><CompMark comp={f.comp} group={f.group} name={compLabel(f).split(' • ')[0]} height={16} fallback={`${compLabel(f).split(' • ')[0]} •`} /> {fmtWeekdayDate(f.kickoff)}, {fmtTime(f.kickoff)}</div>
               </div>
               {ticket && <span title="ingresso">🎟️</span>}
               {log?.how === 'estadio' && <span title="assistiu no estádio">🏟️</span>}
@@ -153,7 +155,7 @@ function Table() {
     <Card title={<><CompMark comp={div} name={div === 'brasileirao' ? 'Brasileirão Série A' : 'Brasileirão Série B'} height={40} />{`${div === 'brasileirao' ? 'Série A' : 'Série B'} ${g.league.season}`}</>} aside={<Seg value={div} onChange={setDiv} options={[{ id: 'brasileirao', label: 'Série A' }, { id: 'serie-b', label: 'Série B' }]} />}>
       <StandingsTable rows={rows} me={my} zone={zone} />
       <div className="hub-legend">{zones.map((z) => <span key={z.short} className="tiny"><i className="hub-dot" style={{ background: z.color, display: 'inline-block', width: 10, height: 10, marginRight: 4 }} />{z.label}</span>)}</div>
-      <p className="tiny dim">Mais probabilidades, artilharia e regulamento na aba 🏅 Central.</p>
+      <Tip className="tiny dim">Mais probabilidades, artilharia e regulamento na aba 🏅 Central.</Tip>
     </Card>
   );
 }
@@ -208,7 +210,7 @@ function Estadual() {
         {!mine && <Notice tone="warn">Seu time não disputa estadual nesta versão. Acompanhe os outros campeonatos.</Notice>}
         {champ && <Notice tone="good">🏆 Campeão: {clubById(matchWinner(champ)!).name}</Notice>}
         <StandingsTable rows={rows} me={my} zone={(i) => (i < ko ? 'var(--good)' : undefined)} />
-        <p className="tiny dim">Fase única com até 8 rodadas; os {ko} primeiros vão ao mata-mata ({ESTADUAL_KO[ko].join(' → ')}), jogo único na casa do mais bem colocado. Empate vai para os pênaltis.</p>
+        <Tip className="tiny dim">Fase única com até 8 rodadas; os {ko} primeiros vão ao mata-mata ({ESTADUAL_KO[ko].join(' → ')}), jogo único na casa do mais bem colocado. Empate vai para os pênaltis.</Tip>
       </Card>
       {ESTADUAL_KO[ko].map((st) => {
         const list = games.filter((f) => f.stage === st);
@@ -239,9 +241,9 @@ function Continental() {
   return (
     <div className="stack">
       <Card title={<><CompMark comp={comp} name={def.full} height={40} fallback={`${def.emoji} `} />{`${def.full} ${L.season}`}</>} aside={<Seg value={comp} onChange={setComp} options={CONT_IDS.map((c) => ({ id: c, label: CONTINENTAL[c].name }))} />}>
-        {mine ? <Notice tone="good">Seu {clubById(my).name} está na {CONTINENTAL[mine].full}.</Notice> : <Notice tone="warn">Seu time não está em nenhuma copa continental esta temporada. Os 8 primeiros do Brasileirão vão à Libertadores (e o campeão da Copa do Brasil) e os 6 seguintes à Sul-Americana.</Notice>}
+        {mine ? <Notice tone="good">Seu {clubById(my).name} está na {CONTINENTAL[mine].full}.</Notice> : <Notice tone="warn">Seu time está fora das copas continentais este ano. Os 8 primeiros do Brasileirão vão à Libertadores (e o campeão da Copa do Brasil) e os 6 seguintes à Sul-Americana.</Notice>}
         {champ && <Notice tone="good">🏆 Campeão: {clubById(matchWinner(champ)!).name}</Notice>}
-        <p className="tiny dim">16 clubes, 4 grupos de 4 em ida e volta. Os 2 primeiros avançam. Quartas e semifinal em ida e volta; final em jogo único na casa da melhor campanha. Participantes reais, resultados simulados.</p>
+        <Tip className="tiny dim">16 clubes, 4 grupos de 4 em ida e volta. Os 2 primeiros avançam. Quartas e semifinal em ida e volta; final em jogo único na casa da melhor campanha. Participantes reais, resultados simulados.</Tip>
       </Card>
       {GROUP_LETTERS.map((gl) => (
         <Card key={gl} title={`Grupo ${gl}`}>
@@ -338,7 +340,7 @@ function Decisions() {
         </Card>
       ))}
       {moreComps}
-      <p className="tiny dim">Datas "previstas" seguem o calendário do jogo e podem mudar alguns dias no sorteio (para nenhum clube jogar duas vezes em menos de 40h).</p>
+      <Tip className="tiny dim">Datas "previstas" seguem o calendário do jogo e podem mudar alguns dias no sorteio (para nenhum clube jogar duas vezes em menos de 40h).</Tip>
       {detail && <MatchDetail fixtureId={detail} onClose={() => setDetail(null)} />}
     </div>
   );
@@ -369,7 +371,7 @@ function WorldCups() {
   return (
     <div className="stack">
       <Card title={<><CompMark comp="intercontinental" name={INTERCONTINENTAL.full} height={40} fallback={`${INTERCONTINENTAL.emoji} `} />{`${INTERCONTINENTAL.full} ${L.season}`}</>} aside={<SimTag>formato real • resultados simulados</SimTag>}>
-        <p className="tiny dim">Dérbi das Américas (campeão da Libertadores x campeão da Concacaf), Copa Challenger (contra o campeão do playoff África-Ásia-Pacífico) e final contra o campeão europeu. Jogo único em Doha, no Catar, em dezembro. Horários de Brasília.</p>
+        <Tip className="tiny dim">Dérbi das Américas (campeão da Libertadores x campeão da Concacaf), Copa Challenger (contra o campeão do playoff África-Ásia-Pacífico) e final contra o campeão europeu. Jogo único em Doha, no Catar, em dezembro. Horários de Brasília.</Tip>
         {!itc.length && <Notice tone="warn">Aguardando o campeão da Libertadores{libFinal && !libFinal.played ? ` (final em ${fmtDate(libFinal.kickoff)})` : ' (final em novembro)'}. O Dérbi das Américas é em {fmtDate(intercontinentalDay(L.season))}.</Notice>}
         {sides && <div className="small muted">Já no Catar: {clubById(sides.concacaf).name} (Concacaf), {clubById(sides.challenger).name} (Challenger) e {clubById(sides.uefa).name} (Europa).</div>}
         <div className="list">{itc.map((f) => <div key={f.id}><div className="tiny muted">{f.stage} • {VENUES[f.venue!].stadium}</div><KoGame f={f} onOpen={() => setDetail(f.id)} /></div>)}</div>
@@ -378,7 +380,7 @@ function WorldCups() {
 
       <Card title={<><CompMark comp="mundial" name={MUNDIAL.full} height={40} fallback={`${MUNDIAL.emoji} `} />{`${MUNDIAL.full} ${year}`}</>} aside={<SimTag>sede e datas simuladas</SimTag>}>
         {MUNDIAL.extraEditions.includes(year) && <Notice tone="good">Edição extra de {year}, só no jogo{MUNDIAL.invited[year] ? `, com o ${clubById(MUNDIAL.invited[year]).name} convidado` : ''}. Depois o Mundial volta ao ciclo de 4 em 4 anos ({nextMundialYear(year + 1)}).</Notice>}
-        <p className="tiny dim">De 4 em 4 anos, 32 clubes: 12 da Europa, 6 da América do Sul, 4 da Concacaf, 4 da África, 4 da Ásia, 1 da Oceania e 1 do país-sede. Grupos de 4 e mata-mata em jogo único. A FIFA ainda não confirmou sede e datas de {year}: o jogo usa os {MUNDIAL.host} (Nova York, Miami e Orlando), de {fmtDate(mundialStart(year))} a {fmtDate(mundialStart(year) + 28 * DAY)}.</p>
+        <Tip className="tiny dim">De 4 em 4 anos, 32 clubes: 12 da Europa, 6 da América do Sul, 4 da Concacaf, 4 da África, 4 da Ásia, 1 da Oceania e 1 do país-sede. Grupos de 4 e mata-mata em jogo único. A FIFA ainda não confirmou sede e datas de {year}: o jogo usa os {MUNDIAL.host} (Nova York, Miami e Orlando), de {fmtDate(mundialStart(year))} a {fmtDate(mundialStart(year) + 28 * DAY)}.</Tip>
         {mineIn ? <Notice tone={provisional ? 'warn' : 'good'}>🌐 {provisional ? `Por enquanto, seu ${clubById(my).name} entra pelo ranking. Cada jogo da Libertadores conta.` : `Seu ${clubById(my).name} está no Mundial${myRun && L.mundial ? ` • ${myRun}` : ''}!`}</Notice> : <Notice tone="warn">Vagas da América do Sul: os 4 campeões da Libertadores de {year - 4} a {year - 1} e os 2 melhores do ranking da Conmebol (no máximo 2 por país).</Notice>}
         {mineIn && docsTip('Estados Unidos')}
         {!L.mundial && (
@@ -454,7 +456,8 @@ function SupercopaCard({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <Card title={<><CompMark comp="supercopa" name={SUPERCOPA.full} height={40} fallback={`${SUPERCOPA.emoji} `} />{`${SUPERCOPA.full} ${g.league.season}`}</>} aside={<SimTag>sede simulada</SimTag>}>
       <div className="list"><KoGame f={f} onOpen={() => onOpen(f.id)} /></div>
-      <p className="tiny dim">{v.stadium}, {city.name} • {fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)}. Campeão do Brasileirão x campeão da Copa do Brasil do ano anterior (se for o mesmo clube, o vice do Brasileirão). Jogo único; empate vai para os pênaltis.</p>
+      <p className="tiny dim">{v.stadium}, {city.name} • {fmtWeekdayDate(f.kickoff)} às {fmtTime(f.kickoff)}</p>
+      <Tip className="tiny dim">Campeão do Brasileirão x campeão da Copa do Brasil do ano anterior (se for o mesmo clube, o vice do Brasileirão). Jogo único; empate vai para os pênaltis.</Tip>
     </Card>
   );
 }
@@ -466,7 +469,7 @@ function PlayoffB({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <Card title="Série B • Playoff de acesso" aside="ida e volta">
       <div className="list">{games.map((f) => <KoGame key={f.id} f={f} onOpen={() => onOpen(f.id)} />)}</div>
-      <p className="tiny dim">3º x 6º e 4º x 5º. O mais bem colocado decide em casa; empate no agregado vai para os pênaltis. Os vencedores sobem.</p>
+      <Tip className="tiny dim">3º x 6º e 4º x 5º. O mais bem colocado decide em casa; empate no agregado vai para os pênaltis. Os vencedores sobem.</Tip>
     </Card>
   );
 }

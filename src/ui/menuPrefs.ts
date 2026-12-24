@@ -15,10 +15,12 @@ export interface MenuPrefs {
   a11y: A11y;
   tutorialSeen: boolean;
   gameStrip: boolean; // faixa "Ir ao jogo" em todas as telas
+  tips: boolean; // explicações à vista (o "?" liga e desliga)
+  homeV: number; // versão do Início padrão já aplicada
 }
 
 export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] = [
-  { id: 'hoje', label: 'Hoje (o que importa)', col: 'main' },
+  { id: 'hoje', label: 'Próximo passo', col: 'main' },
   { id: 'diadejogo', label: 'Dia de jogo', col: 'main' },
   { id: 'clima', label: 'Clima do clube', col: 'main' },
   { id: 'crises', label: 'Avisos de amizades', col: 'main' },
@@ -30,12 +32,18 @@ export const HOME_CARDS: { id: string; label: string; col: 'main' | 'side' }[] =
   { id: 'estado', label: 'Como você está', col: 'side' },
 ];
 
+/** Início enxuto: estes repetem o que já está em outra tela. Voltam em "Personalizar". */
+const HIDDEN_BY_DEFAULT = ['metas', 'carreira', 'estado'];
+const HOME_VERSION = 2;
+
 export const DEFAULTS: MenuPrefs = {
   favs: [],
-  home: { order: HOME_CARDS.map((c) => c.id), hidden: [] },
+  home: { order: HOME_CARDS.map((c) => c.id), hidden: HIDDEN_BY_DEFAULT },
   a11y: { scale: 100, contrast: false, motion: false },
   tutorialSeen: false,
   gameStrip: true,
+  tips: false,
+  homeV: HOME_VERSION,
 };
 
 export function sanitize(raw: unknown): MenuPrefs {
@@ -43,13 +51,18 @@ export function sanitize(raw: unknown): MenuPrefs {
   const ids = HOME_CARDS.map((c) => c.id);
   const order = Array.isArray(r.home?.order) ? r.home!.order.filter((x) => ids.includes(x)) : [];
   for (const id of ids) if (!order.includes(id)) order.push(id);
+  const hidden = Array.isArray(r.home?.hidden) ? r.home!.hidden.filter((x) => ids.includes(x)) : [];
+  // quem nunca escolheu cartões recebe o Início enxuto uma vez; quem escolheu fica com a escolha
+  const untouched = r.homeV !== HOME_VERSION && !hidden.length;
   const scale = r.a11y?.scale === 115 || r.a11y?.scale === 130 ? r.a11y.scale : 100;
   return {
     favs: Array.isArray(r.favs) ? r.favs.filter((x) => typeof x === 'string').slice(0, 24) : [],
-    home: { order, hidden: Array.isArray(r.home?.hidden) ? r.home!.hidden.filter((x) => ids.includes(x)) : [] },
+    home: { order, hidden: untouched ? HIDDEN_BY_DEFAULT : hidden },
     a11y: { scale, contrast: !!r.a11y?.contrast, motion: !!r.a11y?.motion },
     tutorialSeen: !!r.tutorialSeen,
     gameStrip: r.gameStrip !== false,
+    tips: !!r.tips,
+    homeV: HOME_VERSION,
   };
 }
 
@@ -66,9 +79,10 @@ interface Store extends MenuPrefs {
   setA11y: (a: Partial<A11y>) => void;
   setTutorialSeen: (v: boolean) => void;
   setGameStrip: (v: boolean) => void;
+  setTips: (v: boolean) => void;
 }
 
-const pick = (s: Store): MenuPrefs => ({ favs: s.favs, home: s.home, a11y: s.a11y, tutorialSeen: s.tutorialSeen, gameStrip: s.gameStrip });
+const pick = (s: Store): MenuPrefs => ({ favs: s.favs, home: s.home, a11y: s.a11y, tutorialSeen: s.tutorialSeen, gameStrip: s.gameStrip, tips: s.tips, homeV: s.homeV });
 
 export const useMenuPrefs = create<Store>((set, get) => {
   const commit = (patch: Partial<MenuPrefs>) => { set(patch); save(pick(get())); applyA11y(get().a11y); };
@@ -91,6 +105,7 @@ export const useMenuPrefs = create<Store>((set, get) => {
     setA11y: (a) => commit({ a11y: { ...get().a11y, ...a } }),
     setTutorialSeen: (v) => commit({ tutorialSeen: v }),
     setGameStrip: (v) => commit({ gameStrip: v }),
+    setTips: (v) => commit({ tips: v }),
   };
 });
 

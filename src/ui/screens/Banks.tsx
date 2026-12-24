@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Landmark, Plus } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { BANKS, bankById } from '../../data/banks';
@@ -6,7 +7,7 @@ import { MAX_BANKS, accountsOf, closeAccount, openAccount, openBlocker, setDefau
 import { cardAvailable, holderAvailable, holderUsed, limitCap, mainBalance, requestLimit, totalCardLimit } from '../../engine/finance';
 import { brl } from '../../engine/util';
 import type { CardHolder } from '../../engine/types';
-import { Bar, Card, Modal, Notice, Stat } from '../components/ui';
+import { Bar, Card, Modal, Stat } from '../components/ui';
 import { PixLimits } from './GiftPix';
 
 export function BankBadge({ id }: { id: string }) {
@@ -67,7 +68,7 @@ export function Banks() {
         );
       })}
       <Card title="Abrir conta em outro banco" icon={<Landmark size={20} />} aside={`${banks.length}/${MAX_BANKS}`}>
-        <p className="tiny dim">Cada banco aprova um limite próprio (começa baixo e sobe com o uso e a conta em dia). Abrir conta consulta seu crédito e tira alguns pontos do score. Ganhou muito dinheiro? Os bancos premium liberam limites bem maiores.</p>
+        <Tip className="tiny dim">Cada banco aprova um limite próprio (começa baixo e sobe com o uso e a conta em dia). Abrir conta consulta seu crédito e tira alguns pontos do score. Ganhou muito dinheiro? Os bancos premium liberam limites bem maiores.</Tip>
         <div className="stack">
           {BANKS.filter((b) => !rows.some((x) => x.bankId === b.id)).map((b) => {
             const why = openBlocker(g, b);
@@ -106,7 +107,7 @@ function Transfer({ rows, onClose }: { rows: Row[]; onClose: () => void }) {
         <div className="field"><label>Para</label><select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{rows.map((x) => <option key={x.id} value={x.id}>{bankById(x.bankId).short}</option>)}</select></div>
         <div className="field"><label>Valor</label><input className="input" type="number" min={1} value={val} onChange={(e) => setVal(Math.max(0, Number(e.target.value)))} /></div>
         <div className="row wrap" style={{ gap: 6 }}>{[100, 500, 1000].map((v) => <button key={v} className="chip" onClick={() => setVal(v)}>{brl(v)}</button>)}<button className="chip" onClick={() => setVal(Math.floor(src.balance))}>Tudo</button></div>
-        <Notice>Pix entre as suas contas é grátis e na hora. O salário e os prêmios caem na conta principal; gastos saem primeiro dela.</Notice>
+        <Tip className="small">Pix entre as suas contas é grátis e na hora. O salário e os prêmios caem na conta principal; gastos saem primeiro dela.</Tip>
         <button className="btn primary" onClick={() => { if (run((s) => { const x = transferMoney(s, from, to, val); return { ok: x.ok, msg: x.ok ? `${brl(val)} transferidos.` : x.error! }; })) onClose(); }}>Transferir</button>
       </div>
     </Modal>

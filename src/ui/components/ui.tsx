@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import { useFold } from '../touch';
+import { Tip, useTipScope } from '../tips';
 import { clubById } from '../../data/clubs';
 import { useGame } from '../../store/gameStore';
 import { bankById } from '../../data/banks';
@@ -76,17 +77,39 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 
 export interface TabGroup<T extends string> { id: string; label: ReactNode; items: { id: T; label: ReactNode; badge?: number }[]; badge?: number }
 
-/** Abas em dois níveis, sem rolagem lateral: grupos (quebram linha) e, abaixo, as abas do grupo ativo. */
+/** Separa o emoji do começo do rótulo ("⚽ Jogos" → ["⚽", "Jogos"]). */
+export function splitIcon(label: ReactNode): [string | null, ReactNode] {
+  const m = typeof label === 'string' ? /^(\p{Extended_Pictographic}\S*|\p{Regional_Indicator}{2})\s+(.+)$/u.exec(label) : null;
+  return m ? [m[1], m[2]] : [null, label];
+}
+
+/** Quantas sub-abas ficam à vista: as primeiras e sempre a ativa. O resto abre em "Mais". */
+export function visibleTabs(ids: string[], active: string, max: number): string[] {
+  if (ids.length <= max + 1) return ids;
+  const first = ids.slice(0, max);
+  return first.includes(active) || !ids.includes(active) ? first : [...first.slice(0, max - 1), active];
+}
+const subTabsFit = () => (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 700px)').matches ? 6 : 3);
+
+/** Abas em dois níveis, sem rolagem lateral: grupos (ícone + nome, uma linha) e as abas do grupo ativo. */
 export function GroupTabs<T extends string>({ groups, value, onChange }: { groups: TabGroup<T>[]; value: T; onChange: (v: T) => void }) {
   const active = groups.find((g) => g.items.some((i) => i.id === value)) ?? groups[0];
+  const [openIn, setOpenIn] = useState<string | null>(null);
+  const shown = visibleTabs(active.items.map((i) => i.id), value, subTabsFit());
+  const open = openIn === active.id;
+  const rest = active.items.filter((i) => !shown.includes(i.id));
+  const restBadge = rest.reduce((n, i) => n + (i.badge ?? 0), 0);
+  const choose = (id: T) => { setOpenIn(null); onChange(id); };
   return (
     <div className="gtabs">
       <div className="gtabs-main" role="tablist">
         {groups.map((g) => {
           const badge = g.badge ?? g.items.reduce((n, i) => n + (i.badge ?? 0), 0);
+          const [icon, text] = splitIcon(g.label);
           return (
-            <button key={g.id} role="tab" aria-selected={g === active} className={g === active ? 'on' : ''} onClick={() => g !== active && onChange(g.items[0].id)}>
-              {g.label}{badge ? <span className="pill-badge">{badge}</span> : null}
+            <button key={g.id} role="tab" aria-selected={g === active} className={g === active ? 'on' : ''} onClick={() => g !== active && choose(g.items[0].id)}>
+              {icon && <span className="gt-ico" aria-hidden>{icon}</span>}
+              <span>{text}</span>{badge ? <span className="pill-badge">{badge}</span> : null}
             </button>
           );
         })}
@@ -94,10 +117,16 @@ export function GroupTabs<T extends string>({ groups, value, onChange }: { group
       {active.items.length > 1 && (
         <div className="gtabs-sub" role="tablist">
           {active.items.map((i) => (
-            <button key={i.id} role="tab" aria-selected={value === i.id} className={value === i.id ? 'on' : ''} onClick={() => onChange(i.id)}>
-              {i.label}{i.badge ? <span className="pill-badge">{i.badge}</span> : null}
+            // as escondidas continuam na lista: deslizar para o lado passa por todas
+            <button key={i.id} role="tab" hidden={!open && !shown.includes(i.id)} aria-selected={value === i.id} className={value === i.id ? 'on' : ''} onClick={() => choose(i.id)}>
+              {splitIcon(i.label)[1]}{i.badge ? <span className="pill-badge">{i.badge}</span> : null}
             </button>
           ))}
+          {rest.length > 0 && (
+            <button type="button" className="gt-more" aria-expanded={open} onClick={() => setOpenIn(open ? null : active.id)}>
+              {open ? 'Menos' : 'Mais'}{!open && restBadge ? <span className="pill-badge">{restBadge}</span> : null}<ChevronDown size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -138,6 +167,7 @@ export function useSheetOpen() {
  */
 export function Modal({ title, onClose, children, wide, backdrop }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; backdrop?: string }) {
   useSheetOpen();
+  const [scope, help] = useTipScope();
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
@@ -148,9 +178,10 @@ export function Modal({ title, onClose, children, wide, backdrop }: { title: Rea
       <div className={`modal ${wide ? 'wide' : ''}`} data-cb={backdrop} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-head">
           <h2 className="grow">{title}</h2>
+          {help}
           <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
-        {children}
+        {scope(children)}
       </div>
     </div>,
     document.body,
@@ -219,20 +250,8 @@ function isLight(hex: string) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 160;
 }
 
-const EMPTY_TAGS = [
-  'Arquibancada vazia… por enquanto.',
-  'Nem a bola rolou por aqui ainda.',
-  'Quieto igual estádio sem torcida.',
-  'Segura o grito: logo aparece algo.',
-  'Reserva no banco, esperando a vez.',
-  'Vestiário vazio. Dia de folga?',
-];
-
-/** Estado vazio ilustrado (bola no gramado) com uma frase de torcedor. */
+/** Estado vazio ilustrado (bola no gramado). */
 export function Empty({ children }: { children: ReactNode }) {
-  const id = useId();
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (
     <div className="empty art">
       <svg className="empty-art" width="96" height="64" viewBox="0 0 96 64" aria-hidden>
@@ -243,7 +262,6 @@ export function Empty({ children }: { children: ReactNode }) {
         <path d="M14 20h10M72 14h12M20 8h6" className="ea-dash" />
       </svg>
       <div>{children}</div>
-      <small className="empty-tag">{EMPTY_TAGS[h % EMPTY_TAGS.length]}</small>
     </div>
   );
 }
@@ -253,7 +271,7 @@ export function Notice({ tone, children, icon }: { tone?: 'bad' | 'warn' | 'good
 }
 
 export function SimTag({ children = 'simulado' }: { children?: ReactNode }) {
-  return <span className="sim-tag">{children}</span>;
+  return <Tip as="span" className="sim-tag">{children}</Tip>;
 }
 
 /** Seletor de forma de pagamento: saldo, cartão à vista ou parcelado (com escolha do cartão quando há mais de um banco). */

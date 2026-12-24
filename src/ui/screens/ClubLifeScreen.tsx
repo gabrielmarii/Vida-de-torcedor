@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Vote } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -84,7 +85,7 @@ function Eleicao() {
           {c.history.map((h) => <div key={h.t} className="small">{fmtDate(h.t)}: <b>{h.winner.name}</b> ({platformOf(h.winner.platform).name}) {h.pct.join('/')}% {h.myVote ? (h.hit ? '• você votou no vencedor ✅' : '• seu voto perdeu') : '• você não votou'}</div>)}
         </Card>
       )}
-      <p className="tiny dim">{PLATFORMS.length} linhas de campanha possíveis; cada uma muda algo no jogo durante o mandato.</p>
+      <Tip className="tiny dim">{PLATFORMS.length} linhas de campanha possíveis; cada uma muda algo no jogo durante o mandato.</Tip>
     </>
   );
 }
@@ -122,7 +123,7 @@ function CT() {
   return (
     <>
       <Card title="Treino aberto no CT" aside={openTrainingNow(g) ? '🟢 aberto agora' : 'quintas 9h-12h'}>
-        <p className="small muted" style={{ marginTop: 0 }}>Veja o treino de perto e peça autógrafo ou foto. Sócio pode visitar a qualquer hora. Visitas: {c.ct.visits}.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Veja o treino de perto e peça autógrafo ou foto. Sócio pode visitar a qualquer hora. Visitas: {c.ct.visits}.</Tip>
         <button className="btn primary" onClick={() => run((s) => visitCT(s))}>🥅 Ir ao CT</button>
       </Card>
       {present.length > 0 && (
@@ -159,7 +160,7 @@ function Base() {
   return (
     <>
       <Card title="Ver a base (Sub-20)" aside={`${c.youth.seen} jogos vistos`}>
-        <p className="small muted" style={{ marginTop: 0 }}>Jogos da base têm entrada franca. Com olho bom você acha a joia antes de todo mundo e acompanha até o profissional.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Jogos da base têm entrada franca. Com olho bom você acha a joia antes de todo mundo e acompanha até o profissional.</Tip>
         <button className="btn primary" onClick={() => run((s) => watchYouth(s))}>💎 Ver jogo da base</button>
       </Card>
       <Card title="Minhas joias">
@@ -197,7 +198,7 @@ function Camarote() {
       </Card>
       <Card title="Contatos do camarote">
         {!c.box.contacts.length ? <p className="small muted">Vá a um jogo no camarote para conhecer gente.</p> : c.box.contacts.map((x) => <div className="small" key={x.name}>🤝 {x.name}, {x.role} ({x.company}) • nível {x.lvl}</div>)}
-        <p className="tiny dim">Com 3 pontos: possível reajuste. Com 6: indicação de freela.</p>
+        <Tip className="tiny dim">Com 3 pontos: possível reajuste. Com 6: indicação de freela.</Tip>
       </Card>
     </>
   );
@@ -216,7 +217,7 @@ function Apostas() {
   return (
     <>
       <Card title="Aposta de amizade" aside={f ? `${clubById(f.home).short} x ${clubById(f.away).short}` : 'sem jogo'}>
-        <p className="small muted" style={{ marginTop: 0 }}>Aposte uma prenda com um amigo de outro time. Se seu time ganhar, ele paga; se perder, é você. Empate anula.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Aposte uma prenda com um amigo de outro time. Se seu time ganhar, ele paga; se perder, é você. Empate anula.</Tip>
         <div className="row wrap" style={{ gap: 6 }}>{PRIZES.map((z) => <button key={z.id} className={`btn sm ${prize === z.id ? 'primary' : ''}`} onClick={() => setPrize(z.id)}>{z.emoji} {z.name}{z.cost ? ` (${brl(z.cost)})` : ''}</button>)}</div>
         {!rivals.length && <p className="small muted mt">Nenhum amigo de outro time. Adicione em Social.</p>}
         <div className="grid auto-sm mt">

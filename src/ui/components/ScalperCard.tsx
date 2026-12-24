@@ -19,7 +19,7 @@ export function ScalperCard() {
   if (rows.length === 0) return null;
   return (
     <Card title="Cambista 🎟️" aside="risco por sua conta">
-      <Notice tone="warn">Ingresso de cambista é irregular, caro e pode ser falso. Só você paga o prejuízo se for barrado. O canal oficial é sempre mais seguro.</Notice>
+      <Notice tone="warn">Irregular, caro e pode ser falso. Se barrar, o prejuízo é seu.</Notice>
       <div className="stack mt">
         {rows.map(({ f, d }) => d && (
           <div key={f.id} className="list-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>

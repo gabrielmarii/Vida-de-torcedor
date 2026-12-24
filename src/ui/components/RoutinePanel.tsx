@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { BellOff, Newspaper } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { AUTO_OPTS } from '../../engine/autopilot';
@@ -23,16 +24,16 @@ export function RoutineSection({ onClose }: { onClose: () => void }) {
   return (
     <div className="routine-sec">
       <div className="upper tiny muted mt">🔁 Rotina automática</div>
-      <label className="auto-opt"><input type="checkbox" checked={r.on} onChange={(e) => patch({ on: e.target.checked })} /> <b>Ligada</b> <span className="tiny dim">comer, dormir e trabalhar já são automáticos; ligada, ele também paga contas, treina, liga e descansa</span></label>
+      <label className="auto-opt"><input type="checkbox" checked={r.on} onChange={(e) => patch({ on: e.target.checked })} /> <b>Ligada</b> <Tip as="span" className="tiny dim">comer, dormir e trabalhar já são automáticos; ligada, ele também paga contas, treina, liga e descansa</Tip></label>
       {r.on && (
         <div className="auto-opts">
           <label className="auto-opt"><input type="checkbox" checked={o.train} onChange={(e) => patch({ train: e.target.checked })} /> Treinar (seg, qua e sex)</label>
           <label className="auto-opt"><input type="checkbox" checked={o.social} onChange={(e) => patch({ social: e.target.checked })} /> Ligar para quem esfriou</label>
           <label className="auto-opt">Lazer até <input type="number" className="input auto-num" min={0} max={500} step={10} value={o.leisureCap} onChange={(e) => patch({ leisureCap: Math.max(0, Number(e.target.value) || 0) })} /> R$/dia</label>
-          <p className="tiny dim" style={{ margin: 0 }}>Nunca age nas 3h antes do jogo do seu time, perto de viagem ou com decisão pendente.</p>
+          <Tip className="tiny dim" style={{ margin: 0 }}>Nunca age nas 3h antes do jogo do seu time, perto de viagem ou com decisão pendente.</Tip>
         </div>
       )}
-      <label className="auto-opt"><input type="checkbox" checked={quiet} onChange={(e) => act((s) => setQuiet(s, e.target.checked))} /> <BellOff size={14} /> Modo resumo <span className="tiny dim">(avisos leves entram lidos e viram resumo semanal e mensal)</span></label>
+      <label className="auto-opt"><input type="checkbox" checked={quiet} onChange={(e) => act((s) => setQuiet(s, e.target.checked))} /> <BellOff size={14} /> Modo resumo <Tip as="span" className="tiny dim">(avisos leves entram lidos e viram resumo semanal e mensal)</Tip></label>
       <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
         <button className="btn" onClick={() => setOpen(true)}><Newspaper size={15} /> Resumos{unseen > 0 ? ` (${unseen} novo${unseen > 1 ? 's' : ''})` : ''}</button>
         {mark && <button className="btn primary" onClick={() => { startAuto(mark.at, `Até: ${mark.label}`, { ...AUTO_OPTS, ...o }); onClose(); }}>⏭️ Pular o tédio até {mark.label.slice(0, 28)} ({fmtDate(mark.at)})</button>}

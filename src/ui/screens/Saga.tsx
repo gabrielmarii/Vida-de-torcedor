@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { DUE_LABEL, PLOTS, RARE_COUNT, sagaView } from '../../engine/saga';
 import { shortName } from '../../engine/people';
@@ -75,7 +76,7 @@ export function SagaScreen() {
       )}
       {sub === 'raros' && (
         <Card title="Surpresas raras" icon="✨">
-          <div className="tiny muted">Acontecem de vez em quando (ex-jogador no bar, ingresso sorteado, autógrafo no aeroporto). Nunca se repetem em menos de 4 meses.</div>
+          <Tip as="div" className="tiny muted">Acontecem de vez em quando (ex-jogador no bar, ingresso sorteado, autógrafo no aeroporto). Nunca se repetem em menos de 4 meses.</Tip>
           {sg.rareLog.length ? sg.rareLog.map((l, i) => <div key={i} className="saga-due"><span aria-hidden>{l.emoji}</span><div><b>{l.text}</b><div className="tiny muted">{fmtDate(l.t)}</div></div></div>) : <Empty>Nenhuma ainda. Continue vivendo.</Empty>}
         </Card>
       )}

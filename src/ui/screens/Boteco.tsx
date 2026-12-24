@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -75,7 +76,7 @@ export function BotecoScreen() {
             );
           })}
         </div>
-        <p className="tiny muted mt">Esteja em casa 45 min antes do apito (fora do trabalho). Furar a mesa custa freguesia.{lvl.min < LEVELS[2].min ? ' Até virar freguês há consumo mínimo de R$ 25 por pessoa.' : ''}</p>
+        <Tip className="tiny muted mt">Esteja em casa 45 min antes do apito (fora do trabalho). Furar a mesa custa freguesia.{lvl.min < LEVELS[2].min ? ' Até virar freguês há consumo mínimo de R$ 25 por pessoa.' : ''}</Tip>
       </Card>
 
       <Card title="Ir agora" icon="🍻" aside={<span className="tiny muted">preços simulados</span>}>

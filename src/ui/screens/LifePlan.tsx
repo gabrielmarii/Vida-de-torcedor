@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Award, Cake, CalendarClock, ChevronLeft, ChevronRight, Gift as GiftIcon, ScrollText } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { ACHIEVEMENTS } from '../../data/progression';
@@ -154,7 +155,7 @@ export function RewardsCard() {
   const next = nextAchievements(g, 3);
   return (
     <Card title="Recompensas" icon={<Award size={20} />} aside={`${brl(total)} recebidos`}>
-      <p className="small">Cada conquista paga dinheiro na hora: <b>3× o XP</b> dela, em reais.</p>
+      <Tip className="small">Cada conquista paga dinheiro na hora: <b>3× o XP</b> dela, em reais.</Tip>
       {pend.length > 0 && (
         <div className="row wrap" style={{ gap: 8 }}>
           <span className="small">{pend.length} recompensa(s) antiga(s) para resgatar ({brl(pend.reduce((a, x) => a + rewardOf(x), 0))}).</span>

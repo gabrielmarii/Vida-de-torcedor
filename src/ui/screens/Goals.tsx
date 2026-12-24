@@ -1,5 +1,6 @@
 // Metas de longo prazo (Perfil › Metas) e modos de dificuldade.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { Pin, PinOff, Target } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { Bar, Card, Modal, usePaged } from '../components/ui';
@@ -34,7 +35,7 @@ export function DifficultyCard() {
   const d = difficultyOf(g);
   return (
     <Card title="Modo de jogo" icon={<Target size={20} />} aside={`${d.emoji} ${d.label}`}>
-      <p className="small muted" style={{ marginTop: 0 }}>Muda salário, contas e o ritmo da fome, sono e cansaço. Dá para trocar quando quiser: o que já foi pago ou recebido não muda.</p>
+      <Tip className="small muted" style={{ marginTop: 0 }}>Muda salário, contas e o ritmo da fome, sono e cansaço. Dá para trocar quando quiser: o que já foi pago ou recebido não muda.</Tip>
       <DifficultyPicker value={cur} onChange={(id) => id !== cur && setPick(id)} />
       {pick && (
         <Modal title={`Trocar para ${DIFFICULTIES[pick].label}?`} onClose={() => setPick(null)}>
@@ -91,7 +92,7 @@ export function GoalsScreen() {
   return (
     <div className="stack">
       <Card title="Metas de longo prazo" icon={<Target size={20} />} aside={`${claimed}/${all.length} resgatadas`}>
-        <p className="small muted" style={{ marginTop: 0 }}>Projetos que levam semanas ou temporadas. O progresso conta o que você já fez no jogo. Prêmios no modo {difficultyOf(g).label}.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Projetos que levam semanas ou temporadas. O progresso conta o que você já fez no jogo. Prêmios no modo {difficultyOf(g).label}.</Tip>
         {ready.length > 0 && (
           <div className="row wrap" style={{ gap: 8 }}>
             <span className="small">🎉 {ready.length} meta(s) cumprida(s): {brl(ready.reduce((a, v) => a + v.reward, 0))} para resgatar.</span>

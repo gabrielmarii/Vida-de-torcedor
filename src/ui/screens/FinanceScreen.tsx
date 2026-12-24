@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { FriendDebts } from './FriendsScreen';
 import { Banks } from './Banks';
@@ -30,9 +31,9 @@ export function FinanceScreen() {
     <div className="stack">
       <h2 className="page-title">Finanças</h2>
       <GroupTabs value={sub} onChange={setSub} groups={[
-        { id: 'resumo', label: '💰 Resumo', items: [{ id: 'resumo', label: 'Resumo' }, { id: 'extrato', label: 'Extrato' }, { id: 'orcamento', label: 'Orçamento e metas' }] },
-        { id: 'bancos', label: '🏦 Bancos e contas', items: [{ id: 'bancos', label: 'Bancos' }, { id: 'cartao', label: 'Cartão' }, { id: 'contas', label: 'Contas' }] },
-        { id: 'investir', label: '📈 Investir e dívidas', items: [{ id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'dividas', label: '⚠️ Dívidas' }, { id: 'historico', label: '📈 Histórico' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'loteria', label: 'Mega-Sena' }] },
+        { id: 'resumo', label: '💰 Resumo', items: [{ id: 'resumo', label: 'Resumo' }, { id: 'extrato', label: 'Extrato' }, { id: 'orcamento', label: 'Orçamento' }] },
+        { id: 'bancos', label: '🏦 Bancos', items: [{ id: 'bancos', label: 'Bancos' }, { id: 'cartao', label: 'Cartão' }, { id: 'contas', label: 'Contas' }] },
+        { id: 'investir', label: '📈 Investir', items: [{ id: 'investir', label: 'Investimentos' }, { id: 'emprestimo', label: 'Empréstimos' }, { id: 'dividas', label: '⚠️ Dívidas' }, { id: 'historico', label: '📈 Histórico' }, { id: 'imposto', label: 'Imposto de Renda' }, { id: 'loteria', label: 'Mega-Sena' }] },
         { id: 'patrimonio', label: '💎 Patrimônio', items: [{ id: 'clube', label: '🏢 Meu clube' }, { id: 'luxo', label: '💎 Alto padrão' }] },
       ]} />
       {sub === 'resumo' && <><Summary /><FriendDebts /></>}
@@ -140,7 +141,7 @@ function Bills() {
             </div>
           ))}
         </div>
-        <p className="tiny dim">Contas não pagas geram multa de 2% + juros, derrubam o score de crédito e podem causar corte de energia (sem TV para os jogos) ou despejo.</p>
+        <p className="tiny dim">Atraso gera multa e juros, derruba o score e pode cortar a luz ou dar despejo.</p>
       </Card>
       <Card title="Pagas recentemente">
         {paid.map((b) => <div key={b.id} className="list-item small"><span className="grow">{b.name}</span><span className="muted">{fmtShortDate(b.due)}</span><span>{brl(b.amount, true)}</span></div>)}
@@ -163,7 +164,7 @@ function CardTab() {
           <Stat label="Faturas abertas" value={brl(cardHolders(g).reduce((a, h) => a + h.cardOpen, 0), true)} sub="fecham todo dia 1º" />
         </div>
         <div className="mt"><Bar value={cardUsed(g)} max={Math.max(1, totalCardLimit(g))} tone="inverse" /></div>
-        <p className="tiny dim">Cada banco tem cartão e limite próprios (veja a aba Bancos). Fatura fecha no dia 1º e vence no dia 8. Valor não pago entra no rotativo com 14% de juros ao mês.</p>
+        <p className="tiny dim">Fecha dia 1º, vence dia 8. Atraso: 14% de juros ao mês.</p>
         <button className="btn" onClick={() => run((s) => { const had = s.finance.cardLimit; const r = requestLimit(s); return { ok: r.ok, msg: r.ok ? (had <= 0 ? `Cartão aprovado! Limite de ${brl(s.finance.cardLimit)}.` : `Limite aumentado para ${brl(s.finance.cardLimit)}.`) : r.error! }; })}>{f.cardLimit > 0 ? 'Pedir aumento de limite' : 'Pedir cartão de crédito'}</button>
       </Card>
       <Card title="Parcelamentos">
@@ -201,7 +202,7 @@ function Invest() {
     <div className="stack">
       <Card>
         <div className="field"><label>Valor</label><input className="input" type="number" min={1} value={amount} onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))} /></div>
-        <p className="tiny dim">Rendimentos creditados todo dia 1º (simulados). Poupança é isenta; nos demais, o IR é retido sobre o lucro no resgate.</p>
+        <Tip className="tiny dim">Rendimentos creditados todo dia 1º (simulados). Poupança é isenta; nos demais, o IR é retido sobre o lucro no resgate.</Tip>
       </Card>
       <Card title="Poupança" icon={<PiggyBank size={20} />} aside={brl(f.savings)}>
         <p className="small muted">Rende ~0,55% ao mês. Liquidez imediata.</p>
@@ -314,7 +315,7 @@ function IncomeBySource() {
           </div>
         ))}
       </div>
-      <p className="tiny dim">Quer mais uma fonte? Veja Trabalho › Renda extra.</p>
+      <Tip className="tiny dim">Quer mais uma fonte? Veja Trabalho › Renda extra.</Tip>
     </Card>
   );
 }
@@ -391,7 +392,7 @@ function BudgetGoals() {
           <input className="input" type="number" style={{ width: 120 }} min={50} step={50} value={val} onChange={(e) => setVal(Number(e.target.value))} />
           <button className="btn primary" onClick={() => run((s) => { setBudget(s, cat, val); return { ok: true, msg: `Teto de ${CAT_NAMES[cat]}: ${brl(val)}/mês.` }; })}>Definir teto</button>
         </div>
-        <p className="tiny dim">Gastos no cartão contam no mês da compra. Investimentos e empréstimos não entram.</p>
+        <Tip className="tiny dim">Gastos no cartão contam no mês da compra. Investimentos e empréstimos não entram.</Tip>
       </Card>
       <Card title="Metas de economia" icon={<Target size={20} />} aside={`${brl(goalsTotal(g))} guardado`}>
         {goals.length === 0 && <Empty>Crie caixinhas para objetivos: viagem, carro, reserva. Elas rendem como a poupança.</Empty>}
@@ -463,7 +464,7 @@ function Tax() {
         {canFile && <button className="btn primary" onClick={() => run((s) => { const r = fileTax(s); return { ok: r.ok, msg: r.ok ? 'Declaração entregue!' : r.error! }; })}>Entregar declaração de {year}</button>}
         {ret?.filedAt && <p className="tiny good">Entregue em {fmtDate(ret.filedAt)}{ret.fined ? ' (fora do prazo: multa aplicada)' : ''}.{ret.refundAt ? ` Restituição em ${fmtDate(ret.refundAt)}${ret.refunded ? ' (recebida)' : ''}.` : ''}</p>}
         {!canFile && !ret?.filedAt && <p className="tiny dim">{year === cur ? 'O ano ainda está em andamento. A declaração abre em 1º de março do ano seguinte.' : 'Disponível de 1º de março a 30 de abril.'}</p>}
-        <p className="tiny dim">Simplificado: tabela progressiva anual; saúde e educação (até R$ 3.561,50) e filhos abatem; renda extra e aluguel de quarto entram sem retenção. Não entregar até 30/04 gera multa e abaixa o score.</p>
+        <Tip className="tiny dim">Simplificado: tabela progressiva anual; saúde e educação (até R$ 3.561,50) e filhos abatem; renda extra e aluguel de quarto entram sem retenção. Não entregar até 30/04 gera multa e abaixa o score.</Tip>
       </Card>
     </div>
   );

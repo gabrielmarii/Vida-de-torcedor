@@ -47,7 +47,7 @@
 .bottom-nav[data-cbn] .nav-item { color: color-mix(in srgb, #fff 78%, var(--cb-ac)); }
 .more-grid[data-cbn] .more-item.on { border-color: var(--cb-ac); background: color-mix(in srgb, var(--cb-ac) 16%, transparent); }
 .more-grid[data-cbn] .mi-ico { color: var(--cb-ac); }
-[data-theme='light'] .bottom-nav[data-cbn] { background: linear-gradient(180deg, color-mix(in srgb, var(--cb2) 70%, #fff 0%), var(--cb1)); }
+[data-theme='light'] .bottom-nav[data-cbn] { background: linear-gradient(180deg, var(--cb2), var(--cb1)); }
 [data-cb].modal .modal-head { background: transparent; }
 
 /* Tema do app inteiro (modo escuro): html[data-cbn] = campeonato do próximo jogo */

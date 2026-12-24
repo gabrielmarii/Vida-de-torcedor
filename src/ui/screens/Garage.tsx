@@ -1,6 +1,7 @@
 // Garagem: carro próprio (status, posto, oficina, compra, documentos, seguro, venda e ajustes).
 
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useMemo, useState } from 'react';
 import { Car, FileText, Fuel, ShieldCheck, ShoppingCart, SlidersHorizontal, Tag, Wrench } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -76,7 +77,7 @@ function CarHero() {
       <Card title="Garagem" icon={<Car size={20} />} aside={<SimTag>preços simulados</SimTag>}>
         {order ? (
           <Notice tone="good">🚚 {carName(carModel(order.modelId)!)} {order.color} a caminho: retirada na {order.dealer} em {fmtDate(order.deliveryAt)}.</Notice>
-        ) : <p className="small muted">Sem carro você depende de ônibus, avião e aplicativo. Com carro: viagens de estrada no seu horário, corridas de app e ir trabalhar sem aperto. Mas tem IPVA, seguro, multas e oficina.</p>}
+        ) : <Tip className="small muted">Sem carro você depende de ônibus, avião e aplicativo. Com carro: viagens de estrada no seu horário, corridas de app e ir trabalhar sem aperto. Mas tem IPVA, seguro, multas e oficina.</Tip>}
         {block && <Notice tone="bad">{block}</Notice>}
       </Card>
     );
@@ -325,7 +326,7 @@ function BuyModal({ target, onClose }: { target: BuyTarget; onClose: () => void 
           <div className="row between"><b>Sai do saldo agora</b><b className="gold">{brl(cash)}</b></div>
           {plan === 'avista' && tradeVal > price && <div className="row between small"><span className="muted">A loja te paga a diferença da troca</span><span className="good">+{brl(tradeVal - price)}</span></div>}
         </div>
-        {!l && <p className="tiny muted">Entrega em 3 a 9 dias. Garantia de 3 anos com revisões na concessionária.</p>}
+        {!l && <Tip className="tiny muted">Entrega em 3 a 9 dias. Garantia de 3 anos com revisões na concessionária.</Tip>}
         <button className="btn primary block" disabled={plan === 'financiado' && !q?.ok} onClick={() => { if (buy()) onClose(); }}>{l ? 'Fechar negócio' : 'Fazer pedido'}</button>
       </div>
     </Modal>
@@ -372,7 +373,7 @@ function FleetTab() {
             </div>
           );
         })}
-        <p className="tiny muted">Só o veículo em uso entra nas viagens, no trabalho e nas corridas. Os parados continuam pagando IPVA, seguro e parcelas. Para vender, dar na troca ou abastecer outro, passe a usá-lo antes (precisa estar na cidade onde ele está).</p>
+        <Tip className="tiny muted">Só o veículo em uso entra nas viagens, no trabalho e nas corridas. Os parados continuam pagando IPVA, seguro e parcelas. Para vender, dar na troca ou abastecer outro, passe a usá-lo antes (precisa estar na cidade onde ele está).</Tip>
       </Card>
     </>
   );
@@ -394,7 +395,7 @@ function DocsTab() {
       <Card title="CNH" icon={<FileText size={20} />}>
         <div className="row between small"><span>{cnh.points} de {cnh.limit} pontos (12 meses)</span><span className="muted">{cnh.grav} gravíssima(s)</span></div>
         <Bar value={cnh.points} max={cnh.limit} tone="inverse" />
-        <p className="tiny muted">Limite: 40 pontos sem gravíssima, 30 com uma, 20 com duas ou mais. Passou: 6 meses de suspensão + curso de reciclagem.</p>
+        <Tip className="tiny muted">Limite: 40 pontos sem gravíssima, 30 com uma, 20 com duas ou mais. Passou: 6 meses de suspensão + curso de reciclagem.</Tip>
         {driveBlock(g) && <Notice tone="bad">{driveBlock(g)}</Notice>}
         {gar?.needsCourse && <button className="btn" onClick={() => run((s) => recycleCourse(s))}>📚 Curso de reciclagem (R$ 480)</button>}
       </Card>
@@ -408,7 +409,7 @@ function DocsTab() {
           </div>
           {!licensed(g) && blockers.length > 0 && <p className="tiny muted">Antes de licenciar: {blockers.join(' e ')}.</p>}
           {licensingIrregular(g) && <Notice tone="bad">Licenciamento vencido: blitz manda o carro para o pátio.</Notice>}
-          <p className="tiny dim">As parcelas do IPVA aparecem em Finanças › Contas (com débito automático, se ligado).</p>
+          <Tip className="tiny dim">As parcelas do IPVA aparecem em Finanças › Contas (com débito automático, se ligado).</Tip>
         </Card>
       )}
       <Card title="Multas" icon={<FileText size={20} />} aside={<span className="tiny muted">valores do CTB</span>}>
@@ -430,7 +431,7 @@ function DocsTab() {
             ) : <span className={`chip ${f.status === 'paga' || f.status === 'cancelada' ? 'good' : 'warn'}`}>{f.status}</span>}
           </div>
         ))}
-        <p className="tiny dim">Pagando pelo app até o vencimento: 40% de desconto. Recurso: 25% de chance; se negar, fica 20%.</p>
+        <Tip className="tiny dim">Pagando pelo app até o vencimento: 40% de desconto. Recurso: 25% de chance; se negar, fica 20%.</Tip>
       </Card>
       {gar?.loan && (
         <Card title="Financiamento" icon={<FileText size={20} />}>
@@ -525,7 +526,7 @@ function SellTab() {
         {ad ? (
           <>
             <p className="small">No ar por <b className="gold">{brl(ad.price)}</b> desde {fmtDate(ad.since)} • {ad.views} visualizações • {ad.offers} proposta(s).</p>
-            <p className="tiny muted">Propostas chegam como notificação. Preço acima da tabela demora mais.</p>
+            <Tip className="tiny muted">Propostas chegam como notificação. Preço acima da tabela demora mais.</Tip>
             <button className="btn sm" onClick={() => run((s) => cancelAd(s))}>Tirar anúncio</button>
           </>
         ) : (
@@ -560,7 +561,7 @@ function SettingsTab() {
       </Card>
       <Card title="Rotina" icon={<Car size={20} />}>
         <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={gar.commute} onChange={(e) => set((s) => { s.garage!.commute = e.target.checked; }, e.target.checked ? 'Agora você vai trabalhar de carro.' : 'Voltou para o transporte público.')} /> Ir ao trabalho de carro ({commuteKm(g)} km/dia{cityById(g.character.homeCityId).metro ? ' + estacionamento R$ 18' : ''})</label>
-        <p className="tiny muted">Desligado: paga o bilhete mensal de transporte (R$ 198) nas contas.</p>
+        <Tip className="tiny muted">Desligado: paga o bilhete mensal de transporte (R$ 198) nas contas.</Tip>
         {rod !== null && <p className="tiny muted">🚦 Rodízio de São Paulo: placa final {plateFinal(g.car?.plate)} não roda {WEEKDAYS[rod].toLowerCase()} de pico. Nesse dia você vai de metrô.</p>}
         {flex && (
           <div className="field mt"><label>Combustível no posto</label>
@@ -587,7 +588,7 @@ function SettingsTab() {
             <div className="list-item"><b className="grow">Fixo por mês (sem combustível e oficina)</b><b className="gold">{brl(cost.total)}</b></div>
           </div>
           {fleet > 0 && <p className="small">Veículos parados + vagas alugadas: <b className="gold">{brl(fleet)}</b>/mês.</p>}
-          <p className="tiny dim">Desvalorização: o carro perde valor todo mês na tabela (veja em Meu carro).</p>
+          <Tip className="tiny dim">Desvalorização: o carro perde valor todo mês na tabela (veja em Meu carro).</Tip>
         </Card>
       )}
     </>

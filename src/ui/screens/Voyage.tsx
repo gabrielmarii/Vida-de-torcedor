@@ -1,6 +1,7 @@
 import { venueOf } from '../../engine/world';
+import { Tip } from '../tips';
 import { useState } from 'react';
-import { Briefcase, Luggage, Plane, Plus, Users } from 'lucide-react';
+import { Briefcase, Luggage, Plus, Users } from 'lucide-react';
 import '../voyage.css';
 import { useGame } from '../../store/gameStore';
 import { useNav } from '../nav';
@@ -76,7 +77,7 @@ export function PassportScreen() {
             );
           })}
         </div>
-        <p className="tiny dim" style={{ marginBottom: 0 }}>Monte sua lista em Viagens › Estádio dos sonhos. O selo sai quando você assiste a um jogo ou faz o tour do estádio.</p>
+        <Tip className="tiny dim" style={{ marginBottom: 0 }}>Monte sua lista em Viagens › Estádio dos sonhos. O selo sai quando você assiste a um jogo ou faz o tour do estádio.</Tip>
       </Card>
 
       <Card title="Cidades visitadas" aside={<span className="tiny muted">{cityList.length} carimbadas</span>}>
@@ -113,7 +114,7 @@ export function PassportScreen() {
             </div>
           </div>
         ))}
-        <p className="tiny dim" style={{ marginBottom: 0 }}>Sem avaliação, a nota vem do clima da torcida, do seu histórico no estádio e do tamanho da casa. Clique nas estrelas para dar a sua.</p>
+        <Tip className="tiny dim" style={{ marginBottom: 0 }}>Sem avaliação, a nota vem do clima da torcida, do seu histórico no estádio e do tamanho da casa. Clique nas estrelas para dar a sua.</Tip>
       </Card>
     </div>
   );
@@ -130,7 +131,7 @@ export function MilesScreen() {
   const busEntries = BUS_COMPANIES.filter((c) => v.bus[c.id]);
   return (
     <div className="stack">
-      <Notice tone="good" icon={<Plane size={16} />}>Voe com as companhias e acumule: <b>milhas e pontos viram passagens</b> (você paga só as taxas), e a categoria dá mala grátis, embarque prioritário e mais.</Notice>
+      <Tip className="small">Voe com as companhias e acumule: <b>milhas e pontos viram passagens</b> (você paga só as taxas), e a categoria dá mala grátis, embarque prioritário e mais.</Tip>
       {LOYALTY_PROGRAMS.map((p) => {
         const acc = v.accounts.find((a) => a.programId === p.id);
         const idx = tierIndex(p, acc);
@@ -162,10 +163,10 @@ export function MilesScreen() {
           </div>
         );
       })}
-      {v.cardProgram && <div className="tiny muted">💳 Compras no crédito (passagens e hospedagens) pontuam 1 ponto por real no {LOYALTY_PROGRAMS.find((p) => p.id === v.cardProgram)?.name}.</div>}
+      {v.cardProgram && <Tip as="div" className="tiny muted">💳 Compras no crédito (passagens e hospedagens) pontuam 1 ponto por real no {LOYALTY_PROGRAMS.find((p) => p.id === v.cardProgram)?.name}.</Tip>}
 
       <Card title="Viações: viaje e ganhe passagem" icon={<Briefcase size={16} />}>
-        <p className="small muted" style={{ marginTop: 0 }}>A cada {BUS_TRIPS_PER_VOUCHER} viagens com a mesma viação você ganha uma passagem grátis (até {brl(BUS_VOUCHER_CAP)}).</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>A cada {BUS_TRIPS_PER_VOUCHER} viagens com a mesma viação você ganha uma passagem grátis (até {brl(BUS_VOUCHER_CAP)}).</Tip>
         {busEntries.length === 0 ? <Empty>Faça viagens de ônibus para começar a contar.</Empty> : busEntries.map((c) => {
           const e = v.bus[c.id];
           return (
@@ -215,7 +216,7 @@ function BuyMilesModal({ programId, onClose }: { programId: string; onClose: () 
   const cost = Math.round(qty * MILES_PRICE);
   return (
     <Modal title={`Comprar ${p.unit} — ${p.name}`} onClose={onClose}>
-      {promo > 0 ? <Notice tone="good">🔥 Promoção de hoje: <b>+{Math.round(promo * 100)}% de bônus</b> na compra.</Notice> : <Notice>Hoje não há bônus na compra. Promoções aparecem alguns dias do mês.</Notice>}
+      {promo > 0 ? <Notice tone="good">🔥 Promoção de hoje: <b>+{Math.round(promo * 100)}% de bônus</b> na compra.</Notice> : <Notice>Sem bônus hoje.</Notice>}
       <div className="row wrap" style={{ gap: 6, margin: '10px 0' }}>
         {[5000, 10000, 20000, 50000].map((n) => <button key={n} className={`chip ${qty === n ? 'on' : ''}`} onClick={() => setQty(n)}>{n.toLocaleString('pt-BR')}</button>)}
       </div>
@@ -244,7 +245,7 @@ export function TerminalCard({ t, compact }: { t: TerminalInfo; compact?: boolea
         <>
           {t.terminals && <div className="tiny muted">Terminais: {t.terminals.join(' • ')}</div>}
           <div className="row wrap" style={{ gap: 4 }}>{t.services.map((s) => <span key={s} className="chip tiny">{s}</span>)}</div>
-          <div className="tiny muted">Comida no terminal custa ~{Math.round((t.foodMult - 1) * 100)}% mais que na rua.</div>
+          <Tip as="div" className="tiny muted">Comida no terminal custa ~{Math.round((t.foodMult - 1) * 100)}% mais que na rua.</Tip>
           <div className="upper tiny muted">Como chegar</div>
           {opts.map((o) => (
             <div key={o.name} className="row between small" style={{ gap: 8 }}>
@@ -274,7 +275,7 @@ export function TerminalsScreen() {
         <select className="input" value={city} onChange={(e) => setCity(e.target.value)}>{CITIES.map((x) => <option key={x.id} value={x.id}>{x.name} – {x.state}</option>)}</select>
       </div>
       {list.map((t) => <TerminalCard key={t.key} t={t} />)}
-      <p className="tiny dim">Aeroportos e rodoviárias reais; linhas, preços e tempos de acesso são aproximados/simulados. Nos grandes, chegue mais cedo. Aeroportos do jogo: {allAirportCodes().length}.</p>
+      <Tip className="tiny dim">Aeroportos e rodoviárias reais; linhas, preços e tempos de acesso são aproximados/simulados. Nos grandes, chegue mais cedo. Aeroportos do jogo: {allAirportCodes().length}.</Tip>
     </div>
   );
 }
@@ -321,7 +322,7 @@ export function GroupScreen() {
   return (
     <div className="stack">
       <div className="row between">
-        <div className="small muted">Combine data e cidade, convide a galera e divida os custos no Pix.</div>
+        <Tip as="div" className="small muted">Combine data e cidade, convide a galera e divida os custos no Pix.</Tip>
         <button className="btn sm primary" onClick={() => setCreating(true)}><Plus size={14} /> Novo plano</button>
       </div>
       {plans.length === 0 && <Card><Empty>Nenhum plano aberto. Crie um para chamar os amigos para o próximo jogo fora.</Empty></Card>}
@@ -343,7 +344,7 @@ export function GroupScreen() {
             <div className={`vy-check ${pr.stay ? 'ok' : 'no'}`}>{pr.stay ? '✓' : '○'} Hospedagem {pr.stay ? `— ${pr.stay.name.split(' — ')[0]}` : ''}</div>
             {p.fixtureId && <div className={`vy-check ${pr.ticket ? 'ok' : 'no'}`}>{pr.ticket ? '✓' : '○'} Ingresso do jogo</div>}
             <div className="tiny muted" style={{ marginTop: 6 }}>Gasto até agora: <b>{brl(pr.spent)}</b>{crew ? ` • ${brl(perHead)} por pessoa (${crew + 1})` : ''}</div>
-            {crew > 0 && <div className="tiny muted">💸 Passagem, casa e ingresso já abrem com os {crew + 1} selecionados. Pague só a sua parte: a galera tem 48h para mandar o Pix.</div>}
+            {crew > 0 && <Tip as="div" className="tiny muted">💸 Passagem, casa e ingresso já abrem com os {crew + 1} selecionados. Pague só a sua parte: a galera tem 48h para mandar o Pix.</Tip>}
             {activeHolds(g).filter((h) => h.planId === p.id).map((h) => <HoldCard key={h.id} h={h} />)}
             <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
               <button className="btn sm" onClick={() => nav.go('viagens', 'planejar', { ...(p.fixtureId ? { fixture: p.fixtureId } : {}), ...(crew ? { companion: pr.confirmed.join(',') } : {}), plan: p.id })}>Buscar passagens{crew ? ` (${crew + 1})` : ''}</button>

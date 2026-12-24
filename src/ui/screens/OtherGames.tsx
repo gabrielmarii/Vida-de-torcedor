@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 import { useMemo, useState } from 'react';
 import { clubById } from '../../data/clubs';
 import { toggleTvPick } from '../../engine/champions';
@@ -96,7 +97,7 @@ export function OtherGames() {
   return (
     <div className="stack">
       <Card title="Outros jogos" aside={<SimTag />}>
-        <p className="tiny dim">Qualquer jogo do calendário, de qualquer time: veja pela TV (até 12 marcados) ou vá ao estádio. Cada jogo mostra preço, como chegar, documentos, avisos de trabalho e conflito com o seu time.</p>
+        <Tip className="tiny dim">Qualquer jogo do calendário, de qualquer time: veja pela TV (até 12 marcados) ou vá ao estádio. Cada jogo mostra preço, como chegar, documentos, avisos de trabalho e conflito com o seu time.</Tip>
         <div className="og-filters">
           <div className="og-chips">
             {COMP_GROUPS.map((c) => <button key={c.id} className={`chip${flt.group === c.id ? ' on' : ''}`} onClick={() => set({ group: c.id })}>{c.emoji} {c.label}</button>)}
@@ -126,7 +127,7 @@ export function OtherGames() {
         <Modal title="🎫 Pacote completo" onClose={() => setPkgFor(null)} wide>
           {pkgs.length === 0 ? <Notice tone="warn">Sem pacote disponível: o jogo está muito perto, ou você já está na cidade.</Notice> : (
             <div className="stack">
-              <p className="tiny dim">Passagem, hospedagem e ingresso do jogo, com desconto da agência. Você pode personalizar depois em Viagens.</p>
+              <Tip className="tiny dim">Passagem, hospedagem e ingresso do jogo, com desconto da agência. Você pode personalizar depois em Viagens.</Tip>
               {pkgs.map((p) => (
                 <div key={p.key} className="list-item clickable" onClick={() => setChosen(p)}>
                   <span className="pkg-emoji">{p.tpl.emoji}</span>

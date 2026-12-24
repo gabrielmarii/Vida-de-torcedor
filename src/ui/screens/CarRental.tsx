@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { KeyRound } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, cityById, roadKm } from '../../data/cities';
@@ -154,10 +155,10 @@ export function CarRental({ prefill }: { prefill?: RentPrefill }) {
           <span className="reco-ico">🔑</span>
           <div className="grow">
             <div className="small bold">{days} diária{days > 1 ? 's' : ''} • {fmtDuration((returnAt - pickupAt) / MIN)} com o carro</div>
-            <div className="tiny muted">
+            <Tip as="div" className="tiny muted">
               Diária = 24h com 1h de tolerância. Km livre. Retire com tanque cheio: o combustível e o pedágio de cada viagem são pagos quando você marca a viagem de carro.
               {oneWayKm > 0 && ` Devolução em ${cityById(dropoff!.cityId).name} (${oneWayKm} km): a locadora cobra taxa de retorno.`}
-            </div>
+            </Tip>
           </div>
         </div>
       )}
@@ -203,7 +204,7 @@ export function CarRental({ prefill }: { prefill?: RentPrefill }) {
           );
         })}
       </div>
-      <p className="tiny dim">Exigências das locadoras: {RENTAL_MIN_AGE} anos, CNH há 2 anos e caução (bloqueio no cartão de crédito; sem cartão, a caução sai do saldo e volta na devolução). Atrasar a devolução mais de 1h cobra horas extras.</p>
+      <Tip className="tiny dim">Exigências das locadoras: {RENTAL_MIN_AGE} anos, CNH há 2 anos e caução (bloqueio no cartão de crédito; sem cartão, a caução sai do saldo e volta na devolução). Atrasar a devolução mais de 1h cobra horas extras.</Tip>
       {pick && pickup && dropoff && <RentModal q={pick} pickup={pickup} dropoff={dropoff} pickupAt={pickupAt} returnAt={returnAt} onClose={() => setPick(null)} />}
     </div>
   );
@@ -289,7 +290,7 @@ export function RentalCard({ r }: { r: Rental }) {
         <div><span className="tiny muted upper">Rodados</span><b className="small">{r.kmDriven.toLocaleString('pt-BR')} km</b></div>
       </div>
       {trips.length > 0 && <div className="tiny muted" style={{ padding: '0 14px' }}>🛣️ {trips.map((b) => `${cityById(b.option.fromCity).name} → ${cityById(b.option.toCity).name} (${fmtWeekdayDate(b.option.depart)} ${fmtTime(b.option.depart)})`).join(' • ')}</div>}
-      {r.status === 'reservada' && trips.length === 0 && <div className="tiny muted" style={{ padding: '0 14px' }}>Para pegar a estrada com ele, marque a viagem em Passagens › Carro.</div>}
+      {r.status === 'reservada' && trips.length === 0 && <Tip as="div" className="tiny muted" style={{ padding: '0 14px' }}>Para pegar a estrada com ele, marque a viagem em Passagens › Carro.</Tip>}
       {left > 0 && left < 6 * HOUR && <div className="tiny warn" style={{ padding: '2px 14px' }}>⏱ Devolva em {fmtDuration(left / MIN)} em {r.dropoff.name}</div>}
       {r.extraCharges.map((c, i) => <div key={i} className="tiny warn" style={{ padding: '2px 14px' }}>⚠ {c.desc}: {brl(c.amount)}</div>)}
       <div className="pass-actions">

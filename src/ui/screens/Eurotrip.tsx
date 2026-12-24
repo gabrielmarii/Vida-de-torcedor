@@ -1,4 +1,5 @@
 import { useCalmGame } from '../../store/calmGame';
+import { Tip } from '../tips';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Minus, Plus, Save, Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -35,7 +36,7 @@ export function Eurotrip() {
           <div>
             <div className="upper tiny" style={{ opacity: 0.8 }}>Eurotrip 🌍</div>
             <h3 style={{ margin: '2px 0 0', fontSize: 20 }}>Várias cidades, uma só viagem</h3>
-            <div className="tiny" style={{ opacity: 0.85 }}>Trem, FlixBus ou voo barato entre as capitais, hotel em cada parada, jogos e estádios, euro e libra, jet lag e folga no trabalho.</div>
+            <Tip as="div" className="tiny" style={{ opacity: 0.85 }}>Trem, FlixBus ou voo barato entre as capitais, hotel em cada parada, jogos e estádios, euro e libra, jet lag e folga no trabalho.</Tip>
           </div>
           <SimTag>preços simulados</SimTag>
         </div>
@@ -179,7 +180,7 @@ function Builder({ initial, planId, onSaved }: { initial: EuroDraft | null; plan
             <span className="small">{brl(m.unit * n)}</span>
           </label>
         ))}
-        <span className="tiny dim">Os ingressos são comprados na reserva. Depois do apito, o estádio entra no seu passaporte e vira memória.</span>
+        <Tip as="span" className="tiny dim">Os ingressos são comprados na reserva. Depois do apito, o estádio entra no seu passaporte e vira memória.</Tip>
       </div>
 
       <div className="card stack">
@@ -187,7 +188,7 @@ function Builder({ initial, planId, onSaved }: { initial: EuroDraft | null; plan
         {est.fx.map((f) => (
           <div key={f.currency} className="row between small"><span>{f.info.flag} {f.info.currencyName} ({f.currency})</span><span>R$ 100 ≈ {f.info.symbol} {(100 * f.rate).toFixed(f.rate < 1 ? 1 : 0)} <span className={f.trend >= 0 ? 'good' : 'warn'}>{f.trend >= 0 ? '▲' : '▼'} {Math.abs(f.trend * 100).toFixed(1)}%</span></span></div>
         ))}
-        <div className="tiny muted">Cartão no exterior paga IOF de 3,5%. Fuso: a Europa fica {est.tz}h à frente de Brasília — a chegada traz jet lag (energia e estresse). Passaporte é obrigatório (Viagens › Exterior).</div>
+        <Tip as="div" className="tiny muted">Cartão no exterior paga IOF de 3,5%. Fuso: a Europa fica {est.tz}h à frente de Brasília — a chegada traz jet lag (energia e estresse). Passaporte é obrigatório (Viagens › Exterior).</Tip>
       </div>
 
       {est.blockers.map((b) => <Notice key={b} tone="bad" icon={<AlertTriangle size={16} />}>{b}</Notice>)}
@@ -219,7 +220,7 @@ function Builder({ initial, planId, onSaved }: { initial: EuroDraft | null; plan
           })) onSaved(); }}><Save size={15} /> Salvar</button>
           <button className="btn primary grow" disabled={est.blockers.length > 0} onClick={() => { if (run((s) => bookEuro(s, d, pay, planId))) onSaved(); }}><Check size={15} /> Reservar Eurotrip</button>
         </div>
-        <span className="tiny dim">“Reservar” compra voos, trens, ônibus, hotéis e ingressos de uma vez (a locomoção local é cobrada dia a dia na viagem) e pede folga no trabalho.</span>
+        <Tip as="span" className="tiny dim">“Reservar” compra voos, trens, ônibus, hotéis e ingressos de uma vez (a locomoção local é cobrada dia a dia na viagem) e pede folga no trabalho.</Tip>
       </div>
     </div>
   );

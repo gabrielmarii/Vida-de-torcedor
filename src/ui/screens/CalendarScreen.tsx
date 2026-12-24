@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { AGENDA_COLORS, agenda, type AgendaItem } from '../../engine/calendar';
@@ -92,6 +93,8 @@ export function CalendarScreen() {
         {sel > today && <button className="btn sm" onClick={() => skipTo(sel + 7 * 60 * MIN, `Até ${fmtDate(sel)} 7h`)}>⏩ Avançar até {fmtDate(sel)} 7h</button>}
       </div>
 
+      <details className="calm-filter">
+        <summary className="btn sm">🎨 Filtrar{hide.length ? ` (${LEGEND.length - hide.length}/${LEGEND.length})` : ''}</summary>
       <div className="row wrap" style={{ gap: 6 }} aria-label="Filtrar calendário">
         {LEGEND.map(([k, label]) => (
           <button key={k} type="button" className={`chip ${hide.includes(k) ? '' : 'on'}`} onClick={() => setHide(hide.includes(k) ? hide.filter((x) => x !== k) : [...hide, k])}>
@@ -99,9 +102,10 @@ export function CalendarScreen() {
           </button>
         ))}
       </div>
+      </details>
 
       {conflicts.length > 0 && (
-        <div className="notice bad"><span>⚠️</span><div className="small">{conflicts.length} compromisso(s) em conflito neste período. Ex.: {conflicts[0].title} em {fmtDate(conflicts[0].start)}. Negocie folga na aba Trabalho ou ajuste a viagem.</div></div>
+        <div className="notice bad"><span>⚠️</span><div className="small">{conflicts.length === 1 ? '1 conflito' : `${conflicts.length} conflitos`}: {conflicts[0].title}, {fmtDate(conflicts[0].start)}. Peça folga ou mude a viagem.</div></div>
       )}
 
       {view === 'prox' && (
@@ -169,12 +173,6 @@ export function CalendarScreen() {
         <DayTimeline items={dayItems(sel)} onMatch={setMatch} onRemove={(id) => run((s) => removeCommitment(s, id))} onEdit={openEdit} />
       </Card>}
 
-      <Card>
-        <div className="row wrap" style={{ gap: 10 }}>
-          {LEGEND.map(([k, l]) => <span key={k} className="row tiny" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: AGENDA_COLORS[k] }} />{l}</span>)}
-          <span className="row tiny" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, outline: '2px solid var(--bad)' }} />Conflito</span>
-        </div>
-      </Card>
 
       {adding && <AddCommitment day={sel} onClose={() => setAdding(false)} />}
       {edit && <AddCommitment day={startOfDay(edit.start)} edit={edit} onClose={() => setEdit(null)} />}
@@ -247,7 +245,7 @@ function AddCommitment({ day, edit, onClose }: { day: number; edit?: Edit; onClo
             </select>
           </div>
         </div>
-        <p className="tiny dim" style={{ margin: 0 }}>Compromissos ocupam o personagem: se cair no horário de trabalho, conta como falta.</p>
+        <Tip className="tiny dim" style={{ margin: 0 }}>Compromissos ocupam o personagem: se cair no horário de trabalho, conta como falta.</Tip>
         <button className="btn primary" onClick={submit}>{edit ? 'Salvar' : 'Agendar'}</button>
       </div>
     </Modal>

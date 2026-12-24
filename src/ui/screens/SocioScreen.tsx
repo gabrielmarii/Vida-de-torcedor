@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { BadgeCheck, Gift } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
@@ -56,7 +57,7 @@ export function SocioScreen() {
         </>
       ) : (
         <Card title={`Sócio-torcedor ${club.name}`} icon={<BadgeCheck size={20} />} aside={<SimTag>planos simulados</SimTag>}>
-          <p className="small muted" style={{ marginTop: 0 }}>Apoie o clube todo mês e ganhe desconto no ingresso, pré-venda, desconto na loja e nas viagens para jogos, pontos e experiências exclusivas.</p>
+          <Tip className="small muted" style={{ marginTop: 0 }}>Apoie o clube todo mês e ganhe desconto no ingresso, pré-venda, desconto na loja e nas viagens para jogos, pontos e experiências exclusivas.</Tip>
         </Card>
       )}
       <Card title={m ? 'Trocar de plano' : 'Escolha seu plano'}>
@@ -80,7 +81,7 @@ export function SocioScreen() {
         {m && (confirmCancel ? (
           <div className="row wrap mt"><span className="small">Cancelar perde os {m.points} pontos.</span><button className="btn danger sm" onClick={() => { run((s) => cancelSocio(s)); setConfirmCancel(false); }}>Cancelar plano</button><button className="btn sm" onClick={() => setConfirmCancel(false)}>Voltar</button></div>
         ) : <button className="btn sm danger mt" onClick={() => setConfirmCancel(true)}>Cancelar sócio</button>)}
-        <p className="tiny dim">O desconto vale para o ingresso do titular nos jogos em casa; acompanhantes pagam o preço normal. Valores e benefícios simulados.</p>
+        <Tip className="tiny dim">O desconto vale para o ingresso do titular nos jogos em casa; acompanhantes pagam o preço normal. Valores e benefícios simulados.</Tip>
       </Card>
       {join && (
         <Modal title={`Plano ${SOCIO_PLANS.find((p) => p.id === join)!.name}`} onClose={() => setJoin(null)}>

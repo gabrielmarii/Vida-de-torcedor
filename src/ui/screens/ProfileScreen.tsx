@@ -1,7 +1,8 @@
 import { VarzeaScreen } from './Varzea';
+import { Tip } from '../tips';
 import { BastidoresScreen } from './Bastidores';
 import { useMemo, useState } from 'react';
-import { Award, Download, Heart, Home, Settings, Trash2, Upload } from 'lucide-react';
+import { Award, Download, Heart, Settings, Trash2, Upload } from 'lucide-react';
 import { useGame, exportSave, importSave, saveNow, startNewSlot } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -46,7 +47,7 @@ export function ProfileScreen() {
     <div className="stack">
       <GroupTabs value={sub} onChange={setSub} groups={[
         { id: 'perfil', label: '🙂 Perfil', items: [{ id: 'perfil', label: 'Perfil' }, { id: 'conquistas', label: 'Conquistas' }, { id: 'metas', label: '🎯 Metas' }, { id: 'lenda', label: '🏆 Lenda' }, { id: 'stats', label: '📊 Estatísticas' }, { id: 'museu', label: '🏛️ Museu' }, { id: 'carreira', label: '⚽ Carreira' }] },
-        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Vida pessoal' }, { id: 'moradia', label: '🏠 Moradia' }, { id: 'planejar', label: '🗓️ Planejar' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Alimentação' }, { id: 'torcedor', label: 'Vida de torcedor' }, { id: 'enredo', label: '📖 Enredo' }, { id: 'eventos', label: 'Eventos da vida' }, { id: 'antesdepois', label: 'Antes e depois do jogo' }, { id: 'varzea', label: '⚽ Várzea do bairro' }, { id: 'bastidores', label: '🎬 Bastidores' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
+        { id: 'vida', label: '🌿 Vida', items: [{ id: 'vida', label: 'Rotina' }, { id: 'saude', label: 'Saúde' }, { id: 'comida', label: 'Comida' }, { id: 'moradia', label: 'Moradia' }, { id: 'eventos', label: 'Eventos' }, { id: 'planejar', label: 'Planejar' }, { id: 'torcedor', label: 'Torcedor' }, { id: 'antesdepois', label: 'Antes e depois' }, { id: 'enredo', label: 'Enredo' }, { id: 'varzea', label: 'Várzea' }, { id: 'bastidores', label: 'Bastidores' }, { id: 'memorias', label: 'Memórias' }, { id: 'album', label: 'Álbum' }] },
         { id: 'config', label: '⚙️ Jogo', items: [{ id: 'config', label: 'Jogo' }] },
       ]} />
       {sub === 'perfil' && <Profile />}
@@ -60,7 +61,7 @@ export function ProfileScreen() {
       {sub === 'antesdepois' && <PreAfterScreen />}
       {sub === 'varzea' && <VarzeaScreen />}
       {sub === 'bastidores' && <BastidoresScreen />}
-      {sub === 'vida' && <Life onFood={() => setSub('comida')} onHome={() => setSub('moradia')} onHealth={() => setSub('saude')} />}
+      {sub === 'vida' && <Life />}
       {sub === 'saude' && <HealthScreen />}
       {sub === 'moradia' && <HousingScreen />}
       {sub === 'comida' && <FoodScreen />}
@@ -148,7 +149,7 @@ function ShirtCard() {
   );
 }
 
-function Life({ onFood, onHome, onHealth }: { onFood: () => void; onHome: () => void; onHealth: () => void }) {
+function Life() {
   const g = useGame((s) => s.game)!;
   const run = useGame((s) => s.run);
   const [confirm, setConfirm] = useState<{ label: string; minutes: number; fn: () => void } | null>(null);
@@ -158,20 +159,14 @@ function Life({ onFood, onHome, onHealth }: { onFood: () => void; onHome: () => 
   };
   return (
     <div className="stack">
-      <Card title="Saúde e rotina" icon={<span>🩺</span>} aside={<button className="btn sm primary" onClick={onHealth}>Abrir</button>}>
-        <p className="small muted">Academia, treinos, sono, doenças e lesões, médico/SUS/plano, farmácia e hábitos ficam na aba Saúde.</p>
-      </Card>
-      <Card title="Alimentação" icon={<span>🍽️</span>} aside={<button className="btn sm primary" onClick={onFood}>Abrir</button>}>
-        <p className="small muted">Cozinhar, geladeira, mercados, restaurantes e a rotina de refeições ficam na aba Alimentação.</p>
-      </Card>
       <Card title="Sono" icon={<span>😴</span>}>
         <div className="row wrap">
           <button className="btn" onClick={() => guard('Dormir até 7h', 600, () => run((s) => sleep(s)))}>Dormir até as 7h</button>
           <button className="btn" onClick={() => guard('Cochilo', 60, () => run((s) => sleep(s, 1)))}>Cochilo de 1h</button>
         </div>
-        <p className="tiny dim">À noite o personagem dorme sozinho (23h–7h) se estiver livre. Viagens noturnas e falta de hospedagem prejudicam o sono.</p>
+        <Tip className="tiny dim">À noite o personagem dorme sozinho (23h–7h) se estiver livre. Viagens noturnas e falta de hospedagem prejudicam o sono.</Tip>
       </Card>
-      <Card title="Saúde, lazer e bem-estar" icon={<span>🌿</span>}>
+      <Card title="Lazer" icon={<span>🌿</span>}>
         <div className="grid auto-sm">
           {LEISURE.filter((l) => !HEALTH_MOVED.has(l.id)).map((l) => (
             <button key={l.id} className="option-card" onClick={() => guard(l.name, l.minutes, () => run((s) => leisure(s, l.id)))}>
@@ -180,9 +175,6 @@ function Life({ onFood, onHome, onHealth }: { onFood: () => void; onHome: () => 
             </button>
           ))}
         </div>
-      </Card>
-      <Card title="Moradia" icon={<Home size={20} />} aside={<button className="btn sm primary" onClick={onHome}>Abrir</button>}>
-        <p className="small muted">Alugar, comprar e financiar, contas da casa, mobília, manutenção e mudança de cidade ficam na aba Moradia.</p>
       </Card>
       {confirm && (
         <Modal title="Conflito com o trabalho" onClose={() => setConfirm(null)}>
@@ -230,15 +222,15 @@ function Config() {
     <div className="stack">
       <DifficultyCard />
       <Card title="Meus jogos" icon={<Settings size={20} />}>
-        <p className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</p>
+        <Tip className="small muted">Vários saves separados: continue, crie, renomeie, duplique ou exclua.</Tip>
         <button className="btn primary" onClick={() => { useGame.getState().setSpeed(0); void saveNow(); useSlotsUI.getState().setOpen(true); }}>Abrir Meus jogos</button>
       </Card>
       <Card title="Tema e acessibilidade" icon={<Settings size={20} />}>
-        <p className="small muted" style={{ marginTop: 0 }}>Tema claro, escuro ou automático, texto maior e alto contraste. Fica salvo neste aparelho.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Tema claro, escuro ou automático, texto maior e alto contraste. Fica salvo neste aparelho.</Tip>
         <A11yPanel />
       </Card>
       <Card title="Aparência" icon={<Settings size={20} />}>
-        <p className="small muted">Fundos ilustrados mudam por tela e acompanham as cores do clube e do campeonato. Desligue se o aparelho estiver lento.</p>
+        <Tip className="small muted">Fundos ilustrados mudam por tela e acompanham as cores do clube e do campeonato. Desligue se o aparelho estiver lento.</Tip>
         <SceneryToggle />
       </Card>
       <Card title="Salvamento" icon={<Settings size={20} />}>
@@ -257,7 +249,7 @@ function Config() {
         <button className="btn mt" onClick={async () => { const done = await importSave(text); toast(done ? 'Save importado!' : 'Save inválido.', done); }}><Upload size={16} /> Importar</button>
       </Card>
       <Card title="Sobre os dados">
-        <p className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos.</p>
+        <Tip className="small muted" style={{ marginTop: 0 }}>Clubes, estádios, cidades, aeroportos, rodoviárias, companhias aéreas (LATAM, GOL, Azul) e empresas de ônibus (Cometa, 1001, Águia Branca, Gontijo, Catarinense) são reais. <b>Elencos, treinadores, diretorias, resultados, preços, horários, rotas, hospedagens, vagas e eventos são simulados</b> pelo jogo — não há integração com serviços externos.</Tip>
         <p className="tiny dim">Clube: {clubById(g.character.clubId).name} • Temporada {g.league.season}</p>
       </Card>
       <Card title="Novo jogo">

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -35,7 +36,7 @@ export function CaravanScreen() {
           <Stat label="Resultado acumulado" value={`${org.profit >= 0 ? '+' : '-'}${brl(Math.abs(org.profit))}`} tone={org.profit >= 0 ? 'good' : 'bad'} />
           <Stat label="Canceladas" value={org.cancelled} />
         </div>
-        <p className="tiny muted">Escolha um jogo fora, o veículo, o preço e a rota (onde a caravana pega gente e para). Chame a galera, receba os Pix e vá junto. Quanto melhor a viagem, mais gente confia em você.</p>
+        <Tip className="tiny muted">Escolha um jogo fora, o veículo, o preço e a rota (onde a caravana pega gente e para). Chame a galera, receba os Pix e vá junto. Quanto melhor a viagem, mais gente confia em você.</Tip>
         <button className="btn primary" disabled={games.length === 0} onClick={() => setCreating(true)}>🚐 Organizar nova caravana</button>
         {games.length === 0 && <p className="tiny dim">Nenhum jogo fora nos próximos 45 dias (ou todos já têm caravana sua).</p>}
       </Card>

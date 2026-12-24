@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { AlertTriangle, BarChart3, CalendarDays, Lightbulb, Scale, TrendingDown } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
 import { addGoal } from '../../engine/finance';
@@ -63,7 +64,7 @@ export function BudgetChart() {
               {r.state !== 'ok' && <div className="tiny muted">{r.state === 'estoura' ? '⚠️ No ritmo atual você estoura o teto.' : '⏳ Perto do teto: segure um pouco.'}</div>}
             </div>
           ))}
-          <p className="tiny dim">A marcação mostra onde o mês está. Barra à frente dela = gastando mais rápido que o calendário.</p>
+          <Tip className="tiny dim">A marcação mostra onde o mês está. Barra à frente dela = gastando mais rápido que o calendário.</Tip>
         </div>
       )}
       {f.rows.length === 0 && pie.length > 0 && <p className="tiny dim mt">Defina tetos acima para ver a previsão por categoria.</p>}
@@ -158,7 +159,7 @@ export function DebtTab() {
             </div>
           ))}
         </div>
-        <p className="tiny dim">Você recebe um aviso 3 dias antes de parcela e fatura, e quando uma conta vence com saldo insuficiente.</p>
+        <Tip className="tiny dim">Você recebe um aviso 3 dias antes de parcela e fatura, e quando uma conta vence com saldo insuficiente.</Tip>
       </Card>
     </div>
   );

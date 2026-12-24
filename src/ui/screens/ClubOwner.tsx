@@ -1,5 +1,6 @@
 // Finanças › Meu clube: comprar clubes, diretoria, caixa, torcida e dividendos.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { clubById } from '../../data/clubs';
 import { cityById } from '../../data/cities';
@@ -30,7 +31,7 @@ function Market() {
   const c = sel ? clubById(sel) : null;
   return (
     <div className="stack">
-      <Notice>Vire dono! Compre de 10% a 100% de um clube brasileiro. Com 51% ou mais você manda na diretoria. Preços e finanças são simulados.</Notice>
+      <Tip className="small">Vire dono! Compre de 10% a 100% de um clube brasileiro. Com 51% ou mais você manda na diretoria. Preços e finanças são simulados.</Tip>
       <Stat label="Seu saldo" value={brl(g.finance.balance)} tone="gold" />
       <input className="input" placeholder="Buscar clube…" value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.map(({ c: cl, div, value }) => (
@@ -59,7 +60,7 @@ function Market() {
           </div>
         </Modal>
       )}
-      <div className="tiny muted">{BUYABLE.length} clubes à venda (Séries A, B, C e estaduais).</div>
+      <Tip as="div" className="tiny muted">{BUYABLE.length} clubes à venda (Séries A, B, C e estaduais).</Tip>
     </div>
   );
 }

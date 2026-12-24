@@ -1,4 +1,5 @@
 import { peek } from '../../engine/peek';
+import { Tip } from '../tips';
 import { useMemo, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { CITIES, STATES, cityById } from '../../data/cities';
@@ -101,13 +102,13 @@ function MyHome({ h }: { h: NonNullable<ReturnType<typeof ensureHome>> }) {
           <p className="small">Você mora com os pais em <b>{city.name}</b>: sem aluguel, ajuda nas compras de casa e menos privacidade. Veja anúncios nas abas <b>Alugar</b> e <b>Comprar</b>.</p>
         )}
         <div className="mt"><Meter label={`Conforto — ${comfortLabel(c)}`} value={c} /></div>
-        <p className="tiny muted">Conforto sobe com mobília, tipo e estado do imóvel. Mexe no descanso do sono, no humor e na validade da comida.</p>
+        <Tip className="tiny muted">Conforto sobe com mobília, tipo e estado do imóvel. Mexe no descanso do sono, no humor e na validade da comida.</Tip>
       </Card>
 
       {open.length > 0 && (
         <Card title="Contas da casa em aberto" icon={<span>🧾</span>}>
           <div className="list">{open.map((b) => <div key={b.id} className="list-item"><div className="grow small">{b.name}</div><span className={`chip ${b.overdueDays ? 'bad' : ''}`}>{brl(b.amount + b.fine)}{b.overdueDays ? ` • ${b.overdueDays}d atraso` : ''}</span></div>)}</div>
-          <p className="tiny muted">Pague em Finanças › Contas. Atraso gera multa; aluguel 45 dias = despejo; financiamento 120 dias = banco retoma o imóvel.</p>
+          <Tip className="tiny muted">Pague em Finanças › Contas. Atraso gera multa; aluguel 45 dias = despejo; financiamento 120 dias = banco retoma o imóvel.</Tip>
         </Card>
       )}
 
@@ -130,7 +131,7 @@ function MyHome({ h }: { h: NonNullable<ReturnType<typeof ensureHome>> }) {
 
       {d && (
         <Card title="Manutenção e imprevistos" icon={<span>🛠️</span>} aside={h.issues.length ? `${h.issues.length} problema(s)` : 'tudo certo'}>
-          {h.issues.length === 0 && <p className="small muted">Nenhum problema agora. Casas velhas e mal cuidadas dão mais dor de cabeça.</p>}
+          {h.issues.length === 0 && <p className="small muted">Nenhum problema agora.</p>}
           <div className="list">
             {h.issues.map((i) => (
               <div key={i.id} className="list-item">
@@ -192,7 +193,7 @@ function Search({ mode }: { mode: 'aluguel' | 'venda' }) {
           <select className="input" value={typeF} onChange={(e) => setTypeF(e.target.value)}><option value="todos">Todos os tipos</option>{DWELLINGS.filter((t) => mode === 'aluguel' || t.sale).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
         </div>
         <div className="mt"><Seg value={sort} onChange={setSort} options={[{ id: 'preco', label: 'Menor preço' }, { id: 'trabalho', label: 'Perto do trabalho' }, { id: 'conforto', label: 'Melhor estado' }]} /></div>
-        {cityId !== g.character.homeCityId && <p className="tiny muted mt">Mudar de cidade transfere seu emprego e as viagens passam a sair de lá (exige estar em casa e sem viagens compradas).</p>}
+        {cityId !== g.character.homeCityId && <Tip className="tiny muted mt">Mudar de cidade transfere seu emprego e as viagens passam a sair de lá (exige estar em casa e sem viagens compradas).</Tip>}
       </Card>
       <div className="grid auto-sm">
         {list.map((l) => {
@@ -223,7 +224,7 @@ function Facts({ l }: { l: Listing }) {
     <>
       <p className="small">{hood.desc} {l.area} m², {l.rooms} quarto(s), {l.age} anos de construção{l.garage ? ', com garagem' : ''}{l.furnished ? ', mobiliado' : ''}.</p>
       <p className="tiny muted">Trajeto até o trabalho: {l.commute} min (ida) • até o estádio: {l.stadium} min • segurança {l.safety} • estado {l.condition}/100 • condomínio {brl(l.condo)} • IPTU {brl(l.iptu)}/mês.</p>
-      <p className="tiny muted">{def.name} em {cityById(l.cityId).name}. Trajeto longo cansa: cada dia de trabalho tira energia e aumenta o estresse.</p>
+      <Tip className="tiny muted">{def.name} em {cityById(l.cityId).name}. Trajeto longo cansa: cada dia de trabalho tira energia e aumenta o estresse.</Tip>
     </>
   );
 }
@@ -325,7 +326,7 @@ function Properties() {
           <div className="tile"><div className="label">Patrimônio líquido extra</div><div className="value">{brl(propertiesEquity(g))}</div></div>
           <div className="tile"><div className="label">Aluguel recebido/mês</div><div className="value">{brl(inc)}</div></div>
         </div>
-        <p className="tiny muted mt">Compre ou alugue em <b>Comprar</b>/<b>Alugar</b> (botão “imóvel extra”) em qualquer cidade do Brasil. Contas, parcelas e aluguéis são cobrados no dia 5. Três meses sem pagar = perde o imóvel. Imóvel próprio pode ser alugado para inquilinos (renda extra, entra no IR).</p>
+        <Tip className="tiny muted mt">Compre ou alugue em <b>Comprar</b>/<b>Alugar</b> (botão “imóvel extra”) em qualquer cidade do Brasil. Contas, parcelas e aluguéis são cobrados no dia 5. Três meses sem pagar = perde o imóvel. Imóvel próprio pode ser alugado para inquilinos (renda extra, entra no IR).</Tip>
         {g.home?.dwelling && <p className="tiny muted">Moradia principal: {dwellingDef(g.home.dwelling.type).emoji} {dwellingDef(g.home.dwelling.type).name} em {cityById(g.home.dwelling.cityId).name}.</p>}
       </Card>
       {list.length === 0 && <p className="small muted">Você ainda não tem imóveis extras. Que tal uma casa de praia, um apê para renda ou uma chácara?</p>}

@@ -1,4 +1,5 @@
 import { venueOf } from '../../engine/world';
+import { Tip } from '../tips';
 import { friendLevel, isFriendly, levelDef } from '../../engine/friends';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Battery, Search, X, Check, CheckCheck, Heart, MessageCircle, Pencil, Phone as PhoneIcon, Plus, Send, Settings, Signal, Sparkles, Trash2, Wifi } from 'lucide-react';
@@ -112,7 +113,7 @@ export function PhoneScreen() {
       <div className="travel-head">
         <div>
           <h2>Meu telefone</h2>
-          <div className="small muted">Conversas, rede social, banco, viagens e o resto da sua vida no bolso.</div>
+          <Tip as="div" className="small muted">Conversas, rede social, banco, viagens e o resto da sua vida no bolso.</Tip>
         </div>
         <SimTag>apps fictícios</SimTag>
       </div>
@@ -379,7 +380,7 @@ function SocioApp() {
   return (
     <div className="stack">
       <SocioCard g={g} />
-      <div className="tiny muted">Mostre o código na catraca. Check-in automático nos jogos em casa.</div>
+      <Tip as="div" className="tiny muted">Mostre o código na catraca. Check-in automático nos jogos em casa.</Tip>
       {next && <div className="small">🏟️ Próximo em casa: {clubById(next.home).short} x {clubById(next.away).short} • {fmtWeekdayDate(next.kickoff)} {fmtTime(next.kickoff)} • {tk ? `ingresso ${ticketPlace(tk)}` : 'sem ingresso'}</div>}
       {plan ? <div className="tiny">Benefícios: {plan.ticketOff >= 1 ? 'ingresso grátis' : `${Math.round(plan.ticketOff * 100)}% no ingresso`} • pré-venda {plan.presaleDays} dias • {Math.round(plan.shopOff * 100)}% na loja{plan.travelOff ? ` • ${Math.round(plan.travelOff * 100)}% em viagens de jogo` : ''}</div> : <div className="tiny bad">Benefícios suspensos por atraso.</div>}
       <button className="btn sm" onClick={() => go('time', 'socio')}>Pontos e plano</button>
@@ -667,7 +668,7 @@ function ChatAIModal({ onClose }: { onClose: () => void }) {
       <p className="small">As pessoas respondem na hora com o <b>motor offline</b> do jogo: ele entende convites, carinho, brigas, pedidos de folga, futebol e muito mais, sempre com consequências.</p>
       <div className="card" style={{ padding: 10 }}>
         <b className="small">Mensagens espontâneas</b>
-        <p className="tiny muted">Com que frequência as pessoas puxam assunto sozinhas. Cobrança de resposta é rara e só de gente bem próxima.</p>
+        <Tip className="tiny muted">Com que frequência as pessoas puxam assunto sozinhas. Cobrança de resposta é rara e só de gente bem próxima.</Tip>
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           {(['off', 'baixa', 'normal', 'alta'] as ChatFreq[]).map((f) => (
             <button key={f} className={`btn sm ${freq === f ? 'primary' : ''}`} onClick={() => act((s) => { s.phone.freq = f; })}>{FREQ_LABEL[f]}</button>
@@ -677,7 +678,7 @@ function ChatAIModal({ onClose }: { onClose: () => void }) {
       </div>
       <div className="card" style={{ padding: 10 }}>
         <div className="row" style={{ gap: 6 }}><Sparkles size={15} /><b className="small">IA opcional (servidor próprio)</b></div>
-        <p className="tiny muted">Para respostas ainda mais naturais, informe a URL de um servidor seu que fale com a IA. A chave da IA fica no servidor, nunca no app. As decisões (aceitar convite, Pix, briga) continuam sendo do jogo; a IA só escreve o texto. Sem internet, volta ao modo offline.</p>
+        <Tip className="tiny muted">Para respostas ainda mais naturais, informe a URL de um servidor seu que fale com a IA. A chave da IA fica no servidor, nunca no app. As decisões (aceitar convite, Pix, briga) continuam sendo do jogo; a IA só escreve o texto. Sem internet, volta ao modo offline.</Tip>
         <input className="input" placeholder="https://seu-servidor.exemplo/chat" value={cfg.url} onChange={(e) => setCfg({ ...cfg, url: e.target.value })} />
         <label className="row tiny" style={{ gap: 6, marginTop: 8 }}>
           <input type="checkbox" checked={cfg.enabled} disabled={!validUrl(cfg.url)} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} /> Usar IA quando estiver online
@@ -714,7 +715,7 @@ function PlanModal({ chat, onClose }: { chat: Chat; onClose: () => void }) {
       <p className="tiny muted">{h.desc}</p>
       <div className="upper tiny muted">Quando</div>
       <div className="row wrap" style={{ gap: 6 }}>{whens.map((w) => <button key={w.t} className={`chip ${when === w.t ? 'on' : ''}`} onClick={() => setWhen(w.t)}>{w.label}</button>)}</div>
-      <p className="tiny dim">Quem topar entra na sua agenda. Se você não estiver na cidade na hora, a galera fica chateada.</p>
+      <Tip className="tiny dim">Quem topar entra na sua agenda. Se você não estiver na cidade na hora, a galera fica chateada.</Tip>
       <button className="btn primary block" onClick={() => { run((s) => playerInvite(s, chat.id, kind, when)); onClose(); }}>Mandar convite</button>
     </Modal>
   );
@@ -779,7 +780,7 @@ function MyProfile({ onPost }: { onPost: () => void }) {
         </div>
       </div>
       <div className="small"><b>{g.character.firstName} {g.character.lastName}</b><div className="tiny muted">Torcedor(a) do {clubById(g.character.clubId).name} • {g.fan.stadiums.length} estádio(s) • reputação {Math.round(g.fan.reputation)}</div></div>
-      <p className="tiny dim fc-tip">💡 Fotos de estádio e viagem rendem mais. Zoar rival dá engajamento, mas pode dar polêmica.</p>
+      <Tip className="tiny dim fc-tip">💡 Fotos de estádio e viagem rendem mais. Zoar rival dá engajamento, mas pode dar polêmica.</Tip>
       {ph.posts.length === 0 && <button className="btn primary" onClick={onPost}>Fazer o primeiro post</button>}
       <div className="photo-grid">
         {ph.posts.map((p) => (
@@ -959,7 +960,7 @@ function RangoApp() {
           </div>
         );
       })}
-      <p className="tiny dim">Restaurantes e preços simulados. Em casa com a família, o pedido vem para todos (a pizza já é inteira).</p>
+      <Tip className="tiny dim">Restaurantes e preços simulados. Em casa com a família, o pedido vem para todos (a pizza já é inteira).</Tip>
     </div>
   );
 }

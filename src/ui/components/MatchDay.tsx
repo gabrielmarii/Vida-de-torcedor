@@ -42,6 +42,8 @@ export function MatchDayCard() {
   if (!f) return diaries.length ? <DiaryButton /> : null;
   const p = planOf(g, f.id);
   const plan = p ?? defaultPlan(g, f);
+  // antes de o dia começar, o cartão Próximo Jogo já traz o jogo e o "Meu plano"
+  if (plan.stage === 'plano' && !f.played) return diaries.length ? <DiaryButton /> : null;
   const idx = stageIdx(plan.stage);
   const today = startOfDay(f.kickoff) === startOfDay(g.now);
   const rows = schedule(g, f, plan);
@@ -93,7 +95,7 @@ export function MatchDayCard() {
           {plan.log.slice(-3).reverse().map((l, i) => <LogRow key={i} l={l} />)}
         </div>
       ) : nextRow ? (
-        <div className="small muted mt">Próximo: {nextRow.emoji} {nextRow.label} às {fmtTime(nextRow.t)}{p?.auto !== false ? ' • plano automático, personalize!' : ''}</div>
+        <div className="small muted mt">Próximo: {nextRow.emoji} {nextRow.label} às {fmtTime(nextRow.t)}</div>
       ) : null}
       {clash && plan.stage === 'plano' && <Notice tone="warn">💼 {clash.detail}</Notice>}
       {open === 'plano' && <MatchDayPlanner f={f} onClose={() => setOpen(null)} />}

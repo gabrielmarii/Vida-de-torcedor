@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Tip } from '../tips';
 import { useState } from 'react';
 import { PartyPopper } from 'lucide-react';
 import { useGame } from '../../store/gameStore';
@@ -77,7 +78,7 @@ function FlagMaker() {
   const mine = g.festa?.flags ?? [];
   return (
     <Card title="Meu bandeirão" icon={<PartyPopper size={20} />} aside={<SimTag>valores simulados</SimTag>}>
-      <p className="tiny muted" style={{ marginTop: 0 }}>Monte o seu e leve para os jogos (antes do apito, no pré-jogo). Quanto maior, mais clima na arquibancada. Filiado paga menos.</p>
+      <Tip className="tiny muted" style={{ marginTop: 0 }}>Monte o seu e leve para os jogos (antes do apito, no pré-jogo). Quanto maior, mais clima na arquibancada. Filiado paga menos.</Tip>
       <FlagArt pattern={pattern} colors={colors} msg={msg.trim()} />
       <div className="festa-opts">
         {PATTERNS.map((p) => <button key={p.id} className={`chip${pattern === p.id ? ' on' : ''}`} onClick={() => setPattern(p.id)}>{p.name}</button>)}
@@ -126,7 +127,7 @@ function MosaicPlanner() {
   const open = f ? f.kickoff - g.now <= 14 * 86400000 : false;
   return (
     <Card title="Mosaico nos jogos grandes" icon={<PartyPopper size={20} />}>
-      <p className="tiny muted" style={{ marginTop: 0 }}>Clássicos, finais, mata-matas e copas em casa. {member ? 'A organizada banca parte do papel e você ganha presença.' : 'Sem organizada a cota avulsa sai mais cara e não rende presença.'} Pirotecnia tem risco de multa.</p>
+      <Tip className="tiny muted" style={{ marginTop: 0 }}>Clássicos, finais, mata-matas e copas em casa. {member ? 'A organizada banca parte do papel e você ganha presença.' : 'Sem organizada a cota avulsa sai mais cara e não rende presença.'} Pirotecnia tem risco de multa.</Tip>
       {games.length === 0 && <Empty>Nenhum jogo grande em casa nos próximos 30 dias.</Empty>}
       {games.map((x) => {
         const planned = !!g.festa?.mosaics[x.id];

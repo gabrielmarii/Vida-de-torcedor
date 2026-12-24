@@ -1,6 +1,7 @@
 // Tabelas das outras competições do Brasil: Série C, Série D, Copa do Nordeste,
 // Copa Verde e Copinha. Participantes reais, tabela e resultados simulados.
 import { useState } from 'react';
+import { Tip } from '../tips';
 import { useGame } from '../../store/gameStore';
 import { baseClubId, clubById } from '../../data/clubs';
 import { standings } from '../../engine/league';
@@ -74,10 +75,10 @@ export function BrasilComps() {
         </select>}>
         {mine && <Notice tone="good">{clubById(my).name} está na {def.name} desta temporada.</Notice>}
         {champ && <Notice tone="good">🏆 Campeão: {clubById(champ).name}</Notice>}
-        <p className="tiny dim">{def.rules} Calendário: {def.when}. Participantes reais, resultados simulados.</p>
+        <Tip className="tiny dim">{def.rules} Calendário: {def.when}. Participantes reais, resultados simulados.</Tip>
         {letters && <Seg value={gr ?? letters[0]} onChange={setGroup} options={letters.map((l) => ({ id: l, label: letters.length > 8 ? l : `Grupo ${l}` }))} />}
         {(comp !== 'verde') && <Rows rows={rows} me={my} advance={ADVANCE[comp]} />}
-        {comp === 'nordeste' && <p className="tiny dim">Cada clube joga contra os 8 do outro grupo.</p>}
+        {comp === 'nordeste' && <Tip className="tiny dim">Cada clube joga contra os 8 do outro grupo.</Tip>}
       </Card>
       {KO_STAGES[comp].map((st) => {
         const list = games.filter((f) => f.stage === st);
